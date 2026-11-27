@@ -515,9 +515,11 @@ export function ratioByBracket(entries, settings) {
     } else if (!e.noInsulin && !e.carbsUnknown && Number(e.totalCarbs) > 0 && Number(e.mealDose) > 0) unrecorded++;
   }
   const rows = [], seen = new Set();
-  const add = (name, kind, extra) => {
-    seen.add(name);
-    const v = groups.get(name) || [];
+  // `key` is the saved ratioLabel; a meal saved with no name (key "") shows as "Unnamed" but must still find its meals
+  // (27 Nov 2026 sweep: they were looked up under "Unnamed", so the row said "no meals" and they dropped out of the total).
+  const add = (name, kind, extra, key = name) => {
+    seen.add(key);
+    const v = groups.get(key) || [];
     rows.push({
       label: name, kind, ...extra, count: v.length,
       avg: v.length ? v.reduce((s, x) => s + x, 0) / v.length : null,
@@ -526,7 +528,7 @@ export function ratioByBracket(entries, settings) {
   };
   for (const r of (settings && settings.timeRatios) || []) add(r.name, "time", { color: r.color, current: r.ratio, start: r.start, end: r.end, days: r.days });
   for (const r of (settings && settings.activityRatios) || []) add(r.name, "activity", { color: r.color, current: r.ratio });
-  for (const name of groups.keys()) if (!seen.has(name)) add(name || "Unnamed", "other", { color: null, current: null });
+  for (const key of groups.keys()) if (!seen.has(key)) add(key || "Unnamed", "other", { color: null, current: null }, key);
   return { rows, unrecorded, total: rows.reduce((s, r) => s + r.count, 0) };
 }
 
@@ -592,11 +594,11 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
   }
   const mean = (v, f) => v.reduce((s, x) => s + f(x), 0) / v.length;
   const rows = [], seen = new Set();
-  const add = (name, kind, extra) => {
-    seen.add(name);
-    const v = groups.get(name) || [];
+  const add = (name, kind, extra, key = name) => {   // key: the saved ratioLabel ("" shows as "Unnamed"), as in ratioByBracket
+    seen.add(key);
+    const v = groups.get(key) || [];
     rows.push({
-      label: name, kind, ...extra, count: v.length, skipped: skipped.get(name) || 0,
+      label: name, kind, ...extra, count: v.length, skipped: skipped.get(key) || 0,
       used: v.length ? mean(v, x => x.used) : null,
       ideal: v.length ? mean(v, x => x.ideal) : null,
       minUsed: v.length ? Math.min(...v.map(x => x.used)) : null, maxUsed: v.length ? Math.max(...v.map(x => x.used)) : null,
@@ -608,7 +610,8 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
   };
   for (const r of (settings && settings.timeRatios) || []) add(r.name, "time", { color: r.color, current: r.ratio, start: r.start, end: r.end, days: r.days });
   for (const r of (settings && settings.activityRatios) || []) add(r.name, "activity", { color: r.color, current: r.ratio });
-  for (const name of groups.keys()) if (!seen.has(name)) add(name || "Unnamed", "other", { color: null, current: null });
+  // An old bracket whose meals were all left out by the filter still gets its row, so its hidden meals are counted.
+  for (const key of new Set([...groups.keys(), ...skipped.keys()])) if (!seen.has(key)) add(key || "Unnamed", "other", { color: null, current: null }, key);
   return {
     rows, lowsCounted, lowsUnattached, rescueCarbs, correctionsCounted, correctionsUnattached,
     correctionUnits: Math.round(correctionUnits * 100) / 100, windowHours: windowMs / 3600000, total: rows.reduce((s, r) => s + r.count, 0)

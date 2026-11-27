@@ -127,10 +127,13 @@ export function nutrientSummary(history, settings, library, recipes, { days = 14
     if (d.logged) {
       const dx = extrasForDay(rule, dayKeyOf(d.key), d.mealTypes);
       for (const it of dx.items) {
-        if (!(it.counted > 0)) continue;
+        // Counted by amount, not kcal (27 Nov 2026 sweep): an extra with protein etc. but no kcal figure (a library food
+        // without kcal) used to add nothing. One with no breakdown is only listed as missing when it has calories.
+        const amount = (Number(it.count) || 0) * (it.share == null ? 1 : it.share);
+        if (!(amount > 0)) continue;
         const f = extraFigures(it);
-        if (!f) { missing.extras.push(it.name); continue; }
-        add(parts.extras, f, it.count * (it.share == null ? 1 : it.share));
+        if (!f) { if (it.counted > 0) missing.extras.push(it.name); continue; }
+        add(parts.extras, f, amount);
       }
     }
     const totals = add(add(add(zero(), parts.meals), parts.eatingOut), parts.extras);

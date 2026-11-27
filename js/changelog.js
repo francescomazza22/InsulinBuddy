@@ -2,6 +2,16 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.105.9",
+    summary: "Fixes from a full check-up: ratio cards and protein from extras.",
+    changes: [
+      "Ratio by time of day: a meal saved at a ratio with no bracket name showed an \"Unnamed\" row saying \"no meals\" and was left out of the totals. It is now counted in that row",
+      "Ratio by time of day: an old bracket whose meals were all hidden by the activity filter now still shows its row, with how many meals are hidden",
+      "Protein, carbs, fat and salt: a daily extra with figures but no calories (a library food with no kcal) added nothing. It now counts. An extra with 0 kcal and no breakdown is no longer listed as missing",
+      "New automatic checks (thousands of random cases) for the workout filter, the ratio cards, calories, nutrients and daily carbs. No change to any dose"
+    ]
+  },
+  {
     version: "2.105.8",
     summary: "Short rides no longer hide your meals from the ratio card.",
     changes: [
