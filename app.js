@@ -44,7 +44,7 @@ import { createStorage, localStorageBackend, runMigrations, STORAGE_MIGRATIONS }
 import { workoutsToActivities, awaitingIntensity, mayBeDoubleCounted, intensityUpdates, INBOX_KEEP_MS } from "./js/health-import.js";
 import { dayBounds, shiftDay, dayTimeline, readingNear, stackRows } from "./js/day-timeline.js";
 import { sessionLevel, primaryTotp, verifyCode, startTotpSetup, cancelTotpSetup, removeTotp, signOutOtherDevices, groupSecret, cleanTotpCode, validTotpCode } from "./js/mfa.js";
-import { nearActivity, activitySkip, countNearActivity, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
+import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
 import { nutrientSummary, per100Index, compareToGuide, NUTRIENTS, missingReport, CHECKED_FIELDS } from "./js/nutrients.js";
 import { foodNameMatches } from "./js/food-search.js";
 import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
@@ -7063,7 +7063,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     lastIdealEntries = inRange;
     const card = el("trend-card-ideal"), box = el("trend-ideal");
     if (!card || !box) return;
-    const res = idealRatioByBracket(inRange, state.settings, idealWindowHours, { skip: mealSkip() });
+    const res = idealRatioByBracket(inRange, state.settings, idealWindowHours, { skip: keepActivityRatioMeals(mealSkip(), state.settings) });
     card.hidden = res.total === 0 && effectiveActivityFilter() === "all";
     if (idealPicker) idealPicker.querySelectorAll("[data-hours]").forEach(b => { const on = Number(b.dataset.hours) === idealWindowHours; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
     if (res.total === 0) { box.innerHTML = card.hidden ? "" : `<p class="trend-caption trend-caption--tight">No ratio-dosed meals with this choice. ${escapeHtml(activityFilterNote())}</p>`; return; }
@@ -7075,7 +7075,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const colour = r.color && /^#[0-9a-fA-F]{3,8}$/.test(r.color) ? r.color : "var(--acc-1)";
       const figures = r.count === 0
         ? `<span class="rtrend__value rtrend__value--none">\u2014</span><span class="rtrend__n">no meals</span>`
-        : `<span class="rtrend__value">${ratioText(fmt(r.ideal))}</span><span class="rtrend__n">${r.affected > 0 ? `was ${ratioText(fmt(r.used))} \u00b7 ${idealAffectedText(r)}` : `same as used \u00b7 no lows or corrections after ${r.count === 1 ? "this meal" : "these " + r.count + " meals"}`}</span>`;
+        : `<span class="rtrend__value">${ratioText(fmt(r.ideal))}</span><span class="rtrend__n">${r.affected > 0 ? `used ${ratioText(fmt(r.used))} on average \u00b7 ${idealAffectedText(r)}` : `same as used \u00b7 no lows or corrections after ${r.count === 1 ? "this meal" : "these " + r.count + " meals"}`}</span>`;
       return `<div class="rtrend">
         <div class="rtrend__head"><span class="rtrend__name">${escapeHtml(r.label)}</span><span class="rtrend__hours">${hours}</span></div>
         <div class="rtrend__track rtrend__track--double" role="img" aria-label="${escapeAttr(r.label)}: ${r.count > 0 ? "ideal " + ratioText(fmt(r.ideal)) + ", used " + ratioText(fmt(r.used)) : "no meals"}">
@@ -7087,7 +7087,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     }).join("") +
       `<div class="trend-legend"><span><span class="trend-legend__dot" style="background:var(--ink-soft);opacity:.45;"></span>Used</span><span><span class="trend-legend__dot" style="background:var(--ink-soft);"></span>Ideal</span><span><span class="trend-legend__tick"></span>Set now</span></div>` +
       `<p class="trend-caption trend-caption--tight">${idealCaption(res)}` +
-      (activityFilterNote() ? ` ${activityFilterNote()}` : "") +
+      (activityFilterNote() ? ` ${activityFilterNote()}${effectiveActivityFilter() === "without" && res.rows.some(r => r.kind === "activity") ? " Meals eaten at an activity ratio (such as Sport) are always included." : ""}` : "") +
       ` A longer ratio number means less insulin per gram of carbs. This is a pattern to talk through with your care team, not a dosing instruction.</p>`;
   }
 

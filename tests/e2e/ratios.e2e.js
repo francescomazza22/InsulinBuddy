@@ -51,7 +51,7 @@ t.section("IDEAL RATIO: low-treatment carbs after an injection are counted into 
   let d2 = await open(2);
   let rows2 = await rd(d2);
   t.check("the card shows, with 3 h selected by default", await d2.eval(`!document.getElementById("trend-card-ideal").hidden && document.querySelector("#trend-ideal-window .is-active").dataset.hours === "3"`));
-  t.check("Morning: 50 g + 15 g of low treatment at the same 5 u makes 1u:13g (it was 1u:10g)", rows2[0].v === "1u:13g" && /was 1u:10g \u00b7 1 of 1 meal followed by a low$/.test(rows2[0].n), JSON.stringify(rows2[0]));
+  t.check("Morning: 50 g + 15 g of low treatment at the same 5 u makes 1u:13g (it was 1u:10g)", rows2[0].v === "1u:13g" && /used 1u:10g on average \u00b7 1 of 1 meal followed by a low$/.test(rows2[0].n), JSON.stringify(rows2[0]));
   t.check("Lunch, with no low after it, is unchanged at 1u:8g", rows2[1].v === "1u:8g" && /same as used/.test(rows2[1].n), JSON.stringify(rows2[1]));
   t.check("the caption says how many lows were counted", /Within 3 h after a ratio-dosed meal: 1 low treated \(15 g of carbs, added to the meal's carbs\)/.test(await d2.text("#trend-card-ideal")), (await d2.text("#trend-card-ideal")).slice(-400));
   await pick(d2, 2);
@@ -86,7 +86,7 @@ t.section("IDEAL RATIO (2.68.2): corrections after a meal are counted too");
   const r3 = await d3.eval(`[...document.querySelectorAll("#trend-ideal .rtrend")].map(r => ({ name: r.querySelector(".rtrend__name").textContent, v: r.querySelector(".rtrend__value").textContent, n: r.querySelector(".rtrend__n").textContent }))`);
   console.log("  ", JSON.stringify(r3.slice(0, 2)));
   t.check("Morning: the correction and the low after it both count (6.5 u for 65 g = 1u:10g)", r3[0].v === "1u:10g" && /1 of 1 meal followed by a low or a correction$/.test(r3[0].n), JSON.stringify(r3[0]));
-  t.check("Lunch: 1 u of correction afterwards makes 6 u for 40 g = 1u:6.7g (was 1u:8g)", r3[1].v === "1u:6.7g" && /was 1u:8g \u00b7 1 of 1 meal followed by a correction$/.test(r3[1].n), JSON.stringify(r3[1]));
+  t.check("Lunch: 1 u of correction afterwards makes 6 u for 40 g = 1u:6.7g (was 1u:8g)", r3[1].v === "1u:6.7g" && /used 1u:8g on average \u00b7 1 of 1 meal followed by a correction$/.test(r3[1].n), JSON.stringify(r3[1]));
   const cap = await d3.text("#trend-card-ideal");
   t.check("the caption counts lows and corrections", /1 low treated \(15 g of carbs, added to the meal's carbs\) and 2 corrections \(2\.5 u, added to the meal's insulin\)/.test(cap), cap.slice(-500));
   t.check("a correction with no meal in the 3 h before is set aside, and says so", /1 correction had no ratio-dosed meal in the 3 h before, so isn't counted/.test(cap), cap.slice(-300));

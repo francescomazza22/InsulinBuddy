@@ -151,3 +151,10 @@ export function activitySummary(entries, readings, { days = 14, now = Date.now()
     activeDayStats: dayStats(active), restDayStats: dayStats(rest)
   };
 }
+
+/** A meal eaten at an activity ratio (Sport…) is near an activity by definition, so the "Without activity" filter would
+ * always empty those rows (2.105.6). Wraps a skip-predicate so such meals are never left out; everything else is as before. */
+export function keepActivityRatioMeals(skip, settings) {
+  const names = new Set(((settings && settings.activityRatios) || []).map(r => r && r.name).filter(Boolean));
+  return e => (e && names.has(e.ratioLabel) ? false : skip(e));
+}

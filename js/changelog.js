@@ -2,6 +2,14 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.105.6",
+    summary: "Ideal ratio: Sport now shows, and \"was\" is spelled out.",
+    changes: [
+      "Ideal ratio by time of day always said \"no meals\" for Sport. The default \"Without activity\" switch leaves out every meal near a logged activity, and a Sport-ratio meal always is. Meals eaten at an activity ratio are now always included (other meals near activity are still left out, as the note says)",
+      "\"was 1u:6g\" now reads \"used 1u:6g on average\": it is the average ratio you actually used for those meals in the period. The white tick is what the ratio is set to now"
+    ]
+  },
+  {
     version: "2.105.5",
     summary: "− and + stay beside the dose number.",
     changes: [
