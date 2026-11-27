@@ -22,18 +22,19 @@ const history = [
 ];
 const dev = await openDevice(app, { width: 1100, height: 900, mobile: false, inject: `if (!localStorage.getItem("insulinBuddy.v2")) { ${seedLocal(stateBlob({ history, settings }))} }`, wait: 1800 });
 
-t.section("TRENDS: average ratio by time of day");
+t.section("TRENDS: ratio by time of day (average used + ideal in one card, 2.105.7)");
 await dev.tab("history"); await dev.click('[data-seg="trends"]'); await sleep(500);
-const rows = await dev.eval(`[...document.querySelectorAll("#trend-ratios .rtrend")].map(r => ({ name: r.querySelector(".rtrend__name").textContent, value: r.querySelector(".rtrend__value").textContent, n: r.querySelector(".rtrend__n").textContent, bar: !!r.querySelector(".rtrend__bar"), mark: !!r.querySelector(".rtrend__mark") }))`);
-t.check("the card is showing", await dev.eval(`!document.getElementById("trend-card-ratios").hidden`));
+const rows = await dev.eval(`[...document.querySelectorAll("#trend-ideal .rtrend")].map(r => ({ name: r.querySelector(".rtrend__name").textContent, value: r.querySelector(".rtrend__value").textContent, n: r.querySelector(".rtrend__n").textContent, bar: !!r.querySelector(".rtrend__bar"), mark: !!r.querySelector(".rtrend__mark") }))`);
+t.check("the old separate Average ratio card is gone", await dev.eval(`!document.getElementById("trend-card-ratios") && !document.getElementById("trend-ratios")`));
+t.check("the card is showing", await dev.eval(`!document.getElementById("trend-card-ideal").hidden`));
 t.check("one row per bracket, in settings order, then activity ratios", JSON.stringify(rows.map(r => r.name)) === JSON.stringify(["Morning", "Lunch", "Evening", "Night", "Sport"]), JSON.stringify(rows.map(r => r.name)));
 t.check("Morning averages 1u:11g over 3 meals, with its range", rows[0].value === "1u:11g" && /3 meals/.test(rows[0].n) && /range 1u:10g.1u:12g/.test(rows[0].n), JSON.stringify(rows[0]));
 t.check("Lunch 1u:8g, Evening 1u:15g, Sport 1u:18g", rows[1].value === "1u:8g" && rows[2].value === "1u:15g" && rows[4].value === "1u:18g", JSON.stringify(rows));
 t.check("Night, never used, is listed with no bar and says so", rows[3].value === "—" && /no meals/.test(rows[3].n) && !rows[3].bar && rows[3].mark, JSON.stringify(rows[3]));
 t.check("every bracket shows a tick for its current setting", rows.every(r => r.mark));
 t.check("the low treated without insulin is not counted (Morning is 3 meals, not 4)", /3 meals/.test(rows[0].n));
-t.check("the meal with no saved ratio is mentioned, not silently dropped", /1 older meal has no ratio saved/.test(await dev.text("#trend-card-ratios")));
-await dev.eval(`document.getElementById("trend-card-ratios").scrollIntoView({block:"center"})`); await sleep(300); await dev.shot("/tmp/shots/ratios-trends.png");
+t.check("the meal with no saved ratio is mentioned, not silently dropped", /1 older meal has no ratio saved/.test(await dev.text("#trend-card-ideal")));
+await dev.eval(`document.getElementById("trend-card-ideal").scrollIntoView({block:"center"})`); await sleep(300); await dev.shot("/tmp/shots/ratios-trends.png");
 
 t.section("IDEAL RATIO: low-treatment carbs after an injection are counted into it");
 {
@@ -52,7 +53,7 @@ t.section("IDEAL RATIO: low-treatment carbs after an injection are counted into 
   let rows2 = await rd(d2);
   t.check("the card shows, with 3 h selected by default", await d2.eval(`!document.getElementById("trend-card-ideal").hidden && document.querySelector("#trend-ideal-window .is-active").dataset.hours === "3"`));
   t.check("Morning: 50 g + 15 g of low treatment at the same 5 u makes 1u:13g (it was 1u:10g)", rows2[0].v === "1u:13g" && /used 1u:10g on average \u00b7 1 of 1 meal followed by a low$/.test(rows2[0].n), JSON.stringify(rows2[0]));
-  t.check("Lunch, with no low after it, is unchanged at 1u:8g", rows2[1].v === "1u:8g" && /same as used/.test(rows2[1].n), JSON.stringify(rows2[1]));
+  t.check("Lunch, with no low after it, is unchanged at 1u:8g", rows2[1].v === "1u:8g" && /used 1u:8g on average \u00b7 1 meal, no lows or corrections after$/.test(rows2[1].n), JSON.stringify(rows2[1]));
   t.check("the caption says how many lows were counted", /Within 3 h after a ratio-dosed meal: 1 low treated \(15 g of carbs, added to the meal's carbs\)/.test(await d2.text("#trend-card-ideal")), (await d2.text("#trend-card-ideal")).slice(-400));
   await pick(d2, 2);
   t.check("a 2 h window still catches a low 2 h after", (await rd(d2))[0].v === "1u:13g");

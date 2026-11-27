@@ -369,6 +369,14 @@
           <button class="segmented__btn" data-range="30" type="button">30 days</button>
         </div>
 
+        <div class="trend-filter" id="trend-card-activity-filter" hidden>
+          <div class="ideal-window" id="trend-activity-filter" role="group" aria-label="Which meals the ratio and glucose cards use">
+            <button type="button" class="glucose-range-btn" data-actfilter="without">Without activity</button>
+            <button type="button" class="glucose-range-btn" data-actfilter="only">Near activity</button>
+            <button type="button" class="glucose-range-btn" data-actfilter="all">All meals</button>
+          </div>
+          <p class="trend-caption trend-caption--tight" id="trend-activity-filter-hint"></p>
+        </div>
         <div class="trend-stats" id="trend-stats"></div>
         <p class="trend-caption" id="trend-caption"></p>
 
@@ -399,9 +407,15 @@
           <h2 class="panel-card__title">By meal</h2>
           <div id="trend-meal-breakdown"></div>
         </div>
-        <div class="panel-card" id="trend-card-ratios" hidden>
-          <h2 class="panel-card__title">Average ratio by time of day</h2>
-          <div id="trend-ratios"></div>
+        <div class="panel-card" id="trend-card-ideal" hidden>
+          <h2 class="panel-card__title">Ratio by time of day</h2>
+          <p class="trend-caption trend-caption--tight" style="margin-top:-4px;">What you used, and the ratio that would have matched each meal once what followed it is counted in: carbs eaten to treat a low are added to the meal's carbs, and correction insulin to its insulin. Count what followed within:</p>
+          <div class="ideal-window" id="trend-ideal-window" role="group" aria-label="How long after a meal to count low treatments and corrections">
+            <button type="button" class="glucose-range-btn" data-hours="2">2 h</button>
+            <button type="button" class="glucose-range-btn is-active" data-hours="3">3 h</button>
+            <button type="button" class="glucose-range-btn" data-hours="4">4 h</button>
+          </div>
+          <div id="trend-ideal"></div>
         </div>
         <div class="panel-card" id="trend-card-ratio-time" hidden>
           <h2 class="panel-card__title">Ratio over time</h2>
@@ -410,25 +424,6 @@
           <div id="ratio-time-chart"></div>
           <div class="trend-legend" id="ratio-time-legend"></div>
           <p class="trend-caption trend-caption--tight" id="ratio-time-caption"></p>
-        </div>
-        <div class="panel-card" id="trend-card-activity-filter" hidden>
-          <h2 class="panel-card__title">Meals near activity</h2>
-          <p class="trend-caption trend-caption--tight" style="margin-top:-4px;" id="trend-activity-filter-hint"></p>
-          <div class="ideal-window" id="trend-activity-filter" role="group" aria-label="Which meals the ideal ratio and glucose insights use">
-            <button type="button" class="glucose-range-btn" data-actfilter="without">Without activity</button>
-            <button type="button" class="glucose-range-btn" data-actfilter="only">Near activity</button>
-            <button type="button" class="glucose-range-btn" data-actfilter="all">All meals</button>
-          </div>
-        </div>
-        <div class="panel-card" id="trend-card-ideal" hidden>
-          <h2 class="panel-card__title">Ideal ratio by time of day</h2>
-          <p class="trend-caption trend-caption--tight" style="margin-top:-4px;">The ratio that would have matched each meal once what followed it is counted in: carbs eaten to treat a low are added to the meal's carbs, and correction insulin to its insulin. Count what followed within:</p>
-          <div class="ideal-window" id="trend-ideal-window" role="group" aria-label="How long after a meal to count low treatments and corrections">
-            <button type="button" class="glucose-range-btn" data-hours="2">2 h</button>
-            <button type="button" class="glucose-range-btn is-active" data-hours="3">3 h</button>
-            <button type="button" class="glucose-range-btn" data-hours="4">4 h</button>
-          </div>
-          <div id="trend-ideal"></div>
         </div>
         <div id="trend-insights"></div>
         <div class="empty-state" id="trends-empty" hidden>

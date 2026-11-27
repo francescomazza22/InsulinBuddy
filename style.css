@@ -2528,3 +2528,10 @@ html[data-input="mouse"] .merge-bar button { min-height: 34px; }
    A larger iPhone text size wraps a label onto two lines rather than cutting it. */
 @media (max-width: 459px) { .dose-card__controls .pill-btn svg { display: none; } }
 .dose-card__controls .pill-btn { white-space: normal; text-align: center; line-height: 1.15; }
+
+/* 2.105.7: "Meals near activity" is a chip row under the period switch, not a card of its own. */
+.trend-filter { margin: 0 0 var(--space-m); }
+.trend-filter .ideal-window { margin: 0; gap: var(--space-3xs); flex-wrap: wrap; justify-content: center; }
+.trend-filter .glucose-range-btn { padding-left: var(--space-s); padding-right: var(--space-s); font-size: var(--fs-xs); white-space: nowrap; }
+.trend-filter .glucose-range-btn small { font-size: var(--fs-2xs); opacity: 0.8; }
+.trend-filter .trend-caption { margin-bottom: 0; }

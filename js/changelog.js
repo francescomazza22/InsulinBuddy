@@ -2,6 +2,14 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.105.7",
+    summary: "One Ratio by time of day card; the activity choice moves to the top.",
+    changes: [
+      "Average ratio by time of day and Ideal ratio by time of day said the same thing twice, and could disagree (one counted every meal, the other left out meals near an activity). They are now one card, Ratio by time of day: each row shows the ideal ratio, then what you used on average (with its range) and how many meals were followed by a low or a correction. Both bars and the Set now tick are on one line",
+      "The Meals near activity choice is no longer a card of its own. Without activity / Near activity / All meals are chips right under the 7, 14, 30 days switch, with how many meals fall in each, because the ratio and glucose cards below all use it"
+    ]
+  },
+  {
     version: "2.105.6",
     summary: "Ideal ratio: Sport now shows, and \"was\" is spelled out.",
     changes: [

@@ -45,6 +45,7 @@ const sw = await dev.eval(`(() => { const c = document.getElementById("trend-car
 t.check("shown, because some meals were near a ride", !sw.hidden);
 t.check("says how many meals were near activity", sw.hint.includes(`${weekdays} of ${weekdays + weekends} meals`), sw.hint);
 t.check("defaults to Without activity", sw.btns.find(b => b.f === "without").on);
+t.check("the choice is a chip row under the period switch, above the stats (not a card of its own)", await dev.eval(`(() => { const f = document.getElementById("trend-card-activity-filter"), r = document.getElementById("trends-range-segmented"), st = document.getElementById("trend-stats"); return !f.classList.contains("panel-card") && !!(r.compareDocumentPosition(f) & 4) && !!(f.compareDocumentPosition(st) & 4); })()`));
 t.check("buttons carry their meal counts", sw.btns.map(b => b.text.replace(/\s+/g, " ")).join("|") === `Without activity ${weekends}|Near activity ${weekdays}|All meals ${weekdays + weekends}`, sw.btns.map(b => b.text).join("|"));
 const outcomeN = () => dev.eval(`(() => { const c = [...document.querySelectorAll("#trend-insights .ins-card")].find(x => x.querySelector(".panel-card__title").textContent === "Where glucose is 3 hours after a meal"); return c ? c.querySelector(".ins-row .rtrend__n").textContent : ""; })()`);
 let o = await outcomeN();
@@ -52,7 +53,8 @@ t.check("outcome card uses only the quiet-morning meals", o.startsWith(`${weeken
 t.check("the insights say meals near activity were left out", /Meal cards: \d+ meals? near a logged activity left out/.test(await dev.text("#trend-insights")));
 const idealCap = await dev.text("#trend-ideal");
 t.check("the ideal ratio caption says so too", idealCap.includes(`${weekdays} meals near a logged activity left out`), idealCap.slice(-220));
-if (SHOTS) { await dev.eval(`document.getElementById("trend-card-activity-filter").scrollIntoView({ block: "start" })`); await sleep(300); await dev.shot(`${SHOTS}/as-switch-${W}${dark ? "-dark" : ""}.png`); }
+if (SHOTS) { await dev.eval(`window.scrollTo(0, 0)`); await sleep(300); await dev.shot(`${SHOTS}/as-top-${W}${dark ? "-dark" : ""}.png`); }
+if (SHOTS) { await dev.eval(`document.getElementById("trend-card-ideal").scrollIntoView({ block: "start" })`); await sleep(300); await dev.shot(`${SHOTS}/as-switch-${W}${dark ? "-dark" : ""}.png`); }
 await dev.click('[data-actfilter="only"]'); await sleep(400);
 o = await outcomeN();
 t.check("Near activity: only the ride mornings", o.startsWith(`${weekdays} meal`), o);

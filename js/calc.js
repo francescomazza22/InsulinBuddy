@@ -598,6 +598,7 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
       label: name, kind, ...extra, count: v.length,
       used: v.length ? mean(v, x => x.used) : null,
       ideal: v.length ? mean(v, x => x.ideal) : null,
+      minUsed: v.length ? Math.min(...v.map(x => x.used)) : null, maxUsed: v.length ? Math.max(...v.map(x => x.used)) : null,
       affected: v.filter(x => x.hadLow || x.hadCorrection).length,
       withLows: v.filter(x => x.hadLow).length, withCorrections: v.filter(x => x.hadCorrection).length, withExtra: v.filter(x => x.hadExtra).length,
       rescueCarbs: v.reduce((s, x) => s + x.r, 0),

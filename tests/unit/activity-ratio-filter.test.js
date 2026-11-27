@@ -25,3 +25,11 @@ test("Sport meals stay in; ordinary meals near activity are still left out", () 
   const rows2 = idealRatioByBracket(near, settings, 4, { skip: keepActivityRatioMeals(activitySkip("without", nearActivity(near)), settings) }).rows;
   assert.equal(rows2.find(r => r.label === "Lunch").count, 1, "a Lunch meal near the activity is still excluded");
 });
+
+test("each bracket row carries the range of ratios used (for the merged Ratio by time of day card)", () => {
+  const h = [meal(t0, "Lunch", 7), meal(t0 + 24 * H, "Lunch", 9), meal(t0 + 48 * H, "Lunch", 8)];
+  const row = idealRatioByBracket(h, settings, 4).rows.find(r => r.label === "Lunch");
+  assert.equal(row.minUsed, 7); assert.equal(row.maxUsed, 9); assert.equal(row.used, 8);
+  const none = idealRatioByBracket(h, settings, 4).rows.find(r => r.label === "Sport");
+  assert.equal(none.minUsed, null); assert.equal(none.maxUsed, null);
+});

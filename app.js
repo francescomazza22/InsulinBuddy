@@ -6721,7 +6721,6 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const emptyBox = el("trends-empty");
     if (!chartCarbsBox) return; // view not in the DOM yet on first boot
     const cards = ["trend-card-carbs", "trend-card-dose", "trend-card-meals"].map(id => el(id));
-    const ratioCard = el("trend-card-ratios");
     const captionBox = el("trend-caption");
 
     // Day buckets, oldest first. Built with setDate() rather than "now minus
@@ -6769,7 +6768,6 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       renderBasalTrend(buckets, basalSummary, 320);
       renderCalorieTrend(days, false, 320);
       renderNutrientTrend(days, false);
-      if (ratioCard) ratioCard.hidden = true;
       if (el("trend-card-ideal")) el("trend-card-ideal").hidden = true;
       renderRatioTime(days);   // a ratio changed in Settings in this period is still worth showing
       return;
@@ -6853,7 +6851,6 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     renderCalorieTrend(days, true, width);
     renderNutrientTrend(days, true);
     renderTrendMealBreakdown(inRange);
-    renderRatioTrend(inRange);
     renderRatioTime(days);
     renderActivityFilter(inRange);
     renderIdealRatioTrend(inRange);
@@ -6861,35 +6858,6 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
 
   // "Average ratio by time of day": for each of your brackets, the insulin-to-carb ratio actually used in this period.
-  function renderRatioTrend(inRange) {
-    const card = el("trend-card-ratios"), box = el("trend-ratios");
-    if (!card || !box) return;
-    const res = ratioByBracket(inRange, state.settings);
-    card.hidden = res.total === 0;
-    if (res.total === 0) { box.innerHTML = ""; return; }
-    const fmt = n => String(round1(n));
-    const scale = Math.max(1, ...res.rows.map(r => Math.max(r.max || 0, r.current || 0))) * 1.08;
-    box.innerHTML = res.rows.map(r => {
-      const pct = v => Math.max(0, Math.min(100, (v / scale) * 100));
-      const hours = r.start ? `${escapeHtml(r.start)}\u2013${escapeHtml(r.end)}${daysLabel(r) ? " \u00b7 " + escapeHtml(daysLabel(r)) : ""}` : (r.kind === "activity" ? "activity" : "");
-      const colour = r.color && /^#[0-9a-fA-F]{3,8}$/.test(r.color) ? r.color : "var(--acc-1)";
-      const used = r.count > 0
-        ? `<span class="rtrend__value">${ratioText(fmt(r.avg))}</span><span class="rtrend__n">${r.count} meal${r.count === 1 ? "" : "s"}${r.min !== r.max ? ` \u00b7 range ${ratioText(fmt(r.min))}\u2013${ratioText(fmt(r.max))}` : ""}</span>`
-        : `<span class="rtrend__value rtrend__value--none">\u2014</span><span class="rtrend__n">no meals</span>`;
-      return `<div class="rtrend">
-        <div class="rtrend__head"><span class="rtrend__name">${escapeHtml(r.label)}</span><span class="rtrend__hours">${hours}</span></div>
-        <div class="rtrend__track" role="img" aria-label="${escapeAttr(r.label)}: ${r.count > 0 ? "average " + ratioText(fmt(r.avg)) : "no meals"}${r.current ? ", currently set to " + ratioText(fmt(r.current)) : ""}">
-          ${r.count > 0 ? `<div class="rtrend__bar" style="width:${pct(r.avg)}%;background:${colour};"></div>` : ""}
-          ${r.current ? `<div class="rtrend__mark" style="left:${pct(r.current)}%;" title="Currently set to ${ratioText(fmt(r.current))}"></div>` : ""}
-        </div>
-        <div class="rtrend__figures">${used}</div>
-      </div>`;
-    }).join("") +
-      `<p class="trend-caption trend-caption--tight">Bars show the average grams of carbs per unit of insulin used in each bracket; the tick marks what that bracket is set to now.` +
-      (res.unrecorded > 0 ? ` ${res.unrecorded} older meal${res.unrecorded === 1 ? " has" : "s have"} no ratio saved, so ${res.unrecorded === 1 ? "isn't" : "aren't"} counted.` : "") + `</p>`;
-  }
-
-
   // "Ratio over time" (2.76.0): the ratio each meal was dosed with, per bracket, through the Trends period, and (dashed) what
   // the bracket was set to, from the changes recorded since 2.76.0. js/ratio-history.js has the data; this draws it.
   const RATIO_TIME_KEY = "insulinBuddy.ratioTimeBracket";
@@ -7004,7 +6972,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const c = activityFilterCounts;
     card.hidden = c.near === 0;
     if (c.near === 0) return;
-    hint.textContent = `Exercise lowers glucose for hours, so meals eaten from ${NEAR_BEFORE_HOURS}\u00a0h before to ${NEAR_AFTER_HOURS}\u00a0h after a logged activity end lower and make a ratio look stronger than it is. ${c.near} of ${c.near + c.other} meals in this period were. The ideal ratio and the glucose insights below use:`;
+    hint.textContent = `${c.near} of ${c.near + c.other} meals in this period were near a logged activity (${NEAR_BEFORE_HOURS}\u00a0h before to ${NEAR_AFTER_HOURS}\u00a0h after). The ratio and glucose cards below use:`;
     const counts = { without: c.other, only: c.near, all: c.near + c.other };
     box.querySelectorAll("[data-actfilter]").forEach(b => {
       const on = b.dataset.actfilter === activityFilter;
@@ -7064,6 +7032,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const card = el("trend-card-ideal"), box = el("trend-ideal");
     if (!card || !box) return;
     const res = idealRatioByBracket(inRange, state.settings, idealWindowHours, { skip: keepActivityRatioMeals(mealSkip(), state.settings) });
+    res.unrecorded = ratioByBracket(inRange, state.settings).unrecorded;   // dosed meals with no ratio saved (older entries)
     card.hidden = res.total === 0 && effectiveActivityFilter() === "all";
     if (idealPicker) idealPicker.querySelectorAll("[data-hours]").forEach(b => { const on = Number(b.dataset.hours) === idealWindowHours; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
     if (res.total === 0) { box.innerHTML = card.hidden ? "" : `<p class="trend-caption trend-caption--tight">No ratio-dosed meals with this choice. ${escapeHtml(activityFilterNote())}</p>`; return; }
@@ -7073,9 +7042,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     box.innerHTML = res.rows.map(r => {
       const hours = r.start ? `${escapeHtml(r.start)}\u2013${escapeHtml(r.end)}${daysLabel(r) ? " \u00b7 " + escapeHtml(daysLabel(r)) : ""}` : (r.kind === "activity" ? "activity" : "");
       const colour = r.color && /^#[0-9a-fA-F]{3,8}$/.test(r.color) ? r.color : "var(--acc-1)";
+      const range = r.count > 1 && r.minUsed !== r.maxUsed ? ` \u00b7 range ${ratioText(fmt(r.minUsed))}\u2013${ratioText(fmt(r.maxUsed))}` : "";
       const figures = r.count === 0
         ? `<span class="rtrend__value rtrend__value--none">\u2014</span><span class="rtrend__n">no meals</span>`
-        : `<span class="rtrend__value">${ratioText(fmt(r.ideal))}</span><span class="rtrend__n">${r.affected > 0 ? `used ${ratioText(fmt(r.used))} on average \u00b7 ${idealAffectedText(r)}` : `same as used \u00b7 no lows or corrections after ${r.count === 1 ? "this meal" : "these " + r.count + " meals"}`}</span>`;
+        : `<span class="rtrend__value">${ratioText(fmt(r.ideal))}</span><span class="rtrend__n">used ${ratioText(fmt(r.used))} on average${range} \u00b7 ${r.affected > 0 ? idealAffectedText(r) : `${plural(r.count, "meal", "meals")}, no lows or corrections after`}</span>`;
       return `<div class="rtrend">
         <div class="rtrend__head"><span class="rtrend__name">${escapeHtml(r.label)}</span><span class="rtrend__hours">${hours}</span></div>
         <div class="rtrend__track rtrend__track--double" role="img" aria-label="${escapeAttr(r.label)}: ${r.count > 0 ? "ideal " + ratioText(fmt(r.ideal)) + ", used " + ratioText(fmt(r.used)) : "no meals"}">
@@ -7087,7 +7057,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     }).join("") +
       `<div class="trend-legend"><span><span class="trend-legend__dot" style="background:var(--ink-soft);opacity:.45;"></span>Used</span><span><span class="trend-legend__dot" style="background:var(--ink-soft);"></span>Ideal</span><span><span class="trend-legend__tick"></span>Set now</span></div>` +
       `<p class="trend-caption trend-caption--tight">${idealCaption(res)}` +
-      (activityFilterNote() ? ` ${activityFilterNote()}${effectiveActivityFilter() === "without" && res.rows.some(r => r.kind === "activity") ? " Meals eaten at an activity ratio (such as Sport) are always included." : ""}` : "") +
+      (res.unrecorded > 0 ? ` ${res.unrecorded} older meal${res.unrecorded === 1 ? " has" : "s have"} no ratio saved, so ${res.unrecorded === 1 ? "isn't" : "aren't"} counted.` : "") +
+      (activityFilterNote() ? ` ${activityFilterNote()} Exercise lowers glucose for hours, so those meals can make a ratio look stronger than it is.${effectiveActivityFilter() === "without" && res.rows.some(r => r.kind === "activity") ? " Meals eaten at an activity ratio (such as Sport) are always included." : ""}` : "") +
       ` A longer ratio number means less insulin per gram of carbs. This is a pattern to talk through with your care team, not a dosing instruction.</p>`;
   }
 
@@ -7143,7 +7114,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (!box || !lastInsights) return;
     const { entries, readings } = lastInsights;
     const cards = [];
-    const skip = mealSkip();   // meals near a logged activity, per the "Meals near activity" switch (2.67.0)
+    const skip = mealSkip();   // meals near a logged activity, per the meal-choice chips at the top of Trends (2.67.0, 2.105.7)
 
     // 1. Glucose after meals
     const cur = postMealCurves(entries, readings, { hours: 4, stepMin: 15, skip });
@@ -7251,7 +7222,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     }
 
     const filterNote = activityFilterNote();
-    if (filterNote && cards.length) cards.unshift(`<p class="trend-caption">Meal cards: ${escapeHtml(filterNote)} Change this under “Meals near activity” above.</p>`);
+    if (filterNote && cards.length) cards.unshift(`<p class="trend-caption">Meal cards: ${escapeHtml(filterNote)} Change this with the meal choice at the top.</p>`);
     box.innerHTML = `<h3 class="ins-heading">Glucose insights</h3>` + (cards.length ? cards.join("") + `<p class="trend-caption">These describe what happened after past meals and doses. They are patterns to talk through with your care team, not dosing instructions.</p>` : `<p class="trend-caption">Not enough overlap between logged meals and glucose readings in this period yet. Insights need readings around each meal (the Nightscout history that Insulin Buddy stores).</p>`);
   }
   document.addEventListener("click", e => {
