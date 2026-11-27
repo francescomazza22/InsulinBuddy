@@ -33,3 +33,10 @@ test("each bracket row carries the range of ratios used (for the merged Ratio by
   const none = idealRatioByBracket(h, settings, 4).rows.find(r => r.label === "Sport");
   assert.equal(none.minUsed, null); assert.equal(none.maxUsed, null);
 });
+
+test("rows say how many meals the filter left out (2.105.8)", () => {
+  const skip = activitySkip("without", nearActivity(history));
+  const sport = idealRatioByBracket(history, settings, 4, { skip }).rows.find(r => r.label === "Sport");
+  assert.equal(sport.count, 0); assert.equal(sport.skipped, 1);
+  assert.equal(idealRatioByBracket(history, settings, 4, { skip: keepActivityRatioMeals(skip, settings) }).rows.find(r => r.label === "Sport").skipped, 0);
+});

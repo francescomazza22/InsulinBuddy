@@ -575,11 +575,12 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
       if (m) { extra.set(m, (extra.get(m) || 0) + u); correctionsCounted++; correctionUnits += u; } else correctionsUnattached++;
     }
   }
-  const groups = new Map();
+  const groups = new Map(), skipped = new Map();   // skipped: meals `skip` left out, per bracket (2.105.8)
   for (const e of list) {
     // `skip` (2.67.0) leaves a meal out of the figures (e.g. one eaten near a logged activity). Low treatments are still
     // credited to the meal before them above, so leaving a meal out never moves its lows onto another one.
-    if (!ratioWasApplied(e) || skip(e)) continue;
+    if (!ratioWasApplied(e)) continue;
+    if (skip(e)) { skipped.set(e.ratioLabel || "", (skipped.get(e.ratioLabel || "") || 0) + 1); continue; }
     const key = e.ratioLabel || "";
     // An extra chosen at the meal (2.84.0) is insulin it got beyond C/R, so it counts like a correction credited to it.
     const x = cleanExtraUnits(e.extraDose);
@@ -595,7 +596,7 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
     seen.add(name);
     const v = groups.get(name) || [];
     rows.push({
-      label: name, kind, ...extra, count: v.length,
+      label: name, kind, ...extra, count: v.length, skipped: skipped.get(name) || 0,
       used: v.length ? mean(v, x => x.used) : null,
       ideal: v.length ? mean(v, x => x.ideal) : null,
       minUsed: v.length ? Math.min(...v.map(x => x.used)) : null, maxUsed: v.length ? Math.max(...v.map(x => x.used)) : null,

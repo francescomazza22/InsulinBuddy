@@ -21,7 +21,7 @@ for (let d = 1; d <= 13; d++) {
   const day = new Date(now - d * 24 * HOUR); day.setHours(7, 30, 0, 0);
   const B = day.getTime(), dow = day.getDay(), weekend = dow === 0 || dow === 6;
   history.push(meal("b" + d, B, { mealType: "breakfast", ratioLabel: "Breakfast", ratioValue: 8 }));
-  if (!weekend) { history.push(makeActivityEntry({ type: "cycle", minutes: 20, intensity: "moderate", ts: B + 48 * MIN, now: B + 48 * MIN + d })); weekdays++; } else weekends++;
+  if (!weekend) { history.push(makeActivityEntry({ type: "cycle", minutes: 40, intensity: "moderate", ts: B + 48 * MIN, now: B + 48 * MIN + d })); weekdays++; } else weekends++;
   days.push({ B, weekend });
 }
 history.sort((a, b) => b.ts - a.ts);
@@ -69,7 +69,7 @@ t.section("ACTIVITY SUMMARY card");
 await dev.waitFor(titleIs("Activity summary"), 8000);
 const sum = await dev.eval(`(() => { const c = [...document.querySelectorAll("#trend-insights .ins-card")].find(x => x.querySelector(".panel-card__title").textContent === "Activity summary"); return { cols: [...c.querySelectorAll(".ins-col")].map(x => x.textContent.replace(/\\s+/g, " ").trim()), types: [...c.querySelectorAll("li")].map(x => x.textContent.replace(/\\s+/g, " ").trim()) }; })()`);
 console.log("  ", JSON.stringify(sum));
-t.check("minutes a week, with its unit", new RegExp(`^A week\\s*${Math.round(weekdays * 20 / 14 * 7)} min`).test(sum.cols[0]), sum.cols[0]);
+t.check("minutes a week, with its unit", new RegExp(`^A week\\s*${Math.round(weekdays * 40 / 14 * 7)} min`).test(sum.cols[0]), sum.cols[0]);
 t.check("active days out of the period", new RegExp(`^Active days\\s*${weekdays} of 14`).test(sum.cols[1]), sum.cols[1]);
 t.check("cycling listed with total time and count", sum.types[0].startsWith("Cycling") && sum.types[0].includes(`${weekdays} times`), sum.types[0]);
 t.check("active days vs rest days columns, in range and the night after", sum.cols.length === 4 && /in range/.test(sum.cols[2]) && /night after/.test(sum.cols[2]) && sum.cols[3].startsWith("Rest days"), sum.cols.slice(2).join(" / "));

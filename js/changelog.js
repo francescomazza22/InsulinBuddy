@@ -2,6 +2,15 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.105.8",
+    summary: "Short rides no longer hide your meals from the ratio card.",
+    changes: [
+      "Ratio by time of day showed Morning, Evening and Night as \"no meals\" because the default Without activity choice left out every meal near ANY logged activity, and your short commute rides sit beside nearly every morning and evening meal. A meal now counts as near activity only if it is near a workout: moderate or hard, 30 minutes or more (pieces within 15 minutes of each other, such as a hard 23 min then a moderate 25 min from Apple Health, join into one workout). Light activity and short rides no longer count. On your last 31 days this changes Morning from 27 of 27 meals hidden to 1, and Evening from 17 of 19 to 4",
+      "A row that is still empty because of the choice now says how many meals are hidden, instead of just \"no meals\"",
+      "The same rule applies to the glucose cards that use this choice and to Breakfast: active vs quiet mornings"
+    ]
+  },
+  {
     version: "2.105.7",
     summary: "One Ratio by time of day card; the activity choice moves to the top.",
     changes: [

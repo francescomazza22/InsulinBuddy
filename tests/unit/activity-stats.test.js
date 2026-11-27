@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nearActivity, activitySkip, countNearActivity, breakfastByActivity, activitySummary } from "../../js/activity-stats.js";
+import { nearActivity, workoutSpans, activitySkip, countNearActivity, breakfastByActivity, activitySummary } from "../../js/activity-stats.js";
 import { postMealCurves, outcomeByBracket, foodImpact, correctionEffectiveness, iobStacking } from "../../js/insights.js";
 import { idealRatioByBracket } from "../../js/calc.js";
 import { makeActivityEntry } from "../../js/activity.js";
@@ -11,16 +11,16 @@ const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 const at = (day, h, m = 0) => new Date(2026, 9, 5 + day, h, m).getTime();
 let n = 0;
 const meal = (ts, over = {}) => ({ id: `m${++n}`, ts, mealType: "breakfast", items: [{ name: "Porridge", grams: 60, carbs: 40, refType: "food" }], totalCarbs: 40, mealDose: 4, correctionDose: 0, noInsulin: false, ratioLabel: "Breakfast", ratioValue: 10, ...over });
-const ride = (ts, minutes = 20, over = {}) => ({ ...makeActivityEntry({ type: "cycle", minutes, intensity: "moderate", ts, now: ts }), id: `a${++n}`, ...over });
+const ride = (ts, minutes = 40, over = {}) => ({ ...makeActivityEntry({ type: "cycle", minutes, intensity: "moderate", ts, now: ts }), id: `a${++n}`, ...over });
 // Readings every 5 minutes: `fn(t)` gives mg/dL.
 function readings(from, to, fn) { const out = []; for (let t = from; t <= to; t += 5 * MIN) out.push({ at: t, mgdl: fn(t) }); return out; }
 
 test("near activity: from 2 h before the meal to 4 h after it, by overlap", () => {
   const m = meal(at(0, 8));
   const cases = [
-    [ride(at(0, 5, 30), 20), false],   // ended 5:50, more than 2 h before
-    [ride(at(0, 5, 50), 20), true],    // ends 6:10, inside 2 h before
-    [ride(at(0, 8, 18), 19), true],    // the commute right after breakfast
+    [ride(at(0, 5, 20), 30), false],   // ended 5:50, more than 2 h before
+    [ride(at(0, 5, 50), 30), true],    // ends 6:20, inside 2 h before
+    [ride(at(0, 8, 18), 30), true],    // a workout right after breakfast
     [ride(at(0, 11, 50), 30), true],   // starts within 4 h after
     [ride(at(0, 12, 10), 30), false]   // starts more than 4 h after
   ];
@@ -49,7 +49,7 @@ function fortnight() {
     const weekend = d % 7 >= 5;
     const b = meal(at(d, 7, 30));
     entries.push(b);
-    if (!weekend) entries.push(ride(at(d, 8, 18), 20));
+    if (!weekend) entries.push(ride(at(d, 8, 18), 30));
     const base = 130;
     rs.push(...readings(at(d, 0), at(d, 23, 55), t => {
       const h = (t - b.ts) / HOUR;
@@ -121,10 +121,10 @@ test("activity summary: minutes, active days, types, and glucose on active vs re
   entries.push({ ...makeActivityEntry({ type: "walk", minutes: 45, intensity: "light", ts: at(5, 15), now: at(5, 15) }), id: "w1" });
   const s = activitySummary(entries, rs, { days: 14, now: at(13, 20) });
   assert.equal(s.sessions, 11);
-  assert.equal(s.totalMinutes, 10 * 20 + 45);
-  assert.equal(Math.round(s.minutesPerWeek), Math.round((245 / 14) * 7));
+  assert.equal(s.totalMinutes, 10 * 30 + 45);
+  assert.equal(Math.round(s.minutesPerWeek), Math.round((345 / 14) * 7));
   assert.equal(s.activeDays, 11);
-  assert.deepEqual(s.byType.map(t => [t.label, t.n, t.minutes]), [["Cycling", 10, 200], ["Walk", 1, 45]]);
+  assert.deepEqual(s.byType.map(t => [t.label, t.n, t.minutes]), [["Cycling", 10, 300], ["Walk", 1, 45]]);
   assert.equal(s.activeDayStats.days, 11);
   assert.equal(s.restDayStats.days, 3);
   assert.ok(s.activeDayStats.tir > 90);
@@ -132,4 +132,17 @@ test("activity summary: minutes, active days, types, and glucose on active vs re
   assert.ok(s.activeDayStats.nights >= 10);   // the night after today hasn't happened
   // Older activities are outside the period.
   assert.equal(activitySummary(entries, rs, { days: 7, now: at(13, 20) }).sessions, 5);
+});
+
+test("near activity counts workouts, not commutes (2.105.8)", () => {
+  const H = 3600000, t = Date.UTC(2026, 10, 10, 8), meal = { ts: t + H, mealType: "breakfast", totalCarbs: 40, mealDose: 4 };
+  const ride20 = ride(t, 20), ride30 = ride(t, 30), light60 = { ...ride(t, 60), intensity: "light" };
+  assert.equal(nearActivity([meal, ride20])(meal), false, "a 20 min ride (a commute) does not count");
+  assert.equal(nearActivity([meal, ride30])(meal), true, "30 min does");
+  assert.equal(nearActivity([meal, light60])(meal), false, "light activity never counts");
+  // one session sent as two pieces (hard 23 min, then moderate 25 min, 2 min apart) is one 48 min workout
+  const hard = { ...ride(t, 23), intensity: "hard" }, mod = ride(t + 25 * 60000, 25);
+  assert.equal(workoutSpans([hard, mod]).length, 1);
+  assert.equal(nearActivity([meal, hard, mod])(meal), true);
+  assert.equal(workoutSpans([hard]).length, 0, "23 min alone is under 30");
 });

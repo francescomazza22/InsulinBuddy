@@ -32,8 +32,23 @@ export function activitySpans(entries) {
  * (entry) => true when a logged activity overlaps the time from `beforeHours` before the entry to `afterHours` after it.
  * Activities themselves, basal and anything without a time are never "near activity".
  */
+/** Real workouts (2.105.8): moderate or hard activities, pieces starting within `joinGapMin` of the previous one's end joined
+ * into one (Apple Health sends one session as several), kept when they covered at least `minMinutes` in all. A short easy
+ * ride (a commute) is not one: on Francesco's data every Morning meal was "near activity" because of commute rides. Light
+ * activity and short pieces never count. Same joining and 30-minute default as the basal-after-activity rule. */
+export const NEAR_MIN_MINUTES = 30, NEAR_JOIN_GAP_MIN = 15;
+export function workoutSpans(entries, { minMinutes = NEAR_MIN_MINUTES, joinGapMin = NEAR_JOIN_GAP_MIN } = {}) {
+  const pieces = activitySpans(entries).filter(x => (x.a.intensity === "moderate" || x.a.intensity === "hard") && x.end > x.start);
+  const out = []; let cur = null;
+  for (const p of pieces) {
+    if (cur && p.start <= cur.end + joinGapMin * MIN) { cur.covered += Math.max(0, p.end - Math.max(p.start, cur.end)); cur.end = Math.max(cur.end, p.end); }
+    else { cur = { start: p.start, end: p.end, covered: p.end - p.start }; out.push(cur); }
+  }
+  return out.filter(w => w.covered >= minMinutes * MIN);
+}
+
 export function nearActivity(entries, { beforeHours = NEAR_BEFORE_HOURS, afterHours = NEAR_AFTER_HOURS } = {}) {
-  const spans = activitySpans(entries);
+  const spans = workoutSpans(entries);
   return e => {
     if (!e || notMeal(e) || !Number.isFinite(e.ts) || !spans.length) return false;
     const w0 = e.ts - beforeHours * HOUR, w1 = e.ts + afterHours * HOUR;

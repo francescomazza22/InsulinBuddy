@@ -6972,7 +6972,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const c = activityFilterCounts;
     card.hidden = c.near === 0;
     if (c.near === 0) return;
-    hint.textContent = `${c.near} of ${c.near + c.other} meals in this period were near a logged activity (${NEAR_BEFORE_HOURS}\u00a0h before to ${NEAR_AFTER_HOURS}\u00a0h after). The ratio and glucose cards below use:`;
+    hint.textContent = `${c.near} of ${c.near + c.other} meals in this period were near a workout (moderate or hard, 30+ min; ${NEAR_BEFORE_HOURS}\u00a0h before to ${NEAR_AFTER_HOURS}\u00a0h after). The ratio and glucose cards below use:`;
     const counts = { without: c.other, only: c.near, all: c.near + c.other };
     box.querySelectorAll("[data-actfilter]").forEach(b => {
       const on = b.dataset.actfilter === activityFilter;
@@ -7044,7 +7044,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const colour = r.color && /^#[0-9a-fA-F]{3,8}$/.test(r.color) ? r.color : "var(--acc-1)";
       const range = r.count > 1 && r.minUsed !== r.maxUsed ? ` \u00b7 range ${ratioText(fmt(r.minUsed))}\u2013${ratioText(fmt(r.maxUsed))}` : "";
       const figures = r.count === 0
-        ? `<span class="rtrend__value rtrend__value--none">\u2014</span><span class="rtrend__n">no meals</span>`
+        ? `<span class="rtrend__value rtrend__value--none">\u2014</span><span class="rtrend__n">${r.skipped ? `no meals shown \u00b7 ${plural(r.skipped, "meal", "meals")} hidden near an activity (choose All meals above)` : "no meals"}</span>`
         : `<span class="rtrend__value">${ratioText(fmt(r.ideal))}</span><span class="rtrend__n">used ${ratioText(fmt(r.used))} on average${range} \u00b7 ${r.affected > 0 ? idealAffectedText(r) : `${plural(r.count, "meal", "meals")}, no lows or corrections after`}</span>`;
       return `<div class="rtrend">
         <div class="rtrend__head"><span class="rtrend__name">${escapeHtml(r.label)}</span><span class="rtrend__hours">${hours}</span></div>
