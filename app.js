@@ -47,6 +47,7 @@ import { sessionLevel, primaryTotp, verifyCode, startTotpSetup, cancelTotpSetup,
 import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
 import { nutrientSummary, per100Index, compareToGuide, NUTRIENTS, missingReport, CHECKED_FIELDS } from "./js/nutrients.js";
 import { foodNameMatches } from "./js/food-search.js";
+import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
 import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
 
 
@@ -9816,6 +9817,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       renderSyncChip();
       importHealthWorkouts();
     });
+    maybeShowWelcome();
   }
 
   function renderEverything() {
@@ -9941,6 +9943,292 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       else input.focus();
     });
   }
+
+  // ================= First-run welcome and setup (2.106.0) =================
+  // Only on a device that has never been set up (rules in js/welcome.js). `?welcome` in the address opens it anyway; on a
+  // device already in use that is a PREVIEW: nothing typed is saved, nobody is signed in or out, and the look goes back.
+  const WELCOME_PENDING_KEY = "insulinBuddy.welcomePending";   // an account was created here but dosing isn't set yet
+  const welcome = { step: "welcome", signin: false, localOnly: false, preview: false, units: "mgdl", busy: false, look: null, watch: null, hasSession: false };
+  const WELCOME_NEXT_TEXT = { welcome: "Get started", account: "Create account", security: "Continue", dosing: "Continue", connect: "Continue", look: "Finish", done: "Open the Calculator" };
+
+  function maybeShowWelcome() {
+    const forced = /[?&]welcome(=|&|$)/.test(location.search);
+    const pending = !!store.getItem(WELCOME_PENDING_KEY) && !store.getItem(WELCOME_KEY);
+    const show = pending || shouldShowWelcome({
+      done: !!store.getItem(WELCOME_KEY), signedIn: !!currentUser, historyCount: state.history.length,
+      settingsOwner: store.getItem(SETTINGS_OWNER_KEY), locked: isLockEnabled()
+    });
+    if (!show && !forced) return false;
+    welcome.preview = !show;
+    welcome.signin = false;
+    welcome.localOnly = false;
+    welcome.units = state.settings.units === "mmol" ? "mmol" : "mgdl";
+    welcome.look = { palette: state.settings.palette, darkMode: state.settings.darkMode, darkModeAuto: state.settings.darkModeAuto };
+    el("welcome-preview").hidden = !welcome.preview;
+    el("welcome-screen").hidden = false;
+    showWelcomeStep(pending && !welcome.preview ? "dosing" : "welcome");
+    diag.log("info", "welcome", welcome.preview ? "Welcome opened as a preview" : pending ? "Welcome resumed at dosing" : "Welcome opened on a new device");
+    return true;
+  }
+
+  function welcomeFlags() { return { signin: welcome.signin, localOnly: welcome.localOnly, signedIn: !!currentUser || welcome.hasSession || (welcome.preview && !welcome.localOnly && !welcome.signin) }; }
+
+  function showWelcomeStep(step) {
+    welcome.step = step;
+    document.querySelectorAll("#welcome-screen [data-wstep]").forEach(s => { s.hidden = s.dataset.wstep !== step; });
+    const blank = step === "welcome" || step === "done";
+    el("welcome-top").classList.toggle("is-blank", blank);
+    const n = welcomeProgress(step);
+    el("welcome-progress").querySelectorAll("span").forEach((s, i) => s.classList.toggle("is-on", i < n));
+    el("welcome-stepno").textContent = n ? `Step ${n} of ${WELCOME_PROGRESS_STEPS}` : "";
+    const order = WELCOME_STEPS.indexOf(step);
+    const flags = welcomeFlags();
+    el("welcome-rail").querySelectorAll("li").forEach(li => {
+      const i = WELCOME_STEPS.indexOf(li.dataset.rail);
+      li.classList.toggle("is-current", i === order);
+      li.classList.toggle("is-done", i < order);
+      li.hidden = (li.dataset.rail === "security" && !flags.signedIn) || (li.dataset.rail === "account" && welcome.localOnly)
+        || (welcome.signin && ["security", "dosing", "connect", "look"].includes(li.dataset.rail));
+    });
+    const next = el("welcome-next"), skip = el("welcome-skip");
+    next.textContent = step === "account" && welcome.signin ? "Sign in" : WELCOME_NEXT_TEXT[step];
+    next.disabled = false;
+    skip.hidden = !(step === "welcome" || step === "connect");
+    skip.textContent = step === "welcome" ? "I already have an account" : "Skip for now";
+    el("welcome-local").hidden = step !== "welcome";
+    if (step === "account") renderWelcomeAccount();
+    if (step === "security") renderWelcomeSecurity();
+    if (step === "dosing") renderWelcomeDosing();
+    if (step === "connect") { el("welcome-ns").value = welcome.preview ? "" : (state.settings.nightscoutUrl || ""); el("welcome-ns-status").textContent = ""; }
+    if (step === "look") renderWelcomeLook();
+    if (step === "done") {
+      el("welcome-done-title").textContent = welcome.signin ? "Welcome back" : "You're all set";
+      el("welcome-done-text").textContent = welcome.signin
+        ? "Your dosing settings, Nightscout link, meals and library come from your account. Nothing on this device replaced them."
+        : "Your ratios are saved. Log your first meal and Insulin Buddy starts learning your patterns.";
+    }
+    el("welcome-body").scrollTop = 0;
+  }
+
+  function renderWelcomeAccount() {
+    el("welcome-account-title").textContent = welcome.signin ? "Welcome back" : "Create your account";
+    el("welcome-mode-new").setAttribute("aria-pressed", String(!welcome.signin));
+    el("welcome-mode-in").setAttribute("aria-pressed", String(welcome.signin));
+    el("welcome-password").setAttribute("autocomplete", welcome.signin ? "current-password" : "new-password");
+    el("welcome-account-note").textContent = welcome.signin
+      ? "Your dosing settings, Nightscout link, meals and library come from your account. Nothing on this device replaces them."
+      : "Your meals, ratios and Nightscout link are saved to your account, so every device you sign in on has them.";
+    el("welcome-account-error").hidden = true;
+    el("welcome-next").textContent = welcome.signin ? "Sign in" : "Create account";
+  }
+
+  async function welcomeAccount() {
+    const errEl = el("welcome-account-error");
+    const showErr = msg => { errEl.textContent = msg; errEl.hidden = false; };
+    errEl.hidden = true;
+    const email = el("welcome-email").value.trim(), pass = el("welcome-password").value;
+    if (!email || !pass) { showErr("Type your email and password."); return false; }
+    if (welcome.preview) return true;
+    if (!supabaseClient) { showErr("Accounts aren't available right now. Use it on this device only and sign in later in Settings › Sync."); return false; }
+    if (welcome.signin) {
+      try { await signIn(email, pass); }
+      catch (e) { showErr((e && e.message) || "Couldn't sign in."); return false; }
+      store.setItem(WELCOME_KEY, new Date().toISOString());   // the account's settings come in by the normal sign-in path (and its code screen, if any)
+      diag.log("info", "welcome", "Signed in from the welcome");
+      return true;
+    }
+    let res;
+    try { res = await supabaseClient.auth.signUp({ email, password: pass }); }
+    catch (e) { res = { error: e }; }
+    if (res.error) { showErr(res.error.message || "Couldn't create the account."); return false; }
+    store.setItem(WELCOME_PENDING_KEY, "1");
+    welcome.hasSession = !!(res.data && res.data.session);
+    diag.log("info", "welcome", res.data && res.data.session ? "Account created and signed in" : "Account created; email confirmation needed");
+    if (!(res.data && res.data.session)) {
+      await dialogs.alert("Account created. Open the link in the email we sent to confirm it, then sign in from Settings › Sync. Carry on setting up: what you set here goes to your account when you sign in.", { title: "Check your email" });
+    }
+    return true;
+  }
+
+  async function renderWelcomeSecurity() {
+    const status = el("welcome-security-status"), btn = el("welcome-totp");
+    if (welcome.preview || !supabaseClient || !(currentUser || welcome.hasSession)) return;
+    let factor = null;
+    try { factor = await primaryTotp(supabaseClient.auth); } catch (e) { return; }
+    if (welcome.step !== "security") return;
+    btn.hidden = !!factor;
+    if (factor) status.innerHTML = "<strong>Two-step sign-in is on.</strong> New devices will ask for the code from your authenticator app.";
+  }
+
+  function renderWelcomeDosing() {
+    el("welcome-units-mgdl").setAttribute("aria-pressed", String(welcome.units === "mgdl"));
+    el("welcome-units-mmol").setAttribute("aria-pressed", String(welcome.units === "mmol"));
+    document.querySelectorAll("#welcome-screen .welcome-unit").forEach(s => { s.textContent = welcome.units === "mmol" ? "mmol/L" : "mg/dL"; });
+    const box = el("welcome-ratios");
+    if (box.dataset.ready) return;   // drawn once: never rebuild fields being typed in
+    box.dataset.ready = "1";
+    box.innerHTML = (state.settings.timeRatios || []).map(r => `
+      <div class="welcome__ratio">
+        <span class="welcome__ratio-dot" style="background:${escapeAttr(r.color || "var(--acc-1)")}"></span>
+        <label for="welcome-ratio-${escapeAttr(r.id)}"><strong>${escapeHtml(r.name)}</strong><span>${escapeHtml(r.start)}–${escapeHtml(r.end)}</span></label>
+        <div class="field__row"><input id="welcome-ratio-${escapeAttr(r.id)}" data-ratio-id="${escapeAttr(r.id)}" inputmode="decimal" autocomplete="off" aria-describedby="welcome-ratio-hint"><span class="field__unit">g / 1u</span></div>
+      </div>`).join("") + `<span id="welcome-ratio-hint" hidden>grams of carbs 1 unit covers</span>`;
+  }
+
+  function welcomeDosingInput() {
+    const ratios = {}, names = {};
+    el("welcome-ratios").querySelectorAll("input[data-ratio-id]").forEach(i => { ratios[i.dataset.ratioId] = i.value; });
+    for (const r of state.settings.timeRatios || []) names[r.id] = r.name;
+    return { raw: { units: welcome.units, ratios, target: el("welcome-target").value, isf: el("welcome-isf").value, maxDose: el("welcome-max").value, basalAm: el("welcome-basal-am").value, basalPm: el("welcome-basal-pm").value }, names };
+  }
+
+  async function welcomeDosing() {
+    const { raw, names } = welcomeDosingInput();
+    const r = readWelcomeDosing(raw, names);
+    const errBox = el("welcome-dosing-error");
+    const fieldId = f => ({ target: "welcome-target", isf: "welcome-isf", maxDose: "welcome-max", basalAm: "welcome-basal-am", basalPm: "welcome-basal-pm" }[f] || "welcome-ratio-" + f);
+    document.querySelectorAll("#welcome-screen .field__row.is-invalid").forEach(n => n.classList.remove("is-invalid"));
+    if (!r.ok) {
+      errBox.innerHTML = r.errors.map(e => `<p>${escapeHtml(e.message)}</p>`).join("");
+      errBox.hidden = false;
+      for (const e of r.errors) { const i = el(fieldId(e.field)); if (i && i.parentElement) i.parentElement.classList.add("is-invalid"); }
+      const first = el(fieldId(r.errors[0].field)); if (first) first.focus();
+      return false;
+    }
+    errBox.hidden = true;
+    if (welcome.preview) return true;
+    Object.assign(state.settings, applyWelcomeDosing(state.settings, r.values));
+    await saveState();
+    store.removeItem(WELCOME_PENDING_KEY);
+    fillCorrectionForm();
+    diag.log("info", "welcome", "Dosing set from the welcome");
+    return true;
+  }
+
+  async function welcomeTestNs() {
+    const status = el("welcome-ns-status");
+    const url = el("welcome-ns").value.trim();
+    if (!/^https?:\/\/\S+$/i.test(url)) { status.textContent = "Paste the full link, starting with https://"; return; }
+    if (!nsConfigured(url)) { status.textContent = "That link needs its token on the end (…?token=…)."; return; }
+    status.textContent = "Testing…";
+    try {
+      const r = await nsClient.read({ baseUrl: nsBaseUrl(url), token: nsToken(url) }, 1);
+      const latest = r.entries[0];
+      status.textContent = latest && typeof latest.sgv === "number"
+        ? `Connected. Latest reading ${glucoseDisp(latest.sgv)} ${mgUnitText()}.`
+        : "Connected, but it didn't return a recent glucose reading.";
+    } catch (e) { status.textContent = "Couldn't reach it: " + friendlyNsError(e); }
+  }
+
+  async function welcomeConnect() {
+    const url = el("welcome-ns").value.trim();
+    if (url && (!/^https?:\/\/\S+$/i.test(url) || !nsConfigured(url))) { el("welcome-ns-status").textContent = "That doesn't look like a Nightscout link with its token. Fix it, or tap Skip for now."; return false; }
+    if (welcome.preview || !url || url === state.settings.nightscoutUrl) return true;
+    state.settings.nightscoutUrl = url;
+    liveGlucose = null;
+    store.removeItem(LIVE_GLUCOSE_CACHE_KEY);
+    await saveState();
+    renderNightscoutSection();
+    refreshLiveGlucose();
+    return true;
+  }
+
+  function renderWelcomeLook() {
+    const s = state.settings;
+    el("welcome-look-light").setAttribute("aria-pressed", String(!s.darkModeAuto && !s.darkMode));
+    el("welcome-look-dark").setAttribute("aria-pressed", String(!s.darkModeAuto && !!s.darkMode));
+    el("welcome-look-auto").setAttribute("aria-pressed", String(!!s.darkModeAuto));
+    el("welcome-palettes").innerHTML = PALETTES.map(p => `
+      <button class="palette-card${s.palette === p.id ? " is-selected" : ""}" data-id="${escapeAttr(p.id)}" type="button" aria-pressed="${s.palette === p.id}">
+        <span class="palette-card__dots" data-swatch="${escapeAttr(p.id)}"><span style="background:var(--acc-1)"></span><span style="background:var(--acc-2)"></span></span>
+        <span class="palette-card__name">${escapeHtml(p.name)}</span>
+      </button>`).join("");
+  }
+
+  function welcomeSetLook(patch) {
+    Object.assign(state.settings, patch);
+    document.documentElement.setAttribute("data-palette", state.settings.palette);
+    applyTheme();
+    renderWelcomeLook();
+    if (!welcome.preview) saveState();
+  }
+
+  function finishWelcome() {
+    if (welcome.preview) {
+      Object.assign(state.settings, welcome.look);   // a preview leaves the look as it was
+      document.documentElement.setAttribute("data-palette", state.settings.palette);
+      applyTheme();
+    } else {
+      store.setItem(WELCOME_KEY, new Date().toISOString());
+      store.removeItem(WELCOME_PENDING_KEY);
+    }
+    el("welcome-screen").hidden = true;
+    renderEverything();
+    showView("calculator");
+    diag.log("info", "welcome", "Welcome finished");
+  }
+
+  async function welcomeNext() {
+    if (welcome.busy) return;
+    const step = welcome.step;
+    if (step === "done") { finishWelcome(); return; }
+    welcome.busy = true;
+    const btn = el("welcome-next");
+    const label = btn.textContent;
+    btn.disabled = true;
+    if (step === "account") btn.textContent = welcome.signin ? "Signing in…" : "Creating…";
+    let ok = true;
+    try {
+      if (step === "account") ok = await welcomeAccount();
+      else if (step === "dosing") ok = await welcomeDosing();
+      else if (step === "connect") ok = await welcomeConnect();
+    } catch (e) {
+      ok = false;
+      diag.log("warn", "welcome", `Step ${step} failed: ${(e && e.message) || e}`);
+      await dialogs.alert("Something went wrong saving that: " + ((e && e.message) || e) + ". Try again.");
+    } finally {
+      welcome.busy = false;
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+    if (ok) showWelcomeStep(nextWelcomeStep(step, welcomeFlags()));
+  }
+
+  bind("welcome-next", "click", () => { welcomeNext(); });
+  bind("welcome-account-form", "submit", e => { e.preventDefault(); welcomeNext(); });
+  bind("welcome-skip", "click", () => {
+    if (welcome.step === "welcome") { welcome.signin = true; welcome.localOnly = false; showWelcomeStep("account"); }
+    else if (welcome.step === "connect") showWelcomeStep("look");
+  });
+  bind("welcome-local", "click", () => { welcome.localOnly = true; welcome.signin = false; showWelcomeStep("dosing"); });
+  bind("welcome-back", "click", () => {
+    const prev = prevWelcomeStep(welcome.step, welcomeFlags());
+    if (prev === "welcome") { welcome.localOnly = false; welcome.signin = false; }
+    showWelcomeStep(prev);
+  });
+  bind("welcome-mode-new", "click", () => { welcome.signin = false; renderWelcomeAccount(); });
+  bind("welcome-mode-in", "click", () => { welcome.signin = true; renderWelcomeAccount(); });
+  bind("welcome-totp", "click", async () => {
+    if (welcome.preview || !(currentUser || welcome.hasSession)) { el("welcome-security-status").textContent = welcome.preview ? "Preview: nothing was turned on." : "Sign in first."; return; }
+    await openTotpSetupSheet();
+    // The set-up sheet stays open after this returns: check again once it has gone.
+    if (welcome.watch) welcome.watch.disconnect();
+    welcome.watch = new MutationObserver(() => {
+      if (document.querySelector(".sheet-backdrop")) return;
+      welcome.watch.disconnect(); welcome.watch = null;
+      renderWelcomeSecurity();
+    });
+    welcome.watch.observe(document.body, { childList: true, subtree: true });
+  });
+  // A field marked as missing or wrong clears its mark as soon as it is typed in.
+  bind("welcome-body", "input", e => { const row = e.target.closest(".field__row.is-invalid"); if (row) row.classList.remove("is-invalid"); });
+  bind("welcome-units-mgdl", "click", () => { welcome.units = "mgdl"; renderWelcomeDosing(); });
+  bind("welcome-units-mmol", "click", () => { welcome.units = "mmol"; renderWelcomeDosing(); });
+  bind("welcome-ns-test", "click", () => { welcomeTestNs(); });
+  bind("welcome-look-light", "click", () => welcomeSetLook({ darkMode: false, darkModeAuto: false }));
+  bind("welcome-look-dark", "click", () => welcomeSetLook({ darkMode: true, darkModeAuto: false }));
+  bind("welcome-look-auto", "click", () => welcomeSetLook({ darkModeAuto: true }));
+  bind("welcome-palettes", "click", e => { const c = e.target.closest(".palette-card"); if (c) welcomeSetLook({ palette: c.dataset.id }); });
 
   async function boot() {
     runMigrations(store, STORAGE_MIGRATIONS, (lvl, msg, e) => diag.log(lvl, "storage", `${msg}: ${e && e.message}`));

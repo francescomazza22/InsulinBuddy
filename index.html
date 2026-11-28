@@ -88,6 +88,140 @@
     </div>
   </div>
 
+  <!-- First-run welcome and setup (2.106.0): only on a device that has never been set up (js/welcome.js). -->
+  <div class="welcome" id="welcome-screen" role="dialog" aria-modal="true" aria-labelledby="welcome-heading" hidden>
+    <aside class="welcome__side">
+      <div class="welcome__brand">
+        <span class="welcome__logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5C8 7.5 5.5 11 5.5 14.5a6.5 6.5 0 0013 0C18.5 11 16 7.5 12 2.5z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 11.5v6M9 14.5h6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>
+        <span class="welcome__brand-name">Insulin Buddy</span>
+      </div>
+      <p class="welcome__side-lede">Set up once. Every device you sign in on gets the same settings.</p>
+      <ol class="welcome__rail" id="welcome-rail">
+        <li data-rail="welcome">Welcome</li>
+        <li data-rail="account">Account</li>
+        <li data-rail="security">Two-step sign-in</li>
+        <li data-rail="dosing">Dosing</li>
+        <li data-rail="connect">Connect your data</li>
+        <li data-rail="look">Look</li>
+        <li data-rail="done">Done</li>
+      </ol>
+    </aside>
+    <div class="welcome__main">
+      <div class="welcome__top" id="welcome-top">
+        <button type="button" class="welcome__back" id="welcome-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
+        <div class="welcome__progress" id="welcome-progress" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        <p class="welcome__stepno" id="welcome-stepno"></p>
+      </div>
+      <div class="welcome__body" id="welcome-body">
+        <p class="welcome__preview" id="welcome-preview" hidden>Preview: nothing you type here is saved, and you stay signed in as you are.</p>
+
+        <section class="welcome__step" data-wstep="welcome">
+          <span class="welcome__logo welcome__logo--big" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5C8 7.5 5.5 11 5.5 14.5a6.5 6.5 0 0013 0C18.5 11 16 7.5 12 2.5z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 11.5v6M9 14.5h6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>
+          <h1 class="welcome__title" id="welcome-heading">Insulin Buddy</h1>
+          <p class="welcome__lede">Count carbs, work out your dose from your own ratios, and see what your glucose did next.</p>
+          <ul class="welcome__features">
+            <li><span class="welcome__num">1</span><div><strong>Dose calculator</strong><span>Pick foods or recipes and get a dose from your ratio for the time of day.</span></div></li>
+            <li><span class="welcome__num">2</span><div><strong>Live glucose</strong><span>Your Nightscout reading on the dose card, plus a likely range for the next 2 hours.</span></div></li>
+            <li><span class="welcome__num">3</span><div><strong>Insights</strong><span>Meals, trends, time in range, activity and how well each ratio is working.</span></div></li>
+            <li><span class="welcome__num">4</span><div><strong>On every device</strong><span>iPhone, iPad and PC stay in sync, behind your password and an optional code.</span></div></li>
+          </ul>
+        </section>
+
+        <section class="welcome__step" data-wstep="account" hidden>
+          <h2 class="welcome__h2" id="welcome-account-title">Create your account</h2>
+          <div class="welcome__seg" role="group" aria-label="New or existing account">
+            <button type="button" id="welcome-mode-new" aria-pressed="true">Create account</button>
+            <button type="button" id="welcome-mode-in" aria-pressed="false">Sign in</button>
+          </div>
+          <form id="welcome-account-form" novalidate>
+            <div class="field"><label for="welcome-email">Email</label><input type="email" id="welcome-email" autocomplete="email"></div>
+            <div class="field"><label for="welcome-password">Password</label><input type="password" id="welcome-password" autocomplete="new-password"></div>
+            <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+          </form>
+          <p class="welcome__error" id="welcome-account-error" role="alert" hidden></p>
+          <div class="welcome__note"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><p id="welcome-account-note">Your meals, ratios and Nightscout link are saved to your account, so every device you sign in on has them.</p></div>
+        </section>
+
+        <section class="welcome__step" data-wstep="security" hidden>
+          <h2 class="welcome__h2">Protect your account</h2>
+          <p class="welcome__lede">Two-step sign-in asks for a 6-digit code from an authenticator app when a new device signs in. Your meals and settings stay hidden until the code is right.</p>
+          <div class="welcome__card">
+            <strong>Two-step sign-in</strong>
+            <p id="welcome-security-status">One tap adds it to the iPhone's Passwords app. On another device you can scan a QR code instead.</p>
+            <button type="button" class="btn btn--primary" id="welcome-totp">Turn on two-step sign-in</button>
+          </div>
+          <p class="welcome__small">You can also do this later in Settings › Sync › Sign-in security.</p>
+        </section>
+
+        <section class="welcome__step" data-wstep="dosing" hidden>
+          <h2 class="welcome__h2">Your dosing</h2>
+          <div class="welcome__note welcome__note--warn"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l10 18H2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v5M12 18h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><p>Enter the numbers your diabetes team gave you. Nothing is filled in for you, and you can change any of it later in Settings › Dosing.</p></div>
+          <p class="welcome__label" id="welcome-units-label">Glucose units</p>
+          <div class="welcome__seg" role="group" aria-labelledby="welcome-units-label">
+            <button type="button" id="welcome-units-mgdl" aria-pressed="true">mg/dL</button>
+            <button type="button" id="welcome-units-mmol" aria-pressed="false">mmol/L</button>
+          </div>
+          <p class="welcome__label">Carb ratio by time of day <span class="field__optional">(grams of carbs 1 unit covers)</span></p>
+          <div class="welcome__card welcome__ratios" id="welcome-ratios"></div>
+          <p class="welcome__small">Add more ranges, a Sunday ratio or activity ratios later in Settings › Dosing.</p>
+          <div class="welcome__grid">
+            <div class="field"><label for="welcome-target">Target glucose</label><div class="field__row"><input id="welcome-target" inputmode="decimal" autocomplete="off"><span class="field__unit welcome-unit">mg/dL</span></div></div>
+            <div class="field"><label for="welcome-isf">1 unit lowers glucose by</label><div class="field__row"><input id="welcome-isf" inputmode="decimal" autocomplete="off"><span class="field__unit welcome-unit">mg/dL</span></div></div>
+            <div class="field"><label for="welcome-max">Largest single dose</label><div class="field__row"><input id="welcome-max" inputmode="decimal" autocomplete="off"><span class="field__unit">u</span></div></div>
+            <div class="field"><label for="welcome-basal-am">Usual morning basal <span class="field__optional">(optional)</span></label><div class="field__row"><input id="welcome-basal-am" inputmode="decimal" autocomplete="off"><span class="field__unit">u</span></div></div>
+            <div class="field"><label for="welcome-basal-pm">Usual evening basal <span class="field__optional">(optional)</span></label><div class="field__row"><input id="welcome-basal-pm" inputmode="decimal" autocomplete="off"><span class="field__unit">u</span></div></div>
+          </div>
+          <div class="welcome__error" id="welcome-dosing-error" role="alert" hidden></div>
+        </section>
+
+        <section class="welcome__step" data-wstep="connect" hidden>
+          <h2 class="welcome__h2">Connect your data</h2>
+          <p class="welcome__lede">Both are optional. You can add them later in Settings › Sync.</p>
+          <div class="welcome__card">
+            <strong>Nightscout</strong>
+            <p>Live glucose on the dose card, glucose charts in Insights, and meals and doses sent back as treatments.</p>
+            <div class="field"><label for="welcome-ns">Nightscout link with token</label><input type="url" id="welcome-ns" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://yoursite.example.com/?token=…"></div>
+            <button type="button" class="dashed-btn" id="welcome-ns-test">Test the link</button>
+            <p class="welcome__small" id="welcome-ns-status" role="status"></p>
+          </div>
+          <div class="welcome__card">
+            <strong>Apple Health</strong>
+            <p>Send carbs and insulin to Health with a Shortcut, and bring workouts in as activities. The steps are in Settings › Sync › Apple Health.</p>
+          </div>
+        </section>
+
+        <section class="welcome__step" data-wstep="look" hidden>
+          <h2 class="welcome__h2">Make it yours</h2>
+          <p class="welcome__label" id="welcome-look-label">Appearance</p>
+          <div class="welcome__seg" role="group" aria-labelledby="welcome-look-label">
+            <button type="button" id="welcome-look-light" aria-pressed="true">Light</button>
+            <button type="button" id="welcome-look-dark" aria-pressed="false">Dark</button>
+            <button type="button" id="welcome-look-auto" aria-pressed="false">Match device</button>
+          </div>
+          <p class="welcome__label">Theme</p>
+          <div class="welcome__palettes" id="welcome-palettes"></div>
+        </section>
+
+        <section class="welcome__step" data-wstep="done" hidden>
+          <span class="welcome__tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <h2 class="welcome__h2" id="welcome-done-title">You're all set</h2>
+          <p class="welcome__lede" id="welcome-done-text">Your ratios are saved. Log your first meal and Insulin Buddy starts learning your patterns.</p>
+          <div class="welcome__card">
+            <strong>Good to know</strong>
+            <p>Search or Browse foods on the Calculator: the ones you eat most at this time of day come first.</p>
+            <p>Swipe a meal in Insights › Meals to use it again, edit it or delete it.</p>
+            <p>Log basal and activity in Insights › Meals with + Basal and + Activity.</p>
+          </div>
+        </section>
+      </div>
+      <div class="welcome__actions">
+        <button type="button" class="btn btn--primary" id="welcome-next">Get started</button>
+        <button type="button" class="btn welcome__secondary" id="welcome-skip">I already have an account</button>
+        <button type="button" class="link-btn welcome__local" id="welcome-local">Use it on this device only</button>
+      </div>
+    </div>
+  </div>
+
 
   <main class="views">
 

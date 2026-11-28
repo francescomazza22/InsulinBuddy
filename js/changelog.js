@@ -2,6 +2,16 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.106.0",
+    summary: "A welcome and setup guide the first time the app opens on a new device.",
+    changes: [
+      "A new device now opens on a welcome screen that says what the app does, then walks through setting it up: create an account or sign in, turn on two-step sign-in, your dosing, Nightscout and Apple Health, and the look. On an iPad or PC the steps are listed down the side",
+      "Signing in to an existing account from the welcome skips the setup: your ratios, target, max dose, usual basal and Nightscout link come from the account, and nothing on the new device replaces them",
+      "The dosing step starts empty: nothing is suggested, and it won't go on until every ratio, the target, the correction factor and the largest dose are typed. Numbers that look like a typo or the wrong unit are pointed out",
+      "Your devices already in use never see it (anything signed in, logged or locked keeps it away). To look at it without changing anything, open the app with ?welcome at the end of the address: that is a preview and saves nothing"
+    ]
+  },
+  {
     version: "2.105.9",
     summary: "Fixes from a full check-up: ratio cards and protein from extras.",
     changes: [

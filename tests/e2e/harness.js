@@ -307,7 +307,7 @@ async function shutDownGracefully(port, proc, maxMs) {
   });
 }
 
-export async function openDevice(app, { width = 390, height = 900, mobile = true, dark = false, tz = null, inject = "", path: pagePath = "index.html", profile = null, wait = 1200, input = process.env.IB_INPUT || (mobile ? "touch" : "mouse") } = {}) {
+export async function openDevice(app, { width = 390, height = 900, mobile = true, dark = false, tz = null, inject = "", path: pagePath = "index.html", profile = null, wait = 1200, input = process.env.IB_INPUT || (mobile ? "touch" : "mouse"), welcome = false } = {}) {
   const port = debugPort++;
   const userDir = profile || `/tmp/ib-chrome-${Date.now()}-${port}`;
   const proc = spawn(findChrome(), ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${port}`, `--user-data-dir=${userDir}`, `--window-size=${width},${height}`, "--host-resolver-rules=MAP cdn.jsdelivr.net 127.0.0.1"], { stdio: "ignore" });
@@ -339,7 +339,10 @@ export async function openDevice(app, { width = 390, height = 900, mobile = true
   // Headless Chrome reports no pointer at all ("pointer: none"); a PC with a mouse reports a precise pointer that can hover.
   const mouseLike = `(() => { const mm = window.matchMedia.bind(window); window.matchMedia = q => /^\\((any-)?(pointer: fine|hover: hover)\\)$/.test(String(q).trim()) ? { matches: true, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false; } } : mm(q); })();\n`;
   const touchScreen = input === "touch" ? `try { Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => 5, configurable: true }); } catch (e) {}\n` : mouseLike;
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: touchScreen + base + inject });
+  // 2.106.0: a brand-new device opens on the first-run welcome. Suites that aren't about it start past it (welcome: true
+  // to see it); a suite's own inject can still remove the key.
+  const skipWelcome = welcome ? "" : `try { if (!localStorage.getItem("insulinBuddy.welcomeDone")) localStorage.setItem("insulinBuddy.welcomeDone", "e2e"); } catch (e) {}\n`;
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: touchScreen + base + skipWelcome + inject });
 
   const dev = {
     port, cdp: { send }, errors, profile: userDir,
