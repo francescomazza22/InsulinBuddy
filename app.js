@@ -355,6 +355,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
 
   let state; // populated by boot() below, once (and if) the lock screen is cleared
+  let awaitingCloud = false;   // 2.107.1: open on the local copy, the cloud copy not merged in yet (see boot)
 
   // ================= Services: dialogs, diagnostics, local backups, Nightscout =================
   const dialogs = createDialogs(document);
@@ -534,7 +535,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // becomes visible again (covers phones where the 'online' event can be
   // unreliable, e.g. coming back from a lift or a tunnel).
   async function attemptReconnectSync() {
-    if (!supabaseClient) return;
+    if (!supabaseClient || awaitingCloud) return;   // 2.107.1: start-up is still merging the cloud copy in; it signs in itself
     if (currentUser) {
       try {
         if (cloudSyncPending) await saveStateCloud();                       // merges, then uploads
@@ -4891,7 +4892,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
 
   async function refreshLiveGlucose(force = false) {
-    if (!nightscoutConfigured()) return;
+    if (!nightscoutConfigured() || awaitingCloud) return;   // 2.107.1: after start-up has signed in (cloudSettled runs it)
     await refreshGlucoseStore({ force, maxAgeMs: 55000 });   // a sensor reports every 1 to 5 minutes, so asking more often than once a minute only wakes the radio   // a failed background poll just leaves the last known reading showing
     renderLiveGlucosePill();
   }
@@ -5053,6 +5054,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
 
   // immediate = the user (or the network coming back) asked for a retry, so skip the back-off wait.
   async function flushNightscoutQueue(immediate) {
+    // 2.107.1: not while start-up is still signing in (opened on the local copy): signed out, a send would skip the
+    // Supabase proxy. The entry stays queued and goes as soon as the cloud has answered (cloudSettled).
+    if (awaitingCloud) { refreshNsUi(); return { skipped: true }; }
     const r = immediate === true ? await nsOutbox.retryAll() : await nsOutbox.flush();
     refreshNsUi();
     return r;
@@ -9788,7 +9792,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     // Keep the auto-selected ratio (and the settings timeline's "now" marker) accurate
     // as real time passes, not just at page load.
     nsOutbox.migrateLegacy();
-    flushNightscoutQueue();
+    flushNightscoutQueue();   // these three wait by themselves while start-up is still signing in (2.107.1, cloudSettled)
     renderSyncChip();
     renderLiveGlucosePill();   // show the cached reading immediately, don't wait on the network
     refreshLiveGlucose();
@@ -10230,6 +10234,27 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   bind("welcome-look-auto", "click", () => welcomeSetLook({ darkModeAuto: true }));
   bind("welcome-palettes", "click", e => { const c = e.target.closest(".palette-card"); if (c) welcomeSetLook({ palette: c.dataset.id }); });
 
+  // 2.107.1: opening on the local copy before the cloud has answered (see boot). Until it has, Nightscout sends, the
+  // glucose refresh and the Apple Health import wait: signed out, they would skip the Supabase proxy.
+  function canOpenFromLocal() {
+    if (getLockConfig()) return false;
+    try {
+      const raw = store.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      // An old-format copy (before the versioned schema) must not open first: on that first run the cloud copy wins outright.
+      return !!parsed && !isEncryptedPayload(parsed) && parsed.schemaVersion === SCHEMA_VERSION && Array.isArray(parsed.history) && parsed.history.length > 0;
+    } catch (e) { return false; }
+  }
+  function cloudSettled() {
+    if (!awaitingCloud) return;
+    awaitingCloud = false;
+    flushNightscoutQueue();
+    refreshLiveGlucose();
+    importHealthWorkouts({ force: true });
+    renderSyncChip();
+  }
+
   async function boot() {
     runMigrations(store, STORAGE_MIGRATIONS, (lvl, msg, e) => diag.log(lvl, "storage", `${msg}: ${e && e.message}`));
     if (supabaseClient) {
@@ -10238,6 +10263,20 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       let resolved = false;
       let lockAttempted = false; // guards against onAuthStateChange firing more than once before the first attempt finishes (see below)
       let mfaAsking = false;     // the two-step sign-in code screen is up (2.70.0)
+      // 2.107.1: open on this device's own copy at once, then merge the cloud copy in when it arrives (the same late path
+      // the 4 s offline net below has always used). Opening used to wait for the sign-in check, the cloud download and
+      // sometimes an upload, one after another: 2-4 s on mobile data before anything showed. Only when there is a plain
+      // local copy with meals in it; a passphrase-locked device or a brand-new one starts the old way.
+      if (canOpenFromLocal()) {
+        resolved = true;
+        awaitingCloud = true;
+        loading.hidden = true;
+        state = loadStatePlain();
+        stateFp = makeFingerprint(state);
+        diag.log("info", "boot", "Opened on this device's copy; cloud merge follows");
+        setTimeout(cloudSettled, 8000);   // never hold Nightscout sends back for good if the cloud never answers
+        finishInit();
+      }
       supabaseClient.auth.onAuthStateChange(async (_event, session) => {
         if (_event === "PASSWORD_RECOVERY") {
           // They've just clicked the emailed reset link -- this session is real but its only
@@ -10268,7 +10307,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
             const fresh = await supabaseClient.auth.getSession();
             if (fresh.data && fresh.data.session) session = fresh.data.session;
           }
-          currentUser = session.user;
+          // Signed in only from the merge on (below): until then a meal logged on the already-open local copy is just
+          // saved here. Marked signed in earlier, such a save pushed this device's copy to the cloud before the cloud
+          // copy had been merged in, and a meal logged on another device was lost (2.107.1, tests/e2e/local-first.e2e.js).
+          const user = session.user;
 
           // Does this ACCOUNT require a passphrase? Prefer the cloud's record of it (the
           // cross-device source of truth) over whatever this device happens to know locally.
@@ -10276,7 +10318,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           // loadStateCloud() below instead of querying the same row a second time --
           // one less network trip blocking every single boot.
           let cloudRowFetch;
-          try { cloudRowFetch = await supabaseClient.from("app_state").select("data, updated_at, lock").eq("user_id", currentUser.id).maybeSingle(); }
+          try { cloudRowFetch = await supabaseClient.from("app_state").select("data, updated_at, lock").eq("user_id", user.id).maybeSingle(); }
           catch (e) { cloudRowFetch = { data: null, error: e }; }
           const requiredLock = (!cloudRowFetch.error && cloudRowFetch.data && cloudRowFetch.data.lock) || getLockConfig();
           // Supabase can legitimately fire onAuthStateChange more than once during a normal
@@ -10299,9 +10341,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
             if (!(await tryRestoreSessionKey(requiredLock))) await showLockScreen();
           }
 
+          // Cloud first, then this device's copy, then the merge with no wait in between: the app may already be open on
+          // the local copy (above), and a meal logged while the cloud answer was on its way is in local storage by now.
+          // Reading local first would have merged a copy without it and then overwritten it.
+          const result = await loadStateCloud(cloudRowFetch);
           const local = await loadLocalState();
           const localLegacy = localWasLegacy;
-          const result = await loadStateCloud(cloudRowFetch);
+          currentUser = user;
           if (!result.ok) {
             // Couldn't reach the cloud right now (network hiccup, etc.) -- NOT the
             // same as "no data exists yet". Use what's saved on this device and
@@ -10348,7 +10394,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           state = loadStatePlain();
         }
         if (!resolved) { resolved = true; loading.hidden = true; await finishInit(); }
-        else renderEverything();
+        else { renderEverything(); cloudSettled(); }
       });
       // Safety net: if Supabase never responds (e.g. offline, or misconfigured),
       // fall back to local-only rather than leaving the app stuck loading.
@@ -10358,6 +10404,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         loading.hidden = true;
         state = loadStatePlain();
         stateFp = makeFingerprint(state);
+        awaitingCloud = true;
+        setTimeout(cloudSettled, 4000);   // as before 2.107.1: after 8 s in all, Nightscout sending goes ahead without the cloud
         await finishInit();
       }, 4000);
       return;

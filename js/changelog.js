@@ -2,6 +2,16 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.107.1",
+    summary: "Opens much faster: straight onto what's on this device, then catches up with the cloud.",
+    changes: [
+      "Opening used to wait for three things in a row before showing anything: a sign-in check with the server, downloading your whole account copy, and sometimes uploading it back. On mobile data that was 2 to 4 seconds behind the Loading screen. Now the Calculator opens at once on the copy saved on this device, and the cloud copy is merged in a moment later (meals from your other devices appear then)",
+      "A meal logged in those first seconds is kept: the merge now reads this device's copy after the cloud's, and the app only counts as signed in once the merge is done. Before, on a slow connection, a meal logged straight after opening could push this device's copy up before the cloud's was merged, and a meal logged on another device could be lost",
+      "Nightscout sends, the glucose refresh and the Apple Health import wait for the sign-in to finish (a few seconds at most), so nothing goes to Nightscout without the Supabase proxy",
+      "A new device, a passphrase-locked device or one with nothing logged yet still waits for the cloud as before. Nothing about doses or the maths changed"
+    ]
+  },
+  {
     version: "2.107.0",
     summary: "A plainer, calmer look: fewer machine-made tells.",
     changes: [
