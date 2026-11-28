@@ -2,6 +2,16 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.108.0",
+    summary: "Doses and carbs can go to Apple Health through a Shortcut, straight after logging.",
+    changes: [
+      "New in Settings: Apple Health > Send to Apple Health after logging (this device). Off by default, and only on the device where you switch it on",
+      "When it's on, logging a meal, correction or basal dose opens the Shortcut \"Insulin Buddy to Health\", which adds the insulin and carbs to Apple Health. Tap the back link at the top left to come back",
+      "Why: Gluroo only writes doses typed into Gluroo itself to Apple Health. Everything Insulin Buddy sends it arrives as \"System\" and stays out of Health",
+      "Edits, deletes and undo aren't sent to Health. Nothing about doses, the maths or Nightscout changed"
+    ]
+  },
+  {
     version: "2.107.2",
     summary: "The glass look is back, a little tidier.",
     changes: [
