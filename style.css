@@ -146,7 +146,7 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 
 /* ================= CALCULATOR ================= */
 .dose-card {
-  background: linear-gradient(155deg, var(--card-1) 0%, var(--card-2) 100%);   /* readable per theme and mode (tokens, 2.68.7) */
+  background: var(--card-1);   /* one solid colour, readable per theme and mode (tokens, 2.68.7); the gradient and glow went in 2.106.0 */
   color: #fff; border-radius: var(--radius-l); padding: 13px 14px var(--space-m); margin-bottom: 14px;
 }
 .dose-card__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--dose-gap); }
@@ -1605,43 +1605,28 @@ html[data-theme="dark"] .basal-activity .basal-activity__head { color: #5FC4CC; 
        make scrolling heavy on a phone. */
     .lib-item, .history-entry, .food-pick-item {
       background: var(--glass-bg-strong); border-radius: var(--radius-m); border-width: 1px; border-color: var(--glass-line);
-      box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 14px rgba(27,42,58,0.05);
+      box-shadow: inset 0 1px 0 var(--glass-edge);
     }
     .food-pick-item.is-selected { border-color: var(--acc-1); }
     /* The food search and grams boxes: glass fields. */
     input.add-row__search, input.add-row__grams {
       background: var(--glass-bg); border-width: 1px; border-color: var(--glass-line); border-radius: var(--radius-m);
       -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-      box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 14px rgba(27,42,58,0.05);
+      box-shadow: inset 0 1px 0 var(--glass-edge);
     }
     input.add-row__search:focus, input.add-row__grams:focus { border-color: var(--acc-1); }
-    /* The segmented switch: a glass track with a lifted glass thumb. */
-    .segmented { border-width: 1px; box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 1px 6px rgba(27,42,58,0.06); }
+    /* The segmented switch: a plain track with a lifted thumb, as in iOS. */
+    .segmented { border-width: 1px; box-shadow: none; }
     .segmented__btn.is-active {
-      background: var(--glass-bg-strong); box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px rgba(27,42,58,0.14);
-      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      background: var(--glass-bg-strong); box-shadow: 0 1px 3px rgba(0,0,0,0.12);
     }
-    html[data-theme="dark"] .segmented__btn.is-active { box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px rgba(0,0,0,0.4); }
-    /* Tab bar: the bottom bar and the side rail float on glass. */
-    .tabbar { border-top-color: var(--glass-edge); box-shadow: 0 -6px 24px rgba(27,42,58,0.06); }
-    html[data-theme="dark"] .tabbar { box-shadow: 0 -6px 24px rgba(0,0,0,0.3); }
-    .tab[aria-current="page"] { background: var(--glass-bg-strong); box-shadow: inset 0 1px 0 var(--glass-edge), 0 1px 6px rgba(27,42,58,0.10); }
-    /* The dose banner keeps its colour but gains a sheen across the top and a lit edge, like a curved glass tile. */
-    .dose-card {
-      background: linear-gradient(180deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 46%), linear-gradient(155deg, var(--card-1) 0%, var(--card-2) 100%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px rgba(255,255,255,0.10), 0 14px 30px -10px color-mix(in srgb, var(--card-2) 55%, transparent);
-    }
-    html[data-theme="dark"] .dose-card { background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 46%), linear-gradient(155deg, var(--card-1) 0%, var(--card-2) 100%); }
-    .dose-card .pill-btn, .dose-card .carbs-pill:not(.carbs-pill--ratio) {
-      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
-    }
+    html[data-theme="dark"] .segmented__btn.is-active { box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+    /* Tab bar: solid, with a hairline above. */
+    .tabbar { border-top-color: var(--line); box-shadow: none; }
+    .tab[aria-current="page"] { background: var(--glass-bg-strong); box-shadow: none; }
   }
   @media (max-width: 699px) {
-    .sticky-log-bar {
-      background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-      border-top-color: var(--glass-edge);
-    }
+    .sticky-log-bar { background: var(--surface); border-top-color: var(--line); }
   }
 }
 /* Safari does not know "prefers-reduced-transparency" yet, and a media query with a feature a browser doesn't know never
@@ -1659,8 +1644,8 @@ html[data-theme="dark"] .basal-activity .basal-activity__head { color: #5FC4CC; 
    Large floating surfaces get the live blur; long lists and small repeated items get the tint and light edge only
    (blurring hundreds of rows makes scrolling heavy). Sheets and dialogs sit over a dimmed page, so their glass is denser
    to keep text easy to read. */
-:root { --glass-sheet: rgba(255,255,255,0.88); }
-html[data-theme="dark"] { --glass-sheet: rgba(30,36,43,0.90); }
+:root { --glass-sheet: var(--surface); }
+html[data-theme="dark"] { --glass-sheet: var(--surface); }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   /* 1. Blurred panels */
   .active-panel, .filter-panel, .ratio-picker, .version-card, .trend-stat-card, .graph-tabs, .gl-indicator, .sync-chip,
@@ -1668,14 +1653,14 @@ html[data-theme="dark"] { --glass-sheet: rgba(30,36,43,0.90); }
     background: var(--glass-bg);
     -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
     border-color: var(--glass-line);
-    box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 14px rgba(27,42,58,0.05);
+    box-shadow: inset 0 1px 0 var(--glass-edge);
   }
   .active-panel, .filter-panel, .ratio-picker, .version-card, .trend-stat-card { border-width: 1px; border-radius: var(--radius-l); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-edge-soft), var(--glass-shadow); }
   .graph-tabs { border-width: 1px; }
   /* 2. Tint only: rows and small repeated items */
   .data-row, .palette-card, .pattern-card, .ingredient-row {
     background: var(--glass-bg-strong); border-color: var(--glass-line);
-    box-shadow: inset 0 1px 0 var(--glass-edge), 0 3px 10px rgba(27,42,58,0.04);
+    box-shadow: inset 0 1px 0 var(--glass-edge);
   }
   .data-row { border-left-width: 4px; }
   .data-row:has(.data-row__icon--down) { border-left-color: var(--acc-1); }
@@ -1684,7 +1669,6 @@ html[data-theme="dark"] { --glass-sheet: rgba(30,36,43,0.90); }
   /* 3. Sheets and dialogs */
   .sheet, .dialog {
     background: var(--glass-sheet);
-    -webkit-backdrop-filter: blur(28px) saturate(1.6); backdrop-filter: blur(28px) saturate(1.6);
     box-shadow: inset 0 1px 0 var(--glass-edge), 0 -10px 40px rgba(0,0,0,0.18);
   }
   .dialog { border: 1px solid var(--glass-line); border-radius: var(--radius-l); box-shadow: inset 0 1px 0 var(--glass-edge), 0 20px 56px rgba(0,0,0,0.30); }
@@ -2169,7 +2153,7 @@ html[data-theme="dark"] .dose-card .active-panel__sub, html[data-theme="dark"] .
 .add-row__browse svg { width: 20px; height: 20px; }
 .add-row__browse:active { transform: scale(0.97); }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .add-row__browse { background: var(--glass-bg); border-width: 1px; border-color: var(--glass-line); box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 14px rgba(27,42,58,0.05); }
+  .add-row__browse { background: var(--glass-bg); border-width: 1px; border-color: var(--glass-line); box-shadow: inset 0 1px 0 var(--glass-edge); }
 }
 
 /* ================= CALMER DOSE CARD (2.81.1) =================

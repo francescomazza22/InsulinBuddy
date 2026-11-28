@@ -2,6 +2,18 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.107.0",
+    summary: "A plainer, calmer look: fewer machine-made tells.",
+    changes: [
+      "The dose card is one solid colour: no gradient, sheen or coloured glow underneath",
+      "Frosted glass is gone everywhere (cards, tab bar, switches, sheets). Everything sits on plain iOS white or dark grey, with no drop shadows under every card. Less for the phone to draw, too",
+      "Wording reads like a person wrote it: \"8:00 AM, 1u:10g\" instead of \"8:00 AM · breakfast · 1u:10g\" (the bracket name only shows when it differs from the meal), \"65g carbs, 300 kcal per 100g\", \"Log 9.5 u for 52g carbs\", \"Insulin clears in about 3h22, carbs in 22m\"",
+      "No more ≈ and ~ on every number: active insulin, carbs to absorb and calories are shown plainly. Estimated foods are still labelled as estimates",
+      "Shorter help lines on the Calculator, no subtitles under the Insights and Settings titles, and search boxes without \"…\"",
+      "Nothing about doses or the maths changed"
+    ]
+  },
+  {
     version: "2.106.0",
     summary: "A welcome and setup guide the first time the app opens on a new device.",
     changes: [

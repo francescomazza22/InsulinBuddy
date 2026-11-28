@@ -55,7 +55,7 @@ await dev.click("#cc-add-btn"); await sleep(400);
 t.check("after Add the list is back and Grams/+ hide", (await dev.eval(vis("#cc-food-list"))) && !(await dev.eval(vis("#cc-grams"))) && (await dev.eval(vis("#cc-browse-btn"))));
 const dose = await txt("#cc-dose-number");
 t.check("carbs pill shows the meal's carbs", (await txt("#cc-carbs-pill")) === "46g Carbs" && (await dev.eval(vis("#cc-carbs-pill"))));
-t.check("Log button repeats the big number and the carbs", (await txt("#cc-log-btn")) === `Log ${dose} u · 46g carbs` && !(await dev.eval(`document.getElementById("cc-log-btn").disabled`)), `${await txt("#cc-log-btn")} / ${dose}`);
+t.check("Log button repeats the big number and the carbs", (await txt("#cc-log-btn")) === `Log ${dose} u for 46g carbs` && !(await dev.eval(`document.getElementById("cc-log-btn").disabled`)), `${await txt("#cc-log-btn")} / ${dose}`);
 t.check("the card is no longer 'empty'", !(await dev.eval(vis("#cc-dose-hint"))) && !(await dev.eval(`document.querySelector(".dose-card").classList.contains("is-empty")`)));
 if (SHOTS) { await dev.eval(`scrollTo(0, 0)`); await sleep(300); await dev.shot(`${SHOTS}/calc-revamp-meal-${W}${dark ? "-dark" : ""}.png`); }
 
@@ -75,7 +75,7 @@ await dev.click("#cc-mode-btn"); await sleep(150);
 await dev.click("#cc-no-insulin-toggle"); await sleep(200);
 t.check("Treating a low with no carbs yet: the Log button says to add them", (await txt("#cc-log-btn")) === "Add the carbs you had" && (await txt("#cc-mode-label")) === "Treating a low");
 await dev.eval(`document.querySelector('#quick-carb-row [data-grams="15"]').click()`); await sleep(200);
-t.check("…then 'Log treated low · 15g carbs'", (await txt("#cc-log-btn")) === "Log treated low · 15g carbs");
+t.check("…then 'Log 15g carbs for a low'", (await txt("#cc-log-btn")) === "Log 15g carbs for a low");
 await dev.click("#cc-clear-all-btn"); await sleep(300);
 
 t.check("no sideways scroll", await dev.eval(`document.documentElement.scrollWidth <= innerWidth + 1`));

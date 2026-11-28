@@ -54,7 +54,7 @@ t.check("before: 5 foods listed, search low on the screen", before.itemsShown &&
 await tap("#cc-search"); await sleep(400);
 v = await look();
 t.check("tapping the search folds the meal", v.folded && v.btnShown && !v.itemsShown, JSON.stringify(v));
-t.check("the line says how many foods and the carbs, with units", /^5 foods · [\d.]+g carbs Show$/.test(v.text), v.text);
+t.check("the line says how many foods and the carbs, with units", /^5 foods, [\d.]+g carbs Show$/.test(v.text), v.text);
 t.check("aria-expanded is false while folded", v.expanded === "false", v.expanded);
 t.check("the search is brought into the top third of the screen", v.searchTop >= 0 && v.searchTop < v.viewH * 0.4, `top ${Math.round(v.searchTop)} of ${v.viewH}`);
 if (SHOTS) await dev.shot(`${SHOTS}/meal-fold-${W}${DARK ? "-dark" : ""}.png`);

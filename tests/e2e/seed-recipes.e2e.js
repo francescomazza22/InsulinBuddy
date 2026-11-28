@@ -43,6 +43,6 @@ t.check("still three recipes, none duplicated", (st2.recipes || []).length === 3
 t.check("pancakes repaired: object ingredients, 340 g, ~81 g carbs", pan2 && !Array.isArray(pan2.items[0]) && pan2.finalWeight === 340 && carbs(pan2) === 81, JSON.stringify(pan2 && { i: pan2.items[0], w: pan2.finalWeight }));
 await dev2.tab("library"); await dev2.click('#lib-segmented [data-seg="recipes"]'); await sleep(300);
 const rowText = await dev2.eval(`(() => { const r = [...document.querySelectorAll("#lib-recipes-list .lib-item")].find(x => /Where Pancakes/.test(x.textContent)); return r ? r.textContent.replace(/\\s+/g, " ") : ""; })()`);
-t.check("Library row shows the whole dish first, then per 100 g", /81\.4g carbs · ~670 kcal whole dish · 23\.9g carbs per 100g/.test(rowText), rowText);
+t.check("Library row shows the whole dish first, then per 100 g", /81\.4g carbs, 670 kcal whole dish; 23\.9g carbs per 100g/.test(rowText), rowText);
 t.check("no JS errors after repair", dev2.errors.length === 0, JSON.stringify(dev2.errors));
 dev2.close(); await app.close(); t.summary(); process.exit(0);

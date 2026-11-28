@@ -49,10 +49,10 @@ const carbsText = c => `${Math.round((Number(c) || 0) * 10) / 10}g carbs`;
  */
 export function logButtonLabel({ hasDose, empty, noInsulinOn, eatingOutOn, finalDose, carbs }) {
   if (!hasDose) return empty ? "Add food to log a meal" : noInsulinOn ? "Add the carbs you had" : "Log Meal to History";
-  if (noInsulinOn) return `Log treated low · ${carbsText(carbs)}`;
+  if (noInsulinOn) return `Log ${carbsText(carbs)} for a low`;
   const u = `${doseText(finalDose)} u`;
-  if (eatingOutOn) return `Log ${u} · eating out`;
-  if (Number(carbs) > 0) return `Log ${u} · ${carbsText(carbs)}`;
+  if (eatingOutOn) return `Log ${u} for eating out`;
+  if (Number(carbs) > 0) return `Log ${u} for ${carbsText(carbs)}`;
   return `Log ${u} correction`;
 }
 

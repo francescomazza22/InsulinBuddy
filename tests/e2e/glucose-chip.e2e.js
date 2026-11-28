@@ -53,7 +53,7 @@ t.check("the low note doesn't repeat the usual amount (it is under Quick add)", 
 t.check("tapping the chip still opens the row, with Treating a low lit", await (async () => { await dev.click("#cc-mode-btn"); await sleep(150); const o = await chip(dev); await dev.click("#cc-mode-btn"); await sleep(150); return o.open && o.lowOn; })());
 await addFood(dev, "Banana", 250);
 c = await chip(dev);
-t.check("250 g banana: no insulin (0.0 u), logs as a treated low", c.dose === "0.0" && c.log === "Log treated low · 57.5g carbs", JSON.stringify(c));
+t.check("250 g banana: no insulin (0.0 u), logs as a treated low", c.dose === "0.0" && c.log === "Log 57.5g carbs for a low", JSON.stringify(c));
 if (SHOTS) { await dev.eval(`scrollTo(0, 0)`); await sleep(200); await dev.shot(`${SHOTS}/chip-low-${W}${dark ? "-dark" : ""}.png`); }
 await dev.click("#cc-log-btn"); await sleep(600);
 const logged = await dev.eval(`JSON.parse(localStorage.getItem("insulinBuddy.v2")).history[0]`);
@@ -148,7 +148,7 @@ t.section("A LATE SIGN-IN DOESN'T UNDO TREATING A LOW");
   c = await chip(d2);
   t.check("after the late sign-in Treating a low is still on (button and draft agree)", c.lowOn && c.label === "Treating a low" && c.log === "Add the carbs you had", JSON.stringify(c));
   await d2.eval(`document.querySelector('#quick-carb-row [data-grams="15"]').click()`); await sleep(300);
-  t.check("15 g of fast carbs logs as a treated low, with no insulin", (await d2.eval(`document.getElementById("cc-log-btn").textContent`)) === "Log treated low · 15g carbs" && (await d2.eval(`document.getElementById("cc-dose-number").textContent`)) === "0.0");
+  t.check("15 g of fast carbs logs as a treated low, with no insulin", (await d2.eval(`document.getElementById("cc-log-btn").textContent`)) === "Log 15g carbs for a low" && (await d2.eval(`document.getElementById("cc-dose-number").textContent`)) === "0.0");
   t.check("no JS errors", (await d2.eval("window.__errs.length")) === 0, JSON.stringify(await d2.eval("window.__errs")));
   d2.close(); await app2.close();
 }

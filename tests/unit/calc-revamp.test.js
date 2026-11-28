@@ -24,10 +24,10 @@ test("dose text keeps a second decimal only when there is one", () => {
 
 test("Log button repeats the dose and carbs it will log", () => {
   const base = { hasDose: true, empty: false, noInsulinOn: false, eatingOutOn: false };
-  assert.equal(logButtonLabel({ ...base, finalDose: 2.5, carbs: 37.5 }), "Log 2.5 u · 37.5g carbs");
+  assert.equal(logButtonLabel({ ...base, finalDose: 2.5, carbs: 37.5 }), "Log 2.5 u for 37.5g carbs");
   assert.equal(logButtonLabel({ ...base, finalDose: 1.5, carbs: 0 }), "Log 1.5 u correction");
-  assert.equal(logButtonLabel({ ...base, eatingOutOn: true, finalDose: 4, carbs: 0 }), "Log 4.0 u · eating out");
-  assert.equal(logButtonLabel({ ...base, noInsulinOn: true, finalDose: 0, carbs: 15 }), "Log treated low · 15g carbs");
+  assert.equal(logButtonLabel({ ...base, eatingOutOn: true, finalDose: 4, carbs: 0 }), "Log 4.0 u for eating out");
+  assert.equal(logButtonLabel({ ...base, noInsulinOn: true, finalDose: 0, carbs: 15 }), "Log 15g carbs for a low");
   assert.equal(logButtonLabel({ hasDose: false, empty: true, finalDose: 0, carbs: 0 }), "Add food to log a meal");
   assert.equal(logButtonLabel({ hasDose: false, empty: false, noInsulinOn: true, finalDose: 0, carbs: 0 }), "Add the carbs you had");
   assert.equal(logButtonLabel({ hasDose: false, empty: false, finalDose: 0, carbs: 0 }), "Log Meal to History");

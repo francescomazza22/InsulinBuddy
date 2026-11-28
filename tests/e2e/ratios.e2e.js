@@ -115,7 +115,7 @@ t.section("DAILY CARBS: meals and low treatment are shown separately");
 t.section("HISTORY LOG: the ratio is shown on each entry that used one");
 await dev.click('[data-seg="log"]'); await sleep(400);
 const titles = await dev.eval(`[...document.querySelectorAll(".history-entry__title")].map(x => x.textContent.replace(/\\s+/g, " ").trim())`);
-t.check("a morning meal shows 1u:10g beside its time of day", titles.some(x => /morning · 1u:10g/.test(x)), JSON.stringify(titles));
+t.check("a morning meal shows 1u:10g beside its time of day", titles.some(x => /, (morning )?1u:10g/i.test(x)), JSON.stringify(titles));
 t.check("the low treated without insulin shows no ratio", titles.filter(x => /1u:/.test(x)).length === 6, JSON.stringify(titles));
 t.check("the full detail names the bracket and ratio", (await dev.eval(`document.body.textContent`)).includes("Ratio used: Morning 1u:10g"));
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0 && dev.errors.length === 0, JSON.stringify(await dev.eval("window.__errs")));

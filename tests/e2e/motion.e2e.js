@@ -108,9 +108,9 @@ t.check("a sheet opens and the page behind is held still", await dev.eval(`!!doc
 await dev.eval(`document.getElementById("basal-close").click()`); await sleep(300);
 t.check("closing it removes it and puts the page back where it was", await dev.eval(`!document.querySelector(".sheet-backdrop") && !document.body.classList.contains("sheet-open")`) && Math.abs((await dev.eval("scrollY")) - y0) <= 2, String(await dev.eval("scrollY")));
 
-t.section("EFFECTS: glass");
+t.section("EFFECTS: no glass (2.106.0: solid surfaces, no live blur to paint)");
 const glass = await dev.eval(`(() => { const f = s => { const e = document.querySelector(s); return e ? (getComputedStyle(e).backdropFilter || getComputedStyle(e).webkitBackdropFilter || "none") : "missing"; }; return { tabbar: f(".tabbar"), card: f(".panel-card") }; })()`);
-t.check("the tab bar and cards get their frosted-glass blur", /blur/.test(glass.tabbar) && /blur|none/.test(glass.card), JSON.stringify(glass));
+t.check("the tab bar and cards are solid, with no backdrop blur", !/blur/.test(glass.tabbar) && !/blur/.test(glass.card), JSON.stringify(glass));
 
 t.section("MOTION: at rest");
 await sleep(1500);

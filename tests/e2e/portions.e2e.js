@@ -30,26 +30,26 @@ await pick("Banana Bread");
 t.check("picking a recipe shows Whole, 1/2, 1/3, 1/4, 1/6 and 1/8 under the Grams box", (await dev.eval(`[...document.querySelectorAll(".portion__chip")].map(b => b.textContent).join(" ")`)) === "Whole 1/2 1/3 1/4 1/6 1/8");
 t.check("and says what a portion is measured against (the 800 g dish)", /800 g/.test(await note()), await note());
 await dev.eval(`[...document.querySelectorAll(".portion__chip")].find(b => b.textContent === "1/8").click()`); await sleep(120);
-t.check("tapping 1/8 fills it in and shows what it works out to before adding", (await dev.eval(`document.getElementById("cc-grams").value`)) === "1/8" && /1\/8 of the dish \(800 g\) = 100 g · 20 g carbs/.test(await note()), await note());
+t.check("tapping 1/8 fills it in and shows what it works out to before adding", (await dev.eval(`document.getElementById("cc-grams").value`)) === "1/8" && /1\/8 of the dish \(800 g\) = 100 g, 20 g carbs/.test(await note()), await note());
 await dev.click("#cc-add-btn"); await sleep(300);
-t.check("added: the row shows 1/8 and 100 g, with 20 g carbs", /^1\/8 · 100\s*g/.test((await rows())[0]) && /20g carbs$/.test((await rows())[0]), JSON.stringify(await rows()));
+t.check("added: the row shows 1/8 and 100 g, with 20 g carbs", /^1\/8, 100\s*g/.test((await rows())[0]) && /20g carbs$/.test((await rows())[0]), JSON.stringify(await rows()));
 t.check("the dose follows from those carbs exactly as with grams (20 g at 1:10 = 2 units)", (await dev.text("#cc-dose-number")) === "2.0", await dev.text("#cc-dose-number"));
 
 t.section("PORTIONS: the whole dish");
 await clearMeal(); await sleep(150);
 await pick("Banana Bread");
 await dev.eval(`[...document.querySelectorAll(".portion__chip")].find(b => b.textContent === "Whole").click()`); await sleep(120);
-t.check("tapping Whole fills it in and shows the whole dish's carbs", (await dev.eval(`document.getElementById("cc-grams").value`)) === "Whole" && /The whole dish \(800 g\) = 800 g · 160 g carbs/.test(await note()), await note());
+t.check("tapping Whole fills it in and shows the whole dish's carbs", (await dev.eval(`document.getElementById("cc-grams").value`)) === "Whole" && /The whole dish \(800 g\) = 800 g, 160 g carbs/.test(await note()), await note());
 await dev.click("#cc-add-btn"); await sleep(300);
-t.check("added: Whole, 800 g, 160 g carbs", /^Whole · 800\s*g/.test((await rows())[0]) && /160g carbs$/.test((await rows())[0]), JSON.stringify(await rows()));
+t.check("added: Whole, 800 g, 160 g carbs", /^Whole, 800\s*g/.test((await rows())[0]) && /160g carbs$/.test((await rows())[0]), JSON.stringify(await rows()));
 
 t.section("PORTIONS: typing a fraction, and a different batch weight");
 await clearMeal(); await sleep(150);
 await pick("Banana Bread");
 await type("1/3");
-t.check("typing 1/3 works too (266.7 g, 53.3 g carbs)", /1\/3 of the dish \(800 g\) = 266.7 g · 53.3 g carbs/.test(await note()), await note());
+t.check("typing 1/3 works too (266.7 g, 53.3 g carbs)", /1\/3 of the dish \(800 g\) = 266.7 g, 53.3 g carbs/.test(await note()), await note());
 await dev.eval(`(() => { const b = document.getElementById("cc-batch-weight"); b.value = "1000"; b.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(150);
-t.check("if this batch weighed 1000 g, 1/3 is 333.3 g, but still a third of the carbs (53.3 g)", /1\/3 of the dish \(1000 g\) = 333.3 g · 53.3 g carbs/.test(await note()), await note());
+t.check("if this batch weighed 1000 g, 1/3 is 333.3 g, but still a third of the carbs (53.3 g)", /1\/3 of the dish \(1000 g\) = 333.3 g, 53.3 g carbs/.test(await note()), await note());
 await dev.click("#cc-add-btn"); await sleep(300);
 t.check("added with a third of the dish's carbs", /53.3g carbs$/.test((await rows())[0]), JSON.stringify(await rows()));
 
@@ -80,10 +80,10 @@ t.check("the recipe saves its number of slices", (await localState(dev)).recipes
 await pick("Banana Bread");
 t.check("with slices set, '1 slice' and '2 slices' join the quick buttons", /1 slice 2 slices$/.test(await dev.eval(`[...document.querySelectorAll(".portion__chip")].map(b => b.textContent).join(" ")`)));
 await type("1,5 slices");
-t.check("1,5 slices of an 8-slice, 800 g dish is 150 g (30 g carbs)", /1.5 slices of the dish \(800 g\) = 150 g · 30 g carbs/.test(await note()), await note());
+t.check("1,5 slices of an 8-slice, 800 g dish is 150 g (30 g carbs)", /1.5 slices of the dish \(800 g\) = 150 g, 30 g carbs/.test(await note()), await note());
 await dev.eval(`[...document.querySelectorAll(".portion__chip")].find(b => b.textContent === "2 slices").click()`); await sleep(100);
 await dev.click("#cc-add-btn"); await sleep(300);
-t.check("2 slices adds 200 g with the label '2 slices'", /^2 slices · 200\s*g/.test((await rows())[0]), JSON.stringify(await rows()));
+t.check("2 slices adds 200 g with the label '2 slices'", /^2 slices, 200\s*g/.test((await rows())[0]), JSON.stringify(await rows()));
 
 t.section("PORTIONS: what is logged");
 await dev.click("#cc-log-btn"); await sleep(500);

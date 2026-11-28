@@ -29,7 +29,7 @@ export function doseSanity(pool, { carbs, mealDose, finalDose }) {
   if (!Array.isArray(pool) || pool.length < 10 || !(finalDose >= 1)) return null;
   const biggest = Math.max(...pool.map(p => p.total));
   if (finalDose >= biggest * 1.3 && finalDose - biggest >= 2) {
-    return { kind: "big", text: `${r1(finalDose)} u is bigger than any dose in the last ${SANITY_WINDOW_DAYS} days (your largest was ${r1(biggest)} u). Worth a quick check.` };
+    return { kind: "big", text: `${r1(finalDose)} u is bigger than any dose in the last ${SANITY_WINDOW_DAYS} days. Your largest was ${r1(biggest)} u.` };
   }
   if (carbs >= 8 && mealDose >= 1) {
     const like = pool.filter(p => p.carbs > 0 && p.meal > 0 && Math.abs(p.carbs - carbs) <= carbs * 0.25);

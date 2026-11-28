@@ -839,8 +839,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       row.dataset.id = item.id;
       // A quantity food shows what one unit holds (it used to put the per-100 g figure next to "/slice").
       const per = perUnitFigures(item);
-      const unitSuffix = item.unitBased ? `/${escapeHtml(item.unitLabel)}` : "/100g";
-      const meta = `<span class="c-carbs">${per.carbs ?? "?"}g carbs</span>${per.kcal ? ` · <span class="c-kcal">~${per.kcal}kcal</span>` : ""} ${unitSuffix}`;
+      const unitSuffix = item.unitBased ? `per ${escapeHtml(item.unitLabel)}` : "per 100g";
+      const meta = `<span class="c-carbs">${per.carbs ?? "?"}g carbs</span>${per.kcal ? `, <span class="c-kcal">${per.kcal} kcal</span>` : ""} ${unitSuffix}`;
       row.innerHTML = `
         <div class="food-pick-item__main">
           <p class="food-pick-item__row">
@@ -911,7 +911,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
 
   // ----- Fold a long meal while adding food (2.80.0) -----
   // With several foods in the meal, the search box sat under the iPhone keyboard. While the search or the amount box
-  // has focus, the meal shrinks to one line ("3 foods · 52g carbs  Show") and the page scrolls the search up. It opens
+  // has focus, the meal shrinks to one line ("3 foods, 52g carbs  Show") and the page scrolls the search up. It opens
   // again once focus has left the add row for a moment (keyboard closed), or when the line is tapped. The wait matters:
   // tapping a food in the list blurs the search before the amount box takes focus, and unfolding in between would move
   // the list under the finger.
@@ -925,7 +925,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
   function mealFoldText() {
     const n = draft.items.length;
-    return `${n} ${n === 1 ? "food" : "foods"} · ${round1(totalCarbs())}g carbs`;
+    return `${n} ${n === 1 ? "food" : "foods"}, ${round1(totalCarbs())}g carbs`;
   }
   function applyMealFold() {
     const on = mealFolded && draft.items.length >= MEAL_FOLD_MIN;
@@ -994,7 +994,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           <button class="segmented__btn" data-tab="recipes" type="button">Recipes</button>
           <button class="segmented__btn" data-tab="all" type="button">All</button>
         </div>
-        <input type="search" id="browse-search" class="browse-search" placeholder="Search&hellip;" autocomplete="off" autocorrect="off" aria-label="Search foods and recipes">
+        <input type="search" id="browse-search" class="browse-search" placeholder="Search" autocomplete="off" autocorrect="off" aria-label="Search foods and recipes">
         <div class="browse-list" id="browse-list"></div>
         <button class="link-btn browse-manage" id="browse-manage" type="button">Manage your library in Settings</button>
       </div>`;
@@ -1137,7 +1137,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           <div class="meal-item__main">
             <p class="meal-item__name">${escapeHtml(item.name)}</p>
             <p class="meal-item__meta">
-              ${item.portion ? `<span class="meal-item__portion">${escapeHtml(item.portion)}</span> · ` : ""}<input type="number" class="meal-item__grams-input" min="0" step="${isUnit ? "0.5" : "1"}" value="${qtyDisplay}" data-idx="${idx}" style="--qch:${String(qtyDisplay).length}" aria-label="${isUnit ? "Quantity" : "Grams"}">${suffix}${item.kcal ? " · ~<span class=\"meal-item__kcal\">" + Math.round(item.kcal) + "</span> kcal" : ""}
+              ${item.portion ? `<span class="meal-item__portion">${escapeHtml(item.portion)}</span>, ` : ""}<input type="number" class="meal-item__grams-input" min="0" step="${isUnit ? "0.5" : "1"}" value="${qtyDisplay}" data-idx="${idx}" style="--qch:${String(qtyDisplay).length}" aria-label="${isUnit ? "Quantity" : "Grams"}">${suffix}${item.kcal ? ", <span class=\"meal-item__kcal\">" + Math.round(item.kcal) + "</span> kcal" : ""}
             </p>
           </div>
           <div class="meal-item__carbs">${round1(item.carbs)}g<span class="meal-item__carbs-unit"> carbs</span></div>
@@ -2194,7 +2194,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     row.innerHTML = `
       <div class="history-entry__icon" style="background:${BASAL_COLOR}">${iconBasal()}</div>
       <div class="history-entry__main">
-        <p class="history-entry__title"><span class="history-entry__name">Basal</span> <span class="muted">${formatTime(entry.ts)}${slotLabel ? ` · ${slotLabel}` : ""}</span>${nsBadgeHtml(entry)}</p>
+        <p class="history-entry__title"><span class="history-entry__name">Basal</span> <span class="muted">${formatTime(entry.ts)}${slotLabel ? `, ${String(slotLabel).toLowerCase()}` : ""}</span>${nsBadgeHtml(entry)}</p>
         <p class="history-entry__foods">Long-acting insulin</p>
         <div class="history-entry__detail" hidden>
           <div class="history-entry__row-actions">
@@ -2312,10 +2312,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const name = basalSlotLabel(slot).toLowerCase();
       const usual = basalBaseline(state.settings.basalBaseline)[slot];
       const last = lastBasalDose(others(), slot);
-      const lastText = last ? `Last: ${last.units}u · ${when(last.ts)}.` : `No ${name} dose logged yet.`;
+      const lastText = last ? `Last: ${last.units}u, ${when(last.ts)}.` : `No ${name} dose logged yet.`;
       const typed = parseDecimalInput(unitsInput.value);
       if (usual == null) {
-        hintEl.innerHTML = `${last ? `Last ${name} dose: ${last.units}u · ${escapeHtml(when(last.ts))}. Change it if today's differs.` : `No ${name} dose logged yet.`}` +
+        hintEl.innerHTML = `${last ? `Last ${name} dose: ${last.units}u, ${escapeHtml(when(last.ts))}. Change it if today's differs.` : `No ${name} dose logged yet.`}` +
           (!editing && typed > 0 ? ` <button type="button" class="basal-usual-link" data-usual="set">Make ${escapeHtml(String(typed))}u my usual ${name} dose</button>` : ` <span class="basal-usual-muted">Set your usual dose in Settings &gt; Dosing.</span>`);
         hintEl.classList.remove("basal-hint--off");
         return;
@@ -2489,7 +2489,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     row.innerHTML = `
       <div class="history-entry__icon" style="background:${ACTIVITY_COLOR}">${iconActivity()}</div>
       <div class="history-entry__main">
-        <p class="history-entry__title"><span class="history-entry__name">${escapeHtml(activityLabel(entry))}</span> <span class="muted">${formatTime(entry.ts)}${entry.intensity ? ` · ${escapeHtml(intensityLabel(entry.intensity))}` : ""}</span>${nsBadgeHtml(entry)}</p>
+        <p class="history-entry__title"><span class="history-entry__name">${escapeHtml(activityLabel(entry))}</span> <span class="muted">${formatTime(entry.ts)}${entry.intensity ? `, ${escapeHtml(intensityLabel(entry.intensity).toLowerCase())}` : ""}</span>${nsBadgeHtml(entry)}</p>
         <p class="history-entry__foods"><span class="history-entry__food-names">${entry.note ? escapeHtml(entry.note) : "Activity"}</span></p>
         <div class="history-entry__detail" hidden>
           <p class="activity-detail">${formatTime(entry.ts)}–${formatTime(ends)} · ${escapeHtml(formatMinutes(entry.durationMin))}${entry.intensity ? ` · ${escapeHtml(intensityLabel(entry.intensity))}` : ""}</p>
@@ -3431,13 +3431,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const { iob, cob, iobClearAt, cobClearAt } = calcActiveInsulinAndCarbs();
     if (iob <= 0 && cob <= 0) { panel.hidden = true; return; }
     panel.hidden = false;
-    el("active-iob-value").textContent = `≈${iob.toFixed(1)} u`;
-    el("active-cob-value").textContent = `≈${cob} g`;
+    el("active-iob-value").textContent = `${iob.toFixed(1)} u`;
+    el("active-cob-value").textContent = `${cob} g`;
     const now = Date.now();
     const clearParts = [];
-    if (iobClearAt) clearParts.push(`Insulin clears in ~${formatDuration(iobClearAt - now)}`);
-    if (cobClearAt) clearParts.push(`${iobClearAt ? "c" : "C"}arbs clear in ~${formatDuration(cobClearAt - now)}`);
-    el("active-clear-text").textContent = clearParts.join(" · ");
+    if (iobClearAt) clearParts.push(`Insulin clears in about ${formatDuration(iobClearAt - now)}`);
+    if (cobClearAt) clearParts.push(iobClearAt ? `carbs in ${formatDuration(cobClearAt - now)}` : `Carbs clear in about ${formatDuration(cobClearAt - now)}`);
+    el("active-clear-text").textContent = clearParts.join(", ");
   }
 
   // A typed dose that can't be read as a number (letters, "1.2.3") is never half-understood, and must never leave the Log button
@@ -4295,7 +4295,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (p.empty) { portionMessage(`Grams, or a portion of the whole dish (${Math.round(ctx.dishWeight)} g)${item.slices ? `, ${item.slices} slices` : ""}.`, false); return; }
     if (!p.ok) { portionMessage(p.error); return; }
     const carbs = Math.round(item.carbsPer100g * (ctx.dishWeight === item.dishWeight ? 1 : item.dishWeight / ctx.dishWeight) * p.grams) / 100;
-    portionMessage(p.kind === "grams" ? `${p.grams} g · ${round1(carbs)} g carbs` : `${p.share === 1 ? "The whole dish" : p.label + " of the dish"} (${Math.round(ctx.dishWeight)} g) = ${p.grams} g · ${round1(carbs)} g carbs`, false);
+    portionMessage(p.kind === "grams" ? `${p.grams} g, ${round1(carbs)} g carbs` : `${p.share === 1 ? "The whole dish" : p.label + " of the dish"} (${Math.round(ctx.dishWeight)} g) = ${p.grams} g, ${round1(carbs)} g carbs`, false);
   }
   // 2.81.0: a food weighed in grams offers the amount you had last time as one tap.
   function renderLastAmountChip(item, typed) {
@@ -4324,7 +4324,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (q.empty) { portionMessage(`How many ${unitName(unit, 2)} (1 ${unit} = ${item.gramsPerUnit} g), or part of one.`, false); return; }
     if (!q.ok) { portionMessage(q.error); return; }
     const grams = Math.round(q.quantity * item.gramsPerUnit * 10) / 10;
-    portionMessage(`${q.label || formatQty(q.quantity)} ${unitName(unit, q.quantity)} = ${grams} g · ${round1(item.carbsPer100g * grams / 100)} g carbs`, false);
+    portionMessage(`${q.label || formatQty(q.quantity)} ${unitName(unit, q.quantity)} = ${grams} g, ${round1(item.carbsPer100g * grams / 100)} g carbs`, false);
   }
   el("cc-portion-chips").addEventListener("click", e => {
     const b = e.target.closest("[data-portion]");
@@ -5213,7 +5213,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (!btn) return;
     libSeg = btn.dataset.seg;
     libSegmented.querySelectorAll(".segmented__btn").forEach(b => b.classList.toggle("is-active", b === btn));
-    libSearch.placeholder = libSeg === "foods" ? "Search foods…" : "Search recipes…";
+    libSearch.placeholder = libSeg === "foods" ? "Search foods" : "Search recipes";
     renderLibrary();
   });
 
@@ -5265,7 +5265,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
             ${f.source === "estimate" ? `<span class="lib-item__badge cat-other" title="Figures are an estimate, not from a label">Estimate</span>` : ""}
             ${f.gi != null ? `<span class="lib-item__badge cat-other"${(f.estimated || []).includes("gi") ? ` title="Filled from a typical value"` : ""}>GI ${(f.estimated || []).includes("gi") ? "~" : ""}${f.gi}</span>` : ""}
           </div>
-          <p class="lib-item__meta"><span class="c-carbs">${f.carbs}g carbs</span>${f.kcal ? ` · <span class="c-kcal">~${f.kcal} kcal</span>` : ""} /100g</p>
+          <p class="lib-item__meta"><span class="c-carbs">${f.carbs}g carbs</span>${f.kcal ? `, <span class="c-kcal">${f.kcal} kcal</span>` : ""} per 100g</p>
           ${f.unitBased ? `<p class="lib-item__note">1 ${escapeHtml(f.unitLabel)} = ${f.gramsPerUnit}g → ${round1(f.carbs * f.gramsPerUnit / 100)}g carbs</p>` : ""}
           ${f.notes ? `<p class="lib-item__note">${escapeHtml(f.notes)}</p>` : ""}
         </div>
@@ -5514,7 +5514,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const row = document.createElement("div");
       row.className = "lib-item";
       const perG = t.carbsPer100g != null
-        ? `<span class="c-carbs">${t.totalCarbs}g carbs</span>${t.totalKcal ? ` · <span class="c-kcal">~${t.totalKcal} kcal</span>` : ""} whole dish · ${t.carbsPer100g}g carbs per 100g`
+        ? `<span class="c-carbs">${t.totalCarbs}g carbs</span>${t.totalKcal ? `, <span class="c-kcal">${t.totalKcal} kcal</span>` : ""} whole dish; ${t.carbsPer100g}g carbs per 100g`
         : `<span style="color:var(--brick);">Set a final weight to use this in the Calculator</span>`;
       row.innerHTML = `
         <button class="lib-item__star${r.favorite ? " is-fav" : ""}" data-id="${escapeAttr(r.id)}" aria-label="Toggle favorite">
@@ -6057,7 +6057,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         row.innerHTML = `
           <div class="history-entry__icon" style="background:${meal.color}">${meal.icon}${mergeSel ? `<span class="merge-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 12.5l4 4 8-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : ""}</div>
           <div class="history-entry__main">
-            <p class="history-entry__title"><span class="history-entry__name">${meal.label}</span> <span class="muted">${formatTime(entry.ts)}${ratioWasApplied(entry) ? `${entry.periodName ? ` · ${escapeHtml(entry.periodName)}` : ""} · ${ratioText(round1(entry.ratioValue))}` : ""}</span>${nsBadgeHtml(entry)}</p>
+            <p class="history-entry__title"><span class="history-entry__name">${meal.label}</span> <span class="muted">${formatTime(entry.ts)}${ratioWasApplied(entry) ? `, ${entry.periodName && entry.periodName.toLowerCase() !== String(meal.label).toLowerCase() ? `${escapeHtml(entry.periodName)} ` : ""}${ratioText(round1(entry.ratioValue))}` : ""}</span>${nsBadgeHtml(entry)}</p>
             <p class="history-entry__foods"><span class="history-entry__food-names">${entry.items.length ? entry.items.map(i => escapeHtml(i.name)).join(", ") : (entry.carbsUnknown ? "Eating out — carbs not logged" : "No food — correction only")}</span>${entry.glycemicLoad ? `<span class="gl-indicator gl-indicator--${entry.glycemicLoad.value >= 70 ? "high" : entry.glycemicLoad.value >= 56 ? "medium" : "low"} gl-indicator--compact">GI ${entry.glycemicLoad.value}${entry.glycemicLoad.partial ? "*" : ""}</span>` : ""}</p>
             <div class="history-entry__detail" hidden>
               ${entry.items.map(i => {
@@ -7967,7 +7967,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     renderTimeRatioList();
     renderActivityRatioList();
     fillCorrectionForm();
-    el("export-count-label").textContent = `${state.library.length} foods · ${state.recipes.length} recipes`;
+    el("export-count-label").textContent = `${state.library.length} foods, ${state.recipes.length} recipes`;
     renderPaletteGrid();
     renderBackgroundSection();
     renderLayoutSection();
@@ -8582,7 +8582,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           </button>
         </div>
         <div id="xlib-pick">
-          <div class="field"><input type="text" id="xlib-search" placeholder="Search foods and recipes\u2026" autocomplete="off" aria-label="Search your library"></div>
+          <div class="field"><input type="text" id="xlib-search" placeholder="Search foods and recipes" autocomplete="off" aria-label="Search your library"></div>
           <div class="xlib-list" id="xlib-list" role="list"></div>
         </div>
         <div id="xlib-serving" hidden>
