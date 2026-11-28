@@ -2,6 +2,17 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.107.2",
+    summary: "The glass look is back, a little tidier.",
+    changes: [
+      "Undid 2.107.0's plain look: the dose card has its colour gradient and sheen again, and cards, the tab bar, switches and sheets are frosted glass again",
+      "Tidied within that look: the current meal's rows and the Recently logged chips now match the glass rows around them (they still had the old solid border)",
+      "The coloured glow under the dose card is closer and softer (at night it was a wide purple haze)",
+      "No more thin blue line along the right edge of the current meal's rows (the Edit button behind them showing through)",
+      "The plainer wording from 2.107.0 stays (\"8:00 AM, 1u:10g\", \"Log 9.5 u for 52g carbs\"). Nothing about doses or the maths changed"
+    ]
+  },
+  {
     version: "2.107.1",
     summary: "Opens much faster: straight onto what's on this device, then catches up with the cloud.",
     changes: [

@@ -46,13 +46,13 @@
   --acc-1:#0088FF; --acc-2:#6155F5; --acc-3:#0088FF; --acc-1-rgb: 0,136,255; --acc-fill:#0088FF; --on-acc:#FFFFFF; --card-1:#0088FF; --card-2:#6155F5;
 
   /* Liquid Glass */
-  --glass-bg: #FFFFFF;
-  --glass-bg-strong: #FFFFFF;
-  --glass-edge: rgba(255,255,255,0);
-  --glass-edge-soft: rgba(255,255,255,0);
-  --glass-line: rgba(60,60,67,0.10);
-  --glass-shadow: none;
-  --glass-blur: none;
+  --glass-bg: rgba(255,255,255,0.60);
+  --glass-bg-strong: rgba(255,255,255,0.78);
+  --glass-edge: rgba(255,255,255,0.75);
+  --glass-edge-soft: rgba(255,255,255,0.28);
+  --glass-line: rgba(60,60,67,0.08);
+  --glass-shadow: 0 10px 28px rgba(27,42,58,0.08), 0 2px 6px rgba(27,42,58,0.04);
+  --glass-blur: blur(22px) saturate(1.7);
 }
 
 /* ---------- Palettes ---------- */
@@ -87,12 +87,12 @@ html[data-theme="dark"] {
   --brick-soft: #3A1D1F;
   --green: #30D158;
   --app-bg: var(--paper);
-  --glass-bg: #1C1C1E;
-  --glass-bg-strong: #1C1C1E;
-  --glass-edge: rgba(255,255,255,0);
-  --glass-edge-soft: rgba(255,255,255,0);
-  --glass-line: rgba(255,255,255,0.08);
-  --glass-shadow: none;
+  --glass-bg: rgba(28,28,30,0.60);
+  --glass-bg-strong: rgba(44,44,46,0.78);
+  --glass-edge: rgba(255,255,255,0.16);
+  --glass-edge-soft: rgba(255,255,255,0.05);
+  --glass-line: rgba(0,0,0,0.35);
+  --glass-shadow: 0 10px 28px rgba(0,0,0,0.35), 0 2px 6px rgba(0,0,0,0.25);
   --acc-1:#4197FA; --acc-2:#6155F5; --acc-3:#4197FA; --acc-1-rgb: 65,151,250; --acc-fill:#0374DA; --on-acc:#FFFFFF; --card-1:#1060B2; --card-2:#5645E5;
 }
 

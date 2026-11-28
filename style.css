@@ -146,7 +146,7 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 
 /* ================= CALCULATOR ================= */
 .dose-card {
-  background: var(--card-1);   /* one solid colour, readable per theme and mode (tokens, 2.68.7); the gradient and glow went in 2.106.0 */
+  background: linear-gradient(155deg, var(--card-1) 0%, var(--card-2) 100%);   /* readable per theme and mode (tokens, 2.68.7) */
   color: #fff; border-radius: var(--radius-l); padding: 13px 14px var(--space-m); margin-bottom: 14px;
 }
 .dose-card__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--dose-gap); }
@@ -1605,28 +1605,43 @@ html[data-theme="dark"] .basal-activity .basal-activity__head { color: #5FC4CC; 
        make scrolling heavy on a phone. */
     .lib-item, .history-entry, .food-pick-item {
       background: var(--glass-bg-strong); border-radius: var(--radius-m); border-width: 1px; border-color: var(--glass-line);
-      box-shadow: inset 0 1px 0 var(--glass-edge);
+      box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 14px rgba(27,42,58,0.05);
     }
     .food-pick-item.is-selected { border-color: var(--acc-1); }
     /* The food search and grams boxes: glass fields. */
     input.add-row__search, input.add-row__grams {
       background: var(--glass-bg); border-width: 1px; border-color: var(--glass-line); border-radius: var(--radius-m);
       -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-      box-shadow: inset 0 1px 0 var(--glass-edge);
+      box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 14px rgba(27,42,58,0.05);
     }
     input.add-row__search:focus, input.add-row__grams:focus { border-color: var(--acc-1); }
-    /* The segmented switch: a plain track with a lifted thumb, as in iOS. */
-    .segmented { border-width: 1px; box-shadow: none; }
+    /* The segmented switch: a glass track with a lifted glass thumb. */
+    .segmented { border-width: 1px; box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 1px 6px rgba(27,42,58,0.06); }
     .segmented__btn.is-active {
-      background: var(--glass-bg-strong); box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+      background: var(--glass-bg-strong); box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px rgba(27,42,58,0.14);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
     }
-    html[data-theme="dark"] .segmented__btn.is-active { box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
-    /* Tab bar: solid, with a hairline above. */
-    .tabbar { border-top-color: var(--line); box-shadow: none; }
-    .tab[aria-current="page"] { background: var(--glass-bg-strong); box-shadow: none; }
+    html[data-theme="dark"] .segmented__btn.is-active { box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px rgba(0,0,0,0.4); }
+    /* Tab bar: the bottom bar and the side rail float on glass. */
+    .tabbar { border-top-color: var(--glass-edge); box-shadow: 0 -6px 24px rgba(27,42,58,0.06); }
+    html[data-theme="dark"] .tabbar { box-shadow: 0 -6px 24px rgba(0,0,0,0.3); }
+    .tab[aria-current="page"] { background: var(--glass-bg-strong); box-shadow: inset 0 1px 0 var(--glass-edge), 0 1px 6px rgba(27,42,58,0.10); }
+    /* The dose banner keeps its colour but gains a sheen across the top and a lit edge, like a curved glass tile. */
+    .dose-card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 46%), linear-gradient(155deg, var(--card-1) 0%, var(--card-2) 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px rgba(255,255,255,0.10), 0 14px 30px -10px color-mix(in srgb, var(--card-2) 55%, transparent);
+    }
+    html[data-theme="dark"] .dose-card { background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 46%), linear-gradient(155deg, var(--card-1) 0%, var(--card-2) 100%); }
+    .dose-card .pill-btn, .dose-card .carbs-pill:not(.carbs-pill--ratio) {
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
+    }
   }
   @media (max-width: 699px) {
-    .sticky-log-bar { background: var(--surface); border-top-color: var(--line); }
+    .sticky-log-bar {
+      background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+      border-top-color: var(--glass-edge);
+    }
   }
 }
 /* Safari does not know "prefers-reduced-transparency" yet, and a media query with a feature a browser doesn't know never
@@ -1644,8 +1659,8 @@ html[data-theme="dark"] .basal-activity .basal-activity__head { color: #5FC4CC; 
    Large floating surfaces get the live blur; long lists and small repeated items get the tint and light edge only
    (blurring hundreds of rows makes scrolling heavy). Sheets and dialogs sit over a dimmed page, so their glass is denser
    to keep text easy to read. */
-:root { --glass-sheet: var(--surface); }
-html[data-theme="dark"] { --glass-sheet: var(--surface); }
+:root { --glass-sheet: rgba(255,255,255,0.88); }
+html[data-theme="dark"] { --glass-sheet: rgba(30,36,43,0.90); }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   /* 1. Blurred panels */
   .active-panel, .filter-panel, .ratio-picker, .version-card, .trend-stat-card, .graph-tabs, .gl-indicator, .sync-chip,
@@ -1653,14 +1668,14 @@ html[data-theme="dark"] { --glass-sheet: var(--surface); }
     background: var(--glass-bg);
     -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
     border-color: var(--glass-line);
-    box-shadow: inset 0 1px 0 var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 14px rgba(27,42,58,0.05);
   }
   .active-panel, .filter-panel, .ratio-picker, .version-card, .trend-stat-card { border-width: 1px; border-radius: var(--radius-l); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-edge-soft), var(--glass-shadow); }
   .graph-tabs { border-width: 1px; }
   /* 2. Tint only: rows and small repeated items */
   .data-row, .palette-card, .pattern-card, .ingredient-row {
     background: var(--glass-bg-strong); border-color: var(--glass-line);
-    box-shadow: inset 0 1px 0 var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 3px 10px rgba(27,42,58,0.04);
   }
   .data-row { border-left-width: 4px; }
   .data-row:has(.data-row__icon--down) { border-left-color: var(--acc-1); }
@@ -1669,6 +1684,7 @@ html[data-theme="dark"] { --glass-sheet: var(--surface); }
   /* 3. Sheets and dialogs */
   .sheet, .dialog {
     background: var(--glass-sheet);
+    -webkit-backdrop-filter: blur(28px) saturate(1.6); backdrop-filter: blur(28px) saturate(1.6);
     box-shadow: inset 0 1px 0 var(--glass-edge), 0 -10px 40px rgba(0,0,0,0.18);
   }
   .dialog { border: 1px solid var(--glass-line); border-radius: var(--radius-l); box-shadow: inset 0 1px 0 var(--glass-edge), 0 20px 56px rgba(0,0,0,0.30); }
@@ -1721,6 +1737,24 @@ html[data-theme="dark"] { --glass-sheet: var(--surface); }
    face (as the glass tint made it) shows Edit and the delete cross through the text. */
 .meal-item__content { background: var(--surface); box-shadow: inset 0 1px 0 var(--glass-edge); }
 .meal-item { background: var(--surface); }
+
+/* 2.107.2: the current meal's rows and the Recently logged chips match the glass rows around them (same thin glass edge,
+   corner and soft depth as the food list). Before, they kept the 1.5px solid border of the pre-glass look and read as a
+   different kind of card. The meal row's face stays opaque (see above). */
+.meal-item { border: 1px solid var(--glass-line); border-radius: var(--radius-m); box-shadow: 0 4px 14px rgba(27,42,58,0.05); }
+.recent-meal-chip {
+  background: var(--glass-bg-strong); border-color: var(--glass-line); border-radius: var(--radius-m);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 3px 10px rgba(27,42,58,0.04);
+}
+html[data-theme="dark"] .meal-item { box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+/* The Edit button behind the row showed as a thin blue line along the rounded right edge (anti-aliasing at the clip).
+   Inset by a pixel it stays fully covered until the row slides. */
+.meal-item__edit-reveal { top: 1px; right: 1px; bottom: 1px; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  /* The dose card's coloured glow was a wide haze, a big purple cloud under the card at night. Kept, but closer and softer. */
+  .dose-card { box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px rgba(255,255,255,0.10), 0 10px 22px -12px color-mix(in srgb, var(--card-2) 50%, transparent); }
+  html[data-theme="dark"] .dose-card { box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.06), inset 0 0 0 1px rgba(255,255,255,0.08), 0 8px 18px -12px color-mix(in srgb, var(--card-2) 35%, transparent); }
+}
 
 /* ================= BROWSE PICKER + LIBRARY IN SETTINGS =================
    The Library is no longer a tab: foods are picked with the Calculator's Browse sheet and managed under Settings. */
@@ -2153,7 +2187,7 @@ html[data-theme="dark"] .dose-card .active-panel__sub, html[data-theme="dark"] .
 .add-row__browse svg { width: 20px; height: 20px; }
 .add-row__browse:active { transform: scale(0.97); }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .add-row__browse { background: var(--glass-bg); border-width: 1px; border-color: var(--glass-line); box-shadow: inset 0 1px 0 var(--glass-edge); }
+  .add-row__browse { background: var(--glass-bg); border-width: 1px; border-color: var(--glass-line); box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 14px rgba(27,42,58,0.05); }
 }
 
 /* ================= CALMER DOSE CARD (2.81.1) =================
