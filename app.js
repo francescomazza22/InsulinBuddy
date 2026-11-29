@@ -47,7 +47,7 @@ import { sessionLevel, primaryTotp, verifyCode, startTotpSetup, cancelTotpSetup,
 import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
 import { nutrientSummary, per100Index, compareToGuide, NUTRIENTS, missingReport, CHECKED_FIELDS } from "./js/nutrients.js";
 import { foodNameMatches } from "./js/food-search.js";
-import { healthShortcutUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
+import { healthShortcutUrl, healthBatchUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
 import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
 import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
 
@@ -4959,11 +4959,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // 2.108.0 sent each dose as it was logged and kept no record: start the record now so today's doses don't go to Health twice.
   try { if (store.getItem(HEALTH_MODE_KEY) === "1" && !healthSent()) store.setItem(HEALTH_SENT_KEY, JSON.stringify({ since: Date.now(), ids: {} })); } catch (e) { /* storage unavailable */ }
   function healthPending() { return pendingForHealth(state.history, healthSent()); }
-  function sendPendingToHealth({ manual = false } = {}) {
-    const entries = healthPending();
-    const url = healthShortcutUrl(entries);
-    if (!url) { if (manual) dialogs.alert("Everything is already in Apple Health.", { title: "Apple Health" }); return; }
-    diag.log("info", "health", `Opening the Apple Health Shortcut with ${entries.length} entr${entries.length === 1 ? "y" : "ies"}`);
+  // Opens a Shortcut; `entries` count as sent once iOS has left the app for it (not on the Shortcut's own success).
+  function openHealthShortcut(url, entries) {
+    const n = entries.length;
+    diag.log("info", "health", `Opening the Apple Health Shortcut with ${n} entr${n === 1 ? "y" : "ies"}`);
     let left = false;
     const onHide = () => {
       if (document.visibilityState !== "hidden" || left) return;
@@ -4979,19 +4978,33 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     // iOS sometimes refuses to leave the app without a fresh tap. If we're still here, offer the tap instead of failing quietly.
     setTimeout(async () => {
       if (left) return;
-      const go = await dialogs.confirm(`${entries.length} entr${entries.length === 1 ? "y hasn't" : "ies haven't"} been sent to Apple Health yet. Open the Shortcut to add ${entries.length === 1 ? "it" : "them"}?`, { title: "Apple Health", confirmText: "Open Shortcut" });
+      const go = await dialogs.confirm(`${n} entr${n === 1 ? "y hasn't" : "ies haven't"} been sent to Apple Health yet. Open the Shortcut to add ${n === 1 ? "it" : "them"}?`, { title: "Apple Health", confirmText: "Open Shortcut" });
       if (go) window.location.href = url;
       else diag.log("warn", "health", "Apple Health Shortcut not opened");
     }, 2500);
   }
-  function sendToHealthShortcut(entry) { if (triggersSend(healthMode(), entry)) sendPendingToHealth(); }
+  // Once a day (and the Send now button): everything not sent yet, to the Daily Shortcut.
+  function sendPendingToHealth({ manual = false } = {}) {
+    const entries = healthPending();
+    const url = healthBatchUrl(entries);
+    if (!url) { if (manual) dialogs.alert("Everything is already in Apple Health.", { title: "Apple Health" }); return; }
+    openHealthShortcut(url, entries);
+  }
+  // After every dose: that entry only, in the one-entry format the first Shortcut reads.
+  function sendToHealthShortcut(entry) {
+    const mode = healthMode();
+    if (!triggersSend(mode, entry)) return;
+    if (mode === "nightly") { sendPendingToHealth(); return; }
+    const url = healthShortcutUrl(entry);
+    if (url) openHealthShortcut(url, [entry]);
+  }
   function renderHealthShortcutStatus() {
     const sel = el("health-shortcut-mode"), status = el("health-shortcut-status");
     if (!sel || !status) return;
     const mode = healthMode();
     sel.value = mode;
-    el("btn-health-send").hidden = mode === "off";
-    if (mode === "off") { status.textContent = ""; return; }
+    el("btn-health-send").hidden = mode !== "nightly";   // a list of entries needs the Daily Shortcut
+    if (mode !== "nightly") { status.textContent = mode === "each" ? "Uses the Shortcut “Insulin Buddy to Health”." : ""; return; }
     const n = healthPending().length;
     let at = 0; try { at = Number(store.getItem(HEALTH_SENT_AT_KEY)) || 0; } catch (e) { /* none */ }
     status.textContent = `${n ? `${n} entr${n === 1 ? "y" : "ies"} waiting to be sent` : "Nothing waiting"}${at ? ` · last sent ${new Date(at).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : ""}`;

@@ -2,6 +2,15 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.109.1",
+    summary: "Both Apple Health options work side by side, each with its own Shortcut.",
+    changes: [
+      "After every dose: back to sending one entry to the Shortcut \"Insulin Buddy to Health\", exactly as in 2.108.0, so the Shortcut you built keeps working unchanged",
+      "Once a day (evening basal): sends everything not sent yet as a list to a new Shortcut, \"Insulin Buddy to Health Daily\"",
+      "Both remember what has been sent, so switching between them never sends anything twice. The Send now button shows with Once a day only"
+    ]
+  },
+  {
     version: "2.109.0",
     summary: "Apple Health can now be sent once a day, when you log the evening basal.",
     changes: [

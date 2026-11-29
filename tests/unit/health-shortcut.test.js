@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { healthShortcutPayload, healthShortcutUrl, localStamp, startOfDay, readMode, readSent, pendingForHealth, markSent, triggersSend,
+import { healthShortcutPayload, healthShortcutUrl, healthBatchUrl, HEALTH_DAILY_SHORTCUT_NAME, localStamp, startOfDay, readMode, readSent, pendingForHealth, markSent, triggersSend,
   HEALTH_SHORTCUT_NAME, MAX_LOOKBACK_MS, KEEP_SENT_MS } from "../../js/health-shortcut.js";
 
 const TS = new Date(2026, 10, 28, 12, 4, 1).getTime();   // local time, like the phone
@@ -26,18 +26,27 @@ test("nothing to send: activity, empty, broken", () => {
   assert.equal(healthShortcutPayload({ ts: TS, entryType: "activity", durationMin: 24 }), null);
   assert.equal(healthShortcutPayload({ ts: TS, mealDose: 0, correctionDose: 0, totalCarbs: 0 }), null);
   assert.equal(healthShortcutPayload({ ts: NaN, mealDose: 2 }), null);
-  assert.equal(healthShortcutUrl([{ ts: TS, entryType: "activity" }]), null);
-  assert.equal(healthShortcutUrl([]), null);
+  assert.equal(healthShortcutUrl({ ts: TS, entryType: "activity" }), null);
+  assert.equal(healthBatchUrl([{ ts: TS, entryType: "activity" }]), null);
+  assert.equal(healthBatchUrl([]), null);
 });
 test("typed two-decimal doses are kept (1.25 stays 1.25)", () => {
   assert.equal(healthShortcutPayload({ ts: TS, mealDose: 1.25, correctionDose: 0, totalCarbs: 10 }).bolus, 1.25);
 });
 
-test("URL carries every entry as items, in the order given", () => {
-  const url = healthShortcutUrl([{ ts: at(8), mealDose: 2, totalCarbs: 19 }, { ts: at(23), entryType: "basal", basalDose: 18 }]);
+test("after every dose: the first Shortcut still gets ONE flat dictionary (the 2.108.0 format it was built for)", () => {
+  const u = new URL(healthShortcutUrl({ ts: TS, mealDose: 2.5, correctionDose: 0, totalCarbs: 27.3 }));
+  assert.equal(u.searchParams.get("name"), "Insulin Buddy to Health");
+  assert.equal(HEALTH_SHORTCUT_NAME, "Insulin Buddy to Health");
+  assert.deepEqual(JSON.parse(u.searchParams.get("text")), { bolus: 2.5, basal: 0, carbs: 27.3, date: "2026-11-28 12:04:01" });
+});
+
+test("once a day: the Daily Shortcut gets every entry as items, in the order given", () => {
+  const url = healthBatchUrl([{ ts: at(8), mealDose: 2, totalCarbs: 19 }, { ts: at(23), entryType: "basal", basalDose: 18 }]);
   const u = new URL(url);
   assert.equal(u.protocol, "shortcuts:");
-  assert.equal(u.searchParams.get("name"), HEALTH_SHORTCUT_NAME);
+  assert.equal(u.searchParams.get("name"), HEALTH_DAILY_SHORTCUT_NAME);
+  assert.equal(HEALTH_DAILY_SHORTCUT_NAME, "Insulin Buddy to Health Daily");
   assert.equal(u.searchParams.get("input"), "text");
   assert.deepEqual(JSON.parse(u.searchParams.get("text")), { items: [
     { bolus: 2, basal: 0, carbs: 19, date: "2026-11-29 08:00:00" },
