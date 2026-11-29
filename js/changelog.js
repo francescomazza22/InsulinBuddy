@@ -2,6 +2,15 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.111.1",
+    summary: "The new backgrounds are smaller, and can be plain grey.",
+    changes: [
+      "Contours, Pebbles, Shapes, Glow, Terrazzo and Halftone are drawn about a third smaller at every size. The old Small is roughly the new Medium",
+      "New Color / Mono switch under the pattern size (Settings > General > Pattern): Color uses your theme's colors, Mono draws the same pattern in grey only. It shows for those six patterns; Doodles are already one color",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.111.0",
     summary: "Six new abstract backgrounds that match your theme.",
     changes: [

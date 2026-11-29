@@ -16,7 +16,8 @@ export const PATTERN_SETS = [
 export const PATTERN_SET_IDS = PATTERN_SETS.map(p => p.id);
 
 const fmt = n => Math.round(n * 10) / 10;
-const SIZE_K = { small: 1, medium: 1.45, large: 2.1 };
+// 2.111.1: about a third smaller than 2.111.0 at every size (Francesco found even Small too big). 2.111.0's Small is now Medium.
+const SIZE_K = { small: 0.7, medium: 1, large: 1.45 };
 /** How big a pattern is drawn: grows gently with the screen, like the other two, then by the Small / Medium / Large choice. */
 export function setScale(width, size) {
   const base = Math.min(1.25, Math.max(0.9, 0.85 + width / 3000));
@@ -175,7 +176,7 @@ function terrazzo(w, h, k) {
 
 /* ---- Halftone: a dot screen that swells and fades in slow waves, shading from one theme colour to the other. ---- */
 function halftone(w, h, k, uid) {
-  const s = 15 * k, cell = 330 * k; let dots = "";
+  const s = 18 * k, cell = 330 * k; let dots = "";
   for (const p of lattice(w, h, s, 0, 121)) {
     // slow diagonal swells, bent by a little noise so the bands are never ruler-straight
     const v = 0.5 + 0.5 * Math.sin(((p.x * 0.7 + p.y) / cell) * Math.PI * 2 + fbm(p.x / cell, p.y / cell, 122) * 5), t = Math.max(0, (v - 0.25) / 0.75);

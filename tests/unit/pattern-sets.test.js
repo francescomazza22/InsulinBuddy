@@ -79,11 +79,22 @@ test("READABILITY: grey text 3:1 by day (4.5:1 at night), main text 9:1, on the 
   ];
   for (const c of cases) {
     assert.ok(c.pals.length >= 6, `${c.name}: themes not found`);
-    for (const p of c.pals) for (const bg of c.bgs) for (const [cols, a] of [[[...p.cols, c.ink], c.o.all], [p.cols, c.o.glow]]) for (const col of cols) {   // Glow has no ink; Contours lines are the ink at 80% (shapes 55%)
-      const alpha = col === c.ink ? a * 0.8 : a;
+    for (const p of c.pals) for (const bg of c.bgs) // Glow has no ink in Color; Contours lines are the ink at 80% (shapes 55%); Mono uses the ink at 60% and 35%, Glow included
+    for (const [cols, a, inkAt] of [[[...p.cols, c.ink], c.o.all, 0.8], [p.cols, c.o.glow, 0], [[c.ink], c.o.glow, 0.6]]) for (const col of cols) {
+      const alpha = col === c.ink ? a * inkAt : a;
       const worst = blend(col, bg, alpha);
       assert.ok(contrast(c.ink, worst) >= 9, `${c.name} ${p.name} bg ${bg} col ${col} @${a}: main text ${contrast(c.ink, worst).toFixed(1)}:1`);
       assert.ok(contrast(c.soft, worst) >= c.floor, `${c.name} ${p.name} bg ${bg} col ${col} @${a}: grey text ${contrast(c.soft, worst).toFixed(2)}:1`);
     }
   }
+});
+
+test("Color / Mono: a saved choice (default Color), the switch only for these six, and Mono is pure CSS over the ink", () => {
+  const app = read("app.js"), css = read("style.css"), html = read("index.html");
+  assert.match(app, /backgroundPatternTone: "color",/);
+  assert.match(app, /function patternToneOf\(settings\) \{ return settings\.backgroundPatternTone === "mono" \? "mono" : "color"; \}/);
+  assert.match(app, /toneBox\.hidden = !PATTERN_SET_IDS\.includes\(pattern\);/);
+  assert.match(html, /id="bg-pattern-tone"[\s\S]*data-tone="color"[\s\S]*data-tone="mono"/);
+  for (const c of ["c1", "c2", "st-c1", "st-c2", "sp-c1", "sp-c2"]) assert.match(css, new RegExp(`html\\[data-bg-pattern-tone="mono"\\] \\.pattern-set \\.${c} \\{[^}]*var\\(--ink\\)`), c);
+  assert.ok(!/data-bg-pattern-tone="mono"\][^{]*\{[^}]*--acc/.test(css), "Mono must not use the theme colours");
 });

@@ -147,6 +147,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         showRecentMeals: true,
         backgroundPattern: "none",   // "none" or "doodles": a faint pattern drawn over the background color
         backgroundPatternSize: "small",   // "small" | "medium" | "large": how big the doodles are
+        backgroundPatternTone: "color",   // "color" | "mono": the 2.111 patterns in the theme's colours, or in the ink only
         insulinModel: { preset: "rapid", peakMinutes: 75, diaMinutes: 360 },
         carbAbsorptionMinutes: { high: 120, medium: 180, low: 240, unknown: 180 },
         useLearnedAbsorption: false,   // use the times learned from my own readings instead of the fixed ones above
@@ -8985,6 +8986,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const size = ["small", "medium", "large"].includes(state.settings.backgroundPatternSize) ? state.settings.backgroundPatternSize : "small";
     const sizeBox = el("bg-pattern-size");
     sizeBox.hidden = pattern === "none";
+    // Color or Mono: only the 2.111 patterns have the theme's colours to take away (Doodles are already one ink; Abstract is artwork).
+    const tone = patternToneOf(state.settings), toneBox = el("bg-pattern-tone");
+    toneBox.hidden = !PATTERN_SET_IDS.includes(pattern);
+    toneBox.querySelectorAll("[data-tone]").forEach(b => {
+      const on = b.dataset.tone === tone;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
     sizeBox.querySelectorAll("[data-size]").forEach(b => {
       const on = b.dataset.size === size;
       b.classList.toggle("is-active", on);
@@ -9027,6 +9036,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const btn = e.target.closest("[data-size]");
     if (!btn) return;
     state.settings.backgroundPatternSize = btn.dataset.size;
+    applyBackgroundPattern();
+    saveState();
+    renderBackgroundSection();
+  });
+  bind("bg-pattern-tone", "click", e => {
+    const btn = e.target.closest("[data-tone]");
+    if (!btn) return;
+    state.settings.backgroundPatternTone = btn.dataset.tone === "mono" ? "mono" : "color";
     applyBackgroundPattern();
     saveState();
     renderBackgroundSection();
@@ -9955,7 +9972,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   const BACKGROUND_PATTERNS = ["none", "doodles", "abstract", ...PATTERN_SET_IDS];
   function backgroundPatternOf(settings) { return BACKGROUND_PATTERNS.includes(settings.backgroundPattern) ? settings.backgroundPattern : "none"; }
   // The pattern is pure CSS keyed off this attribute (see DOODLE-PATTERN and ABSTRACT-PATTERN in style.css), so applying it is one attribute.
+  function patternToneOf(settings) { return settings.backgroundPatternTone === "mono" ? "mono" : "color"; }
   function applyBackgroundPattern() {
+    document.documentElement.setAttribute("data-bg-pattern-tone", patternToneOf(state.settings));   // pure CSS: recolours without a redraw
     document.documentElement.setAttribute("data-bg-pattern", backgroundPatternOf(state.settings));
     const size = state.settings.backgroundPatternSize;
     document.documentElement.setAttribute("data-bg-pattern-size", size === "medium" || size === "large" ? size : "small");

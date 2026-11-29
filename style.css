@@ -927,6 +927,14 @@ html[data-theme="dark"] #bg-abstract { opacity: 0.18; --abs-line: #6E7070; }
 .pattern-set .sp-c2 { stop-color: var(--acc-2); }
 .pattern-set .ln { fill: none; stroke: var(--ink); stroke-opacity: 0.8; stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
 .pattern-set .ln--bold { stroke-width: 1.8; }
+/* Mono (2.111.1): the theme colours swapped for the ink at two strengths, so the shapes still read as two tones. */
+html[data-bg-pattern-tone="mono"] .pattern-set .c1 { fill: color-mix(in srgb, var(--ink) 60%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .c2 { fill: color-mix(in srgb, var(--ink) 35%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .st-c1 { stroke: color-mix(in srgb, var(--ink) 60%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .st-c2 { stroke: color-mix(in srgb, var(--ink) 35%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .sp-c1 { stop-color: color-mix(in srgb, var(--ink) 60%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .sp-c2 { stop-color: color-mix(in srgb, var(--ink) 35%, transparent); }
+#bg-pattern-tone { margin: 0 0 var(--space-s); }
 #bg-set { opacity: 0.16; }
 #bg-set.pattern-set--glow { opacity: 0.2; }
 html[data-theme="dark"] #bg-set { opacity: 0.2; }
