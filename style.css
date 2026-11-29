@@ -1451,6 +1451,18 @@ button.cal-extra__remove { flex: none; width: 36px; height: 36px; border-radius:
 .trend-legend__dot--extras { background: var(--acc-1); opacity: 0.45; }
 .cal-legend-mark { display: inline-block; width: 12px; height: 2px; border-radius: 1px; background: var(--ink); vertical-align: middle; margin-right: 5px; }
 .basal-error { font-size: var(--fs-m); font-weight: 600; color: var(--brick); margin: var(--space-2xs) 0 0; }
+/* Insulin pens (2.110.0): units left in the basal sheet, the Settings cards and the Calculator notice */
+.basal-pen { font-size: var(--fs-s); color: var(--ink-soft); margin: var(--space-2xs) 0 0; }
+.basal-pen--low { color: var(--brick); font-weight: 600; }
+.pen-status { font-size: var(--fs-l); font-weight: 600; color: var(--ink); margin: var(--space-s) 0 var(--space-2xs); }
+.pen-status--low { color: var(--brick); }
+.pen-detail { margin-bottom: var(--space-s); }
+.pen-actions { display: flex; gap: var(--space-s); flex-wrap: wrap; margin-bottom: var(--space-m); }
+.pen-actions .btn { width: auto; flex: 1 1 auto; }
+.reminder-card.pen-notice { flex-direction: column; align-items: stretch; background: rgba(224,161,0,0.16); border-color: rgba(224,161,0,0.55); }
+input.pen-started { font-family: var(--font-ui); font-size: var(--fs-input); color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius-s); padding: var(--space-s) 14px; }
+.pen-notice__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); flex-wrap: wrap; }
+.pen-notice__row + .pen-notice__row { border-top: 1px solid var(--line); padding-top: var(--space-s); }
 .basal-note { font-size: var(--fs-xs); color: var(--ink-soft); margin: 0 0 var(--space-m); }
 /* With the keyboard up there is little room, so a sheet drops the bottom safe-area padding (it is under the keyboard
    anyway) and this reminder, which is still there the moment the keyboard goes away. */

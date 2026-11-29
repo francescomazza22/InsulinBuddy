@@ -233,6 +233,7 @@
            tablets get exactly the single column they always had. -->
       <div class="calc-side">
       <div class="reminder-card" id="cc-reminder" hidden></div>
+      <div class="reminder-card pen-notice" id="cc-pen-notice" role="status" hidden></div>
       <div class="dose-card">
         <div class="dose-card__top">
           <div class="dose-card__top-left">
@@ -909,6 +910,84 @@
               <div class="field__row"><input type="number" id="basal-activity-lookback" min="15" max="240" step="15" inputmode="numeric"><span class="field__unit">min before the dose</span></div>
             </div>
             <p class="panel-card__hint basal-activity-status" id="basal-activity-status"></p>
+          </div>
+        </div>
+
+        <h2 class="settings-group">Insulin pens</h2>
+        <div class="panel-card pen-card" id="pen-bolus-card">
+          <div class="toggle-row">
+            <span>Track my bolus pen</span>
+            <label class="switch">
+              <input type="checkbox" id="pen-bolus-toggle">
+              <span class="switch__track"></span>
+            </label>
+          </div>
+          <p class="panel-card__hint" style="margin-top:6px;">Your meal and correction insulin. Each dose you log is taken off what's in the pen, plus the priming shot, so you can see how much is left and get a warning on the Calculator before it runs out. Treated lows take nothing. Nothing about your doses changes.</p>
+          <div class="pen-fields" id="pen-bolus-fields" hidden>
+            <p class="pen-status" id="pen-bolus-status" role="status"></p>
+            <p class="panel-card__hint pen-detail" id="pen-bolus-detail"></p>
+            <div class="pen-actions">
+              <button type="button" class="btn btn--secondary" id="pen-bolus-new">New pen</button>
+              <button type="button" class="btn btn--ghost" id="pen-bolus-set">Set units left</button>
+            </div>
+            <div class="field">
+              <label for="pen-bolus-size">A full pen holds</label>
+              <select id="pen-bolus-size"><option value="300">300 units (3 mL, U-100)</option><option value="450">450 units (1.5 mL, U-300)</option><option value="600">600 units (3 mL, U-200)</option><option value="900">900 units (3 mL, U-300)</option><option value="other">Other size</option></select>
+            </div>
+            <div class="field" id="pen-bolus-other-field" hidden>
+              <label for="pen-bolus-other">Units in a full pen</label>
+              <div class="field__row"><input type="text" id="pen-bolus-other" inputmode="decimal" autocomplete="off"><span class="field__unit">units</span></div>
+            </div>
+            <div class="field">
+              <label for="pen-bolus-prime">Priming (safety shot) before each injection</label>
+              <div class="field__row"><input type="text" id="pen-bolus-prime" inputmode="decimal" autocomplete="off"><span class="field__unit">units</span></div>
+            </div>
+            <div class="field">
+              <label for="pen-bolus-started">This pen started</label>
+              <input type="datetime-local" id="pen-bolus-started" class="pen-started">
+            </div>
+            <div class="field">
+              <label for="pen-bolus-discard">Throw away after (optional)</label>
+              <div class="field__row"><input type="text" id="pen-bolus-discard" inputmode="numeric" autocomplete="off" placeholder="Off"><span class="field__unit">days in use</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel-card pen-card" id="pen-basal-card">
+          <div class="toggle-row">
+            <span>Track my basal pen</span>
+            <label class="switch">
+              <input type="checkbox" id="pen-basal-toggle">
+              <span class="switch__track"></span>
+            </label>
+          </div>
+          <p class="panel-card__hint" style="margin-top:6px;">Your long-acting insulin, counted the same way from the basal doses you log in Insights. Tap New pen when you start one.</p>
+          <div class="pen-fields" id="pen-basal-fields" hidden>
+            <p class="pen-status" id="pen-basal-status" role="status"></p>
+            <p class="panel-card__hint pen-detail" id="pen-basal-detail"></p>
+            <div class="pen-actions">
+              <button type="button" class="btn btn--secondary" id="pen-basal-new">New pen</button>
+              <button type="button" class="btn btn--ghost" id="pen-basal-set">Set units left</button>
+            </div>
+            <div class="field">
+              <label for="pen-basal-size">A full pen holds</label>
+              <select id="pen-basal-size"><option value="300">300 units (3 mL, U-100)</option><option value="450">450 units (1.5 mL, U-300)</option><option value="600">600 units (3 mL, U-200)</option><option value="900">900 units (3 mL, U-300)</option><option value="other">Other size</option></select>
+            </div>
+            <div class="field" id="pen-basal-other-field" hidden>
+              <label for="pen-basal-other">Units in a full pen</label>
+              <div class="field__row"><input type="text" id="pen-basal-other" inputmode="decimal" autocomplete="off"><span class="field__unit">units</span></div>
+            </div>
+            <div class="field">
+              <label for="pen-basal-prime">Priming (safety shot) before each injection</label>
+              <div class="field__row"><input type="text" id="pen-basal-prime" inputmode="decimal" autocomplete="off"><span class="field__unit">units</span></div>
+            </div>
+            <div class="field">
+              <label for="pen-basal-started">This pen started</label>
+              <input type="datetime-local" id="pen-basal-started" class="pen-started">
+            </div>
+            <div class="field">
+              <label for="pen-basal-discard">Throw away after (optional)</label>
+              <div class="field__row"><input type="text" id="pen-basal-discard" inputmode="numeric" autocomplete="off" placeholder="Off"><span class="field__unit">days in use</span></div>
+            </div>
           </div>
         </div>
 

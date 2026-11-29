@@ -37,6 +37,12 @@ export function normalizeState(parsed, defaults) {
   for (const k of ["insulinModel", "carbAbsorptionMinutes", "basalActivity", "basalBaseline", "calories"]) {
     settings[k] = { ...d.settings[k], ...(ps[k] && typeof ps[k] === "object" ? ps[k] : {}) };
   }
+  // 2.110.0: the two insulin pens, one level deeper (a saved copy with only the bolus pen keeps the default basal one)
+  if (d.settings.pens) {
+    const pp = ps.pens && typeof ps.pens === "object" ? ps.pens : {};
+    settings.pens = {};
+    for (const k of Object.keys(d.settings.pens)) settings.pens[k] = { ...d.settings.pens[k], ...(pp[k] && typeof pp[k] === "object" ? pp[k] : {}) };
+  }
   const deleted = emptyDeleted();
   if (p.deleted && typeof p.deleted === "object") {
     for (const k of COLLECTIONS) {

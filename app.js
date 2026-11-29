@@ -24,6 +24,7 @@ import { glucoseAxisTicks, percentile, dailyPatternBuckets, daysSpanned, estimat
 import { randomBytes, toB64, fromB64, deriveKey, encryptString, decryptString, isEncryptedPayload, exportKeyRaw, importKeyRaw } from "./js/crypto.js";
 import { LocalBackups, shouldAutoSnapshot } from "./js/backup.js";
 import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matchesQuery, recentDistinctMeals, mealLabel, dosingSummary, insulinStats, isBasalEntry, basalSlotForTime, basalSlotLabel, lastBasalDose, basalDoseCheck, makeBasalEntry, basalBaseline, basalStartDose, basalVsUsual, BASAL_BASELINE_DEFAULTS, isNonMealEntry, entryCountText, PAGE_SIZE } from "./js/history.js";
+import { PENS_DEFAULTS, PEN_SIZES, penRule, pensRule, newPen, setUnitsLeft, penStatus, penSummary, afterDose, leftText } from "./js/pens.js";
 import { ACTIVITY_TYPES, INTENSITIES, DURATION_CHIPS, ACTIVITY_MAX_MINUTES, ACTIVITY_NAME_MAX, ACTIVITY_NOTE_MAX, isActivityEntry, isIntensity, activityLabel, intensityLabel, formatDuration as formatMinutes, activityCheck, makeActivityEntry, applyActivityEdit, lastActivity, describeActivity } from "./js/activity.js";
 import { createDialogs } from "./js/dialogs.js";
 import { installClearButtons } from "./js/clear-field.js";
@@ -124,6 +125,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     { id: "ar-sport", name: "Sport", ratio: 18, color: "#8B5CF6" }
   ];
 
+  // 2.110.0 insulin pens: declared up here because start-up can draw the pen notice before later lines run (no TDZ)
+  const PEN_NAMES = { bolus: "Bolus pen", basal: "Basal pen" };
+  const PEN_DISMISS_KEY = "insulinBuddy.penNoticeDismissed";
+  const penOtherOpen = { bolus: false, basal: false };   // "Other size" picked: keep the box open even for a listed size
+
   function defaultState() {
     return {
       settings: {
@@ -147,6 +153,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         iobAwareCorrection: false,
         basalActivity: { ...BASAL_ACTIVITY_DEFAULTS },
         calories: { ...CALORIE_DEFAULTS, extras: CALORIE_DEFAULTS.extras.map(x => ({ ...x })) },   // 2.78.0: body details, daily-life factor and daily extras for the Calories card in Trends
+        pens: structuredClone(PENS_DEFAULTS),   // 2.110.0: the bolus and basal pens in use; units left come from the log (js/pens.js)
         basalBaseline: { ...BASAL_BASELINE_DEFAULTS },   // 2.77.0: his usual morning / evening basal; the basal sheet starts from it   // 2.72.0: suggest a lower basal after activity (his own % in Settings > Dosing; off until he turns it on)
         reduceBelowTarget: false,   // when glucose is below target, take insulin off the meal dose (off = a low reading changes nothing)
         nightscoutUrl: "",
@@ -2252,6 +2259,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
             <button class="basal-step" data-step="1" type="button" aria-label="One unit more">+</button>
           </div>
           <p class="basal-hint" id="basal-hint"></p>
+          <p class="basal-pen" id="basal-pen" hidden></p>
           <p class="basal-error" id="basal-error" role="alert" hidden></p>
           <div class="basal-activity" id="basal-activity" aria-live="polite" hidden></div>
         </div>
@@ -2309,8 +2317,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const len = unitsInput.value ? unitsInput.value.length : (unitsInput.validity && unitsInput.validity.badInput ? 4 : 1);
       unitsInput.style.width = Math.max(2, len + 0.5) + "ch";
     };
+    // 2.110.0: what this dose leaves in the basal pen (new doses only: an edit may be from an older pen)
+    const penEl = $("#basal-pen");
+    const refreshPen = () => {
+      const a = editing ? null : afterDose(penStatusFor("basal", others()), parseDecimalInput(unitsInput.value));
+      penEl.hidden = !a;
+      if (!a) return;
+      penEl.textContent = a.text;
+      penEl.classList.toggle("basal-pen--low", !a.ok);
+    };
     // What the hint under the dose says: the usual dose (or the last one) and how today's compares (2.77.0).
     const refreshUsual = () => {
+      refreshPen();
       const name = basalSlotLabel(slot).toLowerCase();
       const usual = basalBaseline(state.settings.basalBaseline)[slot];
       const last = lastBasalDose(others(), slot);
@@ -2388,7 +2406,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           saveState(); syncEntryToNightscout(entry); renderHistory();
           close();
           sendToHealthShortcut(entry);
-          showUndoToast(`Basal ${entry.basalDose}u logged`, () => {
+          showUndoToast(`Basal ${entry.basalDose}u logged${penToastText("basal")}`, () => {
             const i = state.history.findIndex(h => h.id === entry.id);
             if (i >= 0) state.history.splice(i, 1);
             saveState(); queueNsDelete(entry); renderHistory();
@@ -4249,8 +4267,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     resetDraft();
     renderActivePanel();
     renderRecentMeals();
+    renderPenNotice();
     const units = Math.round(((entry.mealDose || 0) + (entry.correctionDose || 0)) * 100) / 100;
-    showUndoToast(entry.noInsulin || units <= 0 ? "Logged" : `Logged ${units} u`, () => {
+    showUndoToast(entry.noInsulin || units <= 0 ? "Logged" : `Logged ${units} u${penToastText("bolus")}`, () => {
       const i = state.history.findIndex(h => h.id === entry.id);
       if (i < 0) return;
       state.history.splice(i, 1);
@@ -4433,6 +4452,61 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   });
   setInterval(() => { if (!document.hidden) renderReminder(); }, 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderReminder(); });
+
+  // ================= Insulin pens (2.110.0) =================
+  // Units left in the bolus and basal pens, worked out from the log every time (js/pens.js), so edits, deletes, undo and
+  // doses synced from another device are always counted. Shown in Settings > Dosing, in the basal sheet, after logging
+  // and, when a pen is running low, as a notice on the Calculator. It never changes a dose and is never sent anywhere.
+  // The basal dose to expect next: the larger usual dose if set (else the pen uses the median of the last doses)
+  function penUsual(kind) {
+    if (kind !== "basal") return null;
+    const b = basalBaseline(state.settings.basalBaseline);
+    return Math.max(b.am || 0, b.pm || 0) || null;
+  }
+  function penStatusFor(kind, history = state.history) {
+    return penStatus(pensRule(state.settings.pens)[kind], history, { kind, now: Date.now(), usual: penUsual(kind) });
+  }
+  function penToastText(kind) {
+    const s = penStatusFor(kind);
+    if (!s.tracking) return "";
+    return s.empty ? " · pen probably empty" : s.low ? ` · pen low: ${leftText(s)}` : ` · pen ${leftText(s)}`;
+  }
+  function readPenDismissed() { try { return JSON.parse(store.getItem(PEN_DISMISS_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function renderPenNotice() {
+    const box = el("cc-pen-notice");
+    if (!box) return;
+    const dismissed = readPenDismissed();
+    const rows = [];
+    for (const kind of ["bolus", "basal"]) {
+      const s = penStatusFor(kind);
+      if (!s.tracking || !s.reason) continue;
+      const key = `${s.startedAt}:${s.start}:${s.reason}`;   // a new pen, or a worse state (short -> empty), shows again
+      if (dismissed[kind] === key) continue;
+      const head = s.empty ? `${PEN_NAMES[kind]} probably empty` : s.reason === "expired" ? `${PEN_NAMES[kind]}: time for a new one` : `${PEN_NAMES[kind]} running low`;
+      rows.push(`<div class="pen-notice__row"><div class="reminder-card__text"><b>${head}</b><span>${escapeHtml(penSummary(s))}</span></div>
+        <div class="reminder-card__btns"><button type="button" class="reminder-btn" data-pen-new="${kind}">New pen</button><button type="button" class="reminder-btn" data-pen-dismiss="${kind}" data-key="${escapeAttr(key)}">Dismiss</button></div></div>`);
+    }
+    if (!rows.length) { box.hidden = true; box.innerHTML = ""; return; }
+    box.innerHTML = rows.join("");
+    box.hidden = false;
+  }
+  function startNewPen(kind) {
+    const before = structuredClone(pensRule(state.settings.pens));
+    const next = pensRule(state.settings.pens);
+    next[kind] = newPen(next[kind], Date.now());
+    state.settings.pens = next;
+    saveState(); renderPenNotice(); renderPenSettings();
+    showUndoToast(`New ${kind} pen started: ${next[kind].capacity}u`, () => { state.settings.pens = before; saveState(); renderPenNotice(); renderPenSettings(); });
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest && e.target.closest("[data-pen-new], [data-pen-dismiss]");
+    if (!t) return;
+    if (t.dataset.penNew) return startNewPen(t.dataset.penNew);
+    const d = readPenDismissed(); d[t.dataset.penDismiss] = t.dataset.key;
+    try { store.setItem(PEN_DISMISS_KEY, JSON.stringify(d)); } catch (err) { /* not saved: it shows again next time */ }
+    renderPenNotice();
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderPenNotice(); });
 
   // ================= Nightscout sync =================
   // Sends the carbs + total insulin (and glucose, if a correction was used) for
@@ -6074,6 +6148,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }, true);
 
   function renderHistory(opts = {}) {
+    renderPenNotice();   // 2.110.0: a logged, edited, deleted or synced dose changes what is left in the pens
     const mealCount = state.history.filter(e => !isNonMealEntry(e)).length;   // a basal dose or an activity isn't a meal
     histCountPill.textContent = `${mealCount} meal${mealCount === 1 ? "" : "s"}`;
     historyEmpty.hidden = state.history.length > 0;
@@ -8280,6 +8355,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     el("reduce-below-target-toggle").checked = !!state.settings.reduceBelowTarget;
     renderBasalUsualSettings();
     renderBasalActivitySettings();
+    renderPenSettings();
     renderCalorieSettings();
     el("use-learned-abs-toggle").checked = !!state.settings.useLearnedAbsorption;
     const L = state.settings.learnedAbsorption;
@@ -8345,6 +8421,93 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   };
   bind("basal-usual-am", "change", () => saveBasalUsual("am"));
   bind("basal-usual-pm", "change", () => saveBasalUsual("pm"));
+
+  // ---- Insulin pens (2.110.0) ----
+  // Fields are updated in place (never rebuilt from their own handlers, 2.62.1); a value that isn't valid keeps what is saved.
+  const penDay = ts => `${new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${formatTime(ts)}`;
+  function savePen(kind, patch) {
+    const all = pensRule(state.settings.pens);
+    const next = { ...all, [kind]: penRule({ ...all[kind], ...patch }) };
+    if (JSON.stringify(next) !== JSON.stringify(all)) { state.settings.pens = next; saveState(); }
+    renderPenNotice();
+  }
+  function renderPenSettings(skip = null) {
+    for (const kind of ["bolus", "basal"]) {
+      const tg = el(`pen-${kind}-toggle`);
+      if (!tg) continue;
+      const r = pensRule(state.settings.pens)[kind];
+      tg.checked = r.enabled;
+      el(`pen-${kind}-fields`).hidden = !r.enabled;
+      const sizeSel = el(`pen-${kind}-size`);
+      if (skip !== sizeSel) sizeSel.value = PEN_SIZES.includes(r.capacity) && !penOtherOpen[kind] ? String(r.capacity) : "other";
+      el(`pen-${kind}-other-field`).hidden = sizeSel.value !== "other";
+      const set = (id, v) => { const f = el(id); if (f && f !== skip) f.value = v; };
+      set(`pen-${kind}-other`, String(r.capacity));
+      set(`pen-${kind}-prime`, String(r.prime));
+      set(`pen-${kind}-started`, r.startedAt ? toDatetimeLocalValue(r.startedAt) : "");
+      set(`pen-${kind}-discard`, r.discardDays == null ? "" : String(r.discardDays));
+      const s = penStatusFor(kind);
+      const statusEl = el(`pen-${kind}-status`), det = el(`pen-${kind}-detail`);
+      statusEl.classList.toggle("pen-status--low", !!(s.tracking && s.reason));
+      if (!s.tracking) { statusEl.textContent = "Tap New pen when you start one."; det.textContent = ""; continue; }
+      statusEl.textContent = penSummary(s);
+      const n = s.injections;
+      det.textContent = `Started ${penDay(s.startedAt)} with ${s.start}u (day ${s.daysInUse + 1}). Since then: ${n} ${n === 1 ? "injection" : "injections"}, ${s.used}u of insulin and ${s.priming}u priming.` +
+        (s.perDay ? ` You use about ${Math.round(s.perDay * 10) / 10}u a day, priming included.` : "");
+    }
+  }
+  for (const kind of ["bolus", "basal"]) {
+    bind(`pen-${kind}-toggle`, "change", e => {
+      const r = pensRule(state.settings.pens)[kind];
+      // Switching on for the first time counts from a full pen started now; "Set units left" fixes a pen already in use.
+      savePen(kind, e.target.checked ? (r.startedAt ? { enabled: true } : newPen(r, Date.now())) : { enabled: false });
+      renderPenSettings();
+    });
+    bind(`pen-${kind}-size`, "change", e => {
+      const v = e.target.value;
+      penOtherOpen[kind] = v === "other";
+      if (v !== "other") savePen(kind, { capacity: Number(v) });
+      renderPenSettings(e.target);
+      if (v === "other") { const f = el(`pen-${kind}-other`); f.focus(); }
+    });
+    bind(`pen-${kind}-other`, "change", e => {
+      const n = parseDecimalInput(e.target.value);
+      const ok = n >= 1 && n <= 3000;
+      if (ok) savePen(kind, { capacity: n });
+      renderPenSettings(ok && document.activeElement === e.target ? e.target : null);   // not a size: show the saved one again
+    });
+    bind(`pen-${kind}-prime`, "change", e => {
+      const n = parseDecimalInput(e.target.value);
+      const ok = e.target.value.trim() !== "" && n >= 0 && n <= 10;
+      if (ok) savePen(kind, { prime: n });
+      renderPenSettings(ok && document.activeElement === e.target ? e.target : null);
+    });
+    bind(`pen-${kind}-started`, "change", e => {
+      const ts = new Date(e.target.value).getTime();
+      if (Number.isFinite(ts) && ts <= Date.now() + 5 * 60000) savePen(kind, { startedAt: ts });
+      renderPenSettings(e.target);   // the iPhone wheel fires change while open: leave this field alone until it is left
+    });
+    // Leaving a box always shows what is saved (a cleared or invalid value is never kept, 2.62.2)
+    for (const f of ["other", "prime", "started", "discard"]) bind(`pen-${kind}-${f}`, "focusout", () => renderPenSettings());
+    bind(`pen-${kind}-discard`, "change", e => {
+      const raw = e.target.value.trim(), n = parseDecimalInput(raw);
+      const ok = raw === "" || (n >= 1 && n <= 365);
+      if (ok) savePen(kind, { discardDays: raw === "" ? null : n });
+      renderPenSettings(ok && document.activeElement === e.target ? e.target : null);
+    });
+    bind(`pen-${kind}-new`, "click", () => startNewPen(kind));
+    bind(`pen-${kind}-set`, "click", async () => {
+      const r = pensRule(state.settings.pens)[kind], s = penStatusFor(kind);
+      const raw = await dialogs.prompt(`How many units are in your ${kind} pen right now? Read it off the pen, up to ${r.capacity}u.`, {
+        title: "Units left in the pen", value: s.tracking ? String(Math.max(0, Math.floor(s.left))) : String(r.capacity), confirmText: "Save" });
+      if (raw == null) return;
+      const next = setUnitsLeft(r, parseDecimalInput(String(raw)), Date.now());
+      if (!next) { await dialogs.alert(`That isn't a number from 0 to ${r.capacity}. Nothing was changed.`, { title: "Units left in the pen" }); return; }
+      const before = structuredClone(pensRule(state.settings.pens));
+      savePen(kind, next); renderPenSettings();
+      showUndoToast(`${PEN_NAMES[kind]}: ${next.startUnits}u left`, () => { state.settings.pens = before; saveState(); renderPenNotice(); renderPenSettings(); });
+    });
+  }
 
   function renderBasalActivitySettings() {
     const rule = basalActivityRule(state.settings.basalActivity);
@@ -9841,7 +10004,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     repairQuantityFoods();
     seedMealRecipes();
     linkRecipeFoods();
-    renderQuickUsual(); renderReminder();
+    renderQuickUsual(); renderReminder(); renderPenNotice();
     renderFoodPickList();
     renderMealItems();
     recompute();

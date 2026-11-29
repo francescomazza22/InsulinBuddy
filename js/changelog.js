@@ -2,6 +2,18 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.110.0",
+    summary: "See how many units are left in your bolus and basal pens.",
+    changes: [
+      "New in Settings > Dosing > Insulin pens: switch on Track my bolus pen and/or Track my basal pen, choose the pen size (300, 450, 600 or 900 units, or another size) and the priming shot you do before each injection (2 units to start with)",
+      "Every dose you log is taken off the pen it came from, plus the priming: meal and correction doses from the bolus pen, basal doses from the basal pen. Treated lows take nothing. It's worked out from your log each time, so editing, deleting or undoing a dose, or a dose logged on the iPad or PC, is always counted right",
+      "Tap New pen when you start one (it can be undone), or Set units left to match a pen already in use. You can also change when the pen was started, and set an optional number of days after which to throw it away",
+      "Shows units left and about how many days that lasts at your recent use. The basal sheet says what the dose will leave in the pen, and the message after logging says what's left",
+      "When a pen can't cover your next usual dose plus priming, has under 3 days left or is past its throw-away day, a notice on the Calculator says so, with New pen and Dismiss buttons",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.109.1",
     summary: "Both Apple Health options work side by side, each with its own Shortcut.",
     changes: [
