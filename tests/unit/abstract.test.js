@@ -98,7 +98,7 @@ test("READABILITY: grey text stays at 3:1 (4.5:1 in dark mode) and main text at 
 });
 
 test("it is wired into the app: three choices, an unknown saved value means none, its own sizes, and a dark version", () => {
-  assert.match(app, /const BACKGROUND_PATTERNS = \["none", "doodles", "abstract"\];/);
+  assert.match(app, /const BACKGROUND_PATTERNS = \["none", "doodles", "abstract", ...PATTERN_SET_IDS\];/);
   assert.match(app, /function backgroundPatternOf\(settings\) \{ return BACKGROUND_PATTERNS\.includes\(settings\.backgroundPattern\) \? settings\.backgroundPattern : "none"; \}/);
   assert.match(css, /html\[data-bg-pattern="abstract"\] body \{ background-image: url\("assets\/patterns\/pattern-abstract-light\.svg"\);/);
   assert.match(css, /html\[data-bg-pattern="abstract"\]\[data-theme="dark"\] body \{ background-image: url\("assets\/patterns\/pattern-abstract-dark\.svg"\); \}/);

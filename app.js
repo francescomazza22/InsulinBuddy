@@ -15,6 +15,7 @@ import { CHANGELOG } from "./js/changelog.js";
 import { fillMissingFoodDetails, stillBlank, applyPublishedGi } from "./js/food-reference.js";
 import { fieldSvg } from "./js/doodle-field.js";
 import { abstractSvg } from "./js/abstract-field.js";
+import { PATTERN_SETS, PATTERN_SET_IDS, patternSetSvg } from "./js/pattern-sets.js";
 import { recordRatioChange, ratioTimeline, ratioChanges } from "./js/ratio-history.js";
 import { mergeMeals, mergeBlockReason, mergeSources } from "./js/merge-meals.js";
 import { dailyCarbsSummary, overBar } from "./js/daily-carbs.js";
@@ -8973,9 +8974,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     `).join("");
     resetBtn.hidden = true;
     const pattern = backgroundPatternOf(state.settings);
-    el("bg-pattern-grid").innerHTML = [["none", "Plain"], ["doodles", "Doodles"], ["abstract", "Abstract"]].map(([id, label]) => `
+    // The 2.111.0 patterns draw their own little preview (in the theme's colours) with the same code as the full background.
+    el("bg-pattern-grid").innerHTML = [["none", "Plain"], ["doodles", "Doodles"], ["abstract", "Abstract"], ...PATTERN_SETS.map(p => [p.id, p.label])].map(([id, label]) => `
       <button class="pattern-card${pattern === id ? " is-selected" : ""}" type="button" data-pattern="${escapeAttr(id)}" aria-pressed="${pattern === id}">
-        <span class="pattern-card__preview${id === "none" ? "" : ` pattern-card__preview--${id}`}"></span>
+        <span class="pattern-card__preview${id === "none" ? "" : ` pattern-card__preview--${id}`}">${PATTERN_SET_IDS.includes(id) ? `<span class="pattern-set pattern-set--${id}">${patternSetSvg(id, 420, 202, "small")}</span>` : ""}</span>
         <span class="pattern-card__name">${label}</span>
       </button>
     `).join("");
@@ -9950,7 +9952,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     applyBackgroundPattern();
   }
   // The patterns on offer. Anything else (a typo, a value from a newer version) means no pattern rather than a broken page.
-  const BACKGROUND_PATTERNS = ["none", "doodles", "abstract"];
+  const BACKGROUND_PATTERNS = ["none", "doodles", "abstract", ...PATTERN_SET_IDS];
   function backgroundPatternOf(settings) { return BACKGROUND_PATTERNS.includes(settings.backgroundPattern) ? settings.backgroundPattern : "none"; }
   // The pattern is pure CSS keyed off this attribute (see DOODLE-PATTERN and ABSTRACT-PATTERN in style.css), so applying it is one attribute.
   function applyBackgroundPattern() {
@@ -9965,8 +9967,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   let fieldKey = "";
   function renderPatternField() {
     const pattern = backgroundPatternOf(state.settings);
-    const hostId = pattern === "doodles" ? "bg-doodles" : pattern === "abstract" ? "bg-abstract" : null;
-    for (const id of ["bg-doodles", "bg-abstract"]) { const h = document.getElementById(id); if (h && id !== hostId) h.remove(); }
+    const isSet = PATTERN_SET_IDS.includes(pattern);
+    const hostId = pattern === "doodles" ? "bg-doodles" : pattern === "abstract" ? "bg-abstract" : isSet ? "bg-set" : null;
+    for (const id of ["bg-doodles", "bg-abstract", "bg-set"]) { const h = document.getElementById(id); if (h && id !== hostId) h.remove(); }
     if (!hostId) { fieldKey = ""; document.documentElement.removeAttribute("data-pattern-field"); return; }
     let host = document.getElementById(hostId);
     const size = ["medium", "large"].includes(state.settings.backgroundPatternSize) ? state.settings.backgroundPatternSize : "small";
@@ -9981,7 +9984,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       host.setAttribute("aria-hidden", "true");
       document.body.prepend(host);
     }
-    host.innerHTML = pattern === "doodles" ? fieldSvg(w, h, size) : abstractSvg(w, h, size);
+    if (isSet) host.className = `bg-field pattern-set pattern-set--${pattern}`;
+    host.innerHTML = pattern === "doodles" ? fieldSvg(w, h, size) : pattern === "abstract" ? abstractSvg(w, h, size) : patternSetSvg(pattern, w, h, size);
     fieldKey = key;
     document.documentElement.setAttribute("data-pattern-field", pattern);
   }

@@ -12,7 +12,7 @@
 // update quickly (network-first, see below) — only the offline fallback copy
 // stays old until the version changes.
 
-const CACHE_VERSION = "2.110.0";
+const CACHE_VERSION = "2.111.0";
 const CACHE_NAME = `insulin-buddy-${CACHE_VERSION}`;
 
 // Everything needed to open the app with no network. A missing file here just
@@ -84,6 +84,7 @@ const PRECACHE_URLS = [
   "js/insights.js",
   "js/doodle-field.js",
   "js/abstract-field.js",
+  "js/pattern-sets.js",
   "js/abstract-motifs.js",
   "js/glucose-model.js",
   "js/glucose-forecast.js",

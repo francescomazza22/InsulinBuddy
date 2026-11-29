@@ -2,6 +2,17 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.111.0",
+    summary: "Six new abstract backgrounds that match your theme.",
+    changes: [
+      "New in Settings > General > Background pattern: Contours (a faint topographic map), Pebbles (soft rounded stones), Shapes (calm circles, arcs and bars), Glow (a few soft washes of colour behind the frosted glass), Terrazzo (small stone chips) and Halftone (a dot screen that swells in slow waves)",
+      "They use your theme's two colours, so they change when you change theme, and go darker with night mode",
+      "Like Doodles and Abstract, they're drawn for your screen so they never tile, and Small, Medium and Large work for all of them",
+      "Kept faint enough that grey text stays readable on every theme and every background colour, day and night. Nothing moves, so no extra battery use",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.110.0",
     summary: "See how many units are left in your bolus and basal pens.",
     changes: [

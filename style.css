@@ -913,6 +913,30 @@ html[data-theme="dark"] #bg-doodles { color: #ECEAE3; opacity: 0.07; }
 html[data-theme="dark"] #bg-abstract { opacity: 0.18; --abs-line: #6E7070; }
 #bg-abstract .l { fill: var(--abs-line); }
 
+/* PATTERN-SETS (2.111.0): Contours, Pebbles, Shapes, Glow, Terrazzo, Halftone (js/pattern-sets.js). Drawn in the chosen theme's two
+   colours plus the ink (softened), and faded as one layer like Abstract, so they follow the theme by day and by night.
+   The same classes colour the little previews in Settings, which are drawn by the same code. */
+.pattern-set .c1 { fill: var(--acc-1); }
+.pattern-set .c2 { fill: var(--acc-2); }
+.pattern-set .c3 { fill: var(--ink); fill-opacity: 0.55; }
+.pattern-set .st-c1, .pattern-set .st-c2, .pattern-set .st-c3 { fill: none; }
+.pattern-set .st-c1 { stroke: var(--acc-1); }
+.pattern-set .st-c2 { stroke: var(--acc-2); }
+.pattern-set .st-c3 { stroke: var(--ink); stroke-opacity: 0.55; }
+.pattern-set .sp-c1 { stop-color: var(--acc-1); }
+.pattern-set .sp-c2 { stop-color: var(--acc-2); }
+.pattern-set .ln { fill: none; stroke: var(--ink); stroke-opacity: 0.8; stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
+.pattern-set .ln--bold { stroke-width: 1.8; }
+#bg-set { opacity: 0.16; }
+#bg-set.pattern-set--glow { opacity: 0.2; }
+html[data-theme="dark"] #bg-set { opacity: 0.2; }
+html[data-theme="dark"] #bg-set.pattern-set--glow { opacity: 0.24; }
+.pattern-card__preview { position: relative; overflow: hidden; }
+.pattern-card__preview .pattern-set { position: absolute; inset: 0; opacity: 0.3; }
+.pattern-card__preview .pattern-set--contours { opacity: 0.4; }
+.pattern-card__preview .pattern-set--glow { opacity: 0.45; }
+.pattern-card__preview .pattern-set svg { display: block; width: 100%; height: 100%; }   /* drawn at phone width, shrunk to fit (preserveAspectRatio slice) */
+
 /* ABSTRACT-PATTERN: the artwork-based alternative. The two files (pattern-abstract-light.svg and -dark.svg, built by
    tools/make-abstract.mjs) are only downloaded when this pattern is chosen. Its shapes are bigger than the doodles, so its
    three sizes are too, but they follow the same rule: grow only gently with the screen so it never balloons on a big one. */
