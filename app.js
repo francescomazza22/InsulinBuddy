@@ -47,7 +47,7 @@ import { sessionLevel, primaryTotp, verifyCode, startTotpSetup, cancelTotpSetup,
 import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
 import { nutrientSummary, per100Index, compareToGuide, NUTRIENTS, missingReport, CHECKED_FIELDS } from "./js/nutrients.js";
 import { foodNameMatches } from "./js/food-search.js";
-import { healthShortcutUrl, HEALTH_SHORTCUT_KEY } from "./js/health-shortcut.js";
+import { healthShortcutUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
 import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
 import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
 
@@ -4950,27 +4950,51 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     statusOf: entry => entry.ns,
     flush: () => flushNightscoutQueue()
   }];
-  // ---- Apple Health through a Shortcut (2.108.0), see js/health-shortcut.js ----
-  // Per device and off by default, so the PC and iPad never try to open Shortcuts. Only new entries logged by hand on this
-  // device: edits, deletes, undo, sync and imports never reach it.
-  const healthShortcutOn = () => { try { return store.getItem(HEALTH_SHORTCUT_KEY) === "1"; } catch (e) { return false; } };
-  function sendToHealthShortcut(entry) {
-    if (!healthShortcutOn()) return;
-    const url = healthShortcutUrl(entry);
-    if (!url) return;
-    diag.log("info", "health", "Opening the Apple Health Shortcut");
+  // ---- Apple Health through a Shortcut (2.108.0, batches 2.109.0), see js/health-shortcut.js ----
+  // Per device and off by default, so the PC and iPad never try to open Shortcuts. The batch is every entry this phone hasn't
+  // sent yet (entries synced from other devices included). An entry counts as sent once iOS has left the app for Shortcuts.
+  const HEALTH_SENT_AT_KEY = "insulinBuddy.healthSentAt";
+  const healthMode = () => { try { return readMode(store.getItem(HEALTH_MODE_KEY)); } catch (e) { return "off"; } };
+  const healthSent = () => { try { return readSent(store.getItem(HEALTH_SENT_KEY)); } catch (e) { return null; } };
+  // 2.108.0 sent each dose as it was logged and kept no record: start the record now so today's doses don't go to Health twice.
+  try { if (store.getItem(HEALTH_MODE_KEY) === "1" && !healthSent()) store.setItem(HEALTH_SENT_KEY, JSON.stringify({ since: Date.now(), ids: {} })); } catch (e) { /* storage unavailable */ }
+  function healthPending() { return pendingForHealth(state.history, healthSent()); }
+  function sendPendingToHealth({ manual = false } = {}) {
+    const entries = healthPending();
+    const url = healthShortcutUrl(entries);
+    if (!url) { if (manual) dialogs.alert("Everything is already in Apple Health.", { title: "Apple Health" }); return; }
+    diag.log("info", "health", `Opening the Apple Health Shortcut with ${entries.length} entr${entries.length === 1 ? "y" : "ies"}`);
     let left = false;
-    const onHide = () => { if (document.visibilityState === "hidden") left = true; };
+    const onHide = () => {
+      if (document.visibilityState !== "hidden" || left) return;
+      left = true;
+      try {
+        store.setItem(HEALTH_SENT_KEY, JSON.stringify(markSent(healthSent(), entries)));
+        store.setItem(HEALTH_SENT_AT_KEY, String(Date.now()));
+      } catch (e) { diag.log("warn", "health", `Couldn't record what was sent: ${e && e.message}`); }
+    };
     document.addEventListener("visibilitychange", onHide);
+    setTimeout(() => document.removeEventListener("visibilitychange", onHide), 120000);
     try { window.location.href = url; } catch (e) { diag.log("warn", "health", `Couldn't open Shortcuts: ${e && e.message}`); }
     // iOS sometimes refuses to leave the app without a fresh tap. If we're still here, offer the tap instead of failing quietly.
     setTimeout(async () => {
-      document.removeEventListener("visibilitychange", onHide);
       if (left) return;
-      const go = await dialogs.confirm("This dose hasn't been sent to Apple Health yet. Open the Shortcut to add it?", { title: "Apple Health", confirmText: "Open Shortcut" });
+      const go = await dialogs.confirm(`${entries.length} entr${entries.length === 1 ? "y hasn't" : "ies haven't"} been sent to Apple Health yet. Open the Shortcut to add ${entries.length === 1 ? "it" : "them"}?`, { title: "Apple Health", confirmText: "Open Shortcut" });
       if (go) window.location.href = url;
       else diag.log("warn", "health", "Apple Health Shortcut not opened");
     }, 2500);
+  }
+  function sendToHealthShortcut(entry) { if (triggersSend(healthMode(), entry)) sendPendingToHealth(); }
+  function renderHealthShortcutStatus() {
+    const sel = el("health-shortcut-mode"), status = el("health-shortcut-status");
+    if (!sel || !status) return;
+    const mode = healthMode();
+    sel.value = mode;
+    el("btn-health-send").hidden = mode === "off";
+    if (mode === "off") { status.textContent = ""; return; }
+    const n = healthPending().length;
+    let at = 0; try { at = Number(store.getItem(HEALTH_SENT_AT_KEY)) || 0; } catch (e) { /* none */ }
+    status.textContent = `${n ? `${n} entr${n === 1 ? "y" : "ies"} waiting to be sent` : "Nothing waiting"}${at ? ` · last sent ${new Date(at).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : ""}`;
   }
   function syncEntryToNightscout(entry) {
     for (const t of entryTargets) {
@@ -8857,7 +8881,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (document.activeElement !== urlInput) urlInput.value = state.settings.nightscoutUrl || "";
     el("ns-format").value = nsFormat();
     el("ns-sync-edits").checked = state.settings.nsSyncEdits !== false;
-    if (el("health-shortcut")) el("health-shortcut").checked = healthShortcutOn();
+    renderHealthShortcutStatus();
     const queueLen = nsOutbox.count();
     if (!state.settings.nightscoutUrl) {
       renderNsStatus("Paste your Nightscout URL above (including its ?token=...) to enable automatic sync.");
@@ -9640,7 +9664,15 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   bind("set-check-after", "change", e => { state.settings.checkAfterHours = Number(e.target.value) || 0; saveState(); if (!state.settings.checkAfterHours) { try { store.removeItem(REMINDER_KEY); } catch { /* */ } } renderReminder(); });
   bind("ns-format", "change", e => { state.settings.nsFormat = e.target.value === "split" ? "split" : "combined"; saveState(); });
   bind("ns-sync-edits", "change", e => { state.settings.nsSyncEdits = e.target.checked; saveState(); });
-  bind("health-shortcut", "change", e => { try { if (e.target.checked) store.setItem(HEALTH_SHORTCUT_KEY, "1"); else store.removeItem(HEALTH_SHORTCUT_KEY); } catch (err) { dialogs.alert("This device couldn't save the setting.", { title: "Apple Health" }); e.target.checked = healthShortcutOn(); } });
+  bind("health-shortcut-mode", "change", e => {
+    const v = e.target.value;
+    try {
+      if (v === "off") store.removeItem(HEALTH_MODE_KEY); else store.setItem(HEALTH_MODE_KEY, v);
+      // Switching on with no record yet: start from the beginning of today (pendingForHealth's default) -- never older history.
+    } catch (err) { dialogs.alert("This device couldn't save the setting.", { title: "Apple Health" }); }
+    renderHealthShortcutStatus();
+  });
+  bind("btn-health-send", "click", () => sendPendingToHealth({ manual: true }));
   bind("btn-ns-test", "click", () => { testNightscoutConnection(); });
   bind("btn-ns-refresh", "click", async () => {
     renderNsStatus("Checking…");

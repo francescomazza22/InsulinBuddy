@@ -1,18 +1,23 @@
-// Apple Health through a Shortcut, run on the phone straight after logging (2.108.0).
+// Apple Health through a Shortcut, run on the phone (2.108.0; batches and the once-a-day mode 2.109.0).
 //
 // A web app can't write to Apple Health, and Gluroo only writes the doses typed into Gluroo itself (everything that arrives
 // through its Nightscout link is stored as "System" and never reaches Health). So, when this device has it switched on,
-// Insulin Buddy opens the Shortcut named HEALTH_SHORTCUT_NAME and hands it the new entry as text. The Shortcut logs the
-// samples. No server, no token.
+// Insulin Buddy opens the Shortcut named HEALTH_SHORTCUT_NAME and hands it every entry not yet sent, as text:
+//   { "items": [ { "bolus": 2.5, "basal": 0, "carbs": 27.3, "date": "2026-11-28 08:07:18" }, ... ] }   oldest first
+// Every key is always present so the Shortcut never meets a missing value. bolus = meal + correction units actually
+// injected (a negative correction already came off the meal dose); 0 when "Treating a low". basal = long-acting units
+// (basal entries only). carbs in grams, one decimal. date = the entry's own time in the phone's local time.
 //
-// The text is a small dictionary, every key always present so the Shortcut never meets a missing value:
-//   { "bolus": 2.5, "basal": 0, "carbs": 27.3, "date": "2026-11-28 08:07:18" }
-// bolus = meal + correction units actually injected (a negative correction already came off the meal dose); 0 when
-// "Treating a low" or no insulin. basal = long-acting units (basal entries only). carbs in grams, one decimal.
-// date = the entry's own time in the phone's local time, a format Shortcuts reads as a date.
+// When (per device, HEALTH_MODE_KEY): "each" = after every meal, correction or basal; "nightly" = when the evening basal is
+// logged. Either way the batch is everything not yet sent (HEALTH_SENT_KEY remembers entry ids), so entries logged on the
+// iPad or PC, or while the Shortcut didn't run, go with the next batch. Look-back is capped at MAX_LOOKBACK_MS.
 
 export const HEALTH_SHORTCUT_NAME = "Insulin Buddy to Health";
-export const HEALTH_SHORTCUT_KEY = "insulinBuddy.healthShortcut";   // per device: "1" = on. Off on every device by default.
+export const HEALTH_MODE_KEY = "insulinBuddy.healthShortcut";   // "each" | "nightly"; absent = off. Off on every device by default.
+export const HEALTH_SENT_KEY = "insulinBuddy.healthSent";        // { since, ids: { entryId: ts } }
+export const MAX_LOOKBACK_MS = 3 * 86_400_000;
+export const KEEP_SENT_MS = 5 * 86_400_000;
+export const MAX_ITEMS = 80;
 
 const r2 = n => Math.round(n * 100) / 100;
 const r1 = n => Math.round(n * 10) / 10;
@@ -23,6 +28,10 @@ export function localStamp(ts) {
   const d = new Date(ts);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
+export function startOfDay(ts) { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); }
+
+/** The mode stored on this device. 2.108.0 stored "1" for "after every dose". */
+export function readMode(raw) { return raw === "nightly" ? "nightly" : raw === "each" || raw === "1" ? "each" : "off"; }
 
 /** What goes to Health for one logged entry, or null when there is nothing to send. */
 export function healthShortcutPayload(entry) {
@@ -41,9 +50,44 @@ export function healthShortcutPayload(entry) {
   return { bolus, basal, carbs, date: localStamp(entry.ts) };
 }
 
-/** shortcuts:// link that runs the Shortcut with the payload as its input, or null when there is nothing to send. */
-export function healthShortcutUrl(entry, name = HEALTH_SHORTCUT_NAME) {
-  const p = healthShortcutPayload(entry);
-  if (!p) return null;
-  return `shortcuts://run-shortcut?name=${encodeURIComponent(name)}&input=text&text=${encodeURIComponent(JSON.stringify(p))}`;
+/** Reads the sent record; anything broken counts as "nothing sent yet". */
+export function readSent(raw) {
+  try {
+    const v = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (v && typeof v === "object" && Number.isFinite(v.since) && v.ids && typeof v.ids === "object") return { since: v.since, ids: { ...v.ids } };
+  } catch (e) { /* fall through */ }
+  return null;
+}
+
+/** Entries not yet sent, oldest first. With no record yet, starts at the beginning of today (never back-fills old history). */
+export function pendingForHealth(history, sent, now = Date.now()) {
+  const since = Math.max(sent ? sent.since : startOfDay(now), now - MAX_LOOKBACK_MS);
+  const ids = (sent && sent.ids) || {};
+  return (history || [])
+    .filter(e => e && typeof e.id === "string" && typeof e.ts === "number" && e.ts >= since && e.ts <= now + 5 * 60000 && !ids[e.id] && healthShortcutPayload(e))
+    .sort((a, b) => a.ts - b.ts)
+    .slice(0, MAX_ITEMS);
+}
+
+/** The record after these entries went out; old ids are dropped. */
+export function markSent(sent, entries, now = Date.now()) {
+  const out = { since: sent ? sent.since : startOfDay(now), ids: { ...((sent && sent.ids) || {}) } };
+  for (const e of entries) out.ids[e.id] = e.ts;
+  for (const [id, ts] of Object.entries(out.ids)) if (!(ts >= now - KEEP_SENT_MS)) delete out.ids[id];
+  return out;
+}
+
+/** In "nightly" mode the batch goes when the evening basal is logged. */
+export function triggersSend(mode, entry) {
+  if (!entry) return false;
+  if (mode === "each") return !!healthShortcutPayload(entry);
+  if (mode === "nightly") return entry.entryType === "basal" && entry.basalSlot === "pm";
+  return false;
+}
+
+/** shortcuts:// link that runs the Shortcut with the batch as its input, or null when there is nothing to send. */
+export function healthShortcutUrl(entries, name = HEALTH_SHORTCUT_NAME) {
+  const items = (Array.isArray(entries) ? entries : [entries]).map(healthShortcutPayload).filter(Boolean);
+  if (!items.length) return null;
+  return `shortcuts://run-shortcut?name=${encodeURIComponent(name)}&input=text&text=${encodeURIComponent(JSON.stringify({ items }))}`;
 }

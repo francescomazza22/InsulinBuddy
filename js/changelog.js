@@ -2,6 +2,17 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.109.0",
+    summary: "Apple Health can now be sent once a day, when you log the evening basal.",
+    changes: [
+      "Settings > Apple Health has a choice for this device: Off, Once a day (evening basal), or After every dose",
+      "Once a day: logging the evening basal sends everything from the day to Apple Health in one go, each with its own time",
+      "Every send includes everything not sent yet, also entries logged on the iPad or PC, or on a day the Shortcut didn't run (up to 3 days back). Nothing is sent twice",
+      "New \"Send to Apple Health now\" button and a line showing how many entries are waiting",
+      "The Shortcut needs one change (a Repeat loop), as it now receives a list of entries. Nothing about doses, the maths or Nightscout changed"
+    ]
+  },
+  {
     version: "2.108.0",
     summary: "Doses and carbs can go to Apple Health through a Shortcut, straight after logging.",
     changes: [

@@ -988,14 +988,18 @@
 
         <div class="panel-card">
           <h2 class="panel-card__title">Apple Health</h2>
-          <p class="panel-card__hint">After you log a dose or carbs, this iPhone opens the Shortcut “Insulin Buddy to Health”, which adds them to Apple Health. Tap the back link at the top left to return. Edits, deletes and undo aren't sent: change those in the Health app. Only switch this on on the device you dose from.</p>
-          <div class="toggle-row">
-            <span>Send to Apple Health after logging (this device)</span>
-            <label class="switch">
-              <input type="checkbox" id="health-shortcut">
-              <span class="switch__track"></span>
-            </label>
+          <p class="panel-card__hint">This iPhone opens the Shortcut “Insulin Buddy to Health”, which adds your insulin and carbs to Apple Health with their own times. It sends everything not sent yet, including entries logged on other devices. Tap the back link at the top left to return. Edits, deletes and undo aren't sent: change those in the Health app.</p>
+          <div class="field">
+            <label for="health-shortcut-mode">Send to Apple Health (this device)</label>
+            <select id="health-shortcut-mode">
+              <option value="off">Off</option>
+              <option value="nightly">Once a day (evening basal)</option>
+              <option value="each">After every dose</option>
+            </select>
           </div>
+          <p class="panel-card__hint" style="margin:6px 0 0;">Once a day sends the whole day when you log the evening basal.</p>
+          <p class="panel-card__hint" id="health-shortcut-status" style="margin-top:6px;"></p>
+          <button class="dashed-btn" id="btn-health-send" type="button" style="margin-top:8px;" hidden>Send to Apple Health now</button>
         </div>
 
       </div>
