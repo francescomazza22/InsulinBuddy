@@ -2,6 +2,19 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.114.0",
+    summary: "Keep track of your needles and spare pens, in London, Bologna and a travel kit.",
+    changes: [
+      "New in Settings > Dosing > Needles and spare pens: switch on Track my supplies, then Add a box for each box you have: needles, bolus pens or basal pens (with which insulin), how many are in it, its expiry date and where it is",
+      "Your supplies are kept per place: London, Bologna and a Travel kit (add, rename or remove places under Places). \"I'm in\" says where you are: every injection you log uses one new needle from there, and tapping New pen in Insulin pens takes one spare pen from there. Needles are never counted as reused",
+      "The box that expires first is always used first. Each place shows what's left, about how many days the needles last at your recent use, and the next expiry date. Tap a place to see every box, correct what's in one, or throw it away",
+      "Going on holiday: tell it how many days, and it fills in twice what you'd use (needles and pens) to pack from where you are. That moves into the Travel kit, which is used until you tap I'm back. Coming back, choose where to (London or Bologna) and whether what's left goes back there",
+      "Move lets you send supplies from one place to another (say, needles you take to Bologna); they keep their expiry dates",
+      "The Calculator warns you when the place you're in has under a week of needles, no spare pen while the one in use is running down, a box expiring within 30 days, or a box past its expiry date (with Throw away). The message after logging says how many needles are left when they're low",
+      "Like the pens, it's worked out from your log every time, so editing, deleting or undoing a dose, or a dose logged on another device, is counted right. Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.113.0",
     summary: "Choose your basal insulin, and whether you take it twice or once a day.",
     changes: [

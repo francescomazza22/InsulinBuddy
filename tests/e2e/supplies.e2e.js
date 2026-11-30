@@ -1,0 +1,164 @@
+// 2.114.0: needles and spare pens. Places (London, Bologna, travel kit), boxes with expiry dates, holiday mode, the
+// Calculator notice and the toast after logging. Env: SUP_WIDTH (default 390), SUP_DARK=1, SHOTS=<dir>.
+import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
+import { FOODS_JS, stateBlob, localState } from "./helpers.js";
+
+const DIR = new URL("../..", import.meta.url).pathname;
+const t = makeChecker();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const W = Number(process.env.SUP_WIDTH || 390), DARK = process.env.SUP_DARK === "1", SHOTS = process.env.SHOTS;
+const sfx = `${W}${DARK ? "-dark" : ""}`;
+const app = await startApp(DIR, null, { "foods_data.js": FOODS_JS, "manifest.json": "{}" });
+const now = Date.now(), H = 3600000, D = 24 * H;
+const iso = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const meal = (id, ago, dose) => ({ id, ts: now - ago, mealType: "lunch", periodName: "Lunch", items: [{ refType: "food", refId: "s1", name: "Pane comune", grams: 60, carbs: 39, kcal: 180 }],
+  totalCarbs: 39, totalKcal: 180, mealDose: dose, correctionDose: 0, noInsulin: false, glucose: null, ratioLabel: "Lunch", ratioValue: 10 });
+// 4 injections a day for the last 6 days
+const hist = [];
+for (let d = 0; d < 6; d++) for (const h of [2, 6, 10, 14]) hist.push(meal(`m${d}-${h}`, d * D + h * H, 4));
+const supplies = {
+  enabled: true,
+  places: [{ id: "london", name: "London" }, { id: "bologna", name: "Bologna" }, { id: "travel", name: "Travel kit" }],
+  active: "london", usedFrom: [{ at: now - 20 * D, place: "london" }], holiday: null,
+  boxes: [
+    { id: "bx-old", place: "london", item: "needles", count: 30, expiry: iso(now + 10 * D), addedAt: now - 7 * D },   // expires soon, used first
+    { id: "bx-new", place: "london", item: "needles", count: 100, expiry: iso(now + 400 * D), addedAt: now - 7 * D },
+    { id: "bx-pen", place: "london", item: "bolusPen", count: 2, expiry: iso(now - 2 * D), addedAt: now - 7 * D },   // past expiry
+    { id: "bx-bol", place: "bologna", item: "needles", count: 50, expiry: null, addedAt: now - 7 * D }
+  ],
+  events: []
+};
+const dev = await openDevice(app, { width: W, height: 900, mobile: W < 700, dark: DARK, inject: `if (!localStorage.getItem("insulinBuddy.v2")) { ${seedLocal(stateBlob({ history: hist, settings: { supplies } }))} }`, wait: 1500 });
+const goSettings = async () => { await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="ratios"]'); await sleep(300); };
+const saved = async () => (await localState(dev)).settings.supplies;
+const typeIn = (sel, v) => dev.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+const placeText = id => dev.text(`[data-supply-place="${id}"]`);
+
+t.section(`CALCULATOR NOTICE (${W}px${DARK ? ", dark" : ""})`);
+await dev.tab("calculator"); await sleep(300);
+const notice = () => dev.text("#cc-pen-notice");
+t.check("expired bolus pens flagged with Throw away", /Bolus pens past expiry in London/.test(await notice()) && await dev.eval(`!!document.querySelector('#cc-pen-notice [data-supply-throw="bx-pen"]')`), await notice());
+t.check("needles expiring soon flagged", /Needles expiring soon in London/.test(await notice()), await notice());
+t.check("no low-needle warning: 106 left at 4 a day", !/running low/.test(await notice()));
+if (SHOTS) await dev.shot(`${SHOTS}/supplies-notice-${sfx}.png`);
+
+t.section("SETTINGS: places and counts from the log");
+await goSettings();
+await dev.eval(`document.getElementById("supply-card").scrollIntoView({ block: "start" })`); await sleep(200);
+// 24 injections since the boxes were added: 30 from the early box, so 6 from the new one -> 106 left
+t.check("London: 106 needles, about 27 days", /106 needles/.test(await placeText("london")) && /about 27 days/.test(await placeText("london")), await placeText("london"));
+t.check("London marked in use", /In use/.test(await placeText("london")));
+t.check("Bologna untouched: 50 needles", /50 needles/.test(await placeText("bologna")), await placeText("bologna"));
+t.check("travel kit hidden while empty and at home", !(await dev.eval(`!!document.querySelector('[data-supply-place="travel"]')`)));
+t.check("expired box shown on London", /1 box past expiry/.test(await placeText("london")));
+t.check("hint names where needles come from", /one new needle from London\. You use about 4 a day/.test(await dev.text("#supply-where-hint")), await dev.text("#supply-where-hint"));
+if (SHOTS) await dev.shot(`${SHOTS}/supplies-settings-${sfx}.png`);
+
+t.section("ADD A BOX: Lantus pens with an expiry date");
+await dev.click("#supply-add"); await sleep(400);
+await dev.click('[data-sup-item="basalPen"]'); await sleep(100);
+t.check("insulin choice shows for basal pens", !(await dev.eval(`document.getElementById("supbox-ins-field").hidden`)));
+t.check("count prefilled with 5 pens", (await dev.eval(`document.getElementById("supbox-count").value`)) === "5");
+await dev.eval(`(() => { const s = document.getElementById("supbox-ins"); s.value = "lantus"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+await typeIn("#supbox-exp", iso(now + 300 * D));
+if (SHOTS) await dev.shot(`${SHOTS}/supplies-addbox-${sfx}.png`);
+await typeIn("#supbox-count", "0");
+await dev.click("#supbox-save"); await sleep(200);
+t.check("0 refused with a message", !(await dev.eval(`document.getElementById("supbox-error").hidden`)));
+await typeIn("#supbox-count", "5");
+await dev.click("#supbox-save"); await sleep(400);
+let s = await saved();
+t.check("box saved", s.boxes.some(b => b.item === "basalPen" && b.insulin === "lantus" && b.count === 5 && b.expiry === iso(now + 300 * D) && b.place === "london"), JSON.stringify(s.boxes.slice(-1)));
+t.check("London shows 5 spare Lantus pens", /Lantus pens\s*5 spare pens/.test(await placeText("london")), await placeText("london"));
+t.check("toast says what was added", /Added 5 Lantus pens in London/.test(await dev.text("#undo-toast-message")), await dev.text("#undo-toast-message"));
+
+t.section("PLACE SHEET: boxes, throw away");
+await dev.click('[data-supply-place="london"]'); await sleep(400);
+const lots = () => dev.text("#supplace-lots");
+t.check("early box first: 6 of 30 left, expiring soon", /6 needles left\s*Box of 30\s*Expires .*\(in 10 days\)/.test(await lots()) && await dev.eval(`!!document.querySelector(".supply-lot--soon")`), await lots());
+t.check("then the new box: 100 of 100", /100 needles left\s*Box of 100/.test(await lots()), await lots());
+t.check("expired pens marked", /2 bolus pens left/.test(await lots()) && await dev.eval(`!!document.querySelector(".supply-lot--bad")`), await lots());
+if (SHOTS) await dev.shot(`${SHOTS}/supplies-place-${sfx}.png`);
+await dev.click('#supplace-lots [data-supply-throw="bx-pen"]'); await sleep(300);
+await dev.eval(`(() => { const b = [...document.querySelectorAll(".dialog-backdrop button")].find(b => /throw away/i.test(b.textContent)); b.click(); })()`); await sleep(400);
+t.check("expired pens gone from the sheet", !/bolus pens/.test(await lots()), await lots());
+await dev.click("#supplace-close"); await sleep(300);
+t.check("no expiry warning left on London for the pens", !/past expiry/.test(await placeText("london")), await placeText("london"));
+
+t.section("SWITCH PLACE");
+await dev.click('#supply-where [data-supply-where="bologna"]'); await sleep(300);
+s = await saved();
+t.check("Bologna in use from now", s.active === "bologna" && s.usedFrom.slice(-1)[0].place === "bologna" && Math.abs(s.usedFrom.slice(-1)[0].at - Date.now()) < 60000);
+t.check("hint follows", /from Bologna/.test(await dev.text("#supply-where-hint")));
+await dev.click('#supply-where [data-supply-where="london"]'); await sleep(300);
+
+t.section("HOLIDAY: pack, use, come back");
+await dev.click("#supply-holiday-btn"); await sleep(400);
+const v = id => dev.eval(`document.getElementById(${JSON.stringify(id)}).value`);
+t.check("7 days at 4 a day, twice: 56 needles suggested", (await v("supgo-needles")) === "56", await v("supgo-needles"));
+t.check("pens capped at what London has (0 bolus)", (await v("supgo-bolusPen")) === "0", await v("supgo-bolusPen"));
+if (SHOTS) await dev.shot(`${SHOTS}/supplies-holiday-${sfx}.png`);
+await typeIn("#supgo-days", "3"); await sleep(100);
+t.check("3 days: 24 needles", (await v("supgo-needles")) === "24", await v("supgo-needles"));
+await typeIn("#supgo-needles", "500");
+await dev.click("#supgo-save"); await sleep(200);
+t.check("more than London has is refused", /London has only 106 needles/.test(await dev.text("#supgo-error")), await dev.text("#supgo-error"));
+await typeIn("#supgo-needles", "30");
+await dev.click("#supgo-save"); await sleep(400);
+s = await saved();
+t.check("on holiday, travel kit in use", s.active === "travel" && s.holiday && s.holiday.home === "london");
+t.check("travel kit shows 30 needles", /30 needles/.test(await placeText("travel")), await placeText("travel"));
+t.check("the packed pen went too (box added this same minute)", /Lantus pens\s*1 spare pen/.test(await placeText("travel")) && /Lantus pens\s*4 spare pens/.test(await placeText("london")), await placeText("travel"));
+t.check("London down to 76", /76 needles/.test(await placeText("london")), await placeText("london"));
+t.check("place switch disabled while away", await dev.eval(`[...document.querySelectorAll("#supply-where button")].every(b => b.disabled)`));
+t.check("button now says I'm back", (await dev.text("#supply-holiday-btn")) === "I'm back");
+if (SHOTS) await dev.shot(`${SHOTS}/supplies-away-${sfx}.png`);
+
+t.section("LOG A DOSE ON HOLIDAY: needle from the travel kit");
+await dev.tab("history"); await dev.click('[data-seg="log"]'); await sleep(250); await dev.click("#btn-log-basal"); await sleep(500);
+await dev.eval(`(() => { const t = document.getElementById("basal-time"); const d = new Date(); const p = n => String(n).padStart(2, "0"); t.value = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); t.dispatchEvent(new Event("input", { bubbles: true })); t.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+await dev.eval(`(() => { const i = document.getElementById("basal-units"); i.value = "14"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(100);
+await dev.click("#basal-save"); await sleep(600);
+const sumDialog = await dev.eval(`(() => { const b = [...document.querySelectorAll(".dialog-backdrop button")].find(b => /log|save|yes|continue/i.test(b.textContent)); if (b) { b.click(); return true; } return false; })()`);
+if (sumDialog) await sleep(500);
+await goSettings(); await dev.eval(`document.getElementById("supply-card").scrollIntoView({ block: "start" })`); await sleep(200);
+{
+  const st = await localState(dev), dose = st.history.find(e => e.entryType === "basal"), since = st.settings.supplies.holiday.since;
+  t.check("a dose taken now, in the same minute as leaving, counts as on holiday", dose.ts >= since, `${dose.ts} ${since}`);
+  t.check("its needle came from the travel kit (29), not London (76)", /29 needles/.test(await placeText("travel")) && /76 needles/.test(await placeText("london")), (await placeText("travel")) + " | " + (await placeText("london")));
+}
+
+await dev.click("#supply-holiday-btn"); await sleep(400);
+t.check("back sheet offers to unpack", /The travel kit has/.test(await dev.text("#supback-body")), await dev.text("#supback-body"));
+if (SHOTS) await dev.shot(`${SHOTS}/supplies-back-${sfx}.png`);
+await dev.click("#supback-save"); await sleep(400);
+s = await saved();
+t.check("home again: London in use, no holiday", s.active === "london" && s.holiday === null);
+t.check("kit unpacked into London", !(await dev.eval(`!!document.querySelector('[data-supply-place="travel"]')`)) && /105 needles/.test(await placeText("london")), await placeText("london"));
+await dev.click("#undo-toast-btn"); await sleep(300);
+t.check("undo puts the holiday back", (await saved()).active === "travel");
+await dev.click("#supply-holiday-btn"); await sleep(400); await dev.click("#supback-save"); await sleep(400);
+
+t.section("PLACES: add, rename, remove");
+await dev.click("#supply-places-btn"); await sleep(400);
+await dev.click("#supplaces-add"); await sleep(300);
+await dev.eval(`(() => { const i = document.querySelector(".dialog-backdrop input"); i.value = "Office"; i.dispatchEvent(new Event("input", { bubbles: true })); const b = [...document.querySelectorAll(".dialog-backdrop button")].find(b => /add/i.test(b.textContent)); b.click(); })()`); await sleep(400);
+t.check("Office added", /Office/.test(await dev.text("#supplaces-list")) && /Office/.test(await dev.text("#supply-where")));
+const officeId = (await saved()).places.find(p => p.name === "Office").id;
+await dev.click(`[data-place-remove="${officeId}"]`); await sleep(400);
+t.check("empty place removed", !/Office/.test(await dev.text("#supplaces-list")));
+await dev.click(`[data-place-remove="london"]`); await sleep(300);
+t.check("the place in use can't be removed", /Switch to another place first/.test(await dev.text(".dialog-backdrop")));
+await dev.eval(`document.querySelector(".dialog-backdrop button").click()`); await sleep(200);
+await dev.click("#supplaces-close"); await sleep(300);
+
+t.section("SWITCH OFF");
+await dev.click("#supply-toggle"); await sleep(300);
+t.check("fields hidden, record kept", (await dev.eval(`document.getElementById("supply-fields").hidden`)) && (await saved()).boxes.length >= 5);
+await dev.tab("calculator"); await sleep(300);
+t.check("no supply notices when off", !/Needles|pens/.test(await notice()));
+
+t.check("no sideways scroll", await dev.eval(`document.documentElement.scrollWidth <= innerWidth + 1`));
+t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
+dev.close(); await app.close();
+process.exit(t.summary() ? 0 : 1);

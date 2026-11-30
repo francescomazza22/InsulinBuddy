@@ -1018,6 +1018,35 @@
           </div>
         </div>
 
+        <h2 class="settings-group">Needles and spare pens</h2>
+        <div class="panel-card supply-card" id="supply-card">
+          <div class="toggle-row">
+            <span>Track my supplies</span>
+            <label class="switch">
+              <input type="checkbox" id="supply-toggle">
+              <span class="switch__track"></span>
+            </label>
+          </div>
+          <p class="panel-card__hint" style="margin-top:6px;">Needles and spare pens in each place you keep them, with the expiry date of every box. Each injection you log uses one new needle from where you are, and New pen (above) takes one spare pen. The box that expires first is always used first. Nothing about your doses changes.</p>
+          <div class="supply-fields" id="supply-fields" hidden>
+            <div class="field">
+              <span class="field__label" id="supply-where-label">I'm in</span>
+              <div class="segmented segmented--sub supply-where" id="supply-where" role="group" aria-labelledby="supply-where-label"></div>
+              <p class="panel-card__hint supply-where-hint" id="supply-where-hint"></p>
+            </div>
+            <div class="supply-holiday" id="supply-holiday">
+              <p class="supply-holiday__text" id="supply-holiday-text"></p>
+              <button type="button" class="btn btn--secondary" id="supply-holiday-btn"></button>
+            </div>
+            <div class="supply-places" id="supply-places"></div>
+            <div class="pen-actions supply-actions">
+              <button type="button" class="btn btn--secondary" id="supply-add">Add a box</button>
+              <button type="button" class="btn btn--ghost" id="supply-move">Move</button>
+              <button type="button" class="btn btn--ghost" id="supply-places-btn">Places</button>
+            </div>
+          </div>
+        </div>
+
         <h2 class="settings-group">Reminders</h2>
         <div class="panel-card">
           <h2 class="panel-card__title">After-meal glucose check</h2>

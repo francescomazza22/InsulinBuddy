@@ -26,6 +26,7 @@ import { randomBytes, toB64, fromB64, deriveKey, encryptString, decryptString, i
 import { LocalBackups, shouldAutoSnapshot } from "./js/backup.js";
 import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matchesQuery, recentDistinctMeals, mealLabel, dosingSummary, insulinStats, isBasalEntry, basalSlotForTime, basalSlotLabel, lastBasalDose, basalDoseCheck, makeBasalEntry, basalBaseline, basalStartDose, basalVsUsual, BASAL_BASELINE_DEFAULTS, isNonMealEntry, entryCountText, PAGE_SIZE } from "./js/history.js";
 import { PENS_DEFAULTS, PEN_SIZES, penRule, pensRule, newPen, setUnitsLeft, penStatus, penSummary, afterDose, leftText } from "./js/pens.js";
+import { SUPPLIES_DEFAULTS, SUPPLY_ITEMS, TRAVEL_ID, MAX_PLACES, NEEDLE_LOW_DAYS, suppliesRule, homePlaces, shownPlaces, placeName, replay, placeStock, supplyAlerts, needlesPerDay, dayText, lotName, fmtDate, addBox, moveStock, fixLot, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday, addPlace, renamePlace, removePlace } from "./js/supplies.js";
 import { BASAL_INSULINS, BASAL_PLAN_DEFAULTS, basalPlan, updatePlan, insulinName, insulinInfo, planName, planSlots, entryBasalKind, sameBasalKind, planEntryFields } from "./js/basal-insulin.js";
 import { ACTIVITY_TYPES, INTENSITIES, DURATION_CHIPS, ACTIVITY_MAX_MINUTES, ACTIVITY_NAME_MAX, ACTIVITY_NOTE_MAX, isActivityEntry, isIntensity, activityLabel, intensityLabel, formatDuration as formatMinutes, activityCheck, makeActivityEntry, applyActivityEdit, lastActivity, describeActivity } from "./js/activity.js";
 import { createDialogs } from "./js/dialogs.js";
@@ -130,6 +131,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // 2.110.0 insulin pens: declared up here because start-up can draw the pen notice before later lines run (no TDZ)
   const PEN_NAMES = { bolus: "Bolus pen", basal: "Basal pen" };
   const PEN_DISMISS_KEY = "insulinBuddy.penNoticeDismissed";
+  const SUPPLY_DISMISS_KEY = "insulinBuddy.supplyNoticeDismissed";   // 2.114.0: dismissed needle / spare pen / expiry notices
   const penOtherOpen = { bolus: false, basal: false };   // "Other size" picked: keep the box open even for a listed size
 
   function defaultState() {
@@ -157,6 +159,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         basalActivity: { ...BASAL_ACTIVITY_DEFAULTS },
         calories: { ...CALORIE_DEFAULTS, extras: CALORIE_DEFAULTS.extras.map(x => ({ ...x })) },   // 2.78.0: body details, daily-life factor and daily extras for the Calories card in Trends
         pens: structuredClone(PENS_DEFAULTS),
+        supplies: structuredClone(SUPPLIES_DEFAULTS),   // 2.114.0: needles and spare pens per place, with expiry dates (js/supplies.js)
         basalPlan: { ...BASAL_PLAN_DEFAULTS },   // 2.112.0: which basal insulin, twice or once a day (js/basal-insulin.js)   // 2.110.0: the bolus and basal pens in use; units left come from the log (js/pens.js)
         basalBaseline: { ...BASAL_BASELINE_DEFAULTS },   // 2.77.0: his usual morning / evening basal; the basal sheet starts from it   // 2.72.0: suggest a lower basal after activity (his own % in Settings > Dosing; off until he turns it on)
         reduceBelowTarget: false,   // when glucose is below target, take insulin off the meal dose (off = a low reading changes nothing)
@@ -2436,7 +2439,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           saveState(); syncEntryToNightscout(entry); renderHistory();
           close();
           sendToHealthShortcut(entry);
-          showUndoToast(`Basal ${entry.basalDose}u logged${penToastText("basal")}`, () => {
+          showUndoToast(`Basal ${entry.basalDose}u logged${penToastText("basal")}${supplyToastText()}`, () => {
             const i = state.history.findIndex(h => h.id === entry.id);
             if (i >= 0) state.history.splice(i, 1);
             saveState(); queueNsDelete(entry); renderHistory();
@@ -4301,7 +4304,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     renderRecentMeals();
     renderPenNotice();
     const units = Math.round(((entry.mealDose || 0) + (entry.correctionDose || 0)) * 100) / 100;
-    showUndoToast(entry.noInsulin || units <= 0 ? "Logged" : `Logged ${units} u${penToastText("bolus")}`, () => {
+    showUndoToast(entry.noInsulin || units <= 0 ? "Logged" : `Logged ${units} u${penToastText("bolus")}${supplyToastText()}`, () => {
       const i = state.history.findIndex(h => h.id === entry.id);
       if (i < 0) return;
       state.history.splice(i, 1);
@@ -4523,6 +4526,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       rows.push(`<div class="pen-notice__row"><div class="reminder-card__text"><b>${head}</b><span>${escapeHtml(penSummary(s))}</span></div>
         <div class="reminder-card__btns"><button type="button" class="reminder-btn" data-pen-new="${kind}">New pen</button><button type="button" class="reminder-btn" data-pen-dismiss="${kind}" data-key="${escapeAttr(key)}">Dismiss</button></div></div>`);
     }
+    rows.push(...supplyNoticeRows());   // 2.114.0: needles, spare pens and expiry dates in the place in use
     if (!rows.length) { box.hidden = true; box.innerHTML = ""; return; }
     box.innerHTML = rows.join("");
     box.hidden = false;
@@ -4530,10 +4534,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   function startNewPen(kind) {
     const before = structuredClone(pensRule(state.settings.pens));
     const next = pensRule(state.settings.pens);
-    next[kind] = { ...newPen(next[kind], Date.now()), insulin: penInsulin(kind) };
+    const at = Date.now();
+    next[kind] = { ...newPen(next[kind], at), insulin: penInsulin(kind) };
     state.settings.pens = next;
+    const suppliesBefore = structuredClone(state.settings.supplies);
+    const spare = supplyUsePen(kind, next[kind].insulin, at);   // 2.114.0: one spare pen leaves the place in use
     saveState(); renderPenNotice(); renderPenSettings();
-    showUndoToast(`New ${kind} pen started: ${next[kind].capacity}u`, () => { state.settings.pens = before; saveState(); renderPenNotice(); renderPenSettings(); });
+    showUndoToast(`New ${kind} pen started: ${next[kind].capacity}u${spare}`, () => { state.settings.pens = before; state.settings.supplies = suppliesBefore; saveState(); renderPenNotice(); renderPenSettings(); });
   }
   document.addEventListener("click", e => {
     const t = e.target.closest && e.target.closest("[data-pen-new], [data-pen-dismiss]");
@@ -4544,6 +4551,479 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     renderPenNotice();
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderPenNotice(); });
+
+  // ================= Needles and spare pens (2.114.0) =================
+  // Supplies in each place (London, Bologna, the travel kit), every box with its expiry date. What is left is worked out
+  // from the log and the record of boxes added, moved, corrected and pens started (js/supplies.js), so edits, deletes,
+  // undo and doses from another device always count right. Never changes a dose; never sent anywhere.
+  // Function declarations (not const arrows): start-up can draw the Calculator notice before these lines run (TDZ)
+  function supRule() { return suppliesRule(state.settings.supplies); }
+  function supInsulin(id) { return insulinName(id, basalPlan(state.settings.basalPlan).customName) || "Basal"; }
+  function supCount(item, n, insulin = null) {
+    return item === "needles" ? `${n} ${n === 1 ? "needle" : "needles"}`
+      : `${n} ${item === "basalPen" && insulin ? `${supInsulin(insulin)} ` : item === "bolusPen" ? "bolus " : "basal "}${n === 1 ? "pen" : "pens"}`;
+  }
+  function supStock(now = Date.now()) {
+    const r = supRule();
+    const rp = replay(r, state.history, now);
+    const perDay = needlesPerDay(state.history, now);
+    const byPlace = {};
+    for (const p of r.places) byPlace[p.id] = placeStock(r, p.id, rp, { perDay, now });
+    return { r, rp, perDay, byPlace };
+  }
+  function supPensInfo() {
+    const out = {};
+    const pens = pensRule(state.settings.pens);
+    for (const [item, kind] of [["bolusPen", "bolus"], ["basalPen", "basal"]]) {
+      const s = penStatusFor(kind);
+      out[item] = { tracking: !!s.tracking, daysLeft: s.tracking ? s.daysLeft : null, perDay: s.tracking ? s.perDay : null, capacity: pens[kind].capacity };
+    }
+    return out;
+  }
+  // How many of an item a place has (basal pens of one insulin: that insulin's plus unnamed ones)
+  function supAvailable(st, item, insulin = null) {
+    if (item === "needles") return st.needles.left;
+    if (item === "bolusPen") return st.bolusPen.left;
+    if (!insulin) return st.basalPen.left;
+    return st.basalPens.filter(b => b.insulin === insulin || b.insulin == null).reduce((t, b) => t + b.left, 0);
+  }
+  function supplyAlertsNow() {
+    const r = supRule();
+    if (!r.enabled) return [];
+    const st = supStock().byPlace[r.active];
+    if (!st) return [];
+    const sig = `${st.needles.lots.length}.${st.bolusPen.lots.length}.${st.basalPens.reduce((t, b) => t + b.lots.length, 0)}`;
+    return supplyAlerts(r, st, { pens: supPensInfo(), basalInsulin: basalPlan(state.settings.basalPlan).insulin, insulinName: supInsulin })
+      .map(a => ({ ...a, place: r.active, dkey: `${r.active}:${a.key}:${sig}` }));   // a box added or used up shows it again
+  }
+  function readSupplyDismissed() { try { return JSON.parse(store.getItem(SUPPLY_DISMISS_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function supplyNoticeRows() {
+    const d = readSupplyDismissed();
+    return supplyAlertsNow().filter(a => !d[a.dkey]).map(a => {
+      const act = a.key.startsWith("exp:") ? `<button type="button" class="reminder-btn" data-supply-throw="${escapeAttr(a.lot)}">Throw away</button>`
+        : a.key.startsWith("soon:") ? "" : `<button type="button" class="reminder-btn" data-supply-addbox="${escapeAttr(a.item)}">Add a box</button>`;
+      return `<div class="pen-notice__row"><div class="reminder-card__text"><b>${escapeHtml(a.head)}</b><span>${escapeHtml(a.text)}</span></div>
+        <div class="reminder-card__btns">${act}<button type="button" class="reminder-btn" data-supply-dismiss="${escapeAttr(a.dkey)}">Dismiss</button></div></div>`;
+    });
+  }
+  // " · 12 needles left" after logging, only when they're running low (it'd be noise otherwise)
+  function supplyToastText() {
+    const r = supRule();
+    if (!r.enabled) return "";
+    const st = supStock().byPlace[r.active];
+    if (!st || !st.needles.stocked) return "";
+    if (st.needles.left <= 0) return " · no needles left";
+    return st.needles.daysLeft != null && st.needles.daysLeft < NEEDLE_LOW_DAYS ? ` · ${supCount("needles", st.needles.left)} left` : "";
+  }
+  // A new pen was started: one spare leaves the place in use (part of the same undo as the pen)
+  function supplyUsePen(kind, insulin, at) {
+    const r = supRule();
+    if (!r.enabled) return "";
+    state.settings.supplies = usePen(r, kind === "bolus" ? "bolusPen" : "basalPen", kind === "basal" ? insulin : null, at);
+    const st = supStock().byPlace[r.active];
+    const left = st ? supAvailable(st, kind === "bolus" ? "bolusPen" : "basalPen", kind === "basal" ? insulin : null) : 0;
+    return ` · ${left} spare in ${placeName(r, r.active)}`;
+  }
+
+  // Changing supplies: saved, redrawn, and undoable
+  let supplySheetRefresh = null;
+  function refreshSupplies() { renderSupplySettings(); renderPenNotice(); if (supplySheetRefresh) supplySheetRefresh(); }
+  function changeSupplies(next, message) {
+    if (!next) return false;
+    const before = structuredClone(state.settings.supplies);
+    state.settings.supplies = next;
+    saveState(); refreshSupplies();
+    if (message) showUndoToast(message, () => { state.settings.supplies = before; saveState(); refreshSupplies(); });
+    return true;
+  }
+
+  function renderSupplySettings() {
+    const tg = el("supply-toggle");
+    if (!tg) return;
+    const r = supRule();
+    tg.checked = r.enabled;
+    el("supply-fields").hidden = !r.enabled;
+    if (!r.enabled) return;
+    const { byPlace, perDay } = supStock();
+    const homes = homePlaces(r), away = !!r.holiday;
+    el("supply-where").innerHTML = homes.map(p => {
+      const on = !away && p.id === r.active;
+      return `<button type="button" class="segmented__btn${on ? " is-active" : ""}" data-supply-where="${escapeAttr(p.id)}" aria-pressed="${on}"${away ? " disabled" : ""}>${escapeHtml(p.name)}</button>`;
+    }).join("");
+    const rate = perDay ? ` You use about ${Math.round(perDay * 10) / 10} a day.` : "";
+    el("supply-where-hint").textContent = away
+      ? `On holiday: each injection uses a needle from the travel kit.${rate}`
+      : `Each injection uses one new needle from ${placeName(r, r.active)}.${rate}`;
+    el("supply-holiday-text").textContent = away
+      ? `On holiday since ${new Date(r.holiday.since).toLocaleDateString(undefined, { day: "numeric", month: "short" })}, using the travel kit.`
+      : "Going away? Pack a travel kit and use it while you're away.";
+    el("supply-holiday-btn").textContent = away ? "I'm back" : "Going on holiday";
+    el("supply-holiday").classList.toggle("is-away", away);
+    const places = shownPlaces(r).filter(p => p.id !== TRAVEL_ID || away || !byPlace[p.id].empty);
+    el("supply-places").innerHTML = places.map(p => supplyPlaceHtml(byPlace[p.id], p.id === r.active)).join("");
+  }
+  function supplyPlaceHtml(st, inUse) {
+    const lines = [];
+    const line = (label, value, sub = "", low = false) => lines.push(`<span class="supply-line${low ? " supply-line--low" : ""}"><span class="supply-line__label">${escapeHtml(label)}</span><span class="supply-line__value">${escapeHtml(value)}</span>${sub ? `<span class="supply-line__sub">${escapeHtml(sub)}</span>` : ""}</span>`);
+    const n = st.needles;
+    if (n.stocked || n.left) {
+      const sub = n.uncovered && n.left <= 0 ? `${n.uncovered} ${n.uncovered === 1 ? "injection" : "injections"} with none left` : inUse && n.daysLeft != null ? dayText(n.daysLeft) : "";
+      line("Needles", supCount("needles", n.left), sub, inUse && (n.left <= 0 || (n.daysLeft != null && n.daysLeft < NEEDLE_LOW_DAYS)));
+    }
+    const spare = n => `${n} spare ${n === 1 ? "pen" : "pens"}`;
+    if (st.bolusPen.stocked || st.bolusPen.left) line("Bolus pens", spare(st.bolusPen.left), "", inUse && st.bolusPen.left <= 0);
+    for (const b of st.basalPens) line(b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", spare(b.left));
+    if (st.basalPen.stocked && !st.basalPens.length) line("Basal pens", spare(0), "", inUse);
+    const all = [...st.needles.lots, ...st.bolusPen.lots, ...st.basalPens.flatMap(b => b.lots)].filter(l => l.expiry).sort((a, b) => a.expiry < b.expiry ? -1 : 1);
+    const next = all[0];
+    let exp = "";
+    if (next) {
+      const bad = st.expired.length, soon = st.expiring.length;
+      exp = `<span class="supply-exp${bad ? " supply-exp--bad" : soon ? " supply-exp--soon" : ""}">${bad ? `${bad} ${bad === 1 ? "box" : "boxes"} past expiry` : `Next to expire: ${escapeHtml(lotName(next, supInsulin).toLowerCase())}, ${escapeHtml(fmtDate(next.expiry))}`}</span>`;
+    }
+    return `<button type="button" class="supply-place${inUse ? " is-active" : ""}" data-supply-place="${escapeAttr(st.place)}" aria-label="${escapeAttr(`${st.name}: see and change boxes`)}">
+      <span class="supply-place__head"><b>${escapeHtml(st.name)}</b>${inUse ? `<span class="supply-tag">In use</span>` : ""}<span class="supply-place__more">Boxes ›</span></span>
+      ${lines.length ? lines.join("") : `<span class="supply-empty">Nothing here yet.</span>`}${exp}</button>`;
+  }
+
+  // ---- Sheets ----
+  const SUP_X = `<svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  function supplySheet({ id, title, body, saveText = "", onSave = null, onClose = null }) {
+    const backdrop = document.createElement("div");
+    backdrop.className = "sheet-backdrop";
+    backdrop.innerHTML = `<div class="sheet basal-sheet activity-sheet supply-sheet" role="dialog" aria-modal="true" aria-labelledby="${id}-title">
+      <div class="sheet-head"><h2 id="${id}-title">${escapeHtml(title)}</h2><button class="sheet-close" id="${id}-close" type="button" aria-label="Close">${SUP_X}</button></div>
+      <div class="supply-sheet__body" id="${id}-body">${body}</div>
+      <p class="basal-error" id="${id}-error" role="alert" hidden></p>
+      <div class="sheet-actions"><button class="btn btn--secondary" id="${id}-cancel" type="button">${saveText ? "Cancel" : "Close"}</button>${saveText ? `<button class="btn btn--primary" id="${id}-save" type="button">${escapeHtml(saveText)}</button>` : ""}</div>
+    </div>`;
+    const errEl = backdrop.querySelector(`#${id}-error`);
+    const api = {
+      backdrop, $: sel => backdrop.querySelector(sel), $$: sel => [...backdrop.querySelectorAll(sel)],
+      error(msg) { errEl.textContent = msg || ""; errEl.hidden = !msg; },
+      close() { if (onClose) onClose(); closeSheet(backdrop); }
+    };
+    backdrop.addEventListener("click", e => { if (e.target === backdrop || e.target.closest(`#${id}-close`) || e.target.closest(`#${id}-cancel`)) api.close(); });
+    if (saveText) backdrop.querySelector(`#${id}-save`).addEventListener("click", () => { api.error(""); onSave(api); });
+    openSheet(backdrop);
+    return api;
+  }
+  // A row of choice buttons; `pick` marks the chosen one
+  const supChoices = (name, opts, label) => `<div class="activity-choices supply-choices" role="group" aria-label="${escapeAttr(label)}">${opts.map(o => `<button type="button" class="btn btn--secondary" data-${name}="${escapeAttr(o.id)}">${escapeHtml(o.label)}</button>`).join("")}</div>`;
+  const supPick = (api, name, value) => api.$$(`[data-${name}]`).forEach(b => { const on = b.dataset[name.replace(/-([a-z])/g, (m, c) => c.toUpperCase())] === String(value); b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
+  const SUP_ITEM_OPTS = [{ id: "needles", label: "Needles" }, { id: "bolusPen", label: "Bolus pens" }, { id: "basalPen", label: "Basal pens" }];
+  const supInsulinOptions = sel => [`<option value="">Not specified</option>`, ...BASAL_INSULINS.map(i => `<option value="${i.id}"${i.id === sel ? " selected" : ""}>${escapeHtml(i.id === "other" ? supInsulin("other") : i.name)}</option>`)].join("");
+  const supNumField = (id, label, unit, value = "") => `<div class="field"><label for="${id}">${escapeHtml(label)}</label><div class="field__row"><input type="text" id="${id}" inputmode="numeric" autocomplete="off" value="${escapeAttr(String(value))}"><span class="field__unit">${escapeHtml(unit)}</span></div></div>`;
+  const supWhole = v => { const n = parseDecimalInput(String(v)); return Number.isFinite(n) && n >= 0 && Math.round(n) === n ? n : NaN; };
+
+  // Add a box: what, which insulin (basal), how many, expiry, where
+  function openSupplyBoxSheet({ place = null, item = "needles", insulin = undefined } = {}) {
+    const r = supRule();
+    let where = place || r.active, what = item;
+    let ins = insulin !== undefined ? insulin : basalPlan(state.settings.basalPlan).insulin;
+    const places = shownPlaces(r);
+    const chips = { needles: [100, 50, 30], pen: [5, 1] };
+    const api = supplySheet({
+      id: "supbox", title: "Add a box", saveText: "Add box",
+      body: `<div class="field"><span class="field__label">What</span>${supChoices("sup-item", SUP_ITEM_OPTS, "What is in the box")}</div>
+        <div class="field" id="supbox-ins-field" hidden><label for="supbox-ins">Which insulin</label><select id="supbox-ins">${supInsulinOptions(ins)}</select></div>
+        ${supNumField("supbox-count", "How many in the box", "needles")}
+        <div class="portion__chips supply-count-chips" id="supbox-chips" role="group" aria-label="Common box sizes"></div>
+        <p class="basal-hint">Already opened? Type how many are left in it.</p>
+        <div class="field"><label for="supbox-exp">Expiry date (on the box)</label><input type="date" id="supbox-exp" class="pen-started supply-date"></div>
+        <div class="field"><span class="field__label">Where it is</span>${supChoices("sup-where", places.map(p => ({ id: p.id, label: p.name })), "Where the box is")}</div>`,
+      onSave(a) {
+        const n = supWhole(a.$("#supbox-count").value);
+        if (!(n >= 1 && n <= 1000)) return a.error(`Type how many ${what === "needles" ? "needles" : "pens"} are in the box (1 to 1000).`);
+        const exp = a.$("#supbox-exp").value || null;
+        const next = addBox(state.settings.supplies, { place: where, item: what, insulin: what === "basalPen" ? (a.$("#supbox-ins").value || null) : null, count: n, expiry: exp });
+        if (!next) return a.error("That box couldn't be added. Check the expiry date.");
+        a.close();
+        changeSupplies(next, `Added ${supCount(what, n, what === "basalPen" ? a.$("#supbox-ins").value || null : null)} in ${placeName(next, where)}`);
+      }
+    });
+    const countIn = api.$("#supbox-count");
+    let typed = false;
+    const draw = () => {
+      supPick(api, "sup-item", what); supPick(api, "sup-where", where);
+      api.$("#supbox-ins-field").hidden = what !== "basalPen";
+      api.$("#supbox-count").closest(".field").querySelector(".field__unit").textContent = what === "needles" ? "needles" : "pens";
+      const list = what === "needles" ? chips.needles : chips.pen;
+      if (!typed) countIn.value = String(list[0]);
+      api.$("#supbox-chips").innerHTML = list.map(v => `<button type="button" class="portion__chip${String(v) === countIn.value ? " is-active" : ""}" data-sup-n="${v}">${v}</button>`).join("");
+    };
+    api.backdrop.addEventListener("click", e => {
+      const it = e.target.closest("[data-sup-item]"); if (it) { if (it.dataset.supItem !== what) typed = false; what = it.dataset.supItem; api.error(""); return draw(); }
+      const w = e.target.closest("[data-sup-where]"); if (w) { where = w.dataset.supWhere; return draw(); }
+      const c = e.target.closest("[data-sup-n]"); if (c) { countIn.value = c.dataset.supN; typed = true; return draw(); }
+    });
+    countIn.addEventListener("input", () => { typed = true; api.error(""); api.$$("[data-sup-n]").forEach(b => b.classList.toggle("is-active", b.dataset.supN === countIn.value.trim())); });
+    draw();
+  }
+
+  // A place's boxes: what's left in each, expiry, change or throw away; add or move from here
+  function openSupplyPlaceSheet(placeId) {
+    const r0 = supRule();
+    const api = supplySheet({
+      id: "supplace", title: placeName(r0, placeId),
+      body: `<div class="supply-lots" id="supplace-lots"></div>
+        <div class="pen-actions supply-actions"><button type="button" class="btn btn--secondary" id="supplace-add">Add a box here</button><button type="button" class="btn btn--ghost" id="supplace-move">Move from here</button></div>`,
+      onClose() { supplySheetRefresh = null; }
+    });
+    const draw = () => {
+      const st = supStock().byPlace[placeId];
+      if (!st) return api.close();
+      const lots = [...st.needles.lots, ...st.bolusPen.lots, ...st.basalPens.flatMap(b => b.lots)];
+      const exp = Object.fromEntries([...st.expired, ...st.expiring].map(l => [l.id, l.daysToExpiry]));
+      api.$("#supplace-lots").innerHTML = !lots.length ? `<p class="supply-empty">Nothing here yet. Add a box when you put one here.</p>` : lots.map(l => {
+        const d = exp[l.id];
+        const expText = !l.expiry ? "No expiry date" : d != null && d < 0 ? `Expired ${fmtDate(l.expiry)}` : `Expires ${fmtDate(l.expiry)}${d != null ? (d === 0 ? " (today)" : ` (in ${d} ${d === 1 ? "day" : "days"})`) : ""}`;
+        const from = l.movedFrom ? ` · from ${placeName(supRule(), l.movedFrom)}` : "";
+        return `<div class="supply-lot${d != null && d < 0 ? " supply-lot--bad" : d != null ? " supply-lot--soon" : ""}">
+          <div class="supply-lot__text"><b>${escapeHtml(supCount(l.item, l.left, l.insulin))} left</b><span>${escapeHtml(`Box of ${l.count}${from}`)}</span><span class="supply-lot__exp">${escapeHtml(expText)}</span></div>
+          <div class="supply-lot__btns"><button type="button" class="reminder-btn" data-lot-edit="${escapeAttr(l.id)}">Change</button><button type="button" class="reminder-btn" data-supply-throw="${escapeAttr(l.id)}">Throw away</button></div></div>`;
+      }).join("");
+    };
+    supplySheetRefresh = draw;
+    api.backdrop.addEventListener("click", e => {
+      if (e.target.closest("#supplace-add")) return openSupplyBoxSheet({ place: placeId });
+      if (e.target.closest("#supplace-move")) return openSupplyMoveSheet({ from: placeId });
+      const ed = e.target.closest("[data-lot-edit]"); if (ed) return openSupplyLotSheet(ed.dataset.lotEdit);
+    });
+    draw();
+  }
+  function findLot(lotId) { return supStock().rp.lots.find(l => l.id === lotId) || null; }
+  async function throwLot(lotId) {
+    const l = findLot(lotId);
+    if (!l) return;
+    if (!(await dialogs.confirm(`Throw away the ${supCount(l.item, l.left, l.insulin)} left in this box${l.expiry ? ` (expiry ${fmtDate(l.expiry)})` : ""}?`, { title: "Throw away", confirmText: "Throw away", danger: true }))) return;
+    changeSupplies(fixLot(state.settings.supplies, lotId, { count: 0 }), `Threw away ${supCount(l.item, l.left, l.insulin)}`);
+  }
+  // Correct what is left in a box, or its expiry date
+  function openSupplyLotSheet(lotId) {
+    const l = findLot(lotId);
+    if (!l) return;
+    const api = supplySheet({
+      id: "suplot", title: `Change: ${lotName(l, supInsulin)}`, saveText: "Save",
+      body: `${supNumField("suplot-left", "Left in this box", l.item === "needles" ? "needles" : "pens", l.left)}
+        <div class="field"><label for="suplot-exp">Expiry date</label><input type="date" id="suplot-exp" class="pen-started supply-date" value="${escapeAttr(l.expiry || "")}"></div>
+        <p class="basal-hint">Count what's really in the box if it doesn't match. Every injection after now is taken from this number.</p>`,
+      onSave(a) {
+        const n = supWhole(a.$("#suplot-left").value);
+        if (!(n >= 0 && n <= 1000)) return a.error("Type a whole number from 0 to 1000.");
+        const exp = a.$("#suplot-exp").value;
+        const patch = {};
+        if (n !== l.left) patch.count = n;
+        if (exp && exp !== l.expiry) patch.expiry = exp;
+        if (!Object.keys(patch).length) return a.close();
+        const next = fixLot(state.settings.supplies, lotId, patch);
+        if (!next) return a.error("That couldn't be saved. Check the date.");
+        a.close();
+        changeSupplies(next, `${lotName(l, supInsulin)}: ${supCount(l.item, n)} left`);
+      }
+    });
+    return api;
+  }
+  // Move some supplies from one place to another (the boxes expiring first go)
+  function openSupplyMoveSheet({ from = null } = {}) {
+    const r = supRule();
+    const places = shownPlaces(r);
+    let src = from || r.active, dst = (places.find(p => p.id !== src) || {}).id, what = "needles";
+    let ins = null, typed = false;
+    const api = supplySheet({
+      id: "supmove", title: "Move supplies", saveText: "Move",
+      body: `<div class="field"><span class="field__label">From</span>${supChoices("sup-from", places.map(p => ({ id: p.id, label: p.name })), "From")}</div>
+        <div class="field"><span class="field__label">To</span>${supChoices("sup-to", places.map(p => ({ id: p.id, label: p.name })), "To")}</div>
+        <div class="field"><span class="field__label">What</span>${supChoices("sup-item", SUP_ITEM_OPTS, "What")}</div>
+        <div class="field" id="supmove-ins-field" hidden><label for="supmove-ins">Which insulin</label><select id="supmove-ins"></select></div>
+        ${supNumField("supmove-count", "How many", "needles")}
+        <p class="basal-hint" id="supmove-have"></p>`,
+      onSave(a) {
+        const have = haveNow();
+        const n = supWhole(a.$("#supmove-count").value);
+        if (src === dst) return a.error("Pick two different places.");
+        if (!(n >= 1)) return a.error("Type how many to move.");
+        if (n > have) return a.error(`${placeName(r, src)} has only ${supCount(what, have, ins)}.`);
+        const next = moveStock(state.settings.supplies, { from: src, to: dst, item: what, insulin: what === "basalPen" ? ins : null, count: n });
+        a.close();
+        changeSupplies(next, `Moved ${supCount(what, n, ins)} to ${placeName(r, dst)}`);
+      }
+    });
+    const countIn = api.$("#supmove-count");
+    // What the From place has of the chosen item (basal pens: of the chosen insulin exactly)
+    function haveNow() {
+      const st = supStock().byPlace[src];
+      return what === "basalPen" ? (st.basalPens.find(b => (b.insulin || "") === (ins || "")) || { left: 0 }).left : supAvailable(st, what);
+    }
+    const draw = () => {
+      supPick(api, "sup-from", src); supPick(api, "sup-to", dst); supPick(api, "sup-item", what);
+      const st = supStock().byPlace[src];
+      const insField = api.$("#supmove-ins-field");
+      insField.hidden = what !== "basalPen";
+      if (what === "basalPen") {
+        const kinds = st.basalPens.filter(b => b.left > 0);
+        if (!kinds.some(b => (b.insulin || "") === (ins || ""))) ins = kinds.length ? kinds[0].insulin : null;
+        api.$("#supmove-ins").innerHTML = kinds.length ? kinds.map(b => `<option value="${escapeAttr(b.insulin || "")}"${(b.insulin || "") === (ins || "") ? " selected" : ""}>${escapeHtml(b.insulin ? supInsulin(b.insulin) : "Not specified")}</option>`).join("") : `<option value="">None here</option>`;
+      }
+      const have = haveNow();
+      countIn.closest(".field").querySelector(".field__unit").textContent = what === "needles" ? "needles" : "pens";
+      if (!typed) countIn.value = have ? String(have) : "";
+      api.$("#supmove-have").textContent = `${placeName(r, src)} has ${supCount(what, have, what === "basalPen" ? ins : null)}.`;
+    };
+    api.backdrop.addEventListener("click", e => {
+      const f = e.target.closest("[data-sup-from]"); if (f) { src = f.dataset.supFrom; if (dst === src) dst = (places.find(p => p.id !== src) || {}).id; typed = false; api.error(""); return draw(); }
+      const t = e.target.closest("[data-sup-to]"); if (t) { dst = t.dataset.supTo; api.error(""); return draw(); }
+      const it = e.target.closest("[data-sup-item]"); if (it) { what = it.dataset.supItem; typed = false; api.error(""); return draw(); }
+    });
+    api.$("#supmove-ins").addEventListener("change", e => { ins = e.target.value || null; typed = false; draw(); });
+    countIn.addEventListener("input", () => { typed = true; api.error(""); });
+    draw();
+  }
+
+  // Going on holiday: how long, packed from where; suggested amounts are twice what you'd use
+  function openHolidayStartSheet() {
+    const r = supRule();
+    const homes = homePlaces(r);
+    let src = r.active !== TRAVEL_ID ? r.active : homes[0].id;
+    const ins = basalPlan(state.settings.basalPlan).insulin;
+    const byHand = { needles: false, bolusPen: false, basalPen: false };
+    const api = supplySheet({
+      id: "supgo", title: "Going on holiday", saveText: "Pack and go",
+      body: `<div class="field"><span class="field__label">Packing from</span>${supChoices("sup-from", homes.map(p => ({ id: p.id, label: p.name })), "Packing from")}</div>
+        ${supNumField("supgo-days", "How long you're away", "days", 7)}
+        <p class="basal-hint" id="supgo-why"></p>
+        ${supNumField("supgo-needles", "Needles to pack", "needles")}<p class="basal-hint" id="supgo-needles-have"></p>
+        ${supNumField("supgo-bolusPen", "Bolus pens to pack", "pens")}<p class="basal-hint" id="supgo-bolusPen-have"></p>
+        ${supNumField("supgo-basalPen", `${ins ? supInsulin(ins) : "Basal"} pens to pack`, "pens")}<p class="basal-hint" id="supgo-basalPen-have"></p>
+        <p class="basal-note">The travel kit is used from now until you tap I'm back. What's packed leaves ${"the place you pack from"} and keeps its expiry dates.</p>`,
+      onSave(a) {
+        const st = supStock().byPlace[src];
+        const what = {};
+        for (const item of SUPPLY_ITEMS) {
+          const raw = a.$(`#supgo-${item}`).value.trim();
+          const n = raw === "" ? 0 : supWhole(raw);
+          if (!(n >= 0)) return a.error("Type whole numbers (0 to pack none).");
+          const have = supAvailable(st, item, item === "basalPen" ? ins : null);
+          if (n > have) return a.error(`${placeName(r, src)} has only ${supCount(item, have, item === "basalPen" ? ins : null)}. Pack fewer, or add a box there first.`);
+          what[item] = n;
+        }
+        const next = startHoliday(state.settings.supplies, { from: src, what, basalInsulin: ins });
+        a.close();
+        const packed = SUPPLY_ITEMS.filter(i => what[i] > 0).map(i => supCount(i, what[i], i === "basalPen" ? ins : null)).join(", ");
+        changeSupplies(next, packed ? `Packed ${packed}. Using the travel kit` : "Using the travel kit");
+      }
+    });
+    const fill = () => {
+      supPick(api, "sup-from", src);
+      const st = supStock().byPlace[src];
+      const days = parseDecimalInput(api.$("#supgo-days").value);
+      const pens = supPensInfo();
+      const sug = packSuggestion({ days, needlesPerDay: needlesPerDay(state.history), pens });
+      for (const item of SUPPLY_ITEMS) {
+        const have = supAvailable(st, item, item === "basalPen" ? ins : null);
+        if (!byHand[item] && sug) api.$(`#supgo-${item}`).value = String(Math.min(sug[item], have));
+        api.$(`#supgo-${item}-have`).textContent = `${placeName(r, src)} has ${supCount(item, have, item === "basalPen" ? ins : null)}.` + (sug && sug[item] > have ? ` You'd want about ${sug[item]}.` : "");
+      }
+      api.$("#supgo-why").textContent = sug ? "Filled in with twice what you'd use (the usual advice for travel), from your recent injections and pen use. Change any number." : "Type how many days to fill in the amounts.";
+    };
+    api.backdrop.addEventListener("click", e => { const f = e.target.closest("[data-sup-from]"); if (f) { src = f.dataset.supFrom; api.error(""); fill(); } });
+    api.$("#supgo-days").addEventListener("input", () => { api.error(""); fill(); });
+    for (const item of SUPPLY_ITEMS) api.$(`#supgo-${item}`).addEventListener("input", () => { byHand[item] = true; api.error(""); });
+    fill();
+  }
+  // Back home: where to, and whether what's left in the travel kit goes back there
+  function openHolidayEndSheet() {
+    const r = supRule();
+    const homes = homePlaces(r);
+    let dst = r.holiday && homes.some(p => p.id === r.holiday.home) ? r.holiday.home : homes[0].id;
+    const kit = supStock().byPlace[TRAVEL_ID];
+    const left = kit ? [kit.needles.left ? supCount("needles", kit.needles.left) : "", kit.bolusPen.left ? supCount("bolusPen", kit.bolusPen.left) : "",
+      ...kit.basalPens.filter(b => b.left).map(b => supCount("basalPen", b.left, b.insulin))].filter(Boolean) : [];
+    const api = supplySheet({
+      id: "supback", title: "Back from holiday", saveText: "I'm back",
+      body: `<div class="field"><span class="field__label">Back in</span>${supChoices("sup-to", homes.map(p => ({ id: p.id, label: p.name })), "Back in")}</div>
+        ${left.length ? `<div class="toggle-row supply-unpack"><span id="supback-unpack-label">Put what's left back</span><label class="switch"><input type="checkbox" id="supback-unpack" checked aria-labelledby="supback-unpack-label"><span class="switch__track"></span></label></div>
+        <p class="basal-hint" id="supback-left">The travel kit has ${escapeHtml(left.join(", "))}.</p>` : `<p class="basal-hint">The travel kit is empty.</p>`}`,
+      onSave(a) {
+        const unpack = !!(a.$("#supback-unpack") && a.$("#supback-unpack").checked);
+        const next = endHoliday(state.settings.supplies, { to: dst, unpack });
+        a.close();
+        changeSupplies(next, `Back in ${placeName(next, dst)}${unpack && left.length ? `: unpacked ${left.join(", ")}` : ""}`);
+      }
+    });
+    api.backdrop.addEventListener("click", e => { const t = e.target.closest("[data-sup-to]"); if (t) { dst = t.dataset.supTo; supPick(api, "sup-to", dst); } });
+    supPick(api, "sup-to", dst);
+  }
+  // Places: add, rename, remove (only an empty one that isn't in use)
+  function openSupplyPlacesSheet() {
+    const api = supplySheet({
+      id: "supplaces", title: "Places",
+      body: `<p class="basal-hint">Where you keep supplies. The travel kit is always there, for holidays.</p><div class="supply-lots" id="supplaces-list"></div>
+        <div class="pen-actions supply-actions"><button type="button" class="btn btn--secondary" id="supplaces-add">Add a place</button></div>`,
+      onClose() { supplySheetRefresh = null; }
+    });
+    const draw = () => {
+      const r = supRule();
+      api.$("#supplaces-list").innerHTML = homePlaces(r).map(p => `<div class="supply-lot"><div class="supply-lot__text"><b>${escapeHtml(p.name)}</b>${p.id === r.active ? `<span>In use</span>` : ""}</div>
+        <div class="supply-lot__btns"><button type="button" class="reminder-btn" data-place-rename="${escapeAttr(p.id)}">Rename</button><button type="button" class="reminder-btn" data-place-remove="${escapeAttr(p.id)}">Remove</button></div></div>`).join("");
+    };
+    supplySheetRefresh = draw;
+    api.backdrop.addEventListener("click", async e => {
+      if (e.target.closest("#supplaces-add")) {
+        const name = await dialogs.prompt("Name of the place, e.g. Office or Mum's house.", { title: "Add a place", confirmText: "Add" });
+        if (name == null) return;
+        const next = addPlace(state.settings.supplies, name);
+        if (!next) return dialogs.alert(`That name is empty or already used, or there are already ${MAX_PLACES} places.`, { title: "Add a place" });
+        return changeSupplies(next, `Added ${String(name).trim()}`);
+      }
+      const rn = e.target.closest("[data-place-rename]");
+      if (rn) {
+        const id = rn.dataset.placeRename;
+        const name = await dialogs.prompt("New name for this place.", { title: "Rename", value: placeName(supRule(), id), confirmText: "Save" });
+        if (name == null) return;
+        const next = renamePlace(state.settings.supplies, id, name);
+        if (!next) return dialogs.alert("That name is empty or already used.", { title: "Rename" });
+        return changeSupplies(next, `Renamed to ${String(name).trim()}`);
+      }
+      const rm = e.target.closest("[data-place-remove]");
+      if (rm) {
+        const id = rm.dataset.placeRemove, r = supRule();
+        const next = removePlace(r, id, state.history);
+        if (!next) return dialogs.alert(id === r.active ? "This is where you are now. Switch to another place first." : "Only an empty place can be removed (and not the last one). Move or throw away what's in it first.", { title: "Remove place" });
+        return changeSupplies(next, `Removed ${placeName(r, id)}`);
+      }
+    });
+    draw();
+  }
+
+  // ---- Wiring ----
+  bind("supply-toggle", "change", e => {
+    const r = supRule();
+    changeSupplies(e.target.checked ? enableSupplies(r) : { ...r, enabled: false }, null);
+    if (e.target.checked && !r.boxes.length) openSupplyBoxSheet();   // first time: start by adding what you have
+  });
+  bind("supply-where", "click", e => {
+    const b = e.target.closest("[data-supply-where]");
+    if (!b || b.disabled) return;
+    const r = supRule();
+    if (b.dataset.supplyWhere === r.active) return;
+    changeSupplies(switchPlace(r, b.dataset.supplyWhere), `Using supplies in ${placeName(r, b.dataset.supplyWhere)}`);
+  });
+  bind("supply-holiday-btn", "click", () => supRule().holiday ? openHolidayEndSheet() : openHolidayStartSheet());
+  bind("supply-places", "click", e => { const p = e.target.closest("[data-supply-place]"); if (p) openSupplyPlaceSheet(p.dataset.supplyPlace); });
+  bind("supply-add", "click", () => openSupplyBoxSheet());
+  bind("supply-move", "click", () => openSupplyMoveSheet());
+  bind("supply-places-btn", "click", () => openSupplyPlacesSheet());
+  document.addEventListener("click", e => {
+    const t = e.target.closest && e.target.closest("[data-supply-throw], [data-supply-addbox], [data-supply-dismiss]");
+    if (!t) return;
+    if (t.dataset.supplyThrow) return throwLot(t.dataset.supplyThrow);
+    if (t.dataset.supplyAddbox) return openSupplyBoxSheet({ item: t.dataset.supplyAddbox });
+    const d = readSupplyDismissed(); d[t.dataset.supplyDismiss] = Date.now();
+    const keep = Object.entries(d).sort((a, b) => b[1] - a[1]).slice(0, 60);   // only the latest are kept
+    try { store.setItem(SUPPLY_DISMISS_KEY, JSON.stringify(Object.fromEntries(keep))); } catch (err) { /* not saved: it shows again next time */ }
+    renderPenNotice();
+  });
 
   // ================= Nightscout sync =================
   // Sends the carbs + total insulin (and glucose, if a correction was used) for
@@ -6186,6 +6666,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
 
   function renderHistory(opts = {}) {
     renderPenNotice();   // 2.110.0: a logged, edited, deleted or synced dose changes what is left in the pens
+    renderSupplySettings();   // 2.114.0: ...and the needles
     const mealCount = state.history.filter(e => !isNonMealEntry(e)).length;   // a basal dose or an activity isn't a meal
     histCountPill.textContent = `${mealCount} meal${mealCount === 1 ? "" : "s"}`;
     historyEmpty.hidden = state.history.length > 0;
@@ -8463,8 +8944,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const info = insulinInfo(next.insulin), size = info && next.insulin !== "other" ? info.pen : pen.capacity;
       if (await dialogs.confirm(`Start a new ${insulinName(next.insulin, next.customName)} pen now (${size} units)? Choose Not yet if you're finishing the old pen first: tap New pen in Insulin pens when you start it.`, { title: "New basal pen?", confirmText: "Start new pen", cancelText: "Not yet" })) {
         const all = pensRule(state.settings.pens);
-        all.basal = { ...newPen({ ...all.basal, capacity: size }, Date.now()), insulin: next.insulin };
+        const at = Date.now();
+        all.basal = { ...newPen({ ...all.basal, capacity: size }, at), insulin: next.insulin };
         state.settings.pens = all;
+        supplyUsePen("basal", next.insulin, at);   // 2.114.0
         saveState(); renderPenSettings(); renderPenNotice();
       }
     }
@@ -8521,6 +9004,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     renderPenNotice();
   }
   function renderPenSettings(skip = null) {
+    renderSupplySettings();   // 2.114.0: spare pens and needles follow the pens
     for (const kind of ["bolus", "basal"]) {
       const tg = el(`pen-${kind}-toggle`);
       if (!tg) continue;

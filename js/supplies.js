@@ -1,0 +1,362 @@
+// Supplies (2.114.0): needles and spare pens, kept in places (London, Bologna, the travel kit), every box with its own
+// expiry date. Like the pens (js/pens.js), nothing is counted by hand: what is left is worked out every time by replaying
+// what happened in time order:
+//   - a box was added to a place (`boxes`),
+//   - some was moved between places (`events` type "move": packing the travel kit, coming home),
+//   - a box was corrected or thrown away (type "fix"),
+//   - a new pen was started (type "pen": one spare pen of that kind leaves the place in use),
+//   - every injection in the log (meal, correction or basal dose above 0 units) uses one new needle from the place that
+//     was in use at that moment (`usedFrom`). Needles are never reused.
+// Whatever is used comes out of the box that expires first. So editing, deleting or undoing a dose, or a dose logged on
+// another device, is always counted right. This never changes a dose and is never sent to Nightscout or Apple Health.
+
+import { penDoseOf } from "./pens.js";
+
+export const SUPPLY_ITEMS = ["needles", "bolusPen", "basalPen"];
+export const ITEM_NAMES = { needles: "Needles", bolusPen: "Bolus pens", basalPen: "Basal pens" };
+export const TRAVEL_ID = "travel";
+export const MAX_BOX = 1000;
+export const MAX_PLACES = 6;
+export const NEEDLE_LOW_DAYS = 7;       // needles for under a week: warn
+export const EXPIRY_SOON_DAYS = 30;     // a box expiring within a month: warn
+export const TRAVEL_FACTOR = 2;         // packing suggests twice what the trip needs (the usual advice for travel)
+export const SUPPLIES_DEFAULTS = {
+  enabled: false,
+  places: [{ id: "london", name: "London" }, { id: "bologna", name: "Bologna" }, { id: TRAVEL_ID, name: "Travel kit" }],
+  active: "london",
+  usedFrom: [],      // [{ at, place }]: from `at`, injections take from `place`
+  holiday: null,     // { since, home }: on holiday, using the travel kit; `home` is where you go back to
+  boxes: [],         // [{ id, place, item, insulin, count, expiry, addedAt }]
+  events: []         // [{ id, at, type: "move" | "fix" | "pen", ... }]
+};
+
+const DAY = 86400000;
+// Every change counts from the start of its minute: dose times are picked to the minute, so a dose logged "now" just after
+// switching place, packing or adding a box is counted after it. Changes in the same minute keep the order they were made.
+const toMinute = at => Math.floor(at / 60000) * 60000;
+const SAFE = /^[A-Za-z0-9_.:-]{1,64}$/;
+const num = v => { const n = typeof v === "string" ? Number(v.trim().replace(",", ".")) : v; return typeof n === "number" && isFinite(n) ? n : NaN; };
+const str = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
+const isDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + "T00:00:00Z"));
+const insulinOk = v => typeof v === "string" && /^[a-z-]{1,20}$/.test(v) ? v : null;
+const count = v => { const n = num(v); return n >= 0 && n <= MAX_BOX ? Math.round(n) : NaN; };
+let idSeq = 0;
+export const supplyId = (prefix, at = Date.now()) => `${prefix}-${at}-${(idSeq++ % 1000).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/** The supplies setting cleaned up: anything odd is dropped, so nothing strange reaches the counting. */
+export function suppliesRule(s) {
+  const o = s && typeof s === "object" ? s : {};
+  const places = [];
+  for (const p of Array.isArray(o.places) ? o.places : SUPPLIES_DEFAULTS.places) {
+    if (!p || !SAFE.test(String(p.id)) || places.some(q => q.id === p.id)) continue;
+    const name = str(p.name, 30) || (p.id === TRAVEL_ID ? "Travel kit" : "");
+    if (name) places.push(p.hidden === true && p.id !== TRAVEL_ID ? { id: String(p.id), name, hidden: true } : { id: String(p.id), name });
+  }
+  if (!places.some(p => p.id === TRAVEL_ID)) places.push({ id: TRAVEL_ID, name: "Travel kit" });
+  if (!places.some(p => p.id !== TRAVEL_ID && !p.hidden)) places.unshift({ id: "home", name: "Home" });
+  const has = id => places.some(p => p.id === id);
+  const homes = places.filter(p => p.id !== TRAVEL_ID && !p.hidden);
+  const active = has(o.active) && !places.find(p => p.id === o.active).hidden ? o.active : homes[0].id;
+  const usedFrom = (Array.isArray(o.usedFrom) ? o.usedFrom : [])
+    .filter(u => u && num(u.at) > 0 && has(u.place)).map(u => ({ at: num(u.at), place: u.place })).sort((a, b) => a.at - b.at);
+  const h = o.holiday && typeof o.holiday === "object" && num(o.holiday.since) > 0 ? o.holiday : null;
+  const holiday = h ? { since: num(h.since), home: has(h.home) && h.home !== TRAVEL_ID ? h.home : homes[0].id } : null;
+  const boxes = [];
+  for (const b of Array.isArray(o.boxes) ? o.boxes : []) {
+    if (!b || !SAFE.test(String(b.id)) || !has(b.place) || !SUPPLY_ITEMS.includes(b.item) || !(num(b.addedAt) > 0)) continue;
+    const c = count(b.count);
+    if (!(c >= 1)) continue;
+    boxes.push({ id: String(b.id), place: b.place, item: b.item, insulin: b.item === "basalPen" ? insulinOk(b.insulin) : null,
+      count: c, expiry: isDate(b.expiry) ? b.expiry : null, addedAt: num(b.addedAt) });
+  }
+  const events = [];
+  for (const e of Array.isArray(o.events) ? o.events : []) {
+    if (!e || !SAFE.test(String(e.id)) || !(num(e.at) > 0)) continue;
+    const base = { id: String(e.id), at: num(e.at), type: e.type };
+    if (e.type === "move" && has(e.from) && has(e.to) && e.from !== e.to && SUPPLY_ITEMS.includes(e.item) && count(e.count) >= 1)
+      events.push({ ...base, from: e.from, to: e.to, item: e.item, insulin: e.item === "basalPen" ? insulinOk(e.insulin) : null, count: count(e.count), ...(e.all === true ? { all: true } : {}) });
+    else if (e.type === "fix" && SAFE.test(String(e.lot)) && (count(e.count) >= 0 || isDate(e.expiry)))
+      events.push({ ...base, lot: String(e.lot), ...(count(e.count) >= 0 ? { count: count(e.count) } : {}), ...(isDate(e.expiry) ? { expiry: e.expiry } : {}) });
+    else if (e.type === "pen" && (e.item === "bolusPen" || e.item === "basalPen") && has(e.place))
+      events.push({ ...base, place: e.place, item: e.item, insulin: e.item === "basalPen" ? insulinOk(e.insulin) : null });
+  }
+  return { enabled: o.enabled === true, places, active, usedFrom, holiday, boxes, events };
+}
+
+/** Home places (everything but the travel kit). */
+export const homePlaces = s => suppliesRule(s).places.filter(p => p.id !== TRAVEL_ID && !p.hidden);
+/** Places shown in lists (a removed place is kept, hidden, so the record of what moved where still adds up). */
+export const shownPlaces = s => suppliesRule(s).places.filter(p => !p.hidden);
+export const placeName = (s, id) => { const p = suppliesRule(s).places.find(q => q.id === id); return p ? p.name : ""; };
+
+/** The place injections were taken from at `ts`: the last switch at or before it (before the first one, the first place). */
+export function placeAt(rule, ts) {
+  const r = rule;
+  let place = r.usedFrom.length ? r.usedFrom[0].place : r.active;
+  for (const u of r.usedFrom) { if (u.at <= ts) place = u.place; else break; }
+  return place;
+}
+
+/** An injection in the log: any meal, correction or basal dose above 0 units uses one needle. */
+export const isInjection = e => !!e && typeof e.ts === "number" && (penDoseOf(e, "bolus") > 0 || penDoseOf(e, "basal") > 0);
+
+// Which lots fit a request: needles any; pens of that kind; a basal pen of a named insulin takes a lot of that insulin
+// first, then one with no insulin set (a plain "basal pen" box). A request with no insulin takes any basal pen.
+function fits(lot, item, insulin, strict = false) {
+  if (lot.item !== item || lot.left <= 0) return false;
+  if (item !== "basalPen" || !insulin) return true;
+  return strict ? lot.insulin === insulin : (lot.insulin === insulin || lot.insulin == null);
+}
+// Lots in the order they should be used: the one expiring first (no expiry last), then the oldest
+const fefo = (a, b) => (a.expiry || "9999") < (b.expiry || "9999") ? -1 : (a.expiry || "9999") > (b.expiry || "9999") ? 1 : a.addedAt - b.addedAt || (a.id < b.id ? -1 : 1);
+function take(lots, place, item, insulin, n) {
+  const out = [];
+  let need = n;
+  for (const strict of item === "basalPen" && insulin ? [true, false] : [false]) {
+    const pool = lots.filter(l => l.place === place && fits(l, item, insulin, strict)).sort(fefo);
+    for (const l of pool) {
+      if (need <= 0) break;
+      const k = Math.min(l.left, need);
+      l.left -= k; need -= k;
+      out.push([l, k]);
+    }
+  }
+  return { took: out, short: need };
+}
+
+/**
+ * Replays everything up to `now`. Returns { lots, uncovered, injections } where `lots` are every box (and every part of a
+ * box moved somewhere else) with { id, place, item, insulin, expiry, count, left, addedAt }, `uncovered` counts per place
+ * the injections (and new pens) that had nothing left to take from, and `injections` lists the injections counted.
+ */
+export function replay(rule, history, now = Date.now()) {
+  const r = rule;
+  const lots = [];
+  const steps = [];
+  for (const b of r.boxes) if (b.addedAt <= now) steps.push({ at: b.addedAt, order: 0, box: b });
+  for (const e of r.events) if (e.at <= now) steps.push({ at: e.at, order: 1, ev: e });
+  // Needles are only counted in a place once it has had stock (doses from before you started tracking are left alone)
+  const from = steps.length ? Math.min(...steps.map(x => x.at)) : Infinity;   // nothing to take from before the first box
+  for (const e of history || []) if (e && e.ts >= from && e.ts <= now && isInjection(e)) steps.push({ at: e.ts, order: 2, inj: e });
+  steps.sort((a, b) => a.at - b.at || a.order - b.order);
+  const uncovered = {}, started = new Set(), injections = [];
+  const miss = (place, item, n) => { uncovered[place] = uncovered[place] || { needles: 0, bolusPen: 0, basalPen: 0 }; uncovered[place][item] += n; };
+  for (const st of steps) {
+    if (st.box) {
+      const b = st.box;
+      lots.push({ ...b, left: b.count });
+      started.add(`${b.place}|${b.item}`);
+    } else if (st.ev) {
+      const e = st.ev;
+      if (e.type === "move") {
+        // `all`: everything of that item there at that moment (unpacking the travel kit)
+        const n = e.all ? lots.filter(l => l.place === e.from && l.item === e.item).reduce((t, l) => t + l.left, 0) : e.count;
+        const { took } = take(lots, e.from, e.item, e.all ? null : e.insulin, n);
+        for (const [src, k] of took) {
+          lots.push({ id: `${e.id}~${src.id}`, place: e.to, item: src.item, insulin: src.insulin, expiry: src.expiry, count: k, left: k, addedAt: e.at, movedFrom: e.from });
+        }
+        if (took.length) started.add(`${e.to}|${e.item}`);
+      } else if (e.type === "fix") {
+        const l = lots.find(x => x.id === e.lot);
+        if (!l) continue;
+        if (e.count != null) { l.left = e.count; l.count = Math.max(l.count, e.count); l.fixed = true; }
+        if (e.expiry) l.expiry = e.expiry;
+      } else if (e.type === "pen") {
+        if (!started.has(`${e.place}|${e.item}`)) continue;
+        const { short } = take(lots, e.place, e.item, e.insulin, 1);
+        if (short) miss(e.place, e.item, short);
+      }
+    } else {
+      const place = placeAt(r, st.at);
+      if (!started.has(`${place}|needles`)) continue;
+      injections.push({ ts: st.at, place });
+      const { short } = take(lots, place, "needles", null, 1);
+      if (short) miss(place, "needles", short);
+    }
+  }
+  return { lots, uncovered, injections };
+}
+
+/** Needles used a day over the last 7 days of the log (whichever place they came from); null with nothing to go on. */
+export function needlesPerDay(history, now = Date.now()) {
+  const week = (history || []).filter(e => isInjection(e) && e.ts <= now && e.ts > now - 7 * DAY);
+  if (!week.length) return null;
+  const older = (history || []).some(e => isInjection(e) && e.ts <= now - 7 * DAY);
+  const first = Math.min(...week.map(e => e.ts));
+  const days = older ? 7 : Math.max(1, Math.min(7, Math.ceil((now - first) / DAY)));
+  return Math.round((week.length / days) * 100) / 100;
+}
+
+// Whole calendar days from today to the expiry date (0 = expires today, -1 = expired yesterday), in local time
+const daysTo = (iso, now) => { const t = new Date(now); const today = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime(); const [y, m, d] = iso.split("-").map(Number); return Math.round((new Date(y, m - 1, d).getTime() - today) / DAY); };
+
+/**
+ * What a place holds: { place, name, needles: { left, uncovered, daysLeft, lots }, bolusPen: { left, uncovered, lots },
+ * basalPens: [{ insulin, left, lots }] (one per insulin), basalPen: { left, uncovered }, expiring: [lots expiring within
+ * EXPIRY_SOON_DAYS], expired: [lots past their date with something left], empty: nothing at all }.
+ */
+export function placeStock(rule, place, rp, { perDay = null, now = Date.now() } = {}) {
+  const mine = rp.lots.filter(l => l.place === place);
+  const live = mine.filter(l => l.left > 0).sort(fefo);
+  const sum = ls => ls.reduce((t, l) => t + l.left, 0);
+  const u = rp.uncovered[place] || { needles: 0, bolusPen: 0, basalPen: 0 };
+  const of = item => live.filter(l => l.item === item);
+  const needleLeft = sum(of("needles"));
+  const basal = {};
+  for (const l of of("basalPen")) { const k = l.insulin || ""; (basal[k] = basal[k] || []).push(l); }
+  const withDays = live.map(l => ({ ...l, daysToExpiry: l.expiry ? daysTo(l.expiry, now) : null }));
+  return {
+    place, name: (rule.places.find(p => p.id === place) || {}).name || "",
+    needles: { left: needleLeft, uncovered: u.needles, lots: of("needles"), stocked: mine.some(l => l.item === "needles"),
+      daysLeft: perDay > 0 ? Math.floor((needleLeft / perDay) * 10) / 10 : null },
+    bolusPen: { left: sum(of("bolusPen")), uncovered: u.bolusPen, lots: of("bolusPen"), stocked: mine.some(l => l.item === "bolusPen") },
+    basalPen: { left: sum(of("basalPen")), uncovered: u.basalPen, stocked: mine.some(l => l.item === "basalPen") },
+    basalPens: Object.keys(basal).sort().map(k => ({ insulin: k || null, left: sum(basal[k]), lots: basal[k] })),
+    expired: withDays.filter(l => l.daysToExpiry != null && l.daysToExpiry < 0),
+    expiring: withDays.filter(l => l.daysToExpiry != null && l.daysToExpiry >= 0 && l.daysToExpiry <= EXPIRY_SOON_DAYS),
+    empty: !live.length
+  };
+}
+
+/** What is worth a warning in the place in use: [{ key, level: "warn" | "bad", head, text, item }]. `pens` says for each pen
+ *  kind whether it is tracked and how many days it has left ({ bolusPen: { tracking, daysLeft } }). */
+export function supplyAlerts(rule, stock, { pens = {}, basalInsulin = null, insulinName = id => id || "" } = {}) {
+  const out = [];
+  const n = stock.needles;
+  if (n.stocked) {
+    if (n.left <= 0) out.push({ key: `needles:out`, level: "bad", item: "needles", head: `No needles left in ${stock.name}`, text: n.uncovered ? `${n.uncovered} ${n.uncovered === 1 ? "injection" : "injections"} logged after the last one ran out. Add a box.` : "Add a box when you open a new one." });
+    else if (n.daysLeft != null && n.daysLeft < NEEDLE_LOW_DAYS) out.push({ key: `needles:low`, level: "warn", item: "needles", head: `Needles running low in ${stock.name}`, text: `${n.left} left, ${dayText(n.daysLeft)} at your recent use.` });
+  }
+  for (const item of ["bolusPen", "basalPen"]) {
+    const s = stock[item];
+    if (!s.stocked) continue;
+    const pen = pens[item] || {};
+    let left = s.left;
+    if (item === "basalPen" && basalInsulin) left = stock.basalPens.filter(b => b.insulin === basalInsulin || b.insulin == null).reduce((t, b) => t + b.left, 0);
+    if (left > 0) continue;
+    if (pen.tracking && pen.daysLeft != null && pen.daysLeft >= NEEDLE_LOW_DAYS) continue;   // the pen in use still has a while to go
+    const what = item === "basalPen" && basalInsulin ? `${insulinName(basalInsulin)} pen` : item === "bolusPen" ? "bolus pen" : "basal pen";
+    out.push({ key: `${item}:none:${basalInsulin || ""}`, level: pen.tracking && pen.daysLeft != null && pen.daysLeft < 3 ? "bad" : "warn", item,
+      head: `No spare ${what} in ${stock.name}`,
+      text: pen.tracking && pen.daysLeft != null ? `The one in use has ${dayText(pen.daysLeft)} left.` : "Add a box when you get more." });
+  }
+  for (const l of stock.expired) out.push({ key: `exp:${l.id}`, level: "bad", item: l.item, lot: l.id, head: `${lotName(l, insulinName)} past expiry in ${stock.name}`, text: `${l.left} ${unitWord(l.item, l.left)} expired ${fmtDate(l.expiry)}. Throw them away.` });
+  for (const l of stock.expiring) out.push({ key: `soon:${l.id}`, level: "warn", item: l.item, lot: l.id, head: `${lotName(l, insulinName)} expiring soon in ${stock.name}`, text: `${l.left} ${unitWord(l.item, l.left)} expire ${fmtDate(l.expiry)}${l.daysToExpiry === 0 ? " (today)" : ` (in ${l.daysToExpiry} ${l.daysToExpiry === 1 ? "day" : "days"})`}. They're used first.` });
+  return out;
+}
+
+export function dayText(d) { return d < 1 ? "less than a day" : `about ${d >= 10 ? Math.round(d) : Math.round(d * 10) / 10} ${d === 1 ? "day" : "days"}`; }
+export const unitWord = (item, n) => item === "needles" ? (n === 1 ? "needle" : "needles") : (n === 1 ? "pen" : "pens");
+export function lotName(l, insulinName = id => id || "") {
+  if (l.item === "needles") return "Needles";
+  if (l.item === "bolusPen") return "Bolus pens";
+  return l.insulin ? `${insulinName(l.insulin)} pens` : "Basal pens";
+}
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export function fmtDate(iso) { if (!isDate(iso)) return ""; const [y, m, d] = iso.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; }
+
+// ---- Changes (each returns a new cleaned setting; nothing is changed in place) ----
+
+/** Adding a box to a place now. Returns null if it isn't a box (count 1–1000; expiry a date or empty). */
+export function addBox(s, { place, item, insulin = null, count: c, expiry = null }, at = Date.now()) {
+  at = toMinute(at);
+  const r = suppliesRule(s);
+  const n = count(c);
+  if (!r.places.some(p => p.id === place) || !SUPPLY_ITEMS.includes(item) || !(n >= 1) || (expiry && !isDate(expiry))) return null;
+  return suppliesRule({ ...r, boxes: [...r.boxes, { id: supplyId("b", at), place, item, insulin: item === "basalPen" ? insulin : null, count: n, expiry: expiry || null, addedAt: at }] });
+}
+/** Moving `count` of an item from one place to another now (the boxes expiring first go). */
+export function moveStock(s, { from, to, item, insulin = null, count: c }, at = Date.now()) {
+  at = toMinute(at);
+  const r = suppliesRule(s);
+  const n = count(c);
+  if (!(n >= 1) || from === to) return null;
+  return suppliesRule({ ...r, events: [...r.events, { id: supplyId("m", at), at, type: "move", from, to, item, insulin, count: n }] });
+}
+/** Correcting what is left in a box (0 throws it away) and/or its expiry date. */
+export function fixLot(s, lot, { count: c = null, expiry = null } = {}, at = Date.now()) {
+  at = toMinute(at);
+  const r = suppliesRule(s);
+  const ev = { id: supplyId("f", at), at, type: "fix", lot };
+  if (c != null) { const n = count(c); if (!(n >= 0)) return null; ev.count = n; }
+  if (expiry != null) { if (!isDate(expiry)) return null; ev.expiry = expiry; }
+  if (ev.count == null && ev.expiry == null) return null;
+  return suppliesRule({ ...r, events: [...r.events, ev] });
+}
+/** A new pen was started: one spare of that kind leaves the place in use. */
+export function usePen(s, item, insulin = null, at = Date.now()) {
+  at = toMinute(at);
+  const r = suppliesRule(s);
+  if (!r.enabled) return r;
+  return suppliesRule({ ...r, events: [...r.events, { id: supplyId("p", at), at, type: "pen", place: placeAt(r, at), item, insulin }] });
+}
+/** Taking supplies from another place from now on. */
+export function switchPlace(s, place, at = Date.now()) {
+  at = toMinute(at);
+  const r = suppliesRule(s);
+  if (!r.places.some(p => p.id === place) || place === r.active) return r;
+  const usedFrom = r.usedFrom.length ? r.usedFrom : [{ at: 1, place: r.active }];
+  return suppliesRule({ ...r, active: place, usedFrom: [...usedFrom, { at, place }] });
+}
+/** Switching tracking on: injections are taken from the place in use from now (earlier doses aren't counted anyway). */
+export function enableSupplies(s, at = Date.now()) {
+  at = toMinute(at);
+  const r = suppliesRule(s);
+  return suppliesRule({ ...r, enabled: true, usedFrom: r.usedFrom.length ? r.usedFrom : [{ at, place: r.active }] });
+}
+
+/** What to pack for a trip of `days`: twice what you'd use, from the place you leave. Pens are whole pens. */
+export function packSuggestion({ days, needlesPerDay: npd, pens = {} }) {
+  const d = num(days);
+  if (!(d >= 1 && d <= 365)) return null;
+  const needles = Math.ceil(d * (npd > 0 ? npd : 4) * TRAVEL_FACTOR);
+  const penCount = p => p && p.perDay > 0 && p.capacity > 0 ? Math.max(1, Math.ceil((d * p.perDay * TRAVEL_FACTOR) / p.capacity)) : 1;
+  return { needles, bolusPen: penCount(pens.bolusPen), basalPen: penCount(pens.basalPen) };
+}
+/** Going on holiday: pack `what` ({ needles, bolusPen, basalPen } counts) from `from` into the travel kit and use it. */
+export function startHoliday(s, { from, what = {}, basalInsulin = null }, at = Date.now()) {
+  at = toMinute(at);
+  let r = suppliesRule(s);
+  const home = r.places.some(p => p.id === from && p.id !== TRAVEL_ID) ? from : r.active === TRAVEL_ID ? homePlaces(r)[0].id : r.active;
+  for (const item of SUPPLY_ITEMS) {
+    const n = count(what[item]);
+    if (n >= 1) r = moveStock(r, { from: home, to: TRAVEL_ID, item, insulin: item === "basalPen" ? basalInsulin : null, count: n }, at) || r;
+  }
+  r = switchPlace(r, TRAVEL_ID, at);
+  return suppliesRule({ ...r, holiday: { since: at, home } });
+}
+/** Back from holiday to `to`; with `unpack`, everything left in the travel kit goes back there. */
+export function endHoliday(s, { to, unpack = true } = {}, at = Date.now()) {
+  at = toMinute(at);
+  let r = suppliesRule(s);
+  const home = r.places.some(p => p.id === to && p.id !== TRAVEL_ID) ? to : (r.holiday && r.holiday.home) || homePlaces(r)[0].id;
+  if (unpack) {
+    // Everything left in the kit at that moment goes home, whatever was used in the meantime (worked out when replayed)
+    const ev = SUPPLY_ITEMS.map((item, i) => ({ id: supplyId("m", at), at, type: "move", from: TRAVEL_ID, to: home, item, insulin: null, count: 1, all: true }));
+    r = suppliesRule({ ...r, events: [...r.events, ...ev] });
+  }
+  r = switchPlace(r, home, at);
+  return suppliesRule({ ...r, holiday: null });
+}
+/** A new home place. Returns null if the name is empty, already used, or there are already MAX_PLACES. */
+export function addPlace(s, name, at = Date.now()) {
+  const r = suppliesRule(s);
+  const n = str(name, 30);
+  if (!n || r.places.filter(p => !p.hidden).length >= MAX_PLACES || r.places.some(p => !p.hidden && p.name.toLowerCase() === n.toLowerCase())) return null;
+  return suppliesRule({ ...r, places: [...r.places.filter(p => p.id !== TRAVEL_ID), { id: supplyId("pl", at), name: n }, ...r.places.filter(p => p.id === TRAVEL_ID)] });
+}
+export function renamePlace(s, id, name) {
+  const r = suppliesRule(s);
+  const n = str(name, 30);
+  if (!n || r.places.some(p => p.id !== id && !p.hidden && p.name.toLowerCase() === n.toLowerCase())) return null;
+  return suppliesRule({ ...r, places: r.places.map(p => p.id === id ? { ...p, name: n } : p) });
+}
+/** Removing a home place: only one that isn't in use, holds nothing and isn't the last one. */
+export function removePlace(s, id, history = [], at = Date.now()) {
+  const r = suppliesRule(s);
+  if (id === TRAVEL_ID || id === r.active || homePlaces(r).length <= 1 || (r.holiday && r.holiday.home === id)) return null;
+  const rp = replay(r, history, at);
+  if (rp.lots.some(l => l.place === id && l.left > 0)) return null;
+  // Its past (boxes, moves) stays in the record so counts elsewhere don't change; it is only hidden from the list.
+  return suppliesRule({ ...r, places: r.places.map(p => p.id === id ? { ...p, hidden: true } : p) });
+}
