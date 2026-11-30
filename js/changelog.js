@@ -2,6 +2,15 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.116.1",
+    summary: "Switches fill their space on the iPad and PC.",
+    changes: [
+      "On wide screens every switch (I'm in, Doses a day, Layout, Foods / Recipes, the Settings and Insights tabs, the date ranges) now spans the full width of its card or page. They used to stop at a fixed width and leave a gap",
+      "Going on holiday fills the width of its box when it sits on its own line, as on the iPhone",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.116.0",
     summary: "Settings > Dosing is easier to find your way around.",
     changes: [

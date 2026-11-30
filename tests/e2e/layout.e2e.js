@@ -111,7 +111,7 @@ for (const [name, w, h, mobile] of [["IPAD LANDSCAPE (1180x820)", 1180, 820, tru
   t.check("logging a meal from the left column works", (await localState(dev)).history.length === before + 1);
 
   await dev.tab("settings"); await sleep(300);
-  const lefts = await dev.eval(`[...new Set(Array.from(document.querySelectorAll("#panel-ratios > .panel-card")).map(e => Math.round(e.getBoundingClientRect().left)))]`);
+  const lefts = await dev.eval(`[...new Set(Array.from(document.querySelectorAll("#panel-ratios .panel-card")).map(e => Math.round(e.getBoundingClientRect().left)))]`);
   t.check("Settings cards flow into two columns", lefts.length === 2 && lefts[1] - lefts[0] > 300, JSON.stringify(lefts));
 
   await dev.tab("history"); await sleep(300);
