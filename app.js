@@ -26,6 +26,7 @@ import { randomBytes, toB64, fromB64, deriveKey, encryptString, decryptString, i
 import { LocalBackups, shouldAutoSnapshot } from "./js/backup.js";
 import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matchesQuery, recentDistinctMeals, mealLabel, dosingSummary, insulinStats, isBasalEntry, basalSlotForTime, basalSlotLabel, lastBasalDose, basalDoseCheck, makeBasalEntry, basalBaseline, basalStartDose, basalVsUsual, BASAL_BASELINE_DEFAULTS, isNonMealEntry, entryCountText, PAGE_SIZE } from "./js/history.js";
 import { PENS_DEFAULTS, PEN_SIZES, penRule, pensRule, newPen, setUnitsLeft, penStatus, penSummary, afterDose, leftText } from "./js/pens.js";
+import { BASAL_INSULINS, BASAL_PLAN_DEFAULTS, basalPlan, updatePlan, insulinName, insulinInfo, planName, planSlots, entryBasalKind, sameBasalKind, planEntryFields } from "./js/basal-insulin.js";
 import { ACTIVITY_TYPES, INTENSITIES, DURATION_CHIPS, ACTIVITY_MAX_MINUTES, ACTIVITY_NAME_MAX, ACTIVITY_NOTE_MAX, isActivityEntry, isIntensity, activityLabel, intensityLabel, formatDuration as formatMinutes, activityCheck, makeActivityEntry, applyActivityEdit, lastActivity, describeActivity } from "./js/activity.js";
 import { createDialogs } from "./js/dialogs.js";
 import { installClearButtons } from "./js/clear-field.js";
@@ -155,7 +156,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         iobAwareCorrection: false,
         basalActivity: { ...BASAL_ACTIVITY_DEFAULTS },
         calories: { ...CALORIE_DEFAULTS, extras: CALORIE_DEFAULTS.extras.map(x => ({ ...x })) },   // 2.78.0: body details, daily-life factor and daily extras for the Calories card in Trends
-        pens: structuredClone(PENS_DEFAULTS),   // 2.110.0: the bolus and basal pens in use; units left come from the log (js/pens.js)
+        pens: structuredClone(PENS_DEFAULTS),
+        basalPlan: { ...BASAL_PLAN_DEFAULTS },   // 2.112.0: which basal insulin, twice or once a day (js/basal-insulin.js)   // 2.110.0: the bolus and basal pens in use; units left come from the log (js/pens.js)
         basalBaseline: { ...BASAL_BASELINE_DEFAULTS },   // 2.77.0: his usual morning / evening basal; the basal sheet starts from it   // 2.72.0: suggest a lower basal after activity (his own % in Settings > Dosing; off until he turns it on)
         reduceBelowTarget: false,   // when glucose is below target, take insulin off the meal dose (off = a low reading changes nothing)
         nightscoutUrl: "",
@@ -2196,17 +2198,22 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // Records a long-acting dose. It deliberately never suggests one: it logs what was taken, nothing more.
   // Entries live in the normal history (so sync, undo, backup and Nightscout just work) but are kept out of
   // active insulin, corrections, trends and meal stats -- see isBasalEntry in js/history.js.
+  // "Levemir · long-acting" / "Lantus · once a day" (2.112.0); plain "Long-acting insulin" until an insulin is chosen
+  function basalRowKind(entry) {
+    const k = entryBasalKind(entry, state.settings.basalPlan);
+    return k.name ? `${k.name} \u00b7 ${k.perDay === 1 ? "once a day" : "long-acting"}` : "Long-acting insulin";
+  }
   function buildBasalRow(entry) {
     const row = document.createElement("div");
     row.className = "history-entry history-entry--basal";
     row.dataset.id = entry.id;
-    const slotLabel = basalSlotLabel(entry.basalSlot);
+    const slotLabel = Number(entry.basalPerDay) === 1 ? "" : basalSlotLabel(entry.basalSlot);   // once a day: just the time (2.112.0)
     const units = Math.round((entry.basalDose || 0) * 100) / 100;
     row.innerHTML = `
       <div class="history-entry__icon" style="background:${BASAL_COLOR}">${iconBasal()}</div>
       <div class="history-entry__main">
         <p class="history-entry__title"><span class="history-entry__name">Basal</span> <span class="muted">${formatTime(entry.ts)}${slotLabel ? `, ${String(slotLabel).toLowerCase()}` : ""}</span>${nsBadgeHtml(entry)}</p>
-        <p class="history-entry__foods">Long-acting insulin</p>
+        <p class="history-entry__foods">${escapeHtml(basalRowKind(entry))}</p>
         <div class="history-entry__detail" hidden>
           <div class="history-entry__row-actions">
             <button data-edit="${escapeAttr(entry.id)}" type="button">Edit</button>
@@ -2225,8 +2232,21 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const editing = !!existing;
     const trigger = el("btn-log-basal");
     const startTs = editing ? existing.ts : Date.now();
-    let slot = editing ? (existing.basalSlot || basalSlotForTime(startTs)) : basalSlotForTime(startTs);
-    let slotChosenByHand = false;   // until the person taps Morning/Evening, the time of day decides the slot (editing included: moving a dose from 18:52 to 06:52 makes it a morning dose)
+    // 2.112.0: the basal plan. Once a day, a new dose goes in the chosen slot (no Morning/Evening buttons, no time-of-day check).
+    const plan = basalPlan(state.settings.basalPlan);
+    const onceNew = !editing && plan.perDay === 1;
+    const existingKind = editing ? entryBasalKind(existing, plan) : null;
+    let sheetInsulin = editing ? existingKind.insulin : plan.insulin;   // which insulin this dose is (changeable on the sheet, e.g. on the day of a switch)
+    const sheetPerDay = editing ? existingKind.perDay : plan.perDay;
+    const sheetOtherName = editing && existing.basalInsulinName ? existing.basalInsulinName : plan.customName;
+    const showInsulin = !!(plan.insulin || (editing && existing.basalInsulin));
+    // Doses of the same insulin and schedule only: the start dose and the "big change" check never compare across a switch
+    const kindMatch = () => sameBasalKind({ ...plan, insulin: sheetInsulin, customName: sheetInsulin === "other" ? sheetOtherName : plan.customName, perDay: sheetPerDay });
+    // The usual doses in Settings belong to the insulin in the plan: another insulin picked on the sheet starts from its own last dose
+    const usualFor = sl => (!plan.insulin || (sheetInsulin === plan.insulin && sheetPerDay === plan.perDay)) ? basalBaseline(state.settings.basalBaseline)[sl] : null;
+    const baselineFor = () => (!plan.insulin || (sheetInsulin === plan.insulin && sheetPerDay === plan.perDay)) ? state.settings.basalBaseline : null;
+    let slot = editing ? (existing.basalSlot || basalSlotForTime(startTs)) : onceNew ? plan.onceSlot : basalSlotForTime(startTs);
+    let slotChosenByHand = onceNew;   // until the person taps Morning/Evening, the time of day decides the slot (editing included: moving a dose from 18:52 to 06:52 makes it a morning dose)
     let prefilled = null;             // what we put in the dose field ourselves, so we never overwrite typing
     let busy = false;
     const others = () => state.history.filter(e => e !== existing);   // an edit shouldn't compare against itself
@@ -2249,7 +2269,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <div class="field-grid basal-slots" role="group" aria-label="Which dose">
+        ${showInsulin ? `<div class="field basal-insulin-row">
+          <label for="basal-insulin">Insulin</label>
+          <select id="basal-insulin">${BASAL_INSULINS.filter(i => i.id !== "other" || sheetInsulin === "other" || plan.insulin === "other").map(i => `<option value="${i.id}"${i.id === sheetInsulin ? " selected" : ""}>${escapeHtml(i.id === "other" ? insulinName("other", sheetOtherName) : i.name)}</option>`).join("")}</select>
+        </div>` : ""}
+        ${onceNew ? `<p class="basal-once" id="basal-once">Once a day, ${basalSlotLabel(plan.onceSlot).toLowerCase()} dose. Change it in Settings &gt; Dosing.</p>` : ""}
+        <div class="field-grid basal-slots" role="group" aria-label="Which dose"${onceNew ? " hidden" : ""}>
           <button class="btn btn--secondary" data-slot="am" type="button">Morning</button>
           <button class="btn btn--secondary" data-slot="pm" type="button">Evening</button>
         </div>
@@ -2332,13 +2357,15 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const refreshUsual = () => {
       refreshPen();
       const name = basalSlotLabel(slot).toLowerCase();
-      const usual = basalBaseline(state.settings.basalBaseline)[slot];
-      const last = lastBasalDose(others(), slot);
-      const lastText = last ? `Last: ${last.units}u, ${when(last.ts)}.` : `No ${name} dose logged yet.`;
+      const usual = usualFor(slot);
+      const last = lastBasalDose(others(), slot, kindMatch());
+      // 2.112.0: with an insulin chosen, "No Lantus evening dose logged yet" (the old insulin's doses don't count)
+      const kindName = showInsulin && sheetInsulin ? `${insulinName(sheetInsulin, sheetOtherName)} ${sheetPerDay === 1 ? "once-a-day" : name}` : name;
+      const lastText = last ? `Last: ${last.units}u, ${when(last.ts)}.` : `No ${kindName} dose logged yet.`;
       const typed = parseDecimalInput(unitsInput.value);
       if (usual == null) {
-        hintEl.innerHTML = `${last ? `Last ${name} dose: ${last.units}u, ${escapeHtml(when(last.ts))}. Change it if today's differs.` : `No ${name} dose logged yet.`}` +
-          (!editing && typed > 0 ? ` <button type="button" class="basal-usual-link" data-usual="set">Make ${escapeHtml(String(typed))}u my usual ${name} dose</button>` : ` <span class="basal-usual-muted">Set your usual dose in Settings &gt; Dosing.</span>`);
+        hintEl.innerHTML = escapeHtml(last ? `Last ${kindName} dose: ${last.units}u, ${when(last.ts)}. Change it if today's differs.` : `No ${kindName} dose logged yet.`) +
+          (!baselineFor() ? "" : !editing && typed > 0 ? ` <button type="button" class="basal-usual-link" data-usual="set">Make ${escapeHtml(String(typed))}u my usual ${name} dose</button>` : ` <span class="basal-usual-muted">Set your usual dose in Settings &gt; Dosing.</span>`);
         hintEl.classList.remove("basal-hint--off");
         return;
       }
@@ -2357,9 +2384,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         b.classList.toggle("is-active", on);
         b.setAttribute("aria-pressed", String(on));
       });
-      const last = lastBasalDose(others(), slot);
+      const last = lastBasalDose(others(), slot, kindMatch());
       // Start from his usual dose for this slot (2.77.0), else the last one logged, but only ever replace a value we put there ourselves.
-      const start = basalStartDose(state.settings.basalBaseline, last, slot);
+      const start = basalStartDose(baselineFor(), last, slot);
       const untouched = unitsInput.value === "" || unitsInput.value === String(prefilled);
       if (!editing && untouched) {
         if (start) { unitsInput.value = start.units; prefilled = start.units; }
@@ -2390,19 +2417,20 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         if (ts > Date.now() + 5 * 60000) return fail("That time is in the future.");
         // A morning-looking time labelled Evening (or the reverse) is the easy slip that puts a dose in the wrong bar of the chart.
         const looksLike = basalSlotForTime(ts);
-        if (looksLike !== slot && !(await dialogs.confirm(`${formatTime(ts)} looks like a ${basalSlotLabel(looksLike).toLowerCase()} dose, but it is set to ${basalSlotLabel(slot)}. Save it as ${basalSlotLabel(slot)} anyway?`, { title: "Check the time of day", confirmText: `Save as ${basalSlotLabel(slot)}` }))) return;
-        const check = basalDoseCheck(units, lastBasalDose(others(), slot), basalBaseline(state.settings.basalBaseline)[slot]);
+        if (!onceNew && looksLike !== slot && !(await dialogs.confirm(`${formatTime(ts)} looks like a ${basalSlotLabel(looksLike).toLowerCase()} dose, but it is set to ${basalSlotLabel(slot)}. Save it as ${basalSlotLabel(slot)} anyway?`, { title: "Check the time of day", confirmText: `Save as ${basalSlotLabel(slot)}` }))) return;
+        const check = basalDoseCheck(units, lastBasalDose(others(), slot, kindMatch()), usualFor(slot));
         if (check.level === "block") return fail(check.message);
         if (check.level === "confirm" && !(await dialogs.confirm(`${check.message} Log it anyway?`, { title: "Check this dose", confirmText: "Log it", danger: true }))) return;
 
         const dose = Math.round(units * 100) / 100;
         if (editing) {
           existing.basalDose = dose; existing.basalSlot = slot; existing.periodName = slot === "am" ? "morning" : "evening"; existing.ts = ts;
+          if (showInsulin && sheetInsulin) Object.assign(existing, planEntryFields({ insulin: sheetInsulin, customName: sheetOtherName, perDay: sheetPerDay }));
           state.history.sort((a, b) => b.ts - a.ts);
           saveState(); queueNsUpdate(existing); renderHistory();
           close();
         } else {
-          const entry = makeBasalEntry({ units: dose, ts, slot });
+          const entry = Object.assign(makeBasalEntry({ units: dose, ts, slot }), planEntryFields({ insulin: sheetInsulin, customName: sheetOtherName, perDay: sheetPerDay }));
           state.history.unshift(entry);
           state.history.sort((a, b) => b.ts - a.ts);
           saveState(); syncEntryToNightscout(entry); renderHistory();
@@ -2442,7 +2470,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         refreshActivity();
       }
       // "Make 9u my usual morning dose" (2.77.0): saves it in Settings > Dosing for this slot.
-      if (e.target.closest("[data-usual]")) {
+      if (e.target.closest("[data-usual]") && baselineFor()) {
         const typed = parseDecimalInput(unitsInput.value);
         const next = basalBaseline({ ...basalBaseline(state.settings.basalBaseline), [slot]: typed });
         if (next[slot] != null) { state.settings.basalBaseline = next; saveState(); }
@@ -2466,6 +2494,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       }
     });
     unitsInput.addEventListener("input", () => { errEl.hidden = true; fitDose(); refreshActivity(); refreshUsual(); });
+    const insulinSel = $("#basal-insulin");
+    if (insulinSel) insulinSel.addEventListener("change", () => { sheetInsulin = insulinSel.value; errEl.hidden = true; refreshSlot(); });
     // The field is now only as wide as its digits, so the space around it is part of the box and should still focus it.
     $(".basal-dose-row .field__row").addEventListener("click", e => { if (e.target !== unitsInput) unitsInput.focus(); });
     const followTime = () => {
@@ -4463,11 +4493,16 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   function penUsual(kind) {
     if (kind !== "basal") return null;
     const b = basalBaseline(state.settings.basalBaseline);
-    return Math.max(b.am || 0, b.pm || 0) || null;
+    return Math.max(...planSlots(state.settings.basalPlan).map(sl => b[sl] || 0)) || null;   // 2.112.0: only the slots in use
   }
   function penStatusFor(kind, history = state.history) {
-    return penStatus(pensRule(state.settings.pens)[kind], history, { kind, now: Date.now(), usual: penUsual(kind) });
+    const pen = pensRule(state.settings.pens)[kind];
+    // 2.112.0: a basal pen holds one insulin; doses of another one (the old pen, on the day of a switch) aren't taken from it
+    const match = kind === "basal" && pen.insulin ? (e => { const k = entryBasalKind(e, state.settings.basalPlan).insulin; return k == null || k === pen.insulin; }) : null;
+    return penStatus(pen, history, { kind, now: Date.now(), usual: penUsual(kind), match });
   }
+  // A new basal pen is of the insulin in the plan
+  const penInsulin = kind => kind === "basal" ? basalPlan(state.settings.basalPlan).insulin : null;
   function penToastText(kind) {
     const s = penStatusFor(kind);
     if (!s.tracking) return "";
@@ -4495,7 +4530,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   function startNewPen(kind) {
     const before = structuredClone(pensRule(state.settings.pens));
     const next = pensRule(state.settings.pens);
-    next[kind] = newPen(next[kind], Date.now());
+    next[kind] = { ...newPen(next[kind], Date.now()), insulin: penInsulin(kind) };
     state.settings.pens = next;
     saveState(); renderPenNotice(); renderPenSettings();
     showUndoToast(`New ${kind} pen started: ${next[kind].capacity}u`, () => { state.settings.pens = before; saveState(); renderPenNotice(); renderPenSettings(); });
@@ -5069,7 +5104,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // After every dose: that entry only, in the one-entry format the first Shortcut reads.
   function sendToHealthShortcut(entry) {
     const mode = healthMode();
-    if (!triggersSend(mode, entry)) return;
+    if (!triggersSend(mode, entry, state.settings.basalPlan)) return;
     if (mode === "nightly") { sendPendingToHealth(); return; }
     const url = healthShortcutUrl(entry);
     if (url) openHealthShortcut(url, [entry]);
@@ -8355,6 +8390,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     el("carb-abs-unknown").value = ca.unknown;
     el("iob-aware-correction-toggle").checked = state.settings.iobAwareCorrection;
     el("reduce-below-target-toggle").checked = !!state.settings.reduceBelowTarget;
+    renderBasalPlanSettings();
     renderBasalUsualSettings();
     renderBasalActivitySettings();
     renderPenSettings();
@@ -8395,19 +8431,70 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // His own rule: a percentage, a minimum activity length and how far back to look. Read through basalActivityRule so a
   // missing or odd value can never reach the sheet. Off, or on without a percentage, means no suggestion is ever shown.
   // ---- Usual basal doses (2.77.0) ----
+  // ---- Basal insulin and schedule (2.112.0) ----
+  // Which insulin, twice or once a day, and for once a day which time. Buttons and the select update in place.
+  function renderBasalPlanSettings() {
+    const sel = el("basal-plan-insulin");
+    if (!sel) return;
+    const p = basalPlan(state.settings.basalPlan);
+    sel.value = p.insulin || "";
+    el("basal-plan-other-field").hidden = p.insulin !== "other";
+    const other = el("basal-plan-other");
+    if (document.activeElement !== other) other.value = p.customName;
+    document.querySelectorAll("#basal-plan-perday [data-perday]").forEach(b => { const on = Number(b.dataset.perday) === p.perDay; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
+    document.querySelectorAll("#basal-plan-once [data-once]").forEach(b => { const on = b.dataset.once === p.onceSlot; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
+    el("basal-plan-once-field").hidden = p.perDay !== 1;
+    const name = planName(p);
+    el("basal-plan-status").textContent = !name
+      ? "Not set: basal doses are logged morning and evening, with no insulin name."
+      : `${name}, ${p.perDay === 1 ? `once a day in the ${p.onceSlot === "am" ? "morning" : "evening"}` : "twice a day (morning and evening)"}. New basal doses are saved as ${name}.` +
+        (p.legacyInsulin && p.legacyInsulin !== p.insulin ? ` Doses logged before you chose an insulin count as ${insulinName(p.legacyInsulin)}.` : "");
+  }
+  async function saveBasalPlan(patch) {
+    const before = basalPlan(state.settings.basalPlan);
+    const next = updatePlan(before, patch);
+    if (JSON.stringify(next) === JSON.stringify(before)) { renderBasalPlanSettings(); return; }
+    state.settings.basalPlan = next;
+    saveState();
+    renderBasalPlanSettings(); renderBasalUsualSettings(); renderPenNotice(); renderPenSettings(); renderHistory();
+    // A different insulin comes in a different pen: offer to start one, at that insulin's usual pen size
+    const pen = pensRule(state.settings.pens).basal;
+    if (next.insulin && next.insulin !== before.insulin && pen.enabled && pen.insulin !== next.insulin) {
+      const info = insulinInfo(next.insulin), size = info && next.insulin !== "other" ? info.pen : pen.capacity;
+      if (await dialogs.confirm(`Start a new ${insulinName(next.insulin, next.customName)} pen now (${size} units)? Choose Not yet if you're finishing the old pen first: tap New pen in Insulin pens when you start it.`, { title: "New basal pen?", confirmText: "Start new pen", cancelText: "Not yet" })) {
+        const all = pensRule(state.settings.pens);
+        all.basal = { ...newPen({ ...all.basal, capacity: size }, Date.now()), insulin: next.insulin };
+        state.settings.pens = all;
+        saveState(); renderPenSettings(); renderPenNotice();
+      }
+    }
+  }
+  bind("basal-plan-insulin", "change", e => saveBasalPlan({ insulin: e.target.value || null }));
+  bind("basal-plan-other", "change", e => saveBasalPlan({ customName: e.target.value }));
+  bind("basal-plan-perday", "click", e => { const b = e.target.closest("[data-perday]"); if (b) saveBasalPlan({ perDay: Number(b.dataset.perday) }); });
+  bind("basal-plan-once", "click", e => { const b = e.target.closest("[data-once]"); if (b) saveBasalPlan({ onceSlot: b.dataset.once }); });
+
   function renderBasalUsualSettings() {
     const b = basalBaseline(state.settings.basalBaseline);
+    const p = basalPlan(state.settings.basalPlan), slots = planSlots(p);
     for (const slot of ["am", "pm"]) {
       const inp = el(`basal-usual-${slot}`);
-      if (inp) inp.value = b[slot] == null ? "" : String(b[slot]);   // drawn after each change, so it always shows what is saved
+      if (!inp) continue;
+      inp.value = b[slot] == null ? "" : String(b[slot]);   // drawn after each change, so it always shows what is saved
+      const field = inp.closest(".field");
+      if (field) field.hidden = !slots.includes(slot);   // 2.112.0: once a day shows only that dose
     }
+    const title = el("basal-usual-card") && el("basal-usual-card").querySelector(".panel-card__title");
+    if (title) title.textContent = p.insulin ? `Usual ${planName(p)} ${p.perDay === 1 ? "dose" : "doses"}` : "Usual basal doses";
     const status = el("basal-usual-status");
     if (!status) return;
-    const lastAm = lastBasalDose(state.history, "am"), lastPm = lastBasalDose(state.history, "pm");
-    const lastText = [lastAm && `morning ${lastAm.units}u`, lastPm && `evening ${lastPm.units}u`].filter(Boolean).join(", ");
-    status.textContent = b.am == null && b.pm == null
-      ? (lastText ? `Not set yet: the basal sheet starts from your last doses (${lastText}).` : "Not set yet.")
-      : `Total ${Math.round(((b.am || 0) + (b.pm || 0)) * 100) / 100}u a day${b.am == null || b.pm == null ? ` (only the ${b.am == null ? "evening" : "morning"} one is set)` : ""}.`;
+    const match = sameBasalKind(p);
+    const last = sl => lastBasalDose(state.history, sl, match);
+    const lastText = slots.map(sl => { const l = last(sl); return l && `${sl === "am" ? "morning" : "evening"} ${l.units}u`; }).filter(Boolean).join(", ");
+    const set = slots.filter(sl => b[sl] != null);
+    status.textContent = !set.length
+      ? (lastText ? `Not set yet: the basal sheet starts from your last ${slots.length === 1 ? "dose" : "doses"} (${lastText}).` : "Not set yet.")
+      : `Total ${Math.round(set.reduce((t, sl) => t + b[sl], 0) * 100) / 100}u a day${set.length < slots.length ? ` (only the ${set[0] === "am" ? "morning" : "evening"} one is set)` : ""}.`;
   }
   // Empty clears it (back to "start from the last dose"); something that isn't a dose above 0 keeps what is saved.
   const saveBasalUsual = slot => {
@@ -8454,7 +8541,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       if (!s.tracking) { statusEl.textContent = "Tap New pen when you start one."; det.textContent = ""; continue; }
       statusEl.textContent = penSummary(s);
       const n = s.injections;
-      det.textContent = `Started ${penDay(s.startedAt)} with ${s.start}u (day ${s.daysInUse + 1}). Since then: ${n} ${n === 1 ? "injection" : "injections"}, ${s.used}u of insulin and ${s.priming}u priming.` +
+      const penIns = kind === "basal" && r.insulin ? `${insulinName(r.insulin, basalPlan(state.settings.basalPlan).customName)} pen. ` : "";
+      det.textContent = `${penIns}Started ${penDay(s.startedAt)} with ${s.start}u (day ${s.daysInUse + 1}). Since then: ${n} ${n === 1 ? "injection" : "injections"}, ${s.used}u of insulin and ${s.priming}u priming.` +
         (s.perDay ? ` You use about ${Math.round(s.perDay * 10) / 10}u a day, priming included.` : "");
     }
   }
@@ -8462,7 +8550,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     bind(`pen-${kind}-toggle`, "change", e => {
       const r = pensRule(state.settings.pens)[kind];
       // Switching on for the first time counts from a full pen started now; "Set units left" fixes a pen already in use.
-      savePen(kind, e.target.checked ? (r.startedAt ? { enabled: true } : newPen(r, Date.now())) : { enabled: false });
+      savePen(kind, e.target.checked ? (r.startedAt ? { enabled: true } : { ...newPen(r, Date.now()), insulin: penInsulin(kind) }) : { enabled: false });
       renderPenSettings();
     });
     bind(`pen-${kind}-size`, "change", e => {

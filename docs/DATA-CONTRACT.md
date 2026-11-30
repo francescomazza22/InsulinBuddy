@@ -42,7 +42,7 @@ only changes how glucose is shown and typed.
 | `ns` | object | Nightscout sync state: `status` (`synced`/`failed`), `error`, `warn`. |
 
 ## History entry: basal
-`entryType: "basal"` and `mealType: "basal"`, plus `basalDose` (units ≥ 0) and `basalSlot` (`am` before 14:00, else `pm`).
+`entryType: "basal"` and `mealType: "basal"`, plus `basalDose` (units ≥ 0) and `basalSlot` (`am` before 14:00, else `pm`). Since 2.112.0 a basal entry may also carry `basalInsulin` (an id from `BASAL_INSULINS` in js/basal-insulin.js), `basalInsulinName` (for `other`) and `basalPerDay` (1 or 2); entries without them are the plan's `legacyInsulin`, twice a day. A once-a-day dose takes the slot chosen in `settings.basalPlan`, whatever the time.
 The meal fields are present but zero. Basal never feeds the meal-dose calculation.
 
 ## History entry: activity (2.65.0)

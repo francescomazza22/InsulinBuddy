@@ -871,6 +871,33 @@
         </div>
 
         <h2 class="settings-group">Basal insulin</h2>
+        <div class="panel-card" id="basal-plan-card">
+          <h2 class="panel-card__title">Basal insulin and schedule</h2>
+          <p class="panel-card__hint">Which long-acting insulin you take and how often. Each basal dose is saved with it, and the basal sheet starts from (and compares with) your last dose of the same insulin on the same schedule, so a switch isn't flagged against the old insulin. Change it on the day you switch. It never works out a dose.</p>
+          <div class="field">
+            <label for="basal-plan-insulin">Insulin</label>
+            <select id="basal-plan-insulin"><option value="">Not set</option><option value="levemir">Levemir (insulin detemir)</option><option value="lantus">Lantus (insulin glargine)</option><option value="abasaglar">Abasaglar (insulin glargine)</option><option value="semglee">Semglee (insulin glargine)</option><option value="toujeo">Toujeo (glargine 300 units/mL)</option><option value="tresiba">Tresiba (insulin degludec)</option><option value="humulin-i">Humulin I (isophane)</option><option value="insulatard">Insulatard (isophane)</option><option value="other">Other…</option></select>
+          </div>
+          <div class="field" id="basal-plan-other-field" hidden>
+            <label for="basal-plan-other">Name of the insulin</label>
+            <input type="text" id="basal-plan-other" maxlength="40" autocomplete="off" placeholder="e.g. Semglee">
+          </div>
+          <div class="field">
+            <span class="field__label" id="basal-plan-perday-label">Doses a day</span>
+            <div class="segmented segmented--sub" id="basal-plan-perday" role="group" aria-labelledby="basal-plan-perday-label">
+              <button class="segmented__btn" data-perday="2" type="button">Twice a day</button>
+              <button class="segmented__btn" data-perday="1" type="button">Once a day</button>
+            </div>
+          </div>
+          <div class="field" id="basal-plan-once-field" hidden>
+            <span class="field__label" id="basal-plan-once-label">Taken in the</span>
+            <div class="segmented segmented--sub" id="basal-plan-once" role="group" aria-labelledby="basal-plan-once-label">
+              <button class="segmented__btn" data-once="am" type="button">Morning</button>
+              <button class="segmented__btn" data-once="pm" type="button">Evening</button>
+            </div>
+          </div>
+          <p class="panel-card__hint basal-plan-status" id="basal-plan-status" role="status"></p>
+        </div>
         <div class="panel-card" id="basal-usual-card">
           <h2 class="panel-card__title">Usual basal doses</h2>
           <p class="panel-card__hint">Your normal long-acting doses. When you log basal, the dose starts from these, and you're told when what you enter is different. Leave one empty to start from your last dose instead. Change them only as agreed with your diabetes team.</p>
@@ -1072,11 +1099,11 @@
             <label for="health-shortcut-mode">Send to Apple Health (this device)</label>
             <select id="health-shortcut-mode">
               <option value="off">Off</option>
-              <option value="nightly">Once a day (evening basal)</option>
+              <option value="nightly">Once a day (with your last basal of the day)</option>
               <option value="each">After every dose</option>
             </select>
           </div>
-          <p class="panel-card__hint" style="margin:6px 0 0;">After every dose uses the Shortcut “Insulin Buddy to Health” (one entry). Once a day uses “Insulin Buddy to Health Daily” (a list) and sends everything not sent yet, including entries from other devices, when you log the evening basal.</p>
+          <p class="panel-card__hint" style="margin:6px 0 0;">After every dose uses the Shortcut “Insulin Buddy to Health” (one entry). Once a day uses “Insulin Buddy to Health Daily” (a list) and sends everything not sent yet, including entries from other devices, when you log your last basal of the day (the evening one if you take basal twice a day, your only one if once).</p>
           <p class="panel-card__hint" id="health-shortcut-status" style="margin-top:6px;"></p>
           <button class="dashed-btn" id="btn-health-send" type="button" style="margin-top:8px;" hidden>Send to Apple Health now</button>
         </div>

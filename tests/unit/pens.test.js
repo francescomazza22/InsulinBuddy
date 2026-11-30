@@ -13,7 +13,7 @@ test("pen settings: odd values fall back to defaults; decimal commas read", () =
   assert.deepEqual(penRule(null), PEN_DEFAULT);
   assert.deepEqual(penRule({ enabled: "yes", capacity: -5, prime: 50, startedAt: "x", startUnits: 9999, discardDays: 0 }), PEN_DEFAULT);
   const r = penRule({ enabled: true, capacity: "450", prime: "1,5", startedAt: NOW, startUnits: "120,5", discardDays: "28" });
-  assert.deepEqual(r, { enabled: true, capacity: 450, prime: 1.5, startedAt: NOW, startUnits: 120.5, discardDays: 28 });
+  assert.deepEqual(r, { enabled: true, capacity: 450, prime: 1.5, startedAt: NOW, startUnits: 120.5, discardDays: 28, insulin: null });
   assert.equal(penRule({ capacity: 300, startUnits: 301 }).startUnits, null, "can't hold more than the pen size");
   assert.deepEqual(Object.keys(pensRule({})), ["bolus", "basal"]);
 });

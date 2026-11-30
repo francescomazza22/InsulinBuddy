@@ -66,7 +66,7 @@ button, .tab, .segmented__btn { touch-action: manipulation; }
 .gl-indicator--high { color: #a0332a; border-color: #f3c6c1; background: #fceceb; }
 
 .field { margin-bottom: var(--space-l); }
-.field label { display: block; font-size: var(--fs-m); font-weight: 600; margin-bottom: var(--space-2xs); }
+.field label, .field .field__label { display: block; font-size: var(--fs-m); font-weight: 600; margin-bottom: var(--space-2xs); }
 .field__optional { font-weight: 400; color: var(--ink-soft); }
 .field__row { display: flex; align-items: center; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius-s); overflow: hidden; }
 .field__row:focus-within { border-color: var(--acc-1); }
@@ -1499,6 +1499,9 @@ button.cal-extra__remove { flex: none; width: 36px; height: 36px; border-radius:
 .trend-legend__dot--extras { background: var(--acc-1); opacity: 0.45; }
 .cal-legend-mark { display: inline-block; width: 12px; height: 2px; border-radius: 1px; background: var(--ink); vertical-align: middle; margin-right: 5px; }
 .basal-error { font-size: var(--fs-m); font-weight: 600; color: var(--brick); margin: var(--space-2xs) 0 0; }
+/* Basal insulin and schedule (2.112.0) */
+#basal-plan-perday .segmented__btn, #basal-plan-once .segmented__btn { white-space: normal; }
+.basal-insulin-row select { width: 100%; }
 /* Insulin pens (2.110.0): units left in the basal sheet, the Settings cards and the Calculator notice */
 .basal-pen { font-size: var(--fs-s); color: var(--ink-soft); margin: var(--space-2xs) 0 0; }
 .basal-pen--low { color: var(--brick); font-weight: 600; }

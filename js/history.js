@@ -36,11 +36,13 @@ export function basalSlotForTime(ts) {
 }
 export const basalSlotLabel = slot => slot === "am" ? "Morning" : slot === "pm" ? "Evening" : "";
 
-/** The most recent logged basal dose for a slot -> { units, ts }, or null. */
-export function lastBasalDose(history, slot) {
+/** The most recent logged basal dose for a slot -> { units, ts }, or null. `match` (2.112.0, optional) keeps only doses of
+ *  the same insulin and schedule (sameBasalKind in js/basal-insulin.js), so a new insulin isn't compared with the old one. */
+export function lastBasalDose(history, slot, match = null) {
   let best = null;
   for (const e of history || []) {
     if (!isBasalEntry(e) || e.basalSlot !== slot || !(e.basalDose > 0)) continue;
+    if (match && !match(e)) continue;
     if (!best || e.ts > best.ts) best = { units: e.basalDose, ts: e.ts };
   }
   return best;

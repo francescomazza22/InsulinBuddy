@@ -9,7 +9,7 @@ export const PEN_KINDS = ["bolus", "basal"];
 export const PEN_SIZES = [300, 450, 600, 900];   // 3 mL U-100, 1.5 mL U-300, 3 mL U-200, 3 mL U-300
 export const PEN_MAX_UNITS = 3000;
 export const PEN_PRIME_MAX = 10;
-export const PEN_DEFAULT = { enabled: false, capacity: 300, prime: 2, startedAt: null, startUnits: null, discardDays: null };
+export const PEN_DEFAULT = { enabled: false, capacity: 300, prime: 2, startedAt: null, startUnits: null, discardDays: null, insulin: null };
 export const PENS_DEFAULTS = { bolus: { ...PEN_DEFAULT }, basal: { ...PEN_DEFAULT } };
 
 const DAY = 86400000;
@@ -27,7 +27,8 @@ export function penRule(p) {
     prime: prime >= 0 && prime <= PEN_PRIME_MAX ? r2(prime) : PEN_DEFAULT.prime,
     startedAt: started > 0 ? started : null,
     startUnits: su >= 0 && su <= capacity ? r2(su) : null,   // null means a full pen (the size)
-    discardDays: dd >= 1 && dd <= 365 ? Math.round(dd) : null
+    discardDays: dd >= 1 && dd <= 365 ? Math.round(dd) : null,
+    insulin: typeof o.insulin === "string" && /^[a-z-]{1,20}$/.test(o.insulin) ? o.insulin : null   // 2.112.0: the basal insulin in this pen
   };
 }
 /** Both pens cleaned up. */
@@ -77,7 +78,7 @@ export function setUnitsLeft(rule, units, at = Date.now()) {
  * next (the usual basal if given, else the median of the last 10 doses). `low` when the pen can't cover the typical dose
  * plus priming, or has under 3 days left.
  */
-export function penStatus(rule, history, { kind = "bolus", now = Date.now(), usual = null } = {}) {
+export function penStatus(rule, history, { kind = "bolus", now = Date.now(), usual = null, match = null } = {}) {
   const r = penRule(rule);
   if (!r.enabled || r.startedAt == null) return { tracking: false, rule: r };
   const start = r.startUnits == null ? r.capacity : r.startUnits;
@@ -86,6 +87,7 @@ export function penStatus(rule, history, { kind = "bolus", now = Date.now(), usu
   for (const e of history || []) {
     const u = penDoseOf(e, kind);
     if (!(u > 0) || e.ts > now) continue;
+    if (match && !match(e)) continue;   // 2.112.0: a dose of another basal insulin came out of another pen
     if (inPen(e, r.startedAt)) { used += u; injections++; }
     if (e.ts >= now - 30 * DAY) recent.push([e.ts, u]);
   }

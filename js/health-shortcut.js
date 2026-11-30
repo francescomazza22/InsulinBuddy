@@ -13,6 +13,8 @@
 // evening basal is logged, everything not yet sent (HEALTH_SENT_KEY remembers entry ids, in both modes), so entries logged on
 // the iPad or PC, or while the Shortcut didn't run, go with the next batch. Look-back is capped at MAX_LOOKBACK_MS.
 
+import { isLastBasalOfDay } from "./basal-insulin.js";
+
 export const HEALTH_SHORTCUT_NAME = "Insulin Buddy to Health";              // one entry (2.108.0 format)
 export const HEALTH_DAILY_SHORTCUT_NAME = "Insulin Buddy to Health Daily"; // a list of entries
 export const HEALTH_MODE_KEY = "insulinBuddy.healthShortcut";   // "each" | "nightly"; absent = off. Off on every device by default.
@@ -79,11 +81,12 @@ export function markSent(sent, entries, now = Date.now()) {
   return out;
 }
 
-/** In "nightly" mode the batch goes when the evening basal is logged. */
-export function triggersSend(mode, entry) {
+/** In "nightly" mode the batch goes when the last basal of the day is logged: the evening one when basal is taken twice a
+ *  day, any basal dose when it is taken once a day (2.112.0; `plan` is settings.basalPlan). */
+export function triggersSend(mode, entry, plan = null) {
   if (!entry) return false;
   if (mode === "each") return !!healthShortcutPayload(entry);
-  if (mode === "nightly") return entry.entryType === "basal" && entry.basalSlot === "pm";
+  if (mode === "nightly") return isLastBasalOfDay(entry, plan);
   return false;
 }
 

@@ -34,7 +34,8 @@ export function normalizeState(parsed, defaults) {
   const ps = p.settings && typeof p.settings === "object" ? p.settings : {};
   const settings = { ...d.settings, ...ps };
   // nested settings objects: merge key-by-key so a partial object can't lose keys
-  for (const k of ["insulinModel", "carbAbsorptionMinutes", "basalActivity", "basalBaseline", "calories"]) {
+  for (const k of ["insulinModel", "carbAbsorptionMinutes", "basalActivity", "basalBaseline", "calories", "basalPlan"]) {
+    if (k === "basalPlan" && !(k in d.settings) && !(k in ps)) continue;   // 2.112.0: added late; stays absent when neither side has it (keeps older recorded results)
     settings[k] = { ...d.settings[k], ...(ps[k] && typeof ps[k] === "object" ? ps[k] : {}) };
   }
   // 2.110.0: the two insulin pens, one level deeper (a saved copy with only the bolus pen keeps the default basal one)

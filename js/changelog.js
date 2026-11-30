@@ -2,6 +2,19 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.113.0",
+    summary: "Choose your basal insulin, and whether you take it twice or once a day.",
+    changes: [
+      "New in Settings > Dosing > Basal insulin and schedule: pick the insulin (Levemir, Lantus, Abasaglar, Semglee, Toujeo, Tresiba, Humulin I, Insulatard, or Other with your own name), Twice a day or Once a day, and for once a day whether it's in the morning or the evening. Change it on the day you switch",
+      "Every new basal dose is saved with its insulin and schedule, and the log shows it (\"Levemir · long-acting\", \"Lantus · once a day\"). Doses logged before you chose count as the first insulin you pick",
+      "The basal sheet starts from, and checks big changes against, your last dose of the SAME insulin on the same schedule, so your first Lantus dose isn't flagged against Levemir. On the day of a switch you can pick the other insulin on the sheet for a dose from the old pen",
+      "Once a day: no Morning/Evening buttons and no time-of-day question; Settings shows just that usual dose",
+      "Changing insulin with basal pen tracking on offers to start a new pen of that insulin (at its usual pen size, e.g. 450 units for Toujeo). A basal pen only counts doses of its own insulin",
+      "Apple Health Once a day now sends with your last basal of the day: the evening dose when twice a day, your only dose when once a day",
+      "Nothing about the bolus maths, Nightscout or what is sent changed. Insulin Buddy still never works out a basal dose"
+    ]
+  },
+  {
     version: "2.112.0",
     summary: "The six new backgrounds, redesigned.",
     changes: [
