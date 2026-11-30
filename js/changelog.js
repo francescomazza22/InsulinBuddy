@@ -2,6 +2,20 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.112.0",
+    summary: "The six new backgrounds, redesigned.",
+    changes: [
+      "Contours is now a proper topographic map: calm folded terrain, lines shading from one theme color to the other as the ground rises, every fifth line heavier",
+      "Pebbles are packed like river stones: a few large ones with smaller ones filling the gaps, all with the same narrow gap between them",
+      "Shapes is now Mosaic: a geometric print of quarter discs, half discs, rings and squares on a grid, full in some places and thinning to bare page in others",
+      "Glow is now Aurora: a soft wash from one theme color to the other with long curving bands of light behind the glass",
+      "Terrazzo has large broken chips, medium ones and fine flecks, as on a real polished floor",
+      "Halftone is a printer's dot screen gathered into the top right and bottom left corners, leaving the middle clear",
+      "Colors now blend in five steps between your theme's two colors across the screen. Mono uses five shades of grey, so it keeps its light and shade",
+      "Your saved choice, size and Color / Mono setting carry over. Grey text stays readable on every theme, day and night. Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.111.1",
     summary: "The new backgrounds are smaller, and can be plain grey.",
     changes: [

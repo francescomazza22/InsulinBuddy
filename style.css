@@ -913,27 +913,43 @@ html[data-theme="dark"] #bg-doodles { color: #ECEAE3; opacity: 0.07; }
 html[data-theme="dark"] #bg-abstract { opacity: 0.18; --abs-line: #6E7070; }
 #bg-abstract .l { fill: var(--abs-line); }
 
-/* PATTERN-SETS (2.111.0): Contours, Pebbles, Shapes, Glow, Terrazzo, Halftone (js/pattern-sets.js). Drawn in the chosen theme's two
-   colours plus the ink (softened), and faded as one layer like Abstract, so they follow the theme by day and by night.
-   The same classes colour the little previews in Settings, which are drawn by the same code. */
-.pattern-set .c1 { fill: var(--acc-1); }
-.pattern-set .c2 { fill: var(--acc-2); }
-.pattern-set .c3 { fill: var(--ink); fill-opacity: 0.55; }
-.pattern-set .st-c1, .pattern-set .st-c2, .pattern-set .st-c3 { fill: none; }
-.pattern-set .st-c1 { stroke: var(--acc-1); }
-.pattern-set .st-c2 { stroke: var(--acc-2); }
-.pattern-set .st-c3 { stroke: var(--ink); stroke-opacity: 0.55; }
-.pattern-set .sp-c1 { stop-color: var(--acc-1); }
-.pattern-set .sp-c2 { stop-color: var(--acc-2); }
-.pattern-set .ln { fill: none; stroke: var(--ink); stroke-opacity: 0.8; stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
-.pattern-set .ln--bold { stroke-width: 1.8; }
-/* Mono (2.111.1): the theme colours swapped for the ink at two strengths, so the shapes still read as two tones. */
-html[data-bg-pattern-tone="mono"] .pattern-set .c1 { fill: color-mix(in srgb, var(--ink) 60%, transparent); }
-html[data-bg-pattern-tone="mono"] .pattern-set .c2 { fill: color-mix(in srgb, var(--ink) 35%, transparent); }
-html[data-bg-pattern-tone="mono"] .pattern-set .st-c1 { stroke: color-mix(in srgb, var(--ink) 60%, transparent); }
-html[data-bg-pattern-tone="mono"] .pattern-set .st-c2 { stroke: color-mix(in srgb, var(--ink) 35%, transparent); }
-html[data-bg-pattern-tone="mono"] .pattern-set .sp-c1 { stop-color: color-mix(in srgb, var(--ink) 60%, transparent); }
-html[data-bg-pattern-tone="mono"] .pattern-set .sp-c2 { stop-color: color-mix(in srgb, var(--ink) 35%, transparent); }
+/* PATTERN-SETS (2.111.0, redesigned 2.112.0): Contours, Pebbles, Mosaic, Aurora, Terrazzo, Halftone (js/pattern-sets.js).
+   A five-step ramp from the theme's first colour (0) to its second (4), as fills (r), strokes (sr) and gradient stops (g), plus
+   the ink (k, softened). Mono swaps the ramp for five strengths of the ink. The Settings previews use the same classes. */
+.pattern-set .r0 { fill: color-mix(in srgb, var(--acc-1) 100%, var(--acc-2)); }
+.pattern-set .sr0 { fill: none; stroke: color-mix(in srgb, var(--acc-1) 100%, var(--acc-2)); }
+.pattern-set .g0 { stop-color: color-mix(in srgb, var(--acc-1) 100%, var(--acc-2)); }
+.pattern-set .r1 { fill: color-mix(in srgb, var(--acc-1) 75%, var(--acc-2)); }
+.pattern-set .sr1 { fill: none; stroke: color-mix(in srgb, var(--acc-1) 75%, var(--acc-2)); }
+.pattern-set .g1 { stop-color: color-mix(in srgb, var(--acc-1) 75%, var(--acc-2)); }
+.pattern-set .r2 { fill: color-mix(in srgb, var(--acc-1) 50%, var(--acc-2)); }
+.pattern-set .sr2 { fill: none; stroke: color-mix(in srgb, var(--acc-1) 50%, var(--acc-2)); }
+.pattern-set .g2 { stop-color: color-mix(in srgb, var(--acc-1) 50%, var(--acc-2)); }
+.pattern-set .r3 { fill: color-mix(in srgb, var(--acc-1) 25%, var(--acc-2)); }
+.pattern-set .sr3 { fill: none; stroke: color-mix(in srgb, var(--acc-1) 25%, var(--acc-2)); }
+.pattern-set .g3 { stop-color: color-mix(in srgb, var(--acc-1) 25%, var(--acc-2)); }
+.pattern-set .r4 { fill: color-mix(in srgb, var(--acc-1) 0%, var(--acc-2)); }
+.pattern-set .sr4 { fill: none; stroke: color-mix(in srgb, var(--acc-1) 0%, var(--acc-2)); }
+.pattern-set .g4 { stop-color: color-mix(in srgb, var(--acc-1) 0%, var(--acc-2)); }
+.pattern-set .k { fill: var(--ink); fill-opacity: 0.55; }
+.pattern-set .ct { stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; }
+.pattern-set .ct--index { stroke-width: 1.9; }
+/* Mono (2.111.1): the ramp becomes the ink at five strengths, so the pattern keeps its light and shade. */
+html[data-bg-pattern-tone="mono"] .pattern-set .r0 { fill: color-mix(in srgb, var(--ink) 70%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .sr0 { stroke: color-mix(in srgb, var(--ink) 70%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .g0 { stop-color: color-mix(in srgb, var(--ink) 70%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .r1 { fill: color-mix(in srgb, var(--ink) 58%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .sr1 { stroke: color-mix(in srgb, var(--ink) 58%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .g1 { stop-color: color-mix(in srgb, var(--ink) 58%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .r2 { fill: color-mix(in srgb, var(--ink) 47%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .sr2 { stroke: color-mix(in srgb, var(--ink) 47%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .g2 { stop-color: color-mix(in srgb, var(--ink) 47%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .r3 { fill: color-mix(in srgb, var(--ink) 37%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .sr3 { stroke: color-mix(in srgb, var(--ink) 37%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .g3 { stop-color: color-mix(in srgb, var(--ink) 37%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .r4 { fill: color-mix(in srgb, var(--ink) 28%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .sr4 { stroke: color-mix(in srgb, var(--ink) 28%, transparent); }
+html[data-bg-pattern-tone="mono"] .pattern-set .g4 { stop-color: color-mix(in srgb, var(--ink) 28%, transparent); }
 #bg-pattern-tone { margin: 0 0 var(--space-s); }
 #bg-set { opacity: 0.16; }
 #bg-set.pattern-set--glow { opacity: 0.2; }

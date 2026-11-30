@@ -30,7 +30,7 @@ async function fresh(name, extra = {}) {
   t.check("the pattern is off", (await attr(dev)) === "none");
   t.check("the page has a plain background (no image)", (await bodyBg(dev)) === "none");
   await openBackgroundSettings(dev);
-  t.check("Settings offers nine choices: Plain, Doodles, Abstract and the six from 2.111.0", JSON.stringify(await dev.eval(`Array.from(document.querySelectorAll("#bg-pattern-grid .pattern-card")).map(c => c.textContent.trim())`)) === JSON.stringify(["Plain", "Doodles", "Abstract", "Contours", "Pebbles", "Shapes", "Glow", "Terrazzo", "Halftone"]));
+  t.check("Settings offers nine choices: Plain, Doodles, Abstract and the six from 2.111.0", JSON.stringify(await dev.eval(`Array.from(document.querySelectorAll("#bg-pattern-grid .pattern-card")).map(c => c.textContent.trim())`)) === JSON.stringify(["Plain", "Doodles", "Abstract", "Contours", "Pebbles", "Mosaic", "Aurora", "Terrazzo", "Halftone"]));
   t.check("Plain is the selected one", await dev.eval(`document.querySelector('#bg-pattern-grid [data-pattern="none"]').classList.contains("is-selected") && document.querySelector('#bg-pattern-grid [data-pattern="none"]').getAttribute("aria-pressed") === "true"`));
   t.check("the Doodles card previews the pattern", (await dev.eval(`getComputedStyle(document.querySelector(".pattern-card__preview--doodles")).backgroundImage`)).startsWith('url("data:image/svg+xml,'));
   await noErrors(dev, "default");
