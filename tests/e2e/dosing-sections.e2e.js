@@ -35,6 +35,8 @@ await dev.click("#dose-head-pens"); await sleep(300);
 t.check("pens opens", await open("pens"));
 t.check("its cards show", await dev.eval(`document.getElementById("pen-bolus-card").offsetParent !== null`));
 t.check("others stay closed", !(await open("meal")));
+await sleep(300);
+t.check("the pen picture is full for a new pen, the basal one hidden (not tracked)", (await dev.eval(`document.querySelector("#pen-bolus-graphic .pen-svg__liquid").style.transform`)) === "scaleX(1)" && await dev.eval(`document.getElementById("pen-basal-graphic").hidden || !document.getElementById("pen-basal-graphic").offsetParent`));
 t.check("open state saved on this device", JSON.parse(await dev.eval(`localStorage.getItem("insulinBuddy.dosingOpen")`)).pens === true);
 await dev.eval(`(() => { const s = document.getElementById("pen-bolus-size"); s.value = "600"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(300);
 t.check("summary follows a change", /Bolus 600u left/.test(await sum("pens")), await sum("pens"));

@@ -2808,3 +2808,40 @@ button.dose-sec__head:active { transform: scale(0.99); }
   #view-settings #panel-ratios .dose-sec__h, #view-settings #panel-ratios .dose-sec__body > * { break-inside: avoid; }
   #view-settings #panel-ratios .dose-sec__body:not([hidden]) { display: contents; }
 }
+
+/* ================= Pen picture (2.117.0) =================
+   An insulin pen drawn in SVG; its window holds what is left. Colours from the Dosing pens section (blue), amber when
+   low, red when empty. The level glides once per change; nothing loops. */
+.pen-graphic { --pen-liquid: #32ADE6; --pen-liquid-2: #0A84FF; margin: var(--space-xs) 0 var(--space-2xs); max-width: 420px; }
+.pen-graphic--basal { --pen-liquid: #7D7AFF; --pen-liquid-2: #5856D6; }
+.pen-graphic--low { --pen-liquid: #FF9F0A; --pen-liquid-2: #C93400; }
+.pen-graphic--empty { --pen-liquid: #FF6961; --pen-liquid-2: #D70015; }
+.pen-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pen-svg__needle { stroke: var(--ink-soft); stroke-width: 1.5; stroke-linecap: round; }
+.pen-svg__hub { fill: color-mix(in srgb, var(--ink-soft) 35%, var(--surface)); }
+.pen-svg__body { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.pen-svg__window { fill: color-mix(in srgb, var(--ink-soft) 10%, var(--surface)); stroke: var(--line); stroke-width: 1; }
+.pen-svg__liquid { fill: var(--pen-liquid); transform-box: fill-box; transform-origin: left center; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), fill 0.4s ease; }
+.pen-svg__shine { fill: #fff; opacity: 0.28; pointer-events: none; }
+html[data-theme="dark"] .pen-svg__shine { opacity: 0.12; }
+.pen-svg__tick { stroke: var(--ink); stroke-opacity: 0.25; stroke-width: 1; }
+.pen-svg__dial { fill: var(--pen-liquid-2); transition: fill 0.4s ease; }
+.pen-svg__groove { stroke: #fff; stroke-opacity: 0.35; stroke-width: 1.5; }
+.pen-svg__button { fill: color-mix(in srgb, var(--pen-liquid-2) 70%, var(--ink)); }
+.pen-graphic--mini { width: 120px; margin: 0 0 var(--space-2xs); }
+.pen-graphic--sheet { max-width: 300px; margin: 0 0 var(--space-2xs); }
+
+/* Movement (2.117.0): an opened Dosing section's cards slide in; switches and chevrons ease. Once per tap, never looping. */
+@keyframes dose-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.dose-sec.is-open .dose-sec__body > * { animation: dose-in 0.28s ease-out both; }
+.dose-sec.is-open .dose-sec__body > *:nth-child(2) { animation-delay: 0.04s; }
+.dose-sec.is-open .dose-sec__body > *:nth-child(3) { animation-delay: 0.08s; }
+.dose-sec.is-open .dose-sec__body > *:nth-child(n+4) { animation-delay: 0.12s; }
+.dose-sec__icon { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.dose-sec.is-open .dose-sec__icon { transform: scale(1.06) rotate(-4deg); }
+.supply-place, .supply-pick, .dose-sec__head { transition: border-color 0.2s ease, transform 0.12s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .pen-svg__liquid, .pen-svg__dial, .dose-sec__icon, .dose-sec__chev, .supply-place, .supply-pick, .dose-sec__head { transition: none; }
+  .dose-sec.is-open .dose-sec__body > * { animation: none; }
+  .dose-sec.is-open .dose-sec__icon { transform: none; }
+}

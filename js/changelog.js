@@ -2,6 +2,16 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.117.0",
+    summary: "See your pens: a drawn insulin pen fills to what's left, and Dosing moves a little.",
+    changes: [
+      "In Settings > Dosing > Insulin pens, each tracked pen is drawn as an insulin pen whose window holds what's left of a full pen: blue for bolus, purple for basal, amber when it's running low, red when it's probably empty. The level glides to its new value when it changes",
+      "The Calculator's \"running low: start a new one\" message and the Start a new pen sheet show the same pen",
+      "Opening a Dosing section slides its cards in, and its icon tilts a touch. Each movement happens once when you tap: nothing keeps moving, so no extra battery use, and it all stays still if Reduce Motion is on",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.116.1",
     summary: "Switches fill their space on the iPad and PC.",
     changes: [

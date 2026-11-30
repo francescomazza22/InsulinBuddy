@@ -4527,7 +4527,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       if (dismissed[kind] === key) continue;
       // 2.115.0: says what to do: start a new pen (the button then asks which box it comes from, when supplies are tracked)
       const head = s.empty ? `${PEN_NAMES[kind]} probably empty: start a new one` : s.reason === "expired" ? `${PEN_NAMES[kind]}: time for a new one` : `${PEN_NAMES[kind]} running low: start a new one`;
-      rows.push(`<div class="pen-notice__row"><div class="reminder-card__text"><b>${head}</b><span>${escapeHtml(penSummary(s))}</span></div>
+      rows.push(`<div class="pen-notice__row"><div class="reminder-card__text"><div class="pen-graphic pen-graphic--mini pen-graphic--${kind} ${s.empty ? "pen-graphic--empty" : "pen-graphic--low"}" aria-hidden="true">${penPictureSvg(penFraction(s), kind)}</div><b>${head}</b><span>${escapeHtml(penSummary(s))}</span></div>
         <div class="reminder-card__btns"><button type="button" class="reminder-btn" data-pen-new="${kind}">Start new pen</button><button type="button" class="reminder-btn" data-pen-dismiss="${kind}" data-key="${escapeAttr(key)}">Dismiss</button></div></div>`);
     }
     rows.push(...supplyNoticeRows());   // 2.114.0: needles, spare pens and expiry dates in the place in use
@@ -5032,7 +5032,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const here = choices.filter(c => c.here), away = choices.filter(c => !c.here);
     const api = supplySheet({
       id: "supnew", title: `Start a new ${what}`, saveText: "Start new pen",
-      body: `${s.tracking ? `<p class="basal-hint">${escapeHtml(`Now: ${penSummary(s)}`)}</p>` : ""}
+      body: `${s.tracking ? `<div class="pen-graphic pen-graphic--sheet pen-graphic--${kind}${s.empty ? " pen-graphic--empty" : s.reason ? " pen-graphic--low" : ""}" aria-hidden="true">${penPictureSvg(penFraction(s), kind)}</div><p class="basal-hint">${escapeHtml(`Now: ${penSummary(s)}`)}</p>` : ""}
         <span class="field__label">Take it from</span>
         <div class="supply-picks" role="radiogroup" aria-label="Which box the new pen comes from">
           ${here.length ? here.map(row).join("") : `<p class="supply-empty">${escapeHtml(`No spare ${what}s in ${placeName(r, r.active)}.`)}</p>`}
@@ -9139,6 +9139,43 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   bind("basal-usual-am", "change", () => saveBasalUsual("am"));
   bind("basal-usual-pm", "change", () => saveBasalUsual("pm"));
 
+  // ---- Pen picture (2.117.0) ----
+  // A drawn insulin pen whose window holds what is left: full when new, emptying toward the needle as doses are taken.
+  // Colour: the section's blue, amber when running low, red when probably empty. The level glides to a new value (CSS
+  // transition, once per change: nothing loops, so no extra battery use; off with Reduce Motion).
+  function penPictureSvg(fraction, kind) {
+    const ticks = Array.from({ length: 9 }, (_, i) => { const x = 62 + i * 14; return `<line x1="${x}" y1="${i % 2 ? 31 : 29}" x2="${x}" y2="37" class="pen-svg__tick"/>`; }).join("");
+    const grooves = [258, 264, 270, 276].map(x => `<line x1="${x}" y1="17" x2="${x}" y2="39" class="pen-svg__groove"/>`).join("");
+    return `<svg class="pen-svg" viewBox="0 0 300 56" role="presentation" focusable="false">
+      <line x1="2" y1="28" x2="22" y2="28" class="pen-svg__needle"/>
+      <rect x="20" y="21" width="14" height="14" rx="3" class="pen-svg__hub"/>
+      <rect x="32" y="11" width="220" height="34" rx="12" class="pen-svg__body"/>
+      <rect x="50" y="18" width="150" height="20" rx="6" class="pen-svg__window"/>
+      <rect x="50" y="18" width="150" height="20" rx="6" class="pen-svg__liquid" style="transform: scaleX(${Math.max(0, Math.min(1, fraction))})"/>
+      <rect x="50" y="18" width="150" height="7" rx="3.5" class="pen-svg__shine"/>
+      ${ticks}
+      <rect x="250" y="13" width="34" height="30" rx="7" class="pen-svg__dial"/>
+      ${grooves}
+      <rect x="283" y="19" width="12" height="18" rx="4" class="pen-svg__button"/>
+    </svg>`;
+  }
+  function penFraction(s) { const cap = s && s.rule && s.rule.capacity; return s && s.tracking && cap > 0 ? Math.max(0, Math.min(1, s.left / cap)) : 0; }   // a declaration: the start-up notice uses it
+  function drawPenPicture(kind, s) {
+    const box = el(`pen-${kind}-graphic`);
+    if (!box) return;
+    const f = penFraction(s);
+    box.hidden = !(s && s.tracking);
+    box.classList.toggle("pen-graphic--low", !!(s && s.tracking && s.reason && !s.empty));
+    box.classList.toggle("pen-graphic--empty", !!(s && s.empty));
+    if (!box.firstElementChild) {
+      box.innerHTML = penPictureSvg(0, kind);   // drawn empty, then filled: the level rises the first time it is seen
+      requestAnimationFrame(() => requestAnimationFrame(() => { const l = box.querySelector(".pen-svg__liquid"); if (l) l.style.transform = `scaleX(${f})`; }));
+    } else {
+      const l = box.querySelector(".pen-svg__liquid");
+      if (l) l.style.transform = `scaleX(${f})`;
+    }
+  }
+
   // ---- Insulin pens (2.110.0) ----
   // Fields are updated in place (never rebuilt from their own handlers, 2.62.1); a value that isn't valid keeps what is saved.
   const penDay = ts => `${new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${formatTime(ts)}`;
@@ -9168,6 +9205,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const s = penStatusFor(kind);
       const statusEl = el(`pen-${kind}-status`), det = el(`pen-${kind}-detail`);
       statusEl.classList.toggle("pen-status--low", !!(s.tracking && s.reason));
+      drawPenPicture(kind, s);   // 2.117.0
       if (!s.tracking) { statusEl.textContent = "Tap New pen when you start one."; det.textContent = ""; continue; }
       statusEl.textContent = penSummary(s);
       const n = s.injections;
