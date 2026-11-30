@@ -131,7 +131,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // 2.110.0 insulin pens: declared up here because start-up can draw the pen notice before later lines run (no TDZ)
   const PEN_NAMES = { bolus: "Bolus pen", basal: "Basal pen" };
   const PEN_DISMISS_KEY = "insulinBuddy.penNoticeDismissed";
-  const SUPPLY_DISMISS_KEY = "insulinBuddy.supplyNoticeDismissed";   // 2.114.0: dismissed needle / spare pen / expiry notices
+  const SUPPLY_DISMISS_KEY = "insulinBuddy.supplyNoticeDismissed";
+  const DOSING_OPEN_KEY = "insulinBuddy.dosingOpen";   // 2.116.0: which Settings > Dosing sections are open on this device
+  const DOSE_SECS = ["meal", "basal", "pens", "supplies", "reminders"];
+  let dosingSumQueued = false;   // up here: start-up can draw the pens (which queue the summaries) before later lines run   // 2.114.0: dismissed needle / spare pen / expiry notices
   const penOtherOpen = { bolus: false, basal: false };   // "Other size" picked: keep the box open even for a listed size
 
   function defaultState() {
@@ -483,7 +486,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     setTimeout(async () => {
       try {
         const go = await dialogs.confirm(`Another device changed settings that decide your doses:\n\n${lines.slice(0, 12).join("\n")}${lines.length > 12 ? `\n…and ${lines.length - 12} more` : ""}\n\nIf you didn't change these, don't dose from them: check Settings > Dosing.`, { title: "Dosing settings changed", confirmText: "Check settings", cancelText: "OK" });
-        if (go) openSettingsPanel("ratios");
+        if (go) { setDosingOpen("meal", true); openSettingsPanel("ratios"); renderDosingSections(); }
       } finally { dosingNoticeOpen = false; }
     }, 0);
   }
@@ -8669,9 +8672,101 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (panelCalories) panelCalories.hidden = settingsSeg !== "calories";
   }
 
+  // ================= Dosing sections (2.116.0) =================
+  // Settings > Dosing is five sections (meal and correction, basal, pens, needles and spare pens, reminders), each a
+  // coloured header with a one-line summary that opens and closes its cards. Which are open is kept on this device. Long
+  // explanations show their first sentence, with More for the rest. Nothing here changes a setting.
+  function readDosingOpen() { try { const o = JSON.parse(store.getItem(DOSING_OPEN_KEY) || "null"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+  function dosingIsOpen(key, o = readDosingOpen()) { return o.all === true || o[key] === true; }
+  function setDosingOpen(key, open) {
+    const o = readDosingOpen();
+    const next = {};
+    for (const k of DOSE_SECS) next[k] = dosingIsOpen(k, o);
+    next[key] = !!open;
+    try { store.setItem(DOSING_OPEN_KEY, JSON.stringify(next)); } catch (e) { /* not kept: it opens as before next time */ }
+  }
+  function dosingSummaries() {
+    const st = state.settings, u = unitLabel();
+    const n = (st.timeRatios || []).length;
+    const out = { meal: { text: `${n} meal ${n === 1 ? "ratio" : "ratios"} · 1u lowers ${st.isf} ${u} · target ${st.target} ${u}` } };
+    const p = basalPlan(st.basalPlan), b = basalBaseline(st.basalBaseline);
+    const usual = planSlots(p).map(sl => b[sl]).filter(v => v != null);
+    out.basal = { text: p.insulin ? `${planName(p)}, ${p.perDay === 1 ? "once" : "twice"} a day${usual.length ? ` · usual ${usual.map(v => `${v}u`).join(" + ")}` : ""}` : "Which insulin: not set yet" };
+    const pens = ["bolus", "basal"].map(k => ({ k, s: penStatusFor(k) }));
+    const tracked = pens.filter(x => x.s.tracking);
+    out.pens = { text: tracked.length ? pens.map(x => `${x.k === "bolus" ? "Bolus" : "Basal"} ${x.s.tracking ? leftText(x.s) : "off"}`).join(" · ") : "Not tracked", warn: tracked.some(x => x.s.reason) };
+    const r = supRule();
+    if (!r.enabled) out.supplies = { text: "Not tracked" };
+    else {
+      const sp = supStock().byPlace[r.active];
+      const spare = sp ? sp.bolusPen.left + sp.basalPen.left : 0;
+      out.supplies = { text: `${r.holiday ? "On holiday: travel kit" : `In ${placeName(r, r.active)}`}${sp && sp.needles.stocked ? ` · ${supCount("needles", sp.needles.left)}` : ""} · ${spare} spare ${spare === 1 ? "pen" : "pens"}`, warn: supplyAlertsNow().some(a => a.level === "bad" || a.key.startsWith("needles")) };
+    }
+    const hrs = Number(st.checkAfterHours) || 0;
+    out.reminders = { text: hrs > 0 ? `Glucose check ${hrs} ${hrs === 1 ? "hour" : "hours"} after meals` : "Glucose check off" };
+    return out;
+  }
+  function renderDosingSections() {
+    if (!el("dose-head-meal")) return;
+    const o = readDosingOpen();
+    let sums = {};
+    try { sums = dosingSummaries(); } catch (e) { diag.log("warn", "settings", "Dosing summary: " + ((e && e.message) || e)); }
+    for (const k of DOSE_SECS) {
+      const open = dosingIsOpen(k, o);
+      const head = el(`dose-head-${k}`), body = el(`dose-sec-${k}`), sum = el(`dose-sum-${k}`);
+      if (!body.querySelector(":scope > .dose-sec__close")) {   // a way to close a long section from its end
+        const c = document.createElement("button");
+        c.type = "button"; c.className = "dose-sec__close"; c.dataset.doseClose = k;
+        c.innerHTML = `Close ${escapeHtml(head.querySelector(".dose-sec__title").textContent)} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>`;
+        c.addEventListener("click", () => { setDosingOpen(k, false); renderDosingSections(); const sec = head.closest(".dose-sec"); if (sec.getBoundingClientRect().top < 0) sec.scrollIntoView({ block: "start" }); });
+        body.appendChild(c);
+      }
+      head.setAttribute("aria-expanded", String(open));
+      body.hidden = !open;
+      head.closest(".dose-sec").classList.toggle("is-open", open);
+      const sm = sums[k] || { text: "" };
+      sum.textContent = sm.text;
+      sum.classList.toggle("dose-sec__sum--warn", !!sm.warn);
+    }
+  }
+  function queueDosingSummaries() {
+    if (dosingSumQueued) return;
+    dosingSumQueued = true;
+    requestAnimationFrame(() => { dosingSumQueued = false; renderDosingSections(); });
+  }
+  // Long explanations: the first sentence, then More
+  function shortenDosingHints() {
+    document.querySelectorAll("#panel-ratios .panel-card__hint:not([id])").forEach(p => {
+      if (p.dataset.short || [...p.childNodes].some(n => n.nodeType !== 3)) return;
+      const text = p.textContent.trim();
+      if (text.length < 150) return;
+      const m = /^(.{40,}?[.:])\s+(?=[A-Z(])/.exec(text);
+      if (!m || text.length - m[1].length < 50) return;
+      p.dataset.short = "1";
+      p.textContent = m[1] + " ";
+      const rest = document.createElement("span");
+      rest.className = "hint-more"; rest.hidden = true; rest.textContent = text.slice(m[0].length);
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "hint-more-btn"; btn.textContent = "More"; btn.setAttribute("aria-expanded", "false");
+      btn.addEventListener("click", () => { const open = rest.hidden; rest.hidden = !open; btn.textContent = open ? "Less" : "More"; btn.setAttribute("aria-expanded", String(open)); });
+      p.append(rest, " ", btn);
+    });
+  }
+  shortenDosingHints();
+  document.querySelectorAll("[data-dose-sec]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.doseSec, open = !dosingIsOpen(k);
+    setDosingOpen(k, open);
+    renderDosingSections();
+    // Opening one brings its header to the top, so its cards follow it on screen; closing leaves the page where it is
+    const sec = b.closest(".dose-sec");
+    if (open && sec && sec.getBoundingClientRect().top < 0) sec.scrollIntoView({ block: "start", behavior: "smooth" });
+  }));
+  if (panelRatios) { panelRatios.addEventListener("change", queueDosingSummaries); panelRatios.addEventListener("click", queueDosingSummaries); }
+
   function renderSettings() {
     if (el("set-check-after")) el("set-check-after").value = String(Number(state.settings.checkAfterHours) || 0);
     showSettingsPanel();
+    renderDosingSections();   // 2.116.0
     renderTimeline();
     renderTimeRatioList();
     renderActivityRatioList();
@@ -9017,7 +9112,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const field = inp.closest(".field");
       if (field) field.hidden = !slots.includes(slot);   // 2.112.0: once a day shows only that dose
     }
-    const title = el("basal-usual-card") && el("basal-usual-card").querySelector(".panel-card__title");
+    const title = el("basal-usual-card") && el("basal-usual-card").querySelector(".panel-card__title-text");   // 2.116.0: beside its badge
     if (title) title.textContent = p.insulin ? `Usual ${planName(p)} ${p.perDay === 1 ? "dose" : "doses"}` : "Usual basal doses";
     const status = el("basal-usual-status");
     if (!status) return;
@@ -9054,7 +9149,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     renderPenNotice();
   }
   function renderPenSettings(skip = null) {
-    renderSupplySettings();   // 2.114.0: spare pens and needles follow the pens
+    renderSupplySettings();
+    queueDosingSummaries();   // 2.116.0: the section summaries follow the pens and supplies   // 2.114.0: spare pens and needles follow the pens
     for (const kind of ["bolus", "basal"]) {
       const tg = el(`pen-${kind}-toggle`);
       if (!tg) continue;

@@ -2,6 +2,18 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.116.0",
+    summary: "Settings > Dosing is easier to find your way around.",
+    changes: [
+      "Dosing is now five sections, each with a coloured icon: Meal and correction insulin (orange), Basal insulin (purple), Insulin pens (blue), Needles and spare pens (green) and Reminders (red)",
+      "Each section shows a one-line summary of what's set (\"4 meal ratios · 1u lowers 50 mg/dL · target 100 mg/dL\", \"Bolus 220u left · Basal off\", \"In London · 100 needles · 47 spare pens\"), so you can see everything at a glance without scrolling. A red dot means something there needs a look (a pen running low, needles running out)",
+      "Tap a section to open or close it; a Close button at its end closes a long one. Which are open is remembered on this device. They start closed",
+      "Every card has a small icon in its section's colour, and the two switches that change your suggested dose are marked \"Changes your suggested dose\"",
+      "Long explanations show their first sentence, with More for the rest",
+      "Only the look changed: every setting, dose and calculation is exactly as before"
+    ]
+  },
+  {
     version: "2.115.0",
     summary: "When a pen is nearly finished, start a new one and choose which box it comes from.",
     changes: [

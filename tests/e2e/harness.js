@@ -342,7 +342,10 @@ export async function openDevice(app, { width = 390, height = 900, mobile = true
   // 2.106.0: a brand-new device opens on the first-run welcome. Suites that aren't about it start past it (welcome: true
   // to see it); a suite's own inject can still remove the key.
   const skipWelcome = welcome ? "" : `try { if (!localStorage.getItem("insulinBuddy.welcomeDone")) localStorage.setItem("insulinBuddy.welcomeDone", "e2e"); } catch (e) {}\n`;
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: touchScreen + base + skipWelcome + inject });
+  // 2.116.0: Settings > Dosing opens with its sections closed. Suites that use its fields start with every section open
+  // (a suite's own inject can set its own choice).
+  const openDosing = `try { if (!localStorage.getItem("insulinBuddy.dosingOpen")) localStorage.setItem("insulinBuddy.dosingOpen", '{"all":true}'); } catch (e) {}\n`;
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: touchScreen + base + skipWelcome + openDosing + inject });
 
   const dev = {
     port, cdp: { send }, errors, profile: userDir,

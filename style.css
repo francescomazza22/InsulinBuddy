@@ -2765,3 +2765,46 @@ html[data-input="mouse"] .merge-bar button { min-height: 34px; }
   .welcome__actions { width: 100%; max-width: calc(560px + 2 * var(--space-xl)); margin: 0 auto; }
   .welcome__actions > .welcome__local { flex: 0 0 100%; }
 }
+
+/* ================= Settings > Dosing sections (2.116.0) =================
+   Five sections, each a coloured icon tile (like iOS Settings), a title and a one-line summary; tap to open or close.
+   Card titles inside carry a small badge in the section's colour. Plain colours only: nothing moves or blurs more. */
+.dose-sec--meal { --sec: #FF9500; --sec-ink: #C93400; }
+.dose-sec--basal { --sec: #5856D6; --sec-ink: #5856D6; }
+.dose-sec--pens { --sec: #32ADE6; --sec-ink: #0071A4; }
+.dose-sec--supplies { --sec: #34C759; --sec-ink: #248A3D; }
+.dose-sec--reminders { --sec: #FF3B30; --sec-ink: #D70015; }
+html[data-theme="dark"] .dose-sec--meal { --sec: #FF9F0A; --sec-ink: #FF9F0A; }
+html[data-theme="dark"] .dose-sec--basal { --sec: #5E5CE6; --sec-ink: #9F9DFF; }
+html[data-theme="dark"] .dose-sec--pens { --sec: #2A9FD6; --sec-ink: #64D2FF; }
+html[data-theme="dark"] .dose-sec--supplies { --sec: #30A14E; --sec-ink: #30D158; }
+html[data-theme="dark"] .dose-sec--reminders { --sec: #E5352B; --sec-ink: #FF6961; }
+h2.dose-sec__h { margin: 0; font: inherit; }
+button.dose-sec__head { display: flex; align-items: center; gap: var(--space-m); width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; padding: var(--space-m); margin-bottom: var(--space-s); }
+button.dose-sec__head:active { transform: scale(0.99); }
+.dose-sec.is-open button.dose-sec__head { border-color: var(--sec); }
+.dose-sec__icon { flex: none; width: 40px; height: 40px; border-radius: var(--radius-s); background: var(--sec); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
+.dose-sec__icon svg { width: 22px; height: 22px; }
+.dose-sec__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dose-sec__title { font-size: var(--fs-l); font-weight: 700; }
+.dose-sec__sum { font-size: var(--fs-s); color: var(--ink-soft); }
+.dose-sec__sum--warn { color: var(--brick); font-weight: 600; }
+.dose-sec__sum--warn::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brick); margin-right: 6px; vertical-align: 1px; }
+.dose-sec__chev { flex: none; width: 20px; height: 20px; color: var(--ink-soft); transition: transform 0.15s ease; }
+.dose-sec.is-open .dose-sec__chev { transform: rotate(180deg); }
+.dose-sec__body { padding-left: var(--space-s); border-left: 3px solid var(--sec); margin: 0 0 var(--space-l) var(--space-m); }
+.dose-sec__close { display: flex; align-items: center; justify-content: center; gap: var(--space-2xs); width: 100%; border: none; background: none; font: inherit; font-size: var(--fs-s); font-weight: 600; color: var(--sec-ink); padding: var(--space-xs); cursor: pointer; }
+.dose-sec__close svg { width: 16px; height: 16px; }
+.dose-sec__body .panel-card__title .panel-card__icon-badge, .dose-sec__body .toggle-row .panel-card__icon-badge { background: color-mix(in srgb, var(--sec) 16%, transparent); color: var(--sec-ink); }
+.dose-sec__body .panel-card__title .panel-card__icon-badge svg, .dose-sec__body .toggle-row .panel-card__icon-badge svg { width: 15px; height: 15px; }
+.toggle-row .toggle-row__title { flex: 1; }
+.toggle-row .panel-card__icon-badge { flex: none; }
+.dose-chip-row { margin: calc(-1 * var(--space-xs)) 0 var(--space-s); }
+.dose-chip { display: inline-flex; align-items: center; font-size: var(--fs-xs); font-weight: 600; color: var(--amber); border: 1px solid var(--amber); border-radius: var(--radius-pill); padding: 2px var(--space-xs); }
+.hint-more-btn { border: none; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--acc-1); cursor: pointer; }
+@media (min-width: 1000px) {
+  /* Two columns: an open section's cards flow through the columns like before; a closed one is just its header */
+  #view-settings #panel-ratios .dose-sec { display: contents; }
+  #view-settings #panel-ratios .dose-sec__h, #view-settings #panel-ratios .dose-sec__body > * { break-inside: avoid; }
+  #view-settings #panel-ratios .dose-sec__body:not([hidden]) { display: contents; }
+}
