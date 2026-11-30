@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   suppliesRule, SUPPLIES_DEFAULTS, replay, placeStock, supplyAlerts, needlesPerDay, isInjection, placeAt,
   addBox, moveStock, fixLot, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday,
-  addPlace, renamePlace, removePlace, homePlaces, shownPlaces, TRAVEL_ID, fmtDate
+  addPlace, renamePlace, removePlace, homePlaces, shownPlaces, TRAVEL_ID, fmtDate, penChoices
 } from "../../js/supplies.js";
 import { makeBasalEntry } from "../../js/history.js";
 import { normalizeState } from "../../js/state.js";
@@ -239,3 +239,33 @@ test("leaving and coming back in the same minute as a dose: the needle is counte
   assert.equal(kit.needles.left, 0);
 });
 
+
+test("starting a new pen: pick which box it comes from; the box expiring first here is suggested", () => {
+  let s = on();
+  s = addBox(s, { place: "london", item: "bolusPen", count: 5, expiry: "2026-11-20" }, NOW - 5 * DAY);   // past its date
+  s = addBox(s, { place: "london", item: "bolusPen", count: 5, expiry: "2028-01-31" }, NOW - 5 * DAY);
+  s = addBox(s, { place: "london", item: "bolusPen", count: 5, expiry: "2026-12-31" }, NOW - 5 * DAY);
+  s = addBox(s, { place: "bologna", item: "bolusPen", count: 2, expiry: "2027-03-31" }, NOW - 5 * DAY);
+  s = addBox(s, { place: "london", item: "basalPen", insulin: "levemir", count: 5 }, NOW - 5 * DAY);
+  let r = suppliesRule(s);
+  const ch = penChoices(r, replay(r, [], NOW), "bolusPen", null, NOW);
+  assert.deepEqual(ch.map(c => [c.placeName, c.lot.expiry, c.expired, c.suggested]), [
+    ["London", "2026-11-20", true, false], ["London", "2026-12-31", false, true], ["London", "2028-01-31", false, false], ["Bologna", "2027-03-31", false, false]
+  ], "here first, expiring first; an expired box isn't suggested; basal boxes not offered");
+  // Taking the January 2028 box on purpose
+  const jan = ch.find(c => c.lot.expiry === "2028-01-31").lot.id;
+  s = usePen(s, "bolusPen", null, NOW - H, jan);
+  r = suppliesRule(s);
+  const lots = replay(r, [], NOW).lots.filter(l => l.item === "bolusPen" && l.place === "london");
+  assert.deepEqual(lots.map(l => [l.expiry, l.left]), [["2026-11-20", 5], ["2028-01-31", 4], ["2026-12-31", 5]]);
+  // A box from Bologna while in London
+  const bol = ch.find(c => c.placeName === "Bologna").lot.id;
+  s = usePen(s, "bolusPen", null, NOW - H + 60000, bol);
+  assert.equal(stockOf(s, "bologna", []).bolusPen.left, 1);
+  // A picked box that is empty by now falls back to the box expiring first here
+  s = fixLot(s, bol, { count: 0 }, NOW - H + 120000);
+  s = usePen(s, "bolusPen", null, NOW - H + 180000, bol);
+  const after = replay(suppliesRule(s), [], NOW).lots.filter(l => l.item === "bolusPen" && l.place === "london");
+  assert.deepEqual(after.map(l => [l.expiry, l.left]), [["2026-11-20", 5], ["2028-01-31", 4], ["2026-12-31", 4]], "the expired box is skipped: December's goes");
+  assert.equal(penChoices(suppliesRule(s), replay(suppliesRule(s), [], NOW), "basalPen", "lantus", NOW).length, 0, "Levemir boxes aren't offered for Lantus");
+});

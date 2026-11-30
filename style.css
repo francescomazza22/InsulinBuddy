@@ -1558,6 +1558,14 @@ input.supply-date { width: 100%; max-width: 16em; -webkit-appearance: none; appe
 .supply-card .supply-actions { flex-wrap: nowrap; margin-bottom: 0; }
 .supply-card .supply-actions .btn { flex: 1 1 0; min-width: 0; padding-left: var(--space-xs); padding-right: var(--space-xs); white-space: nowrap; }
 .supply-sheet .basal-hint { margin-bottom: var(--space-s); }
+/* 2.115.0: Start a new pen: pick the box */
+.supply-picks { display: grid; gap: var(--space-xs); margin: var(--space-2xs) 0 var(--space-m); }
+.supply-picks__group { font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); margin-top: var(--space-xs); }
+button.supply-pick { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius-m); padding: var(--space-s) var(--space-m); cursor: pointer; }
+button.supply-pick.is-active { border-color: var(--acc-1); }
+.supply-pick__main { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--fs-m); }
+.supply-pick__sub { font-size: var(--fs-s); color: var(--ink-soft); }
+.supply-pick--bad .supply-pick__main b { color: var(--brick); }
 .basal-note { font-size: var(--fs-xs); color: var(--ink-soft); margin: 0 0 var(--space-m); }
 /* With the keyboard up there is little room, so a sheet drops the bottom safe-area padding (it is under the keyboard
    anyway) and this reminder, which is still there the moment the keyboard goes away. */

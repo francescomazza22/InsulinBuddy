@@ -78,7 +78,7 @@ export function suppliesRule(s) {
     else if (e.type === "fix" && SAFE.test(String(e.lot)) && (count(e.count) >= 0 || isDate(e.expiry)))
       events.push({ ...base, lot: String(e.lot), ...(count(e.count) >= 0 ? { count: count(e.count) } : {}), ...(isDate(e.expiry) ? { expiry: e.expiry } : {}) });
     else if (e.type === "pen" && (e.item === "bolusPen" || e.item === "basalPen") && has(e.place))
-      events.push({ ...base, place: e.place, item: e.item, insulin: e.item === "basalPen" ? insulinOk(e.insulin) : null });
+      events.push({ ...base, place: e.place, item: e.item, insulin: e.item === "basalPen" ? insulinOk(e.insulin) : null, ...(SAFE.test(String(e.lot)) ? { lot: String(e.lot) } : {}) });
   }
   return { enabled: o.enabled === true, places, active, usedFrom, holiday, boxes, events };
 }
@@ -162,7 +162,14 @@ export function replay(rule, history, now = Date.now()) {
         if (e.count != null) { l.left = e.count; l.count = Math.max(l.count, e.count); l.fixed = true; }
         if (e.expiry) l.expiry = e.expiry;
       } else if (e.type === "pen") {
+        // 2.115.0: the pen came from the box you picked (any place), if it still has one; else the box expiring first here
+        const picked = e.lot && lots.find(x => x.id === e.lot && x.item === e.item && x.left > 0);
+        if (picked) { picked.left -= 1; continue; }
         if (!started.has(`${e.place}|${e.item}`)) continue;
+        // A pen is never taken from a box past its date while an in-date one is there
+        const fresh = [true, false].map(strict => lots.filter(l => l.place === e.place && fits(l, e.item, e.insulin, strict) && !(l.expiry && daysTo(l.expiry, e.at) < 0)).sort(fefo)[0]);
+        const pickNext = e.item === "basalPen" && e.insulin ? fresh[0] || fresh[1] : fresh[1];
+        if (pickNext) { pickNext.left -= 1; continue; }
         const { short } = take(lots, e.place, e.item, e.insulin, 1);
         if (short) miss(e.place, e.item, short);
       }
@@ -284,11 +291,33 @@ export function fixLot(s, lot, { count: c = null, expiry = null } = {}, at = Dat
   return suppliesRule({ ...r, events: [...r.events, ev] });
 }
 /** A new pen was started: one spare of that kind leaves the place in use. */
-export function usePen(s, item, insulin = null, at = Date.now()) {
+export function usePen(s, item, insulin = null, at = Date.now(), lot = null) {
   at = toMinute(at);
   const r = suppliesRule(s);
   if (!r.enabled) return r;
-  return suppliesRule({ ...r, events: [...r.events, { id: supplyId("p", at), at, type: "pen", place: placeAt(r, at), item, insulin }] });
+  return suppliesRule({ ...r, events: [...r.events, { id: supplyId("p", at), at, type: "pen", place: placeAt(r, at), item, insulin, ...(lot ? { lot } : {}) }] });
+}
+
+/**
+ * 2.115.0: the boxes a new pen could come from, for the "Start a new pen" sheet: [{ lot, place, placeName, here, expired,
+ * daysToExpiry, suggested }]. The place you're in first, then the others; within each, the box expiring first first. A basal
+ * pen of a named insulin offers boxes of that insulin and boxes with no insulin set. `suggested` is the first box here that
+ * isn't past its date (else the first anywhere).
+ */
+export function penChoices(rule, rp, item, insulin = null, now = Date.now()) {
+  const r = rule;
+  const ok = l => l.item === item && l.left > 0 && (item !== "basalPen" || !insulin || l.insulin === insulin || l.insulin == null);
+  const order = [r.active, ...r.places.map(p => p.id).filter(id => id !== r.active)];
+  const out = [];
+  for (const place of order) {
+    for (const l of rp.lots.filter(x => x.place === place && ok(x)).sort(fefo)) {
+      const d = l.expiry ? daysTo(l.expiry, now) : null;
+      out.push({ lot: l, place, placeName: (r.places.find(p => p.id === place) || {}).name || "", here: place === r.active, expired: d != null && d < 0, daysToExpiry: d, suggested: false });
+    }
+  }
+  const pick = out.find(c => c.here && !c.expired) || out.find(c => !c.expired);
+  if (pick) pick.suggested = true;
+  return out;
 }
 /** Taking supplies from another place from now on. */
 export function switchPlace(s, place, at = Date.now()) {

@@ -2,6 +2,16 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.115.0",
+    summary: "When a pen is nearly finished, start a new one and choose which box it comes from.",
+    changes: [
+      "When your bolus or basal pen is running low, the Calculator now says \"running low: start a new one\", with a Start new pen button",
+      "With Track my supplies on, Start new pen (on the Calculator or in Settings) asks which box the pen comes from: the boxes where you are first, then the ones in your other places. The box expiring first is picked for you, marked Use first. A box past its date is shown in red but never picked for you",
+      "Pick another box if you like (say, one you brought from Bologna), or Not from my supplies for a pen you got some other way. The message after says how many are left in that box, and Undo puts the pen and the box back",
+      "A new pen taken automatically (when you change basal insulin) also skips boxes past their date. Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.114.0",
     summary: "Keep track of your needles and spare pens, in London, Bologna and a travel kit.",
     changes: [
