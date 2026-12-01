@@ -2929,3 +2929,6 @@ html[data-theme="dark"] .lot-tone--sensors2 { --t: #FF9F0A; --t-ink: #FFB340; }
 .sensor-glyph.is-full { background: var(--t); border-color: var(--t); }
 .sensor-glyph.is-full::after { background: #fff; opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) { .sensor-svg__arc { transition: none; } }
+.sensor-auto { display: flex; align-items: center; gap: var(--space-s); flex-wrap: wrap; margin-top: var(--space-xs); }
+.sensor-auto__text { flex: 999 1 14em; margin: 0; }
+.sensor-auto .sensor-auto__btn { width: auto; flex: 1 0 auto; }

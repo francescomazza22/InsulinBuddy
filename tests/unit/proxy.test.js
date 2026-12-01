@@ -201,3 +201,17 @@ test("read: an ordinary count-only read has no date filter in the URL", async ()
   const r = await run({ ...good, count: 10 });
   assert.ok(!r.f.calls[0].url.includes("find"), r.f.calls[0].url);
 });
+
+// 2.121.0: the sensor look-up
+test("sensor: a GET of treatments for a fixed sensor eventType only", async () => {
+  const { json, f } = await run({ ...good, action: "sensor", eventType: "Sensor Change" });
+  assert.equal(json.ok, true);
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.calls[0].init.method, "GET");
+  assert.match(f.calls[0].url, /\/api\/v1\/treatments\.json\?find\[eventType\]=Sensor%20Change&count=3&token=/);
+  for (const body of [{ ...good, action: "sensor", eventType: "Meal Bolus" }, { ...good, action: "sensor" }, { ...good, action: "sensor", eventType: "Sensor Start", count: 50 }]) {
+    const r = await run(body);
+    assert.equal(r.json.ok, false);
+    assert.equal(r.f.calls.length, 0, "nothing reaches Nightscout");
+  }
+});

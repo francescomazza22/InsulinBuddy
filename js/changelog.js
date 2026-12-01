@@ -2,6 +2,16 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.121.0",
+    summary: "The sensor's start is found by itself, from Nightscout or from your readings.",
+    changes: [
+      "With Track my sensor on, Insulin Buddy looks in Nightscout for the latest \"Sensor Change\" or \"Sensor Start\" (what Nightscout's sensor age uses). A newer one than the start you have is used straight away, with one spare sensor of your type taken from the supplies, and an Undo",
+      "If Nightscout has none, it watches your stored readings: a pause of 40 minutes to 4 hours between steady readings is what a new sensor's warm-up looks like. Near the end of your sensor, the Calculator then asks \"New sensor?\" with the time; Yes uses it, No never asks about that pause again (a phone left off looks the same, so it always asks)",
+      "It checks when the app opens or comes back, at most every 30 minutes, and Check now in Settings > Dosing > Glucose sensor checks straight away and says what it found",
+      "Only sensor changes are read from Nightscout (nothing is written), and a Nightscout that doesn't keep them never marks your sync as failing. Nothing about doses or the maths changed"
+    ]
+  },
+  {
     version: "2.120.0",
     summary: "Track your glucose sensor: days left on the one you wear, and spare sensors in stock.",
     changes: [

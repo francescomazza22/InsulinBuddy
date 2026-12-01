@@ -26,7 +26,7 @@ import { randomBytes, toB64, fromB64, deriveKey, encryptString, decryptString, i
 import { LocalBackups, shouldAutoSnapshot } from "./js/backup.js";
 import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matchesQuery, recentDistinctMeals, mealLabel, dosingSummary, insulinStats, isBasalEntry, basalSlotForTime, basalSlotLabel, lastBasalDose, basalDoseCheck, makeBasalEntry, basalBaseline, basalStartDose, basalVsUsual, BASAL_BASELINE_DEFAULTS, isNonMealEntry, entryCountText, PAGE_SIZE } from "./js/history.js";
 import { PENS_DEFAULTS, PEN_SIZES, penRule, pensRule, newPen, setUnitsLeft, penStatus, penSummary, afterDose, leftText } from "./js/pens.js";
-import { SENSOR_TYPES, SENSOR_DEFAULTS, sensorRule, sensorStatus, sensorLeftText, newSensor, sensorTypeName, sensorShortName } from "./js/sensors.js";
+import { SENSOR_TYPES, SENSOR_DEFAULTS, sensorRule, sensorStatus, sensorLeftText, newSensor, sensorTypeName, sensorShortName, latestSensorChange, sensorGaps, sensorStartAdvice } from "./js/sensors.js";
 import { SUPPLIES_DEFAULTS, SUPPLY_ITEMS, TRAVEL_ID, MAX_PLACES, NEEDLE_LOW_DAYS, suppliesRule, homePlaces, shownPlaces, placeName, replay, placeStock, supplyAlerts, needlesPerDay, dayText, lotName, fmtDate, addBox, moveStock, fixLot, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday, addPlace, renamePlace, removePlace, penChoices, EXPIRY_SOON_DAYS, hasVariant } from "./js/supplies.js";
 import { BASAL_INSULINS, BASAL_PLAN_DEFAULTS, basalPlan, updatePlan, insulinName, insulinInfo, planName, planSlots, entryBasalKind, sameBasalKind, planEntryFields } from "./js/basal-insulin.js";
 import { ACTIVITY_TYPES, INTENSITIES, DURATION_CHIPS, ACTIVITY_MAX_MINUTES, ACTIVITY_NAME_MAX, ACTIVITY_NOTE_MAX, isActivityEntry, isIntensity, activityLabel, intensityLabel, formatDuration as formatMinutes, activityCheck, makeActivityEntry, applyActivityEdit, lastActivity, describeActivity } from "./js/activity.js";
@@ -133,6 +133,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   const PEN_NAMES = { bolus: "Bolus pen", basal: "Basal pen" };
   const PEN_DISMISS_KEY = "insulinBuddy.penNoticeDismissed";
   const SUPPLY_DISMISS_KEY = "insulinBuddy.supplyNoticeDismissed";
+  const SENSOR_CHECK_KEY = "insulinBuddy.sensorCheck";   // 2.121.0: when the sensor start was last looked for, and what was turned down
+  let sensorSuggestion = null, sensorCheckBusy = false;
   const DOSING_OPEN_KEY = "insulinBuddy.dosingOpen";   // 2.116.0: which Settings > Dosing sections are open on this device
   const DOSE_SECS = ["meal", "basal", "pens", "sensor", "supplies", "reminders"];
   let dosingSumQueued = false;   // up here: start-up can draw the pens (which queue the summaries) before later lines run   // 2.114.0: dismissed needle / spare pen / expiry notices
@@ -4532,6 +4534,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       rows.push(`<div class="pen-notice__row"><div class="reminder-card__text"><div class="pen-graphic pen-graphic--mini pen-graphic--${kind} ${s.empty ? "pen-graphic--empty" : "pen-graphic--low"}" aria-hidden="true">${penPictureSvg(penFraction(s), kind)}</div><b>${head}</b><span>${escapeHtml(penSummary(s))}</span></div>
         <div class="reminder-card__btns"><button type="button" class="reminder-btn" data-pen-new="${kind}">Start new pen</button><button type="button" class="reminder-btn" data-pen-dismiss="${kind}" data-key="${escapeAttr(key)}">Dismiss</button></div></div>`);
     }
+    rows.push(...sensorSuggestionRows());   // 2.121.0: a warm-up pause in the readings that looks like a new sensor
     rows.push(...sensorNoticeRows());   // 2.120.0: the sensor in its last day or ended
     rows.push(...supplyNoticeRows());   // 2.114.0: needles, spare pens and expiry dates in the place in use
     if (!rows.length) { box.hidden = true; box.innerHTML = ""; return; }
@@ -5177,6 +5180,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (document.activeElement !== days) days.value = String(r.wearDays);
     const started = el("sensor-started");
     if (document.activeElement !== started) started.value = r.startedAt ? toDatetimeLocalValue(r.startedAt) : "";
+    if (el("sensor-auto-status")) el("sensor-auto-status").textContent = sensorAutoText();   // 2.121.0
     const status = el("sensor-status"), det = el("sensor-detail");
     if (!s.tracking) { status.textContent = "Tap New sensor when you put one on."; det.textContent = ""; el("sensor-dial").innerHTML = ""; return; }
     const left = sensorLeftText(s);
@@ -5245,7 +5249,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // Calculator: in its last day, in a grace period, or ended
   function sensorNoticeRows() {
     const s = sensorNow();
-    if (!s.tracking || !(s.soon || s.inGrace || s.ended)) return [];
+    if (!s.tracking || !(s.soon || s.inGrace || s.ended) || sensorSuggestion) return [];   // a "New sensor?" question already covers it
     const stateKey = s.ended ? "ended" : s.inGrace ? "grace" : "soon";
     const key = `${s.startedAt}:${stateKey}`;
     if (readPenDismissed().sensor === key) return [];
@@ -5262,9 +5266,90 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     try { store.setItem(PEN_DISMISS_KEY, JSON.stringify(d)); } catch (err) { /* shows again next time */ }
     renderPenNotice();
   });
+  // ---- Finding the sensor start by itself (2.121.0) ----
+  // Nightscout first: a "Sensor Change" / "Sensor Start" newer than the start we have is used straight away (with Undo).
+  // Otherwise the stored readings of the last 7 days are searched for a new sensor's warm-up gap, which is only offered on the
+  // Calculator ("New sensor?") because a phone left off looks the same. Checked when the app opens or comes back, at most every
+  // 30 minutes (battery), and by Check now. Kept on this device: when it last checked, and what was turned down.
+  function readSensorCheck() { try { const o = JSON.parse(store.getItem(SENSOR_CHECK_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+  function writeSensorCheck(o) { try { store.setItem(SENSOR_CHECK_KEY, JSON.stringify(o)); } catch (e) { /* checks again next time */ } }
+  async function checkSensorStart({ force = false } = {}) {
+    const r = sensorRule(state.settings.sensor);
+    if (!r.enabled || !nightscoutConfigured() || sensorCheckBusy) return null;
+    const meta = readSensorCheck();
+    if (!force && Date.now() - (meta.at || 0) < 30 * 60000) return null;
+    sensorCheckBusy = true;
+    const report = { ns: "unknown", gap: null };
+    try {
+      meta.at = Date.now(); writeSensorCheck(meta);
+      let nsChange = null;
+      try { nsChange = latestSensorChange(await nsClient.sensorChanges(nsCfg())); report.ns = nsChange == null ? "none" : "found"; }
+      catch (e) { report.ns = "error"; diag.log("info", "sensor", "Sensor changes not read from Nightscout: " + ((e && e.message) || e)); }
+      let gaps = [];
+      const fresh = readSensorCheck();
+      const declined = [...(fresh.declined || []), ...(fresh.declinedNs || [])];
+      if (!(nsChange != null && !declined.includes(nsChange))) {
+        try { const got = await fetchStoredGlucoseReadings(7); if (got && got.ok) gaps = sensorGaps(got.readings); } catch (e) { /* no readings: nothing to offer */ }
+      }
+      const advice = sensorStartAdvice(state.settings.sensor, { nsChange, gaps, declined });
+      sensorSuggestion = advice && advice.suggest ? advice.suggest : null;
+      report.gap = sensorSuggestion;
+      if (advice && advice.apply) { applyDetectedSensorStart(advice.apply, "nightscout"); report.applied = advice.apply; }
+      fresh.last = { at: Date.now(), ns: report.ns, nsChange, applied: report.applied || null, gap: sensorSuggestion ? sensorSuggestion.startedAt : null };
+      writeSensorCheck({ ...readSensorCheck(), last: fresh.last });
+      renderPenNotice(); renderSensorSettings();
+      return report;
+    } finally { sensorCheckBusy = false; }
+  }
+  // A new sensor found at `ts`: it becomes the start, and one spare of that type leaves the supplies (where you were then)
+  function applyDetectedSensorStart(ts, source) {
+    const before = structuredClone(state.settings.sensor), suppliesBefore = structuredClone(state.settings.supplies);
+    const r = sensorRule(state.settings.sensor);
+    state.settings.sensor = { ...r, startedAt: ts };
+    const sr = supRule();
+    if (sr.enabled) state.settings.supplies = usePen(sr, "sensors", r.type, ts, null);
+    sensorSuggestion = null;
+    saveState(); renderSensorSettings(); renderSupplySettings(); renderPenNotice(); queueDosingSummaries();
+    showUndoToast(`New sensor ${source === "nightscout" ? "found in Nightscout" : "set"}: started ${sensorWhen(ts)}`, () => {
+      state.settings.sensor = before; state.settings.supplies = suppliesBefore;
+      const m = readSensorCheck();   // undone: don't use that one again by itself
+      if (source === "nightscout") m.declinedNs = [...(m.declinedNs || []), ts].slice(-10); else m.declined = [...(m.declined || []), ts].slice(-20);
+      writeSensorCheck(m);
+      saveState(); renderSensorSettings(); renderSupplySettings(); renderPenNotice(); queueDosingSummaries();
+    });
+  }
+  function sensorSuggestionRows() {
+    const g = sensorSuggestion;
+    if (!g || !sensorRule(state.settings.sensor).enabled) return [];
+    return [`<div class="pen-notice__row"><div class="reminder-card__text"><b>New sensor?</b><span>${escapeHtml(`Your readings paused for ${g.gapMin} min from ${sensorWhen(g.startedAt)}, as they do while a new sensor warms up. Count that as the new sensor's start?`)}</span></div>
+      <div class="reminder-card__btns"><button type="button" class="reminder-btn" data-sensor-use="${g.startedAt}">Yes, new sensor</button><button type="button" class="reminder-btn" data-sensor-decline="${g.startedAt}">No</button></div></div>`];
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest && e.target.closest("[data-sensor-use], [data-sensor-decline]");
+    if (!t) return;
+    if (t.dataset.sensorUse) return applyDetectedSensorStart(Number(t.dataset.sensorUse), "readings");
+    const m = readSensorCheck(); m.declined = [...(m.declined || []), Number(t.dataset.sensorDecline)].slice(-20); writeSensorCheck(m);
+    sensorSuggestion = null; renderPenNotice();
+  });
+  function sensorAutoText() {
+    const last = readSensorCheck().last;
+    if (!nightscoutConfigured()) return "Set up Nightscout (Settings > Data) and the start can be found by itself.";
+    if (!last) return "Found by itself: from a sensor change in Nightscout, or offered when your readings pause for a new sensor's warm-up.";
+    const when = `Checked ${timeAgo(last.at)}`;
+    const ns = last.ns === "found" ? `Nightscout's latest sensor change: ${sensorWhen(last.nsChange)}.` : last.ns === "none" ? "Nightscout has no sensor changes, so your readings are watched for a warm-up pause instead." : "Nightscout's sensor changes couldn't be read, so your readings are watched for a warm-up pause instead.";
+    return `${when}. ${ns}${last.gap ? " A possible new sensor is waiting for you on the Calculator." : ""}`;
+  }
+  bind("sensor-check", "click", async () => {
+    const btn = el("sensor-check"); btn.disabled = true; btn.textContent = "Checking…";
+    try { await checkSensorStart({ force: true }); } finally { btn.disabled = false; btn.textContent = "Check now"; renderSensorSettings(); }
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkSensorStart(); });
+  setTimeout(() => checkSensorStart(), 8000);   // once the app has opened and signed in
+
   bind("sensor-toggle", "change", e => {
     const r = sensorRule(state.settings.sensor);
     saveSensor(e.target.checked ? (r.startedAt ? { enabled: true } : { enabled: true, startedAt: Date.now() }) : { enabled: false });
+    if (e.target.checked) checkSensorStart({ force: true });   // 2.121.0: look for the real start straight away
   });
   bind("sensor-type", "change", e => saveSensor({ type: e.target.value }));
   bind("sensor-days", "change", e => { const n = parseDecimalInput(e.target.value); if (n >= 1 && n <= 30) saveSensor({ wearDays: n }); else renderSensorSettings(); });

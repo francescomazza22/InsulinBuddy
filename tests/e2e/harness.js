@@ -144,6 +144,11 @@ export function createBackend() {
         if (i < 0) return { data: { ok: false, code: "UPSTREAM_HTTP", status: 404, error: "Nightscout responded with HTTP 404" } };
         ns.treatments.splice(i, 1); return { data: { ok: true, status: 200, body: {} } };
       }
+      case "sensor": {   // 2.121.0: latest treatments of one sensor eventType, newest first
+        if (be.mode.nsNoSensor) return { data: { ok: false, code: "UPSTREAM_HTTP", status: 404, error: "Nightscout responded with HTTP 404" } };
+        const rows = ns.treatments.filter(t => t.eventType === body.eventType).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, body.count || 3);
+        return { data: { ok: true, status: 200, body: rows } };
+      }
       default: return { data: { ok: false, code: "BAD_REQUEST", error: "unknown action" } };
     }
   }

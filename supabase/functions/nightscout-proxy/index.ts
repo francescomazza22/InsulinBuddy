@@ -29,7 +29,9 @@ const MAX_BODY_BYTES = 20_000;
 const MAX_TREATMENT_BYTES = 8_192;
 const MAX_RESPONSE_BYTES = 2_000_000;
 const UPSTREAM_TIMEOUT_MS = 10_000;
-const ACTIONS = ["read", "create", "update", "delete"];
+const ACTIONS = ["read", "create", "update", "delete", "sensor"];
+// 2.121.0: read-only look-up of the latest sensor changes (Nightscout's SAGE uses the same treatments)
+const SENSOR_EVENTS = ["Sensor Change", "Sensor Start"];
 const EVENT_TYPES = ["Meal Bolus", "Snack Bolus", "Correction Bolus", "Carb Correction", "Note", "BG Check"];
 
 export interface ProxyEnv {
@@ -113,6 +115,13 @@ export function buildUpstream(body: any, base: string): { ok: true; url: string;
       if (typeof tr.eventType !== "string" || !EVENT_TYPES.includes(tr.eventType)) return bad("unsupported eventType");
       if (body.action === "update" && (typeof tr._id !== "string" || !/^[A-Za-z0-9_-]{6,64}$/.test(tr._id))) return bad("update needs a valid _id");
       return { ok: true, url: `${base}/api/v1/treatments?token=${t}`, init: { method: body.action === "create" ? "POST" : "PUT", headers: json, body: text } };
+    }
+    case "sensor": {
+      // GET only, a fixed eventType from SENSOR_EVENTS and at most 10 results: it can't read anything else
+      if (!SENSOR_EVENTS.includes(body.eventType)) return bad("unsupported eventType");
+      const n = body.count === undefined ? 3 : body.count;
+      if (!Number.isInteger(n) || n < 1 || n > 10) return bad("count must be a whole number from 1 to 10");
+      return { ok: true, url: `${base}/api/v1/treatments.json?find[eventType]=${encodeURIComponent(body.eventType)}&count=${n}&token=${t}`, init: { method: "GET" } };
     }
     case "delete": {
       if (typeof body.id !== "string" || !/^[A-Za-z0-9_-]{6,64}$/.test(body.id)) return bad("id is missing or malformed");

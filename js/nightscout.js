@@ -127,6 +127,15 @@ export class NightscoutClient {
     const r = await this._run("read", cfg, { count, before: opts.before, after: opts.after });
     return { entries: Array.isArray(r.body) ? r.body : (r.body && r.body.entries) || [], via: r.via };
   }
+  /** 2.121.0: the latest "Sensor Change" and "Sensor Start" treatments (read-only), newest first as Nightscout returns them. */
+  async sensorChanges(cfg) {
+    const out = [];
+    for (const eventType of ["Sensor Change", "Sensor Start"]) {
+      const r = await this._run("sensor", cfg, { eventType, count: 3 }, { quiet: true });   // a site without these mustn't mark sync as failing
+      if (Array.isArray(r.body)) out.push(...r.body);
+    }
+    return out;
+  }
   async create(cfg, treatment) {
     const r = await this._run("create", cfg, { treatment });
     return { id: extractNsId(r.body), body: r.body, via: r.via };
@@ -141,21 +150,22 @@ export class NightscoutClient {
     return { via: r.via };
   }
 
-  async _run(op, cfg, payload) {
+  async _run(op, cfg, payload, { quiet = false } = {}) {
     if (!cfg || !cfg.baseUrl || !cfg.token) throw new NsError("config", "Nightscout isn't configured");
     let proxyProblem = null;
     try {
       if (this.invoke) {
         const p = await this._viaProxy(op, cfg, payload);
-        if (p.ok) return this._done(op, "proxy", p.body);
+        if (p.ok) return quiet ? { via: "proxy", body: p.body } : this._done(op, "proxy", p.body);
         proxyProblem = p.problem;
       }
       const d = await this._viaDirect(op, cfg, payload);
-      return this._done(op, "direct", d.body);
+      return quiet ? { via: "direct", body: d.body } : this._done(op, "direct", d.body);
     } catch (e) {
       const err = e instanceof NsError ? e : new NsError("network", (e && e.message) || "Request failed");
       if (!err.via) err.via = proxyProblem ? "none" : "direct";
       if (proxyProblem && err.kind === "network") err.message = `${err.message} (proxy: ${proxyProblem})`;
+      if (quiet) { this._log("info", `${op} failed (${err.kind}${err.status ? " " + err.status : ""})`); throw err; }
       this._log("error", `${op} failed (${err.kind}${err.status ? " " + err.status : ""}): ${redact(err.message, [cfg.token])}`);
       this._status(op, false, err.via, redact(err.message, [cfg.token]));
       throw err;
@@ -199,6 +209,7 @@ export class NightscoutClient {
       url = `${cfg.baseUrl}/api/v1/entries.json?count=${payload.count || 1}${find}&token=${tok}`;
       init = { method: "GET" };
     }
+    else if (op === "sensor") { url = `${cfg.baseUrl}/api/v1/treatments.json?find[eventType]=${encodeURIComponent(payload.eventType)}&count=${payload.count || 3}&token=${tok}`; init = { method: "GET" }; }
     else if (op === "create") { url = `${cfg.baseUrl}/api/v1/treatments?token=${tok}`; init = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload.treatment) }; }
     else if (op === "update") { url = `${cfg.baseUrl}/api/v1/treatments?token=${tok}`; init = { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload.treatment) }; }
     else if (op === "delete") { url = `${cfg.baseUrl}/api/v1/treatments/${encodeURIComponent(payload.id)}?token=${tok}`; init = { method: "DELETE" }; }

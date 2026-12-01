@@ -70,3 +70,59 @@ export function sensorLeftText(s, now = Date.now()) {
 export function newSensor(rule, at = Date.now()) {
   return { ...sensorRule(rule), enabled: true, startedAt: at };
 }
+
+// ---- Finding the sensor start by itself (2.121.0) ----
+
+/** The newest sensor change in Nightscout treatments ("Sensor Change" / "Sensor Start", as Nightscout's sensor age uses), as
+ *  ms, or null. Entries of any other type are ignored (a site that ignores the filter returns other treatments). */
+export function latestSensorChange(treatments, now = Date.now()) {
+  let best = null;
+  for (const t of Array.isArray(treatments) ? treatments : []) {
+    if (!t || (t.eventType !== "Sensor Change" && t.eventType !== "Sensor Start")) continue;
+    const ms = typeof t.mills === "number" ? t.mills : typeof t.date === "number" ? t.date : Date.parse(t.created_at || t.timestamp || "");
+    if (!Number.isFinite(ms) || ms > now + 5 * 60000 || ms < now - 60 * DAY) continue;
+    if (best == null || ms > best) best = ms;
+  }
+  return best;
+}
+
+/**
+ * Warm-up gaps in the glucose readings ([{ at (ms) }], any order): a break of 40 minutes to 4 hours with steady readings
+ * on both sides (at least 6 in the 90 minutes before and after) is what a new sensor looks like (Libre warms up for about an
+ * hour). Returns [{ startedAt (the last reading before the gap), resumedAt, gapMin }], newest first. A phone left off can look
+ * the same, so these are only ever suggested, never applied by themselves.
+ */
+export function sensorGaps(readings, { minGapMin = 40, maxGapMin = 240 } = {}) {
+  const ts = (Array.isArray(readings) ? readings : []).map(r => (r && typeof r.at === "number" ? r.at : typeof r === "number" ? r : NaN)).filter(Number.isFinite).sort((a, b) => a - b);
+  const out = [];
+  const countIn = (a, b) => { let n = 0; for (const t of ts) if (t >= a && t <= b) n++; return n; };
+  for (let i = 1; i < ts.length; i++) {
+    const gapMin = (ts[i] - ts[i - 1]) / 60000;
+    if (gapMin < minGapMin || gapMin > maxGapMin) continue;
+    if (countIn(ts[i - 1] - 90 * 60000, ts[i - 1]) < 6 || countIn(ts[i], ts[i] + 90 * 60000) < 6) continue;
+    out.push({ startedAt: ts[i - 1], resumedAt: ts[i], gapMin: Math.round(gapMin) });
+  }
+  return out.reverse();
+}
+
+/**
+ * What to do about the sensor start: { apply: ms, source: "nightscout" } when Nightscout has a change newer than the start
+ * we have (by more than an hour); { suggest: gap } for the newest warm-up gap that looks like a sensor change (more than 12 h
+ * after the current start, in the last 7 days, not already turned down, and either the current one is in its last two
+ * days / ended or nothing is tracked yet); else null.
+ */
+export function sensorStartAdvice(rule, { nsChange = null, gaps = [], declined = [], now = Date.now() } = {}) {
+  const r = sensorRule(rule);
+  if (!r.enabled) return null;
+  const cur = r.startedAt;
+  if (nsChange != null && !declined.includes(nsChange) && (cur == null || nsChange > cur + H)) return { apply: nsChange, source: "nightscout" };
+  const s = sensorStatus(r, now);
+  const nearEnd = !s.tracking || s.ended || s.msLeft < 2 * DAY;
+  for (const g of gaps) {
+    if (g.startedAt < now - 7 * DAY || declined.includes(g.startedAt)) continue;
+    if (cur != null && g.startedAt < cur + 12 * H) continue;
+    if (!nearEnd && cur != null && g.startedAt < cur + (r.wearDays - 2) * DAY) continue;
+    return { suggest: g };
+  }
+  return null;
+}
