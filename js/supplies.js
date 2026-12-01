@@ -22,6 +22,8 @@ export const EXPIRY_SOON_DAYS = 30;     // a box expiring within a month: warn
 export const TRAVEL_FACTOR = 2;         // packing suggests twice what the trip needs (the usual advice for travel)
 export const SUPPLIES_DEFAULTS = {
   enabled: false,
+  countNeedles: true,
+  needlesFrom: null,
   places: [{ id: "london", name: "London" }, { id: "bologna", name: "Bologna" }, { id: TRAVEL_ID, name: "Travel kit" }],
   active: "london",
   usedFrom: [],      // [{ at, place }]: from `at`, injections take from `place`
@@ -82,7 +84,9 @@ export function suppliesRule(s) {
     else if (e.type === "pen" && (e.item === "bolusPen" || e.item === "basalPen" || e.item === "sensors") && has(e.place))   // "pen": one taken to start using (a sensor too)
       events.push({ ...base, place: e.place, item: e.item, insulin: hasVariant(e.item) ? insulinOk(e.insulin) : null, ...(SAFE.test(String(e.lot)) ? { lot: String(e.lot) } : {}) });
   }
-  return { enabled: o.enabled === true, places, active, usedFrom, holiday, boxes, events };
+  // countNeedles (2.122.0): false keeps needles as whole boxes; injections don't take one each
+  // needlesFrom: when counting was last switched back on; injections before it aren't counted
+  return { enabled: o.enabled === true, countNeedles: o.countNeedles !== false, needlesFrom: num(o.needlesFrom) > 0 ? num(o.needlesFrom) : null, places, active, usedFrom, holiday, boxes, events };
 }
 
 /** Home places (everything but the travel kit). */
@@ -177,7 +181,7 @@ export function replay(rule, history, now = Date.now()) {
       }
     } else {
       const place = placeAt(r, st.at);
-      if (!started.has(`${place}|needles`)) continue;
+      if (!r.countNeedles || (r.needlesFrom && st.at < r.needlesFrom) || !started.has(`${place}|needles`)) continue;
       injections.push({ ts: st.at, place });
       const { short } = take(lots, place, "needles", null, 1);
       if (short) miss(place, "needles", short);
@@ -218,7 +222,8 @@ export function placeStock(rule, place, rp, { perDay = null, now = Date.now() } 
   return {
     place, name: (rule.places.find(p => p.id === place) || {}).name || "",
     needles: { left: needleLeft, uncovered: u.needles, lots: of("needles"), stocked: mine.some(l => l.item === "needles"),
-      daysLeft: perDay > 0 ? Math.floor((needleLeft / perDay) * 10) / 10 : null },
+      daysLeft: rule.countNeedles !== false && perDay > 0 ? Math.floor((needleLeft / perDay) * 10) / 10 : null,
+      boxes: of("needles").length },
     bolusPen: { left: sum(of("bolusPen")), uncovered: u.bolusPen, lots: of("bolusPen"), stocked: mine.some(l => l.item === "bolusPen") },
     sensors: { left: sum(of("sensors")), uncovered: u.sensors, lots: of("sensors"), stocked: mine.some(l => l.item === "sensors") },
     basalPen: { left: sum(of("basalPen")), uncovered: u.basalPen, stocked: mine.some(l => l.item === "basalPen") },

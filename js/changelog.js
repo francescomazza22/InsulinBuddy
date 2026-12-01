@@ -2,6 +2,16 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.122.0",
+    summary: "Needles can be kept as whole boxes instead of counted per injection.",
+    changes: [
+      "New switch in Settings > Dosing > Needles, pens and sensors: Count a needle for each injection. Off, your needles are kept as whole boxes (\"14 boxes\") and injections don't take one each; when you open a box, throw it away under Boxes with the bin",
+      "Switching it back on starts counting from the boxes as they are then, so earlier injections aren't taken off all at once",
+      "With it off there's no \"needles running low\" warning by days; you're still told when a place has no needles left",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.121.0",
     summary: "The sensor's start is found by itself, from Nightscout or from your readings.",
     changes: [

@@ -191,6 +191,13 @@ await dev.click('[data-pen-lot="none"]'); await sleep(100);
 await dev.click("#supnew-save"); await sleep(400);
 t.check("Not from my supplies: nothing taken", /Bolus pens\s*5 spare pens/.test(await placeText("bologna")) && /Bolus pens\s*5 spare pens/.test(await placeText("london")) && /^130u left/.test(await dev.text("#pen-bolus-status")), await dev.text("#pen-bolus-status"));
 
+t.section("NEEDLES KEPT AS BOXES");
+await dev.click("#supply-count-needles"); await sleep(300);
+t.check("off: needles shown as boxes, the hint says to bin a box when opened", /Needles\s*\d+ box(es)?/.test(await placeText("london")) && /kept as whole boxes/.test(await dev.text("#supply-where-hint")) && (await saved()).countNeedles === false, await placeText("london"));
+const boxesOnly = (await placeText("london")).match(/(\d+) needles/)[1];
+await dev.click("#supply-count-needles"); await sleep(300);
+t.check("back on: counting restarts from the boxes as they are (no injections taken off afterwards)", new RegExp(`${boxesOnly} needles`).test(await placeText("london")) && (await saved()).countNeedles === true, await placeText("london"));
+
 t.section("SWITCH OFF");
 await dev.click("#supply-toggle"); await sleep(300);
 t.check("fields hidden, record kept", (await dev.eval(`document.getElementById("supply-fields").hidden`)) && (await saved()).boxes.length >= 5);

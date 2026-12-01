@@ -310,3 +310,21 @@ test("sensor boxes keep their type: Libre 2 and Libre 3 apart", () => {
   const a = supplyAlerts(suppliesRule(s), st, { pens: { sensors: { tracking: true, daysLeft: 0.5, type: "libre3", typeName: "Libre 3" } } });
   assert.deepEqual(a.map(x => x.head), ["No spare Libre 3 sensor in London"], "Libre 2 spares don't count for a Libre 3");
 });
+
+test("needles kept as boxes: injections don't take one, no days-left warning", () => {
+  let s = { ...addBox(on(), { place: "london", item: "needles", count: 100, expiry: "2030-06-30" }, NOW - 5 * DAY), countNeedles: false };
+  s = addBox(s, { place: "london", item: "needles", count: 100, expiry: "2031-03-31" }, NOW - 5 * DAY);
+  const h = [meal(NOW - 2 * DAY, 4), meal(NOW - DAY, 4), basal(NOW - H, 12)];
+  const st = stockOf(s, "london", h);
+  assert.equal(suppliesRule(s).countNeedles, false);
+  assert.deepEqual([st.needles.left, st.needles.boxes, st.needles.daysLeft], [200, 2, null]);
+  assert.equal(supplyAlerts(suppliesRule(s), st).filter(a => a.item === "needles").length, 0);
+  assert.equal(suppliesRule({}).countNeedles, true, "on by default");
+});
+
+test("switching needle counting back on doesn't take off the injections from before", () => {
+  let s = { ...addBox(on(), { place: "london", item: "needles", count: 100 }, NOW - 5 * DAY), countNeedles: false };
+  const h = [meal(NOW - 2 * DAY, 4), meal(NOW - DAY, 4), meal(NOW + H, 4)];
+  s = { ...suppliesRule(s), countNeedles: true, needlesFrom: NOW };
+  assert.equal(stockOf(s, "london", h, NOW + 2 * H).needles.left, 99, "only the dose after switching on");
+});

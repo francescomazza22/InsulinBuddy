@@ -4679,9 +4679,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       return `<button type="button" class="segmented__btn${on ? " is-active" : ""}" data-supply-where="${escapeAttr(p.id)}" aria-pressed="${on}"${away ? " disabled" : ""}>${escapeHtml(p.name)}</button>`;
     }).join("");
     const rate = perDay ? ` You use about ${Math.round(perDay * 10) / 10} a day.` : "";
-    el("supply-where-hint").textContent = away
-      ? `On holiday: each injection uses a needle from the travel kit.${rate}`
-      : `Each injection uses one new needle from ${placeName(r, r.active)}.${rate}`;
+    el("supply-count-needles").checked = r.countNeedles;   // 2.122.0
+    el("supply-where-hint").textContent = !r.countNeedles
+      ? `Needles are kept as whole boxes${away ? " (the travel kit's are used now)" : ""}: when you open one, throw it away in Boxes (the bin), so the count stays right.`
+      : away
+        ? `On holiday: each injection uses a needle from the travel kit.${rate}`
+        : `Each injection uses one new needle from ${placeName(r, r.active)}.${rate}`;
     el("supply-holiday-text").textContent = away
       ? `On holiday since ${new Date(r.holiday.since).toLocaleDateString(undefined, { day: "numeric", month: "short" })}, using the travel kit.`
       : "Going away? Pack a travel kit and use it while you're away.";
@@ -4696,7 +4699,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const n = st.needles;
     if (n.stocked || n.left) {
       const sub = n.uncovered && n.left <= 0 ? `${n.uncovered} ${n.uncovered === 1 ? "injection" : "injections"} with none left` : inUse && n.daysLeft != null ? dayText(n.daysLeft) : "";
-      line("Needles", supCount("needles", n.left), sub, inUse && (n.left <= 0 || (n.daysLeft != null && n.daysLeft < NEEDLE_LOW_DAYS)));
+      if (!supRule().countNeedles) line("Needles", `${n.boxes} ${n.boxes === 1 ? "box" : "boxes"}`, `${supCount("needles", n.left)}`, inUse && n.left <= 0);   // 2.122.0: boxes only
+      else line("Needles", supCount("needles", n.left), sub, inUse && (n.left <= 0 || (n.daysLeft != null && n.daysLeft < NEEDLE_LOW_DAYS)));
     }
     const spare = n => `${n} spare ${n === 1 ? "pen" : "pens"}`;
     if (st.bolusPen.stocked || st.bolusPen.left) line("Bolus pens", spare(st.bolusPen.left), "", inUse && st.bolusPen.left <= 0);
@@ -5370,6 +5374,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const r = supRule();
     if (b.dataset.supplyWhere === r.active) return;
     changeSupplies(switchPlace(r, b.dataset.supplyWhere), `Using supplies in ${placeName(r, b.dataset.supplyWhere)}`);
+  });
+  bind("supply-count-needles", "change", e => {
+    const r = supRule();
+    // Switching counting back on starts from the boxes as they are now: earlier injections aren't taken off afterwards
+    changeSupplies(suppliesRule({ ...r, countNeedles: e.target.checked, needlesFrom: e.target.checked && !r.countNeedles ? Date.now() : r.needlesFrom }), e.target.checked ? "Needles counted again for each injection" : "Needles kept as whole boxes");
   });
   bind("supply-holiday-btn", "click", () => supRule().holiday ? openHolidayEndSheet() : openHolidayStartSheet());
   bind("supply-places", "click", e => { const p = e.target.closest("[data-supply-place]"); if (p) openSupplyPlaceSheet(p.dataset.supplyPlace); });
