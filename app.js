@@ -4785,25 +4785,82 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         <div class="pen-actions supply-actions"><button type="button" class="btn btn--secondary" id="supplace-add">Add a box here</button><button type="button" class="btn btn--ghost" id="supplace-move">Move from here</button></div>`,
       onClose() { supplySheetRefresh = null; }
     });
+    // 2.119.0: grouped by type (needles, bolus pens, each basal insulin), each in its own colour, with a tally of the pens
+    // in every box (filled = still there) or a bar for needles, and − / + to update a box in one tap.
     const draw = () => {
       const st = supStock().byPlace[placeId];
       if (!st) return api.close();
-      const lots = [...st.needles.lots, ...st.bolusPen.lots, ...st.basalPens.flatMap(b => b.lots)];
       const exp = Object.fromEntries([...st.expired, ...st.expiring].map(l => [l.id, l.daysToExpiry]));
-      api.$("#supplace-lots").innerHTML = !lots.length ? `<p class="supply-empty">Nothing here yet. Add a box when you put one here.</p>` : lots.map(l => {
+      const groups = [
+        { name: "Needles", tone: "needles", lots: st.needles.lots, unit: ["needle", "needles"] },
+        { name: "Bolus pens", tone: "bolus", lots: st.bolusPen.lots, unit: ["pen", "pens"] },
+        ...st.basalPens.map((b, i) => ({ name: b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", tone: i % 2 ? "basal2" : "basal", lots: b.lots, unit: ["pen", "pens"] }))
+      ].filter(g => g.lots.length);
+      const word = (g, n) => g.unit[n === 1 ? 0 : 1];
+      const tally = l => {
+        if (l.item === "needles") {
+          const pct = l.count ? Math.round((l.left / l.count) * 100) : 0;
+          return `<span class="needle-bar" role="img" aria-label="${escapeAttr(`${l.left} of ${l.count} needles left`)}"><span style="width:${pct}%"></span></span>`;
+        }
+        const shown = Math.min(l.count, 20);
+        const full = Math.min(l.left, shown);
+        let html = "";
+        for (let i = 0; i < shown; i++) html += `<span class="pen-glyph${i < full ? " is-full" : ""}"></span>`;
+        return `<span class="pen-tally" role="img" aria-label="${escapeAttr(`${l.left} of ${l.count} pens left in this box`)}">${html}${l.count > shown ? `<span class="pen-tally__more">+${l.count - shown}</span>` : ""}</span>`;
+      };
+      const tile = (g, l, first) => {
         const d = exp[l.id];
-        const expText = !l.expiry ? "No expiry date" : d != null && d < 0 ? `Expired ${fmtDate(l.expiry)}` : `Expires ${fmtDate(l.expiry)}${d != null ? (d === 0 ? " (today)" : ` (in ${d} ${d === 1 ? "day" : "days"})`) : ""}`;
-        const from = l.movedFrom ? ` · from ${placeName(supRule(), l.movedFrom)}` : "";
-        return `<div class="supply-lot${d != null && d < 0 ? " supply-lot--bad" : d != null ? " supply-lot--soon" : ""}">
-          <div class="supply-lot__text"><b>${escapeHtml(supCount(l.item, l.left, l.insulin))} left</b><span>${escapeHtml(`Box of ${l.count}${from}`)}</span><span class="supply-lot__exp">${escapeHtml(expText)}</span></div>
-          <div class="supply-lot__btns"><button type="button" class="reminder-btn" data-lot-edit="${escapeAttr(l.id)}">Change</button><button type="button" class="reminder-btn" data-supply-throw="${escapeAttr(l.id)}">Throw away</button></div></div>`;
-      }).join("");
+        const state = d != null && d < 0 ? "bad" : d != null ? "soon" : "";
+        const chip = state === "bad" ? `<span class="lot-chip lot-chip--bad">Expired</span>`
+          : state === "soon" ? `<span class="lot-chip lot-chip--soon">${d === 0 ? "Today" : `In ${d} ${d === 1 ? "day" : "days"}`}</span>`
+          : first ? `<span class="lot-chip">Use first</span>` : "";
+        const from = l.movedFrom ? `<span class="lot-tile__from">from ${escapeHtml(placeName(supRule(), l.movedFrom))}</span>` : "";
+        return `<div class="lot-tile${state ? ` lot-tile--${state}` : ""}">
+          <div class="lot-tile__top"><span class="lot-tile__exp">${l.expiry ? `${state === "bad" ? "Expired" : "Expires"} ${escapeHtml(fmtDate(l.expiry))}` : "No expiry date"}</span>${chip}</div>
+          <div class="lot-tile__tally">${tally(l)}</div>
+          <div class="lot-tile__bottom">
+            <div class="lot-step" role="group" aria-label="${escapeAttr(`${g.name}: change what's left in this box`)}">
+              <button type="button" class="lot-step__btn" data-lot-dec="${escapeAttr(l.id)}" aria-label="One ${g.unit[0]} less">−</button>
+              <span class="lot-step__n"><b>${l.left}</b> of ${l.count} ${word(g, l.count)}</span>
+              <button type="button" class="lot-step__btn" data-lot-inc="${escapeAttr(l.id)}" aria-label="One ${g.unit[0]} more">+</button>
+            </div>
+            ${from}
+            <span class="lot-tile__tools">
+              <button type="button" class="lot-icon-btn" data-lot-edit="${escapeAttr(l.id)}" aria-label="Change this box (count or expiry)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></button>
+              <button type="button" class="lot-icon-btn lot-icon-btn--danger" data-supply-throw="${escapeAttr(l.id)}" aria-label="Throw this box away"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+            </span>
+          </div>
+        </div>`;
+      };
+      const ICON = {
+        needles: `<path d="M5 19l3-3M8 16l9-9 2 2-9 9-2-2zM15 5l4 4M17 3l4 4"/>`,
+        pen: `<path d="M15 3l6 6M18 6l-9.5 9.5-3.5 1 1-3.5L15.5 3.5M3 21l3-3"/>`
+      };
+      api.$("#supplace-lots").innerHTML = !groups.length ? `<p class="supply-empty">Nothing here yet. Add a box when you put one here.</p>` :
+        `<div class="lot-strip">${groups.map(g => { const n = g.lots.reduce((t, l) => t + l.left, 0); return `<span class="lot-strip__item lot-tone--${g.tone}"><span class="lot-strip__dot"></span>${escapeHtml(g.name)} <b>${n}</b></span>`; }).join("")}</div>` +
+        groups.map(g => {
+          const n = g.lots.reduce((t, l) => t + l.left, 0);
+          return `<section class="lot-group lot-tone--${g.tone}">
+            <div class="lot-group__head"><span class="lot-group__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${g.tone === "needles" ? ICON.needles : ICON.pen}</svg></span>
+              <span class="lot-group__name">${escapeHtml(g.name)}</span><span class="lot-group__total"><b>${n}</b> ${word(g, n)} · ${g.lots.length} ${g.lots.length === 1 ? "box" : "boxes"}</span></div>
+            <div class="lot-tiles">${g.lots.map((l, i) => tile(g, l, i === 0)).join("")}</div>
+          </section>`;
+        }).join("");
     };
     supplySheetRefresh = draw;
     api.backdrop.addEventListener("click", e => {
       if (e.target.closest("#supplace-add")) return openSupplyBoxSheet({ place: placeId });
       if (e.target.closest("#supplace-move")) return openSupplyMoveSheet({ from: placeId });
       const ed = e.target.closest("[data-lot-edit]"); if (ed) return openSupplyLotSheet(ed.dataset.lotEdit);
+      const step = e.target.closest("[data-lot-dec], [data-lot-inc]");
+      if (step) {
+        const id = step.dataset.lotDec || step.dataset.lotInc, l = findLot(id);
+        if (!l) return;
+        const n = Math.max(0, Math.min(1000, l.left + (step.dataset.lotDec ? -1 : 1)));
+        if (n === l.left) return;
+        // A box used up leaves the list: that one gets an Undo; the other taps just change the number
+        changeSupplies(fixLot(state.settings.supplies, id, { count: n }), n === 0 ? `${lotName(l, supInsulin)} box used up` : null);
+      }
     });
     draw();
   }

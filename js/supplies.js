@@ -288,6 +288,12 @@ export function fixLot(s, lot, { count: c = null, expiry = null } = {}, at = Dat
   if (c != null) { const n = count(c); if (!(n >= 0)) return null; ev.count = n; }
   if (expiry != null) { if (!isDate(expiry)) return null; ev.expiry = expiry; }
   if (ev.count == null && ev.expiry == null) return null;
+  // 2.119.0: tapping − / + several times in the same minute makes one correction, not one per tap
+  const last = r.events[r.events.length - 1];
+  if (last && last.type === "fix" && last.lot === lot && last.at === at) {
+    const merged = { ...last, ...(ev.count != null ? { count: ev.count } : {}), ...(ev.expiry ? { expiry: ev.expiry } : {}) };
+    return suppliesRule({ ...r, events: [...r.events.slice(0, -1), merged] });
+  }
   return suppliesRule({ ...r, events: [...r.events, ev] });
 }
 /** A new pen was started: one spare of that kind leaves the place in use. */

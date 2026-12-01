@@ -78,20 +78,25 @@ t.check("toast says what was added", /Added 5 Lantus pens in London/.test(await 
 t.section("PLACE SHEET: boxes, throw away");
 await dev.click('[data-supply-place="london"]'); await sleep(400);
 const lots = () => dev.text("#supplace-lots");
-t.check("early box first: 6 of 30 left, expiring soon", /6 needles left\s*Box of 30\s*Expires .*\(in 10 days\)/.test(await lots()) && await dev.eval(`!!document.querySelector(".supply-lot--soon")`), await lots());
-t.check("then the new box: 100 of 100", /100 needles left\s*Box of 100/.test(await lots()), await lots());
-t.check("expired pens marked", /2 bolus pens left/.test(await lots()) && await dev.eval(`!!document.querySelector(".supply-lot--bad")`), await lots());
+t.check("grouped by type with totals: needles first, expiring box first", /Needles\s*106 needles · 2 boxes[\s\S]*Expires[^]*In 10 days[\s\S]*6 of 30 needles/.test(await lots()) && await dev.eval(`!!document.querySelector(".lot-tone--needles .lot-tile--soon .needle-bar")`), await lots());
+t.check("then the new box: 100 of 100", /100 of 100 needles/.test(await lots()), await lots());
+t.check("expired pens marked, drawn one per pen", /Bolus pens\s*2 pens · 1 box[\s\S]*Expired[\s\S]*2 of 2 pens/.test(await lots()) && await dev.eval(`document.querySelectorAll(".lot-tone--bolus .lot-tile--bad .pen-glyph.is-full").length === 2`), await lots());
+t.check("Lantus pens in their own group", await dev.eval(`!!document.querySelector(".lot-tone--basal")`) && /Lantus pens\s*5 pens · 1 box/.test(await lots()), await lots());
+await dev.click('[data-lot-dec="bx-new"]'); await sleep(200); await dev.click('[data-lot-dec="bx-new"]'); await sleep(200); await dev.click('[data-lot-inc="bx-new"]'); await sleep(200);
+t.check("− − + updates the box in place: 99 of 100", /99 of 100 needles/.test(await lots()), await lots());
+t.check("one correction for the taps in the same minute", (await saved()).events.filter(e => e.type === "fix" && e.lot === "bx-new").length === 1);
+await dev.click('[data-lot-inc="bx-new"]'); await sleep(200);
 if (SHOTS) await dev.shot(`${SHOTS}/supplies-place-${sfx}.png`);
 await dev.click('#supplace-lots [data-supply-throw="bx-pen"]'); await sleep(300);
 await dev.eval(`(() => { const b = [...document.querySelectorAll(".dialog-backdrop button")].find(b => /throw away/i.test(b.textContent)); b.click(); })()`); await sleep(400);
-t.check("expired pens gone from the sheet", !/bolus pens/.test(await lots()), await lots());
+t.check("expired pens gone from the sheet", !/Bolus pens/.test(await lots()), await lots());
 await dev.click("#supplace-close"); await sleep(300);
 t.check("no expiry warning left on London for the pens", !/past expiry/.test(await placeText("london")), await placeText("london"));
 
 t.section("SWITCH PLACE");
 await dev.click('#supply-where [data-supply-where="bologna"]'); await sleep(300);
 s = await saved();
-t.check("Bologna in use from now", s.active === "bologna" && s.usedFrom.slice(-1)[0].place === "bologna" && Math.abs(s.usedFrom.slice(-1)[0].at - Date.now()) < 60000);
+t.check("Bologna in use from now", s.active === "bologna" && s.usedFrom.slice(-1)[0].place === "bologna" && Math.abs(s.usedFrom.slice(-1)[0].at - Date.now()) < 120000);   // switches count from the start of their minute
 t.check("hint follows", /from Bologna/.test(await dev.text("#supply-where-hint")));
 await dev.click('#supply-where [data-supply-where="london"]'); await sleep(300);
 

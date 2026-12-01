@@ -2845,3 +2845,59 @@ html[data-theme="dark"] .pen-svg__shine { opacity: 0.12; }
   .dose-sec.is-open .dose-sec__body > * { animation: none; }
   .dose-sec.is-open .dose-sec__icon { transform: none; }
 }
+
+/* ================= A place's boxes as a visual tally (2.119.0) =================
+   Grouped by type, each in its own colour: needles green, bolus pens blue, basal pens purple (a second basal insulin
+   pink). Pens are drawn one per pen (filled = still in the box); needles as a bar. */
+.lot-tone--needles { --t: #34C759; --t-ink: #248A3D; }
+.lot-tone--bolus { --t: #32ADE6; --t-ink: #0071A4; }
+.lot-tone--basal { --t: #7D7AFF; --t-ink: #5856D6; }
+.lot-tone--basal2 { --t: #FF6FB5; --t-ink: #C2185B; }
+html[data-theme="dark"] .lot-tone--needles { --t: #30D158; --t-ink: #30D158; }
+html[data-theme="dark"] .lot-tone--bolus { --t: #40B6F0; --t-ink: #64D2FF; }
+html[data-theme="dark"] .lot-tone--basal { --t: #8F8CFF; --t-ink: #A9A7FF; }
+html[data-theme="dark"] .lot-tone--basal2 { --t: #FF7DBF; --t-ink: #FF9ACD; }
+.lot-strip { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 0 0 var(--space-m); }
+.lot-strip__item { display: inline-flex; align-items: center; gap: var(--space-2xs); font-size: var(--fs-s); color: var(--ink-soft); padding: 4px var(--space-s); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--t) 12%, transparent); }
+.lot-strip__item b { color: var(--t-ink); font-size: var(--fs-m); }
+.lot-strip__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--t); }
+.lot-group { margin: 0 0 var(--space-l); }
+.lot-group__head { display: flex; align-items: center; gap: var(--space-xs); margin: 0 0 var(--space-xs); }
+.lot-group__icon { width: 28px; height: 28px; border-radius: var(--radius-xs); background: var(--t); color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+.lot-group__icon svg { width: 17px; height: 17px; }
+.lot-group__name { font-weight: 700; font-size: var(--fs-l); color: var(--ink); }
+.lot-group__total { margin-left: auto; font-size: var(--fs-s); color: var(--ink-soft); }
+.lot-group__total b { color: var(--t-ink); font-size: var(--fs-m); }
+.lot-tiles { display: grid; gap: var(--space-xs); }
+@media (min-width: 560px) { .lot-tiles { grid-template-columns: 1fr 1fr; } }
+.lot-tile { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-s) var(--space-m) var(--space-s) calc(var(--space-m) + 4px); border-radius: var(--radius-m); border: 1px solid var(--line); background: color-mix(in srgb, var(--t) 6%, var(--surface)); }
+.lot-tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--t); }
+.lot-tile--soon { border-color: var(--amber); }
+.lot-tile--bad { border-color: var(--brick); }
+.lot-tile__top { display: flex; align-items: center; gap: var(--space-xs); flex-wrap: wrap; }
+.lot-tile__exp { font-size: var(--fs-m); font-weight: 600; color: var(--ink); }
+.lot-tile--bad .lot-tile__exp { color: var(--brick); }
+.lot-chip { margin-left: auto; font-size: var(--fs-xs); font-weight: 700; color: var(--t-ink); border: 1px solid currentColor; border-radius: var(--radius-pill); padding: 1px var(--space-xs); }
+.lot-chip--soon { color: var(--amber); }
+.lot-chip--bad { color: var(--brick); }
+.pen-tally { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; }
+.pen-glyph { position: relative; width: 9px; height: 26px; border-radius: 3px 3px 4px 4px; border: 1.5px solid color-mix(in srgb, var(--t) 55%, var(--line)); background: transparent; }
+.pen-glyph::before { content: ""; position: absolute; left: 50%; top: -5px; width: 1.5px; height: 4px; margin-left: -0.75px; background: var(--ink-soft); opacity: 0.6; }
+.pen-glyph::after { content: ""; position: absolute; left: -1.5px; right: -1.5px; bottom: -1.5px; height: 7px; border-radius: 0 0 4px 4px; background: color-mix(in srgb, var(--t) 40%, var(--line)); }
+.pen-glyph.is-full { background: var(--t); border-color: var(--t); }
+.pen-glyph.is-full::after { background: color-mix(in srgb, var(--t) 70%, #000); }
+.pen-tally__more { font-size: var(--fs-s); color: var(--ink-soft); align-self: center; }
+.needle-bar { display: block; position: relative; height: 10px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--t) 14%, transparent); overflow: hidden; }
+.needle-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--t); background-image: repeating-linear-gradient(90deg, transparent 0 9px, rgba(255,255,255,0.45) 9px 10px); transition: width 0.5s ease; }
+.lot-tile__bottom { display: flex; align-items: center; gap: var(--space-xs); flex-wrap: wrap; }
+.lot-step { display: inline-flex; align-items: center; gap: var(--space-2xs); border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--line); padding: 2px; }
+.lot-step__btn { width: 30px; height: 30px; border-radius: 50%; border: none; background: color-mix(in srgb, var(--t) 14%, transparent); color: var(--t-ink); font: inherit; font-size: var(--fs-l); font-weight: 700; line-height: 1; cursor: pointer; }
+.lot-step__btn:active { transform: scale(0.92); }
+.lot-step__n { font-size: var(--fs-s); color: var(--ink-soft); padding: 0 var(--space-2xs); white-space: nowrap; }
+.lot-step__n b { font-size: var(--fs-m); color: var(--ink); }
+.lot-tile__from { font-size: var(--fs-xs); color: var(--ink-soft); }
+.lot-tile__tools { margin-left: auto; display: inline-flex; gap: var(--space-2xs); }
+.lot-icon-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.lot-icon-btn svg { width: 17px; height: 17px; }
+.lot-icon-btn--danger { color: var(--brick); }
+@media (prefers-reduced-motion: reduce) { .needle-bar > span { transition: none; } }

@@ -269,3 +269,17 @@ test("starting a new pen: pick which box it comes from; the box expiring first h
   assert.deepEqual(after.map(l => [l.expiry, l.left]), [["2026-11-20", 5], ["2028-01-31", 4], ["2026-12-31", 4]], "the expired box is skipped: December's goes");
   assert.equal(penChoices(suppliesRule(s), replay(suppliesRule(s), [], NOW), "basalPen", "lantus", NOW).length, 0, "Levemir boxes aren't offered for Lantus");
 });
+
+test("quick − / + on a box: taps in the same minute make one correction", () => {
+  let s = addBox(on(), { place: "london", item: "bolusPen", count: 5, expiry: "2027-08-31" }, NOW - DAY);
+  const lot = suppliesRule(s).boxes[0].id;
+  s = fixLot(s, lot, { count: 4 }, NOW + 1000);
+  s = fixLot(s, lot, { count: 3 }, NOW + 5000);
+  s = fixLot(s, lot, { count: 4 }, NOW + 9000);
+  assert.equal(suppliesRule(s).events.length, 1);
+  assert.equal(stockOf(s, "london", [], NOW + 20000).bolusPen.left, 4);
+  s = fixLot(s, lot, { count: 6 }, NOW + 61000);   // the next minute: a new correction; a box can hold more than it started with
+  assert.equal(suppliesRule(s).events.length, 2);
+  const st = stockOf(s, "london", [], NOW + 90000);
+  assert.deepEqual([st.bolusPen.left, st.bolusPen.lots[0].count], [6, 6]);
+});

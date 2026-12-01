@@ -2,6 +2,16 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.119.0",
+    summary: "Your boxes, drawn: grouped by type, in colour, one pen per pen.",
+    changes: [
+      "Tapping a place now shows its boxes grouped by type, each in its own colour: needles green, bolus pens blue, basal pens purple (a second basal insulin pink, so Levemir and Lantus stay apart). A strip at the top gives the totals, and each group says how many it holds and in how many boxes",
+      "Every box shows its pens drawn one by one (filled = still in the box, outlined = used), or a bar for needles, with its expiry date. The box to use first is marked; one expiring within 30 days is amber, one past its date red",
+      "Updating a box is one tap: − and + change what's left in it (taps in the same minute count as one change). The pencil changes the count or expiry date, the bin throws the box away. A box tapped down to zero gets an Undo",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.118.0",
     summary: "No more priming shot in the pen counts.",
     changes: [
