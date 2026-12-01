@@ -21,7 +21,7 @@ const sum = k => dev.text(`#dose-sum-${k}`);
 
 t.section(`OVERVIEW (${W}px${DARK ? ", dark" : ""})`);
 await goDosing();
-t.check("five sections, all closed on a new device", (await dev.eval(`document.querySelectorAll("#panel-ratios .dose-sec").length`)) === 5 && !(await open("meal")) && !(await open("reminders")));
+t.check("six sections, all closed on a new device", (await dev.eval(`document.querySelectorAll("#panel-ratios .dose-sec").length`)) === 6 && !(await open("meal")) && !(await open("reminders")));
 t.check("meal summary", (await sum("meal")) === "4 meal ratios · 1u lowers 50 mg/dL · target 100 mg/dL", await sum("meal"));
 t.check("basal summary", (await sum("basal")) === "Lantus, once a day · usual 22u", await sum("basal"));
 t.check("pens summary", (await sum("pens")) === "Bolus 300u left · Basal off", await sum("pens"));

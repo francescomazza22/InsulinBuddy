@@ -12,8 +12,8 @@
 
 import { penDoseOf } from "./pens.js";
 
-export const SUPPLY_ITEMS = ["needles", "bolusPen", "basalPen"];
-export const ITEM_NAMES = { needles: "Needles", bolusPen: "Bolus pens", basalPen: "Basal pens" };
+export const SUPPLY_ITEMS = ["needles", "bolusPen", "basalPen", "sensors"];   // 2.120.0: CGM sensors
+export const ITEM_NAMES = { needles: "Needles", bolusPen: "Bolus pens", basalPen: "Basal pens", sensors: "Sensors" };
 export const TRAVEL_ID = "travel";
 export const MAX_BOX = 1000;
 export const MAX_PLACES = 6;
@@ -38,7 +38,9 @@ const SAFE = /^[A-Za-z0-9_.:-]{1,64}$/;
 const num = v => { const n = typeof v === "string" ? Number(v.trim().replace(",", ".")) : v; return typeof n === "number" && isFinite(n) ? n : NaN; };
 const str = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
 const isDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + "T00:00:00Z"));
-const insulinOk = v => typeof v === "string" && /^[a-z-]{1,20}$/.test(v) ? v : null;
+// A box's variant, kept in `insulin`: the basal insulin of basal pens (levemir), the type of sensors (libre3, 2.120.0)
+const insulinOk = v => typeof v === "string" && /^[a-z0-9-]{1,20}$/.test(v) ? v : null;
+export const hasVariant = item => item === "basalPen" || item === "sensors";
 const count = v => { const n = num(v); return n >= 0 && n <= MAX_BOX ? Math.round(n) : NaN; };
 let idSeq = 0;
 export const supplyId = (prefix, at = Date.now()) => `${prefix}-${at}-${(idSeq++ % 1000).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -66,7 +68,7 @@ export function suppliesRule(s) {
     if (!b || !SAFE.test(String(b.id)) || !has(b.place) || !SUPPLY_ITEMS.includes(b.item) || !(num(b.addedAt) > 0)) continue;
     const c = count(b.count);
     if (!(c >= 1)) continue;
-    boxes.push({ id: String(b.id), place: b.place, item: b.item, insulin: b.item === "basalPen" ? insulinOk(b.insulin) : null,
+    boxes.push({ id: String(b.id), place: b.place, item: b.item, insulin: hasVariant(b.item) ? insulinOk(b.insulin) : null,
       count: c, expiry: isDate(b.expiry) ? b.expiry : null, addedAt: num(b.addedAt) });
   }
   const events = [];
@@ -74,11 +76,11 @@ export function suppliesRule(s) {
     if (!e || !SAFE.test(String(e.id)) || !(num(e.at) > 0)) continue;
     const base = { id: String(e.id), at: num(e.at), type: e.type };
     if (e.type === "move" && has(e.from) && has(e.to) && e.from !== e.to && SUPPLY_ITEMS.includes(e.item) && count(e.count) >= 1)
-      events.push({ ...base, from: e.from, to: e.to, item: e.item, insulin: e.item === "basalPen" ? insulinOk(e.insulin) : null, count: count(e.count), ...(e.all === true ? { all: true } : {}) });
+      events.push({ ...base, from: e.from, to: e.to, item: e.item, insulin: hasVariant(e.item) ? insulinOk(e.insulin) : null, count: count(e.count), ...(e.all === true ? { all: true } : {}) });
     else if (e.type === "fix" && SAFE.test(String(e.lot)) && (count(e.count) >= 0 || isDate(e.expiry)))
       events.push({ ...base, lot: String(e.lot), ...(count(e.count) >= 0 ? { count: count(e.count) } : {}), ...(isDate(e.expiry) ? { expiry: e.expiry } : {}) });
-    else if (e.type === "pen" && (e.item === "bolusPen" || e.item === "basalPen") && has(e.place))
-      events.push({ ...base, place: e.place, item: e.item, insulin: e.item === "basalPen" ? insulinOk(e.insulin) : null, ...(SAFE.test(String(e.lot)) ? { lot: String(e.lot) } : {}) });
+    else if (e.type === "pen" && (e.item === "bolusPen" || e.item === "basalPen" || e.item === "sensors") && has(e.place))   // "pen": one taken to start using (a sensor too)
+      events.push({ ...base, place: e.place, item: e.item, insulin: hasVariant(e.item) ? insulinOk(e.insulin) : null, ...(SAFE.test(String(e.lot)) ? { lot: String(e.lot) } : {}) });
   }
   return { enabled: o.enabled === true, places, active, usedFrom, holiday, boxes, events };
 }
@@ -104,7 +106,7 @@ export const isInjection = e => !!e && typeof e.ts === "number" && (penDoseOf(e,
 // first, then one with no insulin set (a plain "basal pen" box). A request with no insulin takes any basal pen.
 function fits(lot, item, insulin, strict = false) {
   if (lot.item !== item || lot.left <= 0) return false;
-  if (item !== "basalPen" || !insulin) return true;
+  if (!hasVariant(item) || !insulin) return true;
   return strict ? lot.insulin === insulin : (lot.insulin === insulin || lot.insulin == null);
 }
 // Lots in the order they should be used: the one expiring first (no expiry last), then the oldest
@@ -112,7 +114,7 @@ const fefo = (a, b) => (a.expiry || "9999") < (b.expiry || "9999") ? -1 : (a.exp
 function take(lots, place, item, insulin, n) {
   const out = [];
   let need = n;
-  for (const strict of item === "basalPen" && insulin ? [true, false] : [false]) {
+  for (const strict of hasVariant(item) && insulin ? [true, false] : [false]) {
     const pool = lots.filter(l => l.place === place && fits(l, item, insulin, strict)).sort(fefo);
     for (const l of pool) {
       if (need <= 0) break;
@@ -140,7 +142,7 @@ export function replay(rule, history, now = Date.now()) {
   for (const e of history || []) if (e && e.ts >= from && e.ts <= now && isInjection(e)) steps.push({ at: e.ts, order: 2, inj: e });
   steps.sort((a, b) => a.at - b.at || a.order - b.order);
   const uncovered = {}, started = new Set(), injections = [];
-  const miss = (place, item, n) => { uncovered[place] = uncovered[place] || { needles: 0, bolusPen: 0, basalPen: 0 }; uncovered[place][item] += n; };
+  const miss = (place, item, n) => { uncovered[place] = uncovered[place] || { needles: 0, bolusPen: 0, basalPen: 0, sensors: 0 }; uncovered[place][item] += n; };
   for (const st of steps) {
     if (st.box) {
       const b = st.box;
@@ -168,7 +170,7 @@ export function replay(rule, history, now = Date.now()) {
         if (!started.has(`${e.place}|${e.item}`)) continue;
         // A pen is never taken from a box past its date while an in-date one is there
         const fresh = [true, false].map(strict => lots.filter(l => l.place === e.place && fits(l, e.item, e.insulin, strict) && !(l.expiry && daysTo(l.expiry, e.at) < 0)).sort(fefo)[0]);
-        const pickNext = e.item === "basalPen" && e.insulin ? fresh[0] || fresh[1] : fresh[1];
+        const pickNext = hasVariant(e.item) && e.insulin ? fresh[0] || fresh[1] : fresh[1];
         if (pickNext) { pickNext.left -= 1; continue; }
         const { short } = take(lots, e.place, e.item, e.insulin, 1);
         if (short) miss(e.place, e.item, short);
@@ -195,6 +197,7 @@ export function needlesPerDay(history, now = Date.now()) {
 }
 
 // Whole calendar days from today to the expiry date (0 = expires today, -1 = expired yesterday), in local time
+function groupVariant(lots) { const g = {}; for (const l of lots) (g[l.insulin || ""] = g[l.insulin || ""] || []).push(l); return Object.keys(g).sort().map(k => [k, g[k]]); }
 const daysTo = (iso, now) => { const t = new Date(now); const today = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime(); const [y, m, d] = iso.split("-").map(Number); return Math.round((new Date(y, m - 1, d).getTime() - today) / DAY); };
 
 /**
@@ -206,7 +209,7 @@ export function placeStock(rule, place, rp, { perDay = null, now = Date.now() } 
   const mine = rp.lots.filter(l => l.place === place);
   const live = mine.filter(l => l.left > 0).sort(fefo);
   const sum = ls => ls.reduce((t, l) => t + l.left, 0);
-  const u = rp.uncovered[place] || { needles: 0, bolusPen: 0, basalPen: 0 };
+  const u = rp.uncovered[place] || { needles: 0, bolusPen: 0, basalPen: 0, sensors: 0 };
   const of = item => live.filter(l => l.item === item);
   const needleLeft = sum(of("needles"));
   const basal = {};
@@ -217,8 +220,10 @@ export function placeStock(rule, place, rp, { perDay = null, now = Date.now() } 
     needles: { left: needleLeft, uncovered: u.needles, lots: of("needles"), stocked: mine.some(l => l.item === "needles"),
       daysLeft: perDay > 0 ? Math.floor((needleLeft / perDay) * 10) / 10 : null },
     bolusPen: { left: sum(of("bolusPen")), uncovered: u.bolusPen, lots: of("bolusPen"), stocked: mine.some(l => l.item === "bolusPen") },
+    sensors: { left: sum(of("sensors")), uncovered: u.sensors, lots: of("sensors"), stocked: mine.some(l => l.item === "sensors") },
     basalPen: { left: sum(of("basalPen")), uncovered: u.basalPen, stocked: mine.some(l => l.item === "basalPen") },
     basalPens: Object.keys(basal).sort().map(k => ({ insulin: k || null, left: sum(basal[k]), lots: basal[k] })),
+    sensorTypes: groupVariant(of("sensors")).map(([k, ls]) => ({ type: k || null, left: sum(ls), lots: ls })),   // 2.120.0: Libre 2 / Libre 3 apart
     expired: withDays.filter(l => l.daysToExpiry != null && l.daysToExpiry < 0),
     expiring: withDays.filter(l => l.daysToExpiry != null && l.daysToExpiry >= 0 && l.daysToExpiry <= EXPIRY_SOON_DAYS),
     empty: !live.length
@@ -247,16 +252,25 @@ export function supplyAlerts(rule, stock, { pens = {}, basalInsulin = null, insu
       head: `No spare ${what} in ${stock.name}`,
       text: pen.tracking && pen.daysLeft != null ? `The one in use has ${dayText(pen.daysLeft)} left.` : "Add a box when you get more." });
   }
+  // 2.120.0: no spare sensor while the one being worn has under 3 days left (or isn't tracked)
+  const sn = stock.sensors, cur = pens.sensors || {};
+  // a sensor of the type worn (or a box with no type set) counts as spare
+  const snLeft = sn && cur.type ? stock.sensorTypes.filter(x => x.type === cur.type || x.type == null).reduce((t, x) => t + x.left, 0) : sn ? sn.left : 0;
+  if (sn && sn.stocked && snLeft <= 0 && !(cur.tracking && cur.daysLeft != null && cur.daysLeft >= 3)) {
+    out.push({ key: `sensors:none:${cur.type || ""}`, level: cur.tracking && cur.daysLeft != null && cur.daysLeft < 1 ? "bad" : "warn", item: "sensors",
+      head: `No spare ${cur.typeName ? `${cur.typeName} ` : ""}sensor in ${stock.name}`, text: cur.tracking && cur.daysLeft != null ? `The one you're wearing has ${dayText(cur.daysLeft)} left.` : "Add a box when you get more." });
+  }
   for (const l of stock.expired) out.push({ key: `exp:${l.id}`, level: "bad", item: l.item, lot: l.id, head: `${lotName(l, insulinName)} past expiry in ${stock.name}`, text: `${l.left} ${unitWord(l.item, l.left)} expired ${fmtDate(l.expiry)}. Throw them away.` });
   for (const l of stock.expiring) out.push({ key: `soon:${l.id}`, level: "warn", item: l.item, lot: l.id, head: `${lotName(l, insulinName)} expiring soon in ${stock.name}`, text: `${l.left} ${unitWord(l.item, l.left)} expire ${fmtDate(l.expiry)}${l.daysToExpiry === 0 ? " (today)" : ` (in ${l.daysToExpiry} ${l.daysToExpiry === 1 ? "day" : "days"})`}. They're used first.` });
   return out;
 }
 
 export function dayText(d) { return d < 1 ? "less than a day" : `about ${d >= 10 ? Math.round(d) : Math.round(d * 10) / 10} ${d === 1 ? "day" : "days"}`; }
-export const unitWord = (item, n) => item === "needles" ? (n === 1 ? "needle" : "needles") : (n === 1 ? "pen" : "pens");
+export const unitWord = (item, n) => item === "needles" ? (n === 1 ? "needle" : "needles") : item === "sensors" ? (n === 1 ? "sensor" : "sensors") : (n === 1 ? "pen" : "pens");
 export function lotName(l, insulinName = id => id || "") {
   if (l.item === "needles") return "Needles";
   if (l.item === "bolusPen") return "Bolus pens";
+  if (l.item === "sensors") return l.insulin ? `${insulinName(l.insulin)} sensors` : "Sensors";
   return l.insulin ? `${insulinName(l.insulin)} pens` : "Basal pens";
 }
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -270,7 +284,7 @@ export function addBox(s, { place, item, insulin = null, count: c, expiry = null
   const r = suppliesRule(s);
   const n = count(c);
   if (!r.places.some(p => p.id === place) || !SUPPLY_ITEMS.includes(item) || !(n >= 1) || (expiry && !isDate(expiry))) return null;
-  return suppliesRule({ ...r, boxes: [...r.boxes, { id: supplyId("b", at), place, item, insulin: item === "basalPen" ? insulin : null, count: n, expiry: expiry || null, addedAt: at }] });
+  return suppliesRule({ ...r, boxes: [...r.boxes, { id: supplyId("b", at), place, item, insulin: hasVariant(item) ? insulin : null, count: n, expiry: expiry || null, addedAt: at }] });
 }
 /** Moving `count` of an item from one place to another now (the boxes expiring first go). */
 export function moveStock(s, { from, to, item, insulin = null, count: c }, at = Date.now()) {
@@ -312,7 +326,7 @@ export function usePen(s, item, insulin = null, at = Date.now(), lot = null) {
  */
 export function penChoices(rule, rp, item, insulin = null, now = Date.now()) {
   const r = rule;
-  const ok = l => l.item === item && l.left > 0 && (item !== "basalPen" || !insulin || l.insulin === insulin || l.insulin == null);
+  const ok = l => l.item === item && l.left > 0 && (!hasVariant(item) || !insulin || l.insulin === insulin || l.insulin == null);
   const order = [r.active, ...r.places.map(p => p.id).filter(id => id !== r.active)];
   const out = [];
   for (const place of order) {
@@ -341,21 +355,23 @@ export function enableSupplies(s, at = Date.now()) {
 }
 
 /** What to pack for a trip of `days`: twice what you'd use, from the place you leave. Pens are whole pens. */
-export function packSuggestion({ days, needlesPerDay: npd, pens = {} }) {
+export function packSuggestion({ days, needlesPerDay: npd, pens = {}, sensorDays = null }) {
   const d = num(days);
   if (!(d >= 1 && d <= 365)) return null;
   const needles = Math.ceil(d * (npd > 0 ? npd : 4) * TRAVEL_FACTOR);
   const penCount = p => p && p.perDay > 0 && p.capacity > 0 ? Math.max(1, Math.ceil((d * p.perDay * TRAVEL_FACTOR) / p.capacity)) : 1;
-  return { needles, bolusPen: penCount(pens.bolusPen), basalPen: penCount(pens.basalPen) };
+  // Sensors: twice the ones the trip would use at their wear length (a sensor can fall off), at least one
+  const sensors = Math.max(1, Math.ceil((d / (sensorDays > 0 ? sensorDays : 14)) * TRAVEL_FACTOR));
+  return { needles, bolusPen: penCount(pens.bolusPen), basalPen: penCount(pens.basalPen), sensors };
 }
 /** Going on holiday: pack `what` ({ needles, bolusPen, basalPen } counts) from `from` into the travel kit and use it. */
-export function startHoliday(s, { from, what = {}, basalInsulin = null }, at = Date.now()) {
+export function startHoliday(s, { from, what = {}, basalInsulin = null, sensorType = null }, at = Date.now()) {
   at = toMinute(at);
   let r = suppliesRule(s);
   const home = r.places.some(p => p.id === from && p.id !== TRAVEL_ID) ? from : r.active === TRAVEL_ID ? homePlaces(r)[0].id : r.active;
   for (const item of SUPPLY_ITEMS) {
     const n = count(what[item]);
-    if (n >= 1) r = moveStock(r, { from: home, to: TRAVEL_ID, item, insulin: item === "basalPen" ? basalInsulin : null, count: n }, at) || r;
+    if (n >= 1) r = moveStock(r, { from: home, to: TRAVEL_ID, item, insulin: item === "basalPen" ? basalInsulin : item === "sensors" ? sensorType : null, count: n }, at) || r;
   }
   r = switchPlace(r, TRAVEL_ID, at);
   return suppliesRule({ ...r, holiday: { since: at, home } });

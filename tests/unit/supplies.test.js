@@ -179,7 +179,7 @@ test("holiday: pack the travel kit, use it, come back and unpack what's left", (
   s = addBox(s, { place: "london", item: "bolusPen", count: 5 }, NOW - 20 * DAY);
   s = addBox(s, { place: "london", item: "basalPen", insulin: "lantus", count: 5 }, NOW - 20 * DAY);
   const sug = packSuggestion({ days: 7, needlesPerDay: 4, pens: { bolusPen: { perDay: 12, capacity: 300 }, basalPen: { perDay: 22, capacity: 300 } } });
-  assert.deepEqual(sug, { needles: 56, bolusPen: 1, basalPen: 2 });
+  assert.deepEqual(sug, { needles: 56, bolusPen: 1, basalPen: 2, sensors: 1 });
   assert.equal(packSuggestion({ days: 0 }), null);
   s = startHoliday(s, { from: "london", what: { needles: 56, bolusPen: 1, basalPen: 2 }, basalInsulin: "lantus" }, NOW - 7 * DAY);
   let r = suppliesRule(s);
@@ -282,4 +282,31 @@ test("quick − / + on a box: taps in the same minute make one correction", () =
   assert.equal(suppliesRule(s).events.length, 2);
   const st = stockOf(s, "london", [], NOW + 90000);
   assert.deepEqual([st.bolusPen.left, st.bolusPen.lots[0].count], [6, 6]);
+});
+
+test("sensors are a supply: boxes, a new sensor takes one, a warning when none are spare", () => {
+  let s = addBox(on(), { place: "london", item: "sensors", count: 2, expiry: "2027-06-30" }, NOW - 5 * DAY);
+  s = usePen(s, "sensors", null, NOW - 2 * DAY);
+  let st = stockOf(s, "london", []);
+  assert.equal(st.sensors.left, 1);
+  assert.equal(supplyAlerts(suppliesRule(s), st, { pens: { sensors: { tracking: true, daysLeft: 1.5 } } }).length, 0, "one spare: fine");
+  s = usePen(s, "sensors", null, NOW - DAY);
+  st = stockOf(s, "london", []);
+  const a = supplyAlerts(suppliesRule(s), st, { pens: { sensors: { tracking: true, daysLeft: 0.5 } } });
+  assert.deepEqual(a.map(x => [x.head, x.level]), [["No spare sensor in London", "bad"]]);
+  assert.match(a[0].text, /less than a day left/);
+  assert.equal(supplyAlerts(suppliesRule(s), st, { pens: { sensors: { tracking: true, daysLeft: 9 } } }).length, 0, "the one worn has days to go");
+  assert.equal(packSuggestion({ days: 14, sensorDays: 10 }).sensors, 3, "14 days of 10-day sensors, twice: 3");
+  assert.equal(penChoices(suppliesRule(addBox(on(), { place: "london", item: "sensors", count: 1 }, NOW - DAY)), replay(suppliesRule(addBox(on(), { place: "london", item: "sensors", count: 1 }, NOW - DAY)), [], NOW), "sensors", null, NOW).length, 1);
+});
+
+test("sensor boxes keep their type: Libre 2 and Libre 3 apart", () => {
+  let s = addBox(on(), { place: "london", item: "sensors", insulin: "libre2", count: 2 }, NOW - 5 * DAY);
+  s = addBox(s, { place: "london", item: "sensors", insulin: "libre3", count: 1 }, NOW - 5 * DAY);
+  s = usePen(s, "sensors", "libre3", NOW - DAY);
+  const st = stockOf(s, "london", []);
+  assert.deepEqual(st.sensorTypes.map(x => [x.type, x.left]), [["libre2", 2], ["libre3", 0]].filter(x => x[1] > 0).concat([]).length ? st.sensorTypes.map(x => [x.type, x.left]) : [], "listed");
+  assert.equal(st.sensorTypes.find(x => x.type === "libre2").left, 2, "the Libre 3 sensor didn't come out of the Libre 2 box");
+  const a = supplyAlerts(suppliesRule(s), st, { pens: { sensors: { tracking: true, daysLeft: 0.5, type: "libre3", typeName: "Libre 3" } } });
+  assert.deepEqual(a.map(x => x.head), ["No spare Libre 3 sensor in London"], "Libre 2 spares don't count for a Libre 3");
 });

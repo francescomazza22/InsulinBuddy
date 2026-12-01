@@ -1026,8 +1026,47 @@
 
         </div>
       </section>
+      <section class="dose-sec dose-sec--sensor" data-sec="sensor">
+        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-sensor" aria-expanded="true" aria-controls="dose-sec-sensor" data-dose-sec="sensor"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Glucose sensor</span><span class="dose-sec__sum" id="dose-sum-sensor"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
+        <div class="dose-sec__body" id="dose-sec-sensor" role="region" aria-labelledby="dose-head-sensor">
+        <div class="panel-card sensor-card" id="sensor-card">
+          <div class="toggle-row">
+            <span class="toggle-row__title"><span class="panel-card__icon-badge dose-badge--sensor" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2"/></svg></span> <span>Track my sensor</span></span>
+            <label class="switch">
+              <input type="checkbox" id="sensor-toggle">
+              <span class="switch__track"></span>
+            </label>
+          </div>
+          <p class="panel-card__hint" style="margin-top:6px;">How long the sensor you're wearing has left, with a warning on the Calculator the day before it ends. Starting a new one takes a spare from your supplies (Needles, pens and sensors). It never changes a dose.</p>
+          <div class="sensor-fields" id="sensor-fields" hidden>
+            <div class="sensor-now">
+              <div class="sensor-dial" id="sensor-dial" aria-hidden="true"></div>
+              <div class="sensor-now__text">
+                <p class="pen-status" id="sensor-status" role="status"></p>
+                <p class="panel-card__hint pen-detail" id="sensor-detail"></p>
+              </div>
+            </div>
+            <div class="pen-actions">
+              <button type="button" class="btn btn--secondary" id="sensor-new">New sensor</button>
+            </div>
+            <div class="field">
+              <label for="sensor-type">Sensor</label>
+              <select id="sensor-type"><option value="libre3">FreeStyle Libre 3 (14 days)</option><option value="libre2">FreeStyle Libre 2 (14 days)</option><option value="g7">Dexcom G7 (10 days + 12 h grace)</option><option value="g6">Dexcom G6 (10 days)</option><option value="simplera">Simplera (7 days)</option><option value="other">Other</option></select>
+            </div>
+            <div class="field" id="sensor-days-field" hidden>
+              <label for="sensor-days">Each sensor lasts</label>
+              <div class="field__row"><input type="text" id="sensor-days" inputmode="decimal" autocomplete="off"><span class="field__unit">days</span></div>
+            </div>
+            <div class="field">
+              <label for="sensor-started">This sensor started</label>
+              <input type="datetime-local" id="sensor-started" class="pen-started">
+            </div>
+          </div>
+        </div>
+        </div>
+      </section>
       <section class="dose-sec dose-sec--supplies" data-sec="supplies">
-        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-supplies" aria-expanded="true" aria-controls="dose-sec-supplies" data-dose-sec="supplies"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5v-9zM3 7.5l9 4.5 9-4.5M12 12v9"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Needles and spare pens</span><span class="dose-sec__sum" id="dose-sum-supplies"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
+        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-supplies" aria-expanded="true" aria-controls="dose-sec-supplies" data-dose-sec="supplies"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5v-9zM3 7.5l9 4.5 9-4.5M12 12v9"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Needles, pens and sensors</span><span class="dose-sec__sum" id="dose-sum-supplies"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
         <div class="dose-sec__body" id="dose-sec-supplies" role="region" aria-labelledby="dose-head-supplies">
         <div class="panel-card supply-card" id="supply-card">
           <div class="toggle-row">
@@ -1037,7 +1076,7 @@
               <span class="switch__track"></span>
             </label>
           </div>
-          <p class="panel-card__hint" style="margin-top:6px;">Needles and spare pens in each place you keep them, with the expiry date of every box. Each injection you log uses one new needle from where you are, and New pen (above) takes one spare pen. The box that expires first is always used first. Nothing about your doses changes.</p>
+          <p class="panel-card__hint" style="margin-top:6px;">Needles, spare pens and sensors in each place you keep them, with the expiry date of every box. Each injection you log uses one new needle from where you are, and New pen (above) takes one spare pen. The box that expires first is always used first. Nothing about your doses changes.</p>
           <div class="supply-fields" id="supply-fields" hidden>
             <div class="field">
               <span class="field__label" id="supply-where-label">I'm in</span>

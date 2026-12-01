@@ -2772,11 +2772,13 @@ html[data-input="mouse"] .merge-bar button { min-height: 34px; }
 .dose-sec--meal { --sec: #FF9500; --sec-ink: #C93400; }
 .dose-sec--basal { --sec: #5856D6; --sec-ink: #5856D6; }
 .dose-sec--pens { --sec: #32ADE6; --sec-ink: #0071A4; }
+.dose-sec--sensor { --sec: #30B0C7; --sec-ink: #0E7C86; }
 .dose-sec--supplies { --sec: #34C759; --sec-ink: #248A3D; }
 .dose-sec--reminders { --sec: #FF3B30; --sec-ink: #D70015; }
 html[data-theme="dark"] .dose-sec--meal { --sec: #FF9F0A; --sec-ink: #FF9F0A; }
 html[data-theme="dark"] .dose-sec--basal { --sec: #5E5CE6; --sec-ink: #9F9DFF; }
 html[data-theme="dark"] .dose-sec--pens { --sec: #2A9FD6; --sec-ink: #64D2FF; }
+html[data-theme="dark"] .dose-sec--sensor { --sec: #2AA5BC; --sec-ink: #5ED4E8; }
 html[data-theme="dark"] .dose-sec--supplies { --sec: #30A14E; --sec-ink: #30D158; }
 html[data-theme="dark"] .dose-sec--reminders { --sec: #E5352B; --sec-ink: #FF6961; }
 h2.dose-sec__h { margin: 0; font: inherit; }
@@ -2853,10 +2855,14 @@ html[data-theme="dark"] .pen-svg__shine { opacity: 0.12; }
 .lot-tone--bolus { --t: #32ADE6; --t-ink: #0071A4; }
 .lot-tone--basal { --t: #7D7AFF; --t-ink: #5856D6; }
 .lot-tone--basal2 { --t: #FF6FB5; --t-ink: #C2185B; }
+.lot-tone--sensors { --t: #30B0C7; --t-ink: #0E7C86; }
+.lot-tone--sensors2 { --t: #FF9500; --t-ink: #C93400; }
 html[data-theme="dark"] .lot-tone--needles { --t: #30D158; --t-ink: #30D158; }
 html[data-theme="dark"] .lot-tone--bolus { --t: #40B6F0; --t-ink: #64D2FF; }
 html[data-theme="dark"] .lot-tone--basal { --t: #8F8CFF; --t-ink: #A9A7FF; }
 html[data-theme="dark"] .lot-tone--basal2 { --t: #FF7DBF; --t-ink: #FF9ACD; }
+html[data-theme="dark"] .lot-tone--sensors { --t: #40C8E0; --t-ink: #5ED4E8; }
+html[data-theme="dark"] .lot-tone--sensors2 { --t: #FF9F0A; --t-ink: #FFB340; }
 .lot-strip { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 0 0 var(--space-m); }
 .lot-strip__item { display: inline-flex; align-items: center; gap: var(--space-2xs); font-size: var(--fs-s); color: var(--ink-soft); padding: 4px var(--space-s); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--t) 12%, transparent); }
 .lot-strip__item b { color: var(--t-ink); font-size: var(--fs-m); }
@@ -2901,3 +2907,25 @@ html[data-theme="dark"] .lot-tone--basal2 { --t: #FF7DBF; --t-ink: #FF9ACD; }
 .lot-icon-btn svg { width: 17px; height: 17px; }
 .lot-icon-btn--danger { color: var(--brick); }
 @media (prefers-reduced-motion: reduce) { .needle-bar > span { transition: none; } }
+
+/* ================= Glucose sensor (2.120.0) =================
+   The sensor being worn as a dial: the arc is the time left of its wear, one tick per day; teal, amber in its last day or
+   grace period, red when ended. Spare sensors are drawn as discs in a place's boxes. */
+.sensor-now { display: flex; align-items: center; gap: var(--space-m); margin: var(--space-xs) 0 var(--space-s); }
+.sensor-now__text { flex: 1; min-width: 0; }
+.sensor-now__text .pen-status { margin-top: 0; }
+.sensor-dial { --dial: #30B0C7; flex: none; width: 112px; height: 112px; }
+.sensor-dial--soon { --dial: #FF9F0A; }
+.sensor-dial--ended { --dial: #FF453A; }
+.sensor-dial--sheet { width: 96px; height: 96px; margin: 0 auto var(--space-2xs); }
+.sensor-svg { width: 100%; height: 100%; display: block; }
+.sensor-svg__track { fill: color-mix(in srgb, var(--dial) 7%, var(--surface)); stroke: color-mix(in srgb, var(--dial) 16%, transparent); stroke-width: 9; }
+.sensor-svg__arc { fill: none; stroke: var(--dial); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 1s cubic-bezier(0.2, 0.8, 0.2, 1), stroke 0.4s ease; }
+.sensor-svg__tick { stroke: var(--ink-soft); stroke-opacity: 0.45; stroke-width: 1.5; stroke-linecap: round; }
+.sensor-svg__big { font: 700 30px var(--font-ui); fill: var(--ink); text-anchor: middle; }
+.sensor-svg__small { font: 600 10.5px var(--font-ui); fill: var(--ink-soft); text-anchor: middle; }
+.sensor-glyph { position: relative; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--t) 55%, var(--line)); }
+.sensor-glyph::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: color-mix(in srgb, var(--t) 45%, var(--line)); }
+.sensor-glyph.is-full { background: var(--t); border-color: var(--t); }
+.sensor-glyph.is-full::after { background: #fff; opacity: 0.85; }
+@media (prefers-reduced-motion: reduce) { .sensor-svg__arc { transition: none; } }

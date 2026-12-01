@@ -2,6 +2,18 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.120.0",
+    summary: "Track your glucose sensor: days left on the one you wear, and spare sensors in stock.",
+    changes: [
+      "New in Settings > Dosing > Glucose sensor: switch on Track my sensor, pick the sensor (FreeStyle Libre 3 or Libre 2, 14 days; Dexcom G7, 10 days plus 12 hours of grace; Dexcom G6; Simplera; or Other with its own number of days) and when it started. A dial shows the time left, one tick per day: teal, amber in its last day or grace period, red once it has ended",
+      "The Calculator says \"Sensor ends in 13 h: have a new one ready\" in its last day, and \"Sensor ended: start a new one\" after, with Start new sensor and Dismiss",
+      "Sensors are now a supply, like needles and pens (the section is now Needles, pens and sensors): Add a box of sensors with its expiry date and which sensor it is, so Libre 2 and Libre 3 are kept apart, each in its own colour and drawn one disc per sensor",
+      "New sensor (on the Calculator or in Settings) asks which box it comes from, offering only boxes of the sensor you wear (or with no type set), the one expiring first picked for you. Undo puts the sensor and the box back",
+      "The Calculator warns when the place you're in has no spare sensor of your type while the one you wear has under 3 days left. Holiday packing now suggests sensors too: twice what the trip needs at your sensor's length",
+      "Insulin Buddy doesn't read the sensor itself and nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.119.0",
     summary: "Your boxes, drawn: grouped by type, in colour, one pen per pen.",
     changes: [

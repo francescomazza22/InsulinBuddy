@@ -26,7 +26,8 @@ import { randomBytes, toB64, fromB64, deriveKey, encryptString, decryptString, i
 import { LocalBackups, shouldAutoSnapshot } from "./js/backup.js";
 import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matchesQuery, recentDistinctMeals, mealLabel, dosingSummary, insulinStats, isBasalEntry, basalSlotForTime, basalSlotLabel, lastBasalDose, basalDoseCheck, makeBasalEntry, basalBaseline, basalStartDose, basalVsUsual, BASAL_BASELINE_DEFAULTS, isNonMealEntry, entryCountText, PAGE_SIZE } from "./js/history.js";
 import { PENS_DEFAULTS, PEN_SIZES, penRule, pensRule, newPen, setUnitsLeft, penStatus, penSummary, afterDose, leftText } from "./js/pens.js";
-import { SUPPLIES_DEFAULTS, SUPPLY_ITEMS, TRAVEL_ID, MAX_PLACES, NEEDLE_LOW_DAYS, suppliesRule, homePlaces, shownPlaces, placeName, replay, placeStock, supplyAlerts, needlesPerDay, dayText, lotName, fmtDate, addBox, moveStock, fixLot, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday, addPlace, renamePlace, removePlace, penChoices, EXPIRY_SOON_DAYS } from "./js/supplies.js";
+import { SENSOR_TYPES, SENSOR_DEFAULTS, sensorRule, sensorStatus, sensorLeftText, newSensor, sensorTypeName, sensorShortName } from "./js/sensors.js";
+import { SUPPLIES_DEFAULTS, SUPPLY_ITEMS, TRAVEL_ID, MAX_PLACES, NEEDLE_LOW_DAYS, suppliesRule, homePlaces, shownPlaces, placeName, replay, placeStock, supplyAlerts, needlesPerDay, dayText, lotName, fmtDate, addBox, moveStock, fixLot, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday, addPlace, renamePlace, removePlace, penChoices, EXPIRY_SOON_DAYS, hasVariant } from "./js/supplies.js";
 import { BASAL_INSULINS, BASAL_PLAN_DEFAULTS, basalPlan, updatePlan, insulinName, insulinInfo, planName, planSlots, entryBasalKind, sameBasalKind, planEntryFields } from "./js/basal-insulin.js";
 import { ACTIVITY_TYPES, INTENSITIES, DURATION_CHIPS, ACTIVITY_MAX_MINUTES, ACTIVITY_NAME_MAX, ACTIVITY_NOTE_MAX, isActivityEntry, isIntensity, activityLabel, intensityLabel, formatDuration as formatMinutes, activityCheck, makeActivityEntry, applyActivityEdit, lastActivity, describeActivity } from "./js/activity.js";
 import { createDialogs } from "./js/dialogs.js";
@@ -133,7 +134,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   const PEN_DISMISS_KEY = "insulinBuddy.penNoticeDismissed";
   const SUPPLY_DISMISS_KEY = "insulinBuddy.supplyNoticeDismissed";
   const DOSING_OPEN_KEY = "insulinBuddy.dosingOpen";   // 2.116.0: which Settings > Dosing sections are open on this device
-  const DOSE_SECS = ["meal", "basal", "pens", "supplies", "reminders"];
+  const DOSE_SECS = ["meal", "basal", "pens", "sensor", "supplies", "reminders"];
   let dosingSumQueued = false;   // up here: start-up can draw the pens (which queue the summaries) before later lines run   // 2.114.0: dismissed needle / spare pen / expiry notices
   const penOtherOpen = { bolus: false, basal: false };   // "Other size" picked: keep the box open even for a listed size
 
@@ -162,7 +163,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         basalActivity: { ...BASAL_ACTIVITY_DEFAULTS },
         calories: { ...CALORIE_DEFAULTS, extras: CALORIE_DEFAULTS.extras.map(x => ({ ...x })) },   // 2.78.0: body details, daily-life factor and daily extras for the Calories card in Trends
         pens: structuredClone(PENS_DEFAULTS),
-        supplies: structuredClone(SUPPLIES_DEFAULTS),   // 2.114.0: needles and spare pens per place, with expiry dates (js/supplies.js)
+        supplies: structuredClone(SUPPLIES_DEFAULTS),
+        sensor: { ...SENSOR_DEFAULTS },   // 2.120.0: the CGM sensor being worn (js/sensors.js)   // 2.114.0: needles and spare pens per place, with expiry dates (js/supplies.js)
         basalPlan: { ...BASAL_PLAN_DEFAULTS },   // 2.112.0: which basal insulin, twice or once a day (js/basal-insulin.js)   // 2.110.0: the bolus and basal pens in use; units left come from the log (js/pens.js)
         basalBaseline: { ...BASAL_BASELINE_DEFAULTS },   // 2.77.0: his usual morning / evening basal; the basal sheet starts from it   // 2.72.0: suggest a lower basal after activity (his own % in Settings > Dosing; off until he turns it on)
         reduceBelowTarget: false,   // when glucose is below target, take insulin off the meal dose (off = a low reading changes nothing)
@@ -4530,6 +4532,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       rows.push(`<div class="pen-notice__row"><div class="reminder-card__text"><div class="pen-graphic pen-graphic--mini pen-graphic--${kind} ${s.empty ? "pen-graphic--empty" : "pen-graphic--low"}" aria-hidden="true">${penPictureSvg(penFraction(s), kind)}</div><b>${head}</b><span>${escapeHtml(penSummary(s))}</span></div>
         <div class="reminder-card__btns"><button type="button" class="reminder-btn" data-pen-new="${kind}">Start new pen</button><button type="button" class="reminder-btn" data-pen-dismiss="${kind}" data-key="${escapeAttr(key)}">Dismiss</button></div></div>`);
     }
+    rows.push(...sensorNoticeRows());   // 2.120.0: the sensor in its last day or ended
     rows.push(...supplyNoticeRows());   // 2.114.0: needles, spare pens and expiry dates in the place in use
     if (!rows.length) { box.hidden = true; box.innerHTML = ""; return; }
     box.innerHTML = rows.join("");
@@ -4568,8 +4571,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // undo and doses from another device always count right. Never changes a dose; never sent anywhere.
   // Function declarations (not const arrows): start-up can draw the Calculator notice before these lines run (TDZ)
   function supRule() { return suppliesRule(state.settings.supplies); }
-  function supInsulin(id) { return insulinName(id, basalPlan(state.settings.basalPlan).customName) || "Basal"; }
+  // A box's variant name: the basal insulin (Levemir) or, 2.120.0, the sensor type (Libre 3); their ids never overlap
+  function supInsulin(id) { return sensorShortName(id) || insulinName(id, basalPlan(state.settings.basalPlan).customName) || "Basal"; }
+  function curSensorType() { const r = sensorRule(state.settings.sensor); return r.enabled ? r.type : null; }
+  function supUnit(item) { return item === "needles" ? "needles" : item === "sensors" ? "sensors" : "pens"; }   // 2.120.0
   function supCount(item, n, insulin = null) {
+    if (item === "sensors") return `${n} ${insulin ? `${supInsulin(insulin)} ` : ""}${n === 1 ? "sensor" : "sensors"}`;
     return item === "needles" ? `${n} ${n === 1 ? "needle" : "needles"}`
       : `${n} ${item === "basalPen" && insulin ? `${supInsulin(insulin)} ` : item === "bolusPen" ? "bolus " : "basal "}${n === 1 ? "pen" : "pens"}`;
   }
@@ -4588,12 +4595,15 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const s = penStatusFor(kind);
       out[item] = { tracking: !!s.tracking, daysLeft: s.tracking ? s.daysLeft : null, perDay: s.tracking ? s.perDay : null, capacity: pens[kind].capacity };
     }
+    const sn = sensorStatus(state.settings.sensor);   // 2.120.0: the sensor being worn
+    out.sensors = { tracking: !!sn.tracking, daysLeft: sn.tracking ? (sn.ended ? 0 : sn.daysLeft) : null, type: sn.tracking ? sn.rule.type : null, typeName: sn.tracking ? sensorShortName(sn.rule.type) : "" };
     return out;
   }
   // How many of an item a place has (basal pens of one insulin: that insulin's plus unnamed ones)
   function supAvailable(st, item, insulin = null) {
     if (item === "needles") return st.needles.left;
     if (item === "bolusPen") return st.bolusPen.left;
+    if (item === "sensors") return insulin ? st.sensorTypes.filter(x => x.type === insulin || x.type == null).reduce((t, x) => t + x.left, 0) : st.sensors.left;
     if (!insulin) return st.basalPen.left;
     return st.basalPens.filter(b => b.insulin === insulin || b.insulin == null).reduce((t, b) => t + b.left, 0);
   }
@@ -4602,7 +4612,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (!r.enabled) return [];
     const st = supStock().byPlace[r.active];
     if (!st) return [];
-    const sig = `${st.needles.lots.length}.${st.bolusPen.lots.length}.${st.basalPens.reduce((t, b) => t + b.lots.length, 0)}`;
+    const sig = `${st.needles.lots.length}.${st.bolusPen.lots.length}.${st.basalPens.reduce((t, b) => t + b.lots.length, 0)}.${st.sensors.lots.length}`;
     return supplyAlerts(r, st, { pens: supPensInfo(), basalInsulin: basalPlan(state.settings.basalPlan).insulin, insulinName: supInsulin })
       .map(a => ({ ...a, place: r.active, dkey: `${r.active}:${a.key}:${sig}` }));   // a box added or used up shows it again
   }
@@ -4689,7 +4699,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (st.bolusPen.stocked || st.bolusPen.left) line("Bolus pens", spare(st.bolusPen.left), "", inUse && st.bolusPen.left <= 0);
     for (const b of st.basalPens) line(b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", spare(b.left));
     if (st.basalPen.stocked && !st.basalPens.length) line("Basal pens", spare(0), "", inUse);
-    const all = [...st.needles.lots, ...st.bolusPen.lots, ...st.basalPens.flatMap(b => b.lots)].filter(l => l.expiry).sort((a, b) => a.expiry < b.expiry ? -1 : 1);
+    for (const x of st.sensorTypes) line(x.type ? `${supInsulin(x.type)} sensors` : "Sensors", `${x.left} spare`);   // 2.120.0: Libre 2 / Libre 3 apart
+    if (st.sensors.stocked && !st.sensorTypes.length) line("Sensors", "0 spare", "", inUse);
+    const all = [...st.needles.lots, ...st.bolusPen.lots, ...st.basalPens.flatMap(b => b.lots), ...st.sensors.lots].filter(l => l.expiry).sort((a, b) => a.expiry < b.expiry ? -1 : 1);
     const next = all[0];
     let exp = "";
     if (next) {
@@ -4726,7 +4738,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // A row of choice buttons; `pick` marks the chosen one
   const supChoices = (name, opts, label) => `<div class="activity-choices supply-choices" role="group" aria-label="${escapeAttr(label)}">${opts.map(o => `<button type="button" class="btn btn--secondary" data-${name}="${escapeAttr(o.id)}">${escapeHtml(o.label)}</button>`).join("")}</div>`;
   const supPick = (api, name, value) => api.$$(`[data-${name}]`).forEach(b => { const on = b.dataset[name.replace(/-([a-z])/g, (m, c) => c.toUpperCase())] === String(value); b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
-  const SUP_ITEM_OPTS = [{ id: "needles", label: "Needles" }, { id: "bolusPen", label: "Bolus pens" }, { id: "basalPen", label: "Basal pens" }];
+  const SUP_ITEM_OPTS = [{ id: "needles", label: "Needles" }, { id: "bolusPen", label: "Bolus pens" }, { id: "basalPen", label: "Basal pens" }, { id: "sensors", label: "Sensors" }];
   const supInsulinOptions = sel => [`<option value="">Not specified</option>`, ...BASAL_INSULINS.map(i => `<option value="${i.id}"${i.id === sel ? " selected" : ""}>${escapeHtml(i.id === "other" ? supInsulin("other") : i.name)}</option>`)].join("");
   const supNumField = (id, label, unit, value = "") => `<div class="field"><label for="${id}">${escapeHtml(label)}</label><div class="field__row"><input type="text" id="${id}" inputmode="numeric" autocomplete="off" value="${escapeAttr(String(value))}"><span class="field__unit">${escapeHtml(unit)}</span></div></div>`;
   const supWhole = v => { const n = parseDecimalInput(String(v)); return Number.isFinite(n) && n >= 0 && Math.round(n) === n ? n : NaN; };
@@ -4737,11 +4749,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     let where = place || r.active, what = item;
     let ins = insulin !== undefined ? insulin : basalPlan(state.settings.basalPlan).insulin;
     const places = shownPlaces(r);
-    const chips = { needles: [100, 50, 30], pen: [5, 1] };
+    const chips = { needles: [100, 50, 30], pen: [5, 1], sensors: [1, 2, 3] };
     const api = supplySheet({
       id: "supbox", title: "Add a box", saveText: "Add box",
       body: `<div class="field"><span class="field__label">What</span>${supChoices("sup-item", SUP_ITEM_OPTS, "What is in the box")}</div>
         <div class="field" id="supbox-ins-field" hidden><label for="supbox-ins">Which insulin</label><select id="supbox-ins">${supInsulinOptions(ins)}</select></div>
+        <div class="field" id="supbox-sen-field" hidden><label for="supbox-sen">Which sensor</label><select id="supbox-sen"><option value="">Not specified</option>${SENSOR_TYPES.filter(t => t.id !== "other").map(t => `<option value="${t.id}"${t.id === (curSensorType() || "libre3") ? " selected" : ""}>${escapeHtml(t.name)}</option>`).join("")}</select></div>
         ${supNumField("supbox-count", "How many in the box", "needles")}
         <div class="portion__chips supply-count-chips" id="supbox-chips" role="group" aria-label="Common box sizes"></div>
         <p class="basal-hint">Already opened? Type how many are left in it.</p>
@@ -4749,12 +4762,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         <div class="field"><span class="field__label">Where it is</span>${supChoices("sup-where", places.map(p => ({ id: p.id, label: p.name })), "Where the box is")}</div>`,
       onSave(a) {
         const n = supWhole(a.$("#supbox-count").value);
-        if (!(n >= 1 && n <= 1000)) return a.error(`Type how many ${what === "needles" ? "needles" : "pens"} are in the box (1 to 1000).`);
+        if (!(n >= 1 && n <= 1000)) return a.error(`Type how many ${supUnit(what)} are in the box (1 to 1000).`);
         const exp = a.$("#supbox-exp").value || null;
-        const next = addBox(state.settings.supplies, { place: where, item: what, insulin: what === "basalPen" ? (a.$("#supbox-ins").value || null) : null, count: n, expiry: exp });
+        const variant = what === "basalPen" ? (a.$("#supbox-ins").value || null) : what === "sensors" ? (a.$("#supbox-sen").value || null) : null;
+        const next = addBox(state.settings.supplies, { place: where, item: what, insulin: variant, count: n, expiry: exp });
         if (!next) return a.error("That box couldn't be added. Check the expiry date.");
         a.close();
-        changeSupplies(next, `Added ${supCount(what, n, what === "basalPen" ? a.$("#supbox-ins").value || null : null)} in ${placeName(next, where)}`);
+        changeSupplies(next, `Added ${supCount(what, n, variant)} in ${placeName(next, where)}`);
       }
     });
     const countIn = api.$("#supbox-count");
@@ -4762,8 +4776,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const draw = () => {
       supPick(api, "sup-item", what); supPick(api, "sup-where", where);
       api.$("#supbox-ins-field").hidden = what !== "basalPen";
-      api.$("#supbox-count").closest(".field").querySelector(".field__unit").textContent = what === "needles" ? "needles" : "pens";
-      const list = what === "needles" ? chips.needles : chips.pen;
+      api.$("#supbox-sen-field").hidden = what !== "sensors";
+      api.$("#supbox-count").closest(".field").querySelector(".field__unit").textContent = supUnit(what);
+      const list = what === "needles" ? chips.needles : what === "sensors" ? chips.sensors : chips.pen;
       if (!typed) countIn.value = String(list[0]);
       api.$("#supbox-chips").innerHTML = list.map(v => `<button type="button" class="portion__chip${String(v) === countIn.value ? " is-active" : ""}" data-sup-n="${v}">${v}</button>`).join("");
     };
@@ -4794,7 +4809,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const groups = [
         { name: "Needles", tone: "needles", lots: st.needles.lots, unit: ["needle", "needles"] },
         { name: "Bolus pens", tone: "bolus", lots: st.bolusPen.lots, unit: ["pen", "pens"] },
-        ...st.basalPens.map((b, i) => ({ name: b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", tone: i % 2 ? "basal2" : "basal", lots: b.lots, unit: ["pen", "pens"] }))
+        ...st.basalPens.map((b, i) => ({ name: b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", tone: i % 2 ? "basal2" : "basal", lots: b.lots, unit: ["pen", "pens"] })),
+        ...st.sensorTypes.map((x, i) => ({ name: x.type ? `${supInsulin(x.type)} sensors` : "Sensors", tone: i % 2 ? "sensors2" : "sensors", lots: x.lots, unit: ["sensor", "sensors"] }))   // 2.120.0
       ].filter(g => g.lots.length);
       const word = (g, n) => g.unit[n === 1 ? 0 : 1];
       const tally = l => {
@@ -4805,8 +4821,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         const shown = Math.min(l.count, 20);
         const full = Math.min(l.left, shown);
         let html = "";
-        for (let i = 0; i < shown; i++) html += `<span class="pen-glyph${i < full ? " is-full" : ""}"></span>`;
-        return `<span class="pen-tally" role="img" aria-label="${escapeAttr(`${l.left} of ${l.count} pens left in this box`)}">${html}${l.count > shown ? `<span class="pen-tally__more">+${l.count - shown}</span>` : ""}</span>`;
+        const glyph = l.item === "sensors" ? "sensor-glyph" : "pen-glyph";   // 2.120.0: a sensor is drawn as a disc
+        for (let i = 0; i < shown; i++) html += `<span class="${glyph}${i < full ? " is-full" : ""}"></span>`;
+        return `<span class="pen-tally" role="img" aria-label="${escapeAttr(`${l.left} of ${l.count} ${supUnit(l.item)} left in this box`)}">${html}${l.count > shown ? `<span class="pen-tally__more">+${l.count - shown}</span>` : ""}</span>`;
       };
       const tile = (g, l, first) => {
         const d = exp[l.id];
@@ -4834,14 +4851,15 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       };
       const ICON = {
         needles: `<path d="M5 19l3-3M8 16l9-9 2 2-9 9-2-2zM15 5l4 4M17 3l4 4"/>`,
-        pen: `<path d="M15 3l6 6M18 6l-9.5 9.5-3.5 1 1-3.5L15.5 3.5M3 21l3-3"/>`
+        pen: `<path d="M15 3l6 6M18 6l-9.5 9.5-3.5 1 1-3.5L15.5 3.5M3 21l3-3"/>`,
+        sensors: `<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>`
       };
       api.$("#supplace-lots").innerHTML = !groups.length ? `<p class="supply-empty">Nothing here yet. Add a box when you put one here.</p>` :
         `<div class="lot-strip">${groups.map(g => { const n = g.lots.reduce((t, l) => t + l.left, 0); return `<span class="lot-strip__item lot-tone--${g.tone}"><span class="lot-strip__dot"></span>${escapeHtml(g.name)} <b>${n}</b></span>`; }).join("")}</div>` +
         groups.map(g => {
           const n = g.lots.reduce((t, l) => t + l.left, 0);
           return `<section class="lot-group lot-tone--${g.tone}">
-            <div class="lot-group__head"><span class="lot-group__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${g.tone === "needles" ? ICON.needles : ICON.pen}</svg></span>
+            <div class="lot-group__head"><span class="lot-group__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${g.tone === "needles" ? ICON.needles : g.tone.startsWith("sensors") ? ICON.sensors : ICON.pen}</svg></span>
               <span class="lot-group__name">${escapeHtml(g.name)}</span><span class="lot-group__total"><b>${n}</b> ${word(g, n)} · ${g.lots.length} ${g.lots.length === 1 ? "box" : "boxes"}</span></div>
             <div class="lot-tiles">${g.lots.map((l, i) => tile(g, l, i === 0)).join("")}</div>
           </section>`;
@@ -4877,7 +4895,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (!l) return;
     const api = supplySheet({
       id: "suplot", title: `Change: ${lotName(l, supInsulin)}`, saveText: "Save",
-      body: `${supNumField("suplot-left", "Left in this box", l.item === "needles" ? "needles" : "pens", l.left)}
+      body: `${supNumField("suplot-left", "Left in this box", supUnit(l.item), l.left)}
         <div class="field"><label for="suplot-exp">Expiry date</label><input type="date" id="suplot-exp" class="pen-started supply-date" value="${escapeAttr(l.expiry || "")}"></div>
         <p class="basal-hint">Count what's really in the box if it doesn't match. Every injection after now is taken from this number.</p>`,
       onSave(a) {
@@ -4907,7 +4925,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       body: `<div class="field"><span class="field__label">From</span>${supChoices("sup-from", places.map(p => ({ id: p.id, label: p.name })), "From")}</div>
         <div class="field"><span class="field__label">To</span>${supChoices("sup-to", places.map(p => ({ id: p.id, label: p.name })), "To")}</div>
         <div class="field"><span class="field__label">What</span>${supChoices("sup-item", SUP_ITEM_OPTS, "What")}</div>
-        <div class="field" id="supmove-ins-field" hidden><label for="supmove-ins">Which insulin</label><select id="supmove-ins"></select></div>
+        <div class="field" id="supmove-ins-field" hidden><label for="supmove-ins" id="supmove-ins-label">Which insulin</label><select id="supmove-ins"></select></div>
         ${supNumField("supmove-count", "How many", "needles")}
         <p class="basal-hint" id="supmove-have"></p>`,
       onSave(a) {
@@ -4916,7 +4934,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         if (src === dst) return a.error("Pick two different places.");
         if (!(n >= 1)) return a.error("Type how many to move.");
         if (n > have) return a.error(`${placeName(r, src)} has only ${supCount(what, have, ins)}.`);
-        const next = moveStock(state.settings.supplies, { from: src, to: dst, item: what, insulin: what === "basalPen" ? ins : null, count: n });
+        const next = moveStock(state.settings.supplies, { from: src, to: dst, item: what, insulin: hasVariant(what) ? ins : null, count: n });
         a.close();
         changeSupplies(next, `Moved ${supCount(what, n, ins)} to ${placeName(r, dst)}`);
       }
@@ -4925,22 +4943,26 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     // What the From place has of the chosen item (basal pens: of the chosen insulin exactly)
     function haveNow() {
       const st = supStock().byPlace[src];
-      return what === "basalPen" ? (st.basalPens.find(b => (b.insulin || "") === (ins || "")) || { left: 0 }).left : supAvailable(st, what);
+      const vs = variantsOf(st);
+      return vs ? (vs.find(b => (b.v || "") === (ins || "")) || { left: 0 }).left : supAvailable(st, what);
     }
+    // Basal pens by insulin, sensors by type (2.120.0): [{ v, left }], or null for the others
+    function variantsOf(st) { return what === "basalPen" ? st.basalPens.map(b => ({ v: b.insulin, left: b.left })) : what === "sensors" ? st.sensorTypes.map(x => ({ v: x.type, left: x.left })) : null; }
     const draw = () => {
       supPick(api, "sup-from", src); supPick(api, "sup-to", dst); supPick(api, "sup-item", what);
       const st = supStock().byPlace[src];
       const insField = api.$("#supmove-ins-field");
-      insField.hidden = what !== "basalPen";
-      if (what === "basalPen") {
-        const kinds = st.basalPens.filter(b => b.left > 0);
-        if (!kinds.some(b => (b.insulin || "") === (ins || ""))) ins = kinds.length ? kinds[0].insulin : null;
-        api.$("#supmove-ins").innerHTML = kinds.length ? kinds.map(b => `<option value="${escapeAttr(b.insulin || "")}"${(b.insulin || "") === (ins || "") ? " selected" : ""}>${escapeHtml(b.insulin ? supInsulin(b.insulin) : "Not specified")}</option>`).join("") : `<option value="">None here</option>`;
+      insField.hidden = !hasVariant(what);
+      api.$("#supmove-ins-label").textContent = what === "sensors" ? "Which sensor" : "Which insulin";
+      if (hasVariant(what)) {
+        const kinds = variantsOf(st).filter(b => b.left > 0);
+        if (!kinds.some(b => (b.v || "") === (ins || ""))) ins = kinds.length ? kinds[0].v : null;
+        api.$("#supmove-ins").innerHTML = kinds.length ? kinds.map(b => `<option value="${escapeAttr(b.v || "")}"${(b.v || "") === (ins || "") ? " selected" : ""}>${escapeHtml(b.v ? supInsulin(b.v) : "Not specified")}</option>`).join("") : `<option value="">None here</option>`;
       }
       const have = haveNow();
-      countIn.closest(".field").querySelector(".field__unit").textContent = what === "needles" ? "needles" : "pens";
+      countIn.closest(".field").querySelector(".field__unit").textContent = supUnit(what);
       if (!typed) countIn.value = have ? String(have) : "";
-      api.$("#supmove-have").textContent = `${placeName(r, src)} has ${supCount(what, have, what === "basalPen" ? ins : null)}.`;
+      api.$("#supmove-have").textContent = `${placeName(r, src)} has ${supCount(what, have, hasVariant(what) ? ins : null)}.`;
     };
     api.backdrop.addEventListener("click", e => {
       const f = e.target.closest("[data-sup-from]"); if (f) { src = f.dataset.supFrom; if (dst === src) dst = (places.find(p => p.id !== src) || {}).id; typed = false; api.error(""); return draw(); }
@@ -4958,7 +4980,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const homes = homePlaces(r);
     let src = r.active !== TRAVEL_ID ? r.active : homes[0].id;
     const ins = basalPlan(state.settings.basalPlan).insulin;
-    const byHand = { needles: false, bolusPen: false, basalPen: false };
+    const byHand = { needles: false, bolusPen: false, basalPen: false, sensors: false };
+    const sType = curSensorType();
+    const vOf = it => it === "basalPen" ? ins : it === "sensors" ? sType : null;   // which insulin / which sensor to pack
     const api = supplySheet({
       id: "supgo", title: "Going on holiday", saveText: "Pack and go",
       body: `<div class="field"><span class="field__label">Packing from</span>${supChoices("sup-from", homes.map(p => ({ id: p.id, label: p.name })), "Packing from")}</div>
@@ -4967,6 +4991,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         ${supNumField("supgo-needles", "Needles to pack", "needles")}<p class="basal-hint" id="supgo-needles-have"></p>
         ${supNumField("supgo-bolusPen", "Bolus pens to pack", "pens")}<p class="basal-hint" id="supgo-bolusPen-have"></p>
         ${supNumField("supgo-basalPen", `${ins ? supInsulin(ins) : "Basal"} pens to pack`, "pens")}<p class="basal-hint" id="supgo-basalPen-have"></p>
+        ${supNumField("supgo-sensors", `${sType ? supInsulin(sType) : ""} sensors to pack`.trim().replace(/^s/, "S"), "sensors")}<p class="basal-hint" id="supgo-sensors-have"></p>
         <p class="basal-note">The travel kit is used from now until you tap I'm back. What's packed leaves ${"the place you pack from"} and keeps its expiry dates.</p>`,
       onSave(a) {
         const st = supStock().byPlace[src];
@@ -4975,13 +5000,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           const raw = a.$(`#supgo-${item}`).value.trim();
           const n = raw === "" ? 0 : supWhole(raw);
           if (!(n >= 0)) return a.error("Type whole numbers (0 to pack none).");
-          const have = supAvailable(st, item, item === "basalPen" ? ins : null);
-          if (n > have) return a.error(`${placeName(r, src)} has only ${supCount(item, have, item === "basalPen" ? ins : null)}. Pack fewer, or add a box there first.`);
+          const have = supAvailable(st, item, vOf(item));
+          if (n > have) return a.error(`${placeName(r, src)} has only ${supCount(item, have, vOf(item))}. Pack fewer, or add a box there first.`);
           what[item] = n;
         }
-        const next = startHoliday(state.settings.supplies, { from: src, what, basalInsulin: ins });
+        const next = startHoliday(state.settings.supplies, { from: src, what, basalInsulin: ins, sensorType: sType });
         a.close();
-        const packed = SUPPLY_ITEMS.filter(i => what[i] > 0).map(i => supCount(i, what[i], i === "basalPen" ? ins : null)).join(", ");
+        const packed = SUPPLY_ITEMS.filter(i => what[i] > 0).map(i => supCount(i, what[i], vOf(i))).join(", ");
         changeSupplies(next, packed ? `Packed ${packed}. Using the travel kit` : "Using the travel kit");
       }
     });
@@ -4990,11 +5015,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const st = supStock().byPlace[src];
       const days = parseDecimalInput(api.$("#supgo-days").value);
       const pens = supPensInfo();
-      const sug = packSuggestion({ days, needlesPerDay: needlesPerDay(state.history), pens });
+      const sug = packSuggestion({ days, needlesPerDay: needlesPerDay(state.history), pens, sensorDays: sensorRule(state.settings.sensor).wearDays });
       for (const item of SUPPLY_ITEMS) {
-        const have = supAvailable(st, item, item === "basalPen" ? ins : null);
+        const have = supAvailable(st, item, vOf(item));
         if (!byHand[item] && sug) api.$(`#supgo-${item}`).value = String(Math.min(sug[item], have));
-        api.$(`#supgo-${item}-have`).textContent = `${placeName(r, src)} has ${supCount(item, have, item === "basalPen" ? ins : null)}.` + (sug && sug[item] > have ? ` You'd want about ${sug[item]}.` : "");
+        api.$(`#supgo-${item}-have`).textContent = `${placeName(r, src)} has ${supCount(item, have, vOf(item))}.` + (sug && sug[item] > have ? ` You'd want about ${sug[item]}.` : "");
       }
       api.$("#supgo-why").textContent = sug ? "Filled in with twice what you'd use (the usual advice for travel), from your recent injections and pen use. Change any number." : "Type how many days to fill in the amounts.";
     };
@@ -5009,7 +5034,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const homes = homePlaces(r);
     let dst = r.holiday && homes.some(p => p.id === r.holiday.home) ? r.holiday.home : homes[0].id;
     const kit = supStock().byPlace[TRAVEL_ID];
-    const left = kit ? [kit.needles.left ? supCount("needles", kit.needles.left) : "", kit.bolusPen.left ? supCount("bolusPen", kit.bolusPen.left) : "",
+    const left = kit ? [kit.needles.left ? supCount("needles", kit.needles.left) : "", kit.bolusPen.left ? supCount("bolusPen", kit.bolusPen.left) : "", ...kit.sensorTypes.filter(x => x.left).map(x => supCount("sensors", x.left, x.type)),
       ...kit.basalPens.filter(b => b.left).map(b => supCount("basalPen", b.left, b.insulin))].filter(Boolean) : [];
     const api = supplySheet({
       id: "supback", title: "Back from holiday", saveText: "I'm back",
@@ -5105,6 +5130,148 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     api.backdrop.addEventListener("click", e => { const b = e.target.closest("[data-pen-lot]"); if (b) { pick = b.dataset.penLot; draw(); } });
     draw();
   }
+
+  // ================= Glucose sensor (2.120.0) =================
+  // The CGM sensor being worn: days left on a dial in Settings > Dosing > Glucose sensor, a Calculator warning in its last
+  // day (and once it has ended), and New sensor, which takes a spare from the supplies (box picked like a pen). It never
+  // reads the sensor and never changes a dose. All function declarations: the start-up notice uses them (TDZ).
+  function sensorNow() { return sensorStatus(state.settings.sensor); }
+  function sensorWhen(ts) { return `${new Date(ts).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}, ${formatTime(ts)}`; }
+  function sensorDialSvg(s) {
+    const R = 46, C = 2 * Math.PI * R, days = s.rule.wearDays;
+    let ticks = "";
+    for (let i = 0; i < Math.ceil(days); i++) {
+      const a = (i / days) * 2 * Math.PI - Math.PI / 2, x1 = 60 + 53 * Math.cos(a), y1 = 60 + 53 * Math.sin(a), x2 = 60 + 57 * Math.cos(a), y2 = 60 + 57 * Math.sin(a);
+      ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="sensor-svg__tick"/>`;
+    }
+    const ms = s.inGrace ? s.graceEndsAt - Date.now() : s.msLeft;
+    const big = s.ended ? "0" : ms >= 86400000 ? String(Math.floor(ms / 86400000)) : String(Math.max(0, Math.floor(ms / 3600000)));
+    const small = s.ended ? "ended" : s.inGrace ? "h of grace" : ms >= 86400000 ? (big === "1" ? "day left" : "days left") : (big === "1" ? "hour left" : "hours left");
+    return `<svg class="sensor-svg" viewBox="0 0 120 120" role="presentation" focusable="false">
+      <circle cx="60" cy="60" r="${R}" class="sensor-svg__track"/>
+      <circle cx="60" cy="60" r="${R}" class="sensor-svg__arc" stroke-dasharray="${C.toFixed(2)}" style="stroke-dashoffset:${C.toFixed(2)}" transform="rotate(-90 60 60)" data-c="${C.toFixed(2)}"/>
+      ${ticks}
+      <text x="60" y="62" class="sensor-svg__big">${big}</text>
+      <text x="60" y="80" class="sensor-svg__small">${small}</text>
+    </svg>`;
+  }
+  function drawSensorDial(box, s) {
+    if (!box) return;
+    box.classList.toggle("sensor-dial--soon", !!(s.soon || s.inGrace) && !s.ended);
+    box.classList.toggle("sensor-dial--ended", !!s.ended);
+    box.innerHTML = sensorDialSvg(s);
+    const arc = box.querySelector(".sensor-svg__arc"), c = Number(arc.dataset.c);
+    requestAnimationFrame(() => requestAnimationFrame(() => { arc.style.strokeDashoffset = String(c * (1 - s.fraction)); }));   // sweeps to the time left
+  }
+  function renderSensorSettings() {
+    const tg = el("sensor-toggle");
+    if (!tg) return;
+    const r = sensorRule(state.settings.sensor), s = sensorNow();
+    tg.checked = r.enabled;
+    el("sensor-fields").hidden = !r.enabled;
+    if (!r.enabled) return;
+    const sel = el("sensor-type");
+    if (document.activeElement !== sel) sel.value = r.type;
+    el("sensor-days-field").hidden = r.type !== "other";
+    const days = el("sensor-days");
+    if (document.activeElement !== days) days.value = String(r.wearDays);
+    const started = el("sensor-started");
+    if (document.activeElement !== started) started.value = r.startedAt ? toDatetimeLocalValue(r.startedAt) : "";
+    const status = el("sensor-status"), det = el("sensor-detail");
+    if (!s.tracking) { status.textContent = "Tap New sensor when you put one on."; det.textContent = ""; el("sensor-dial").innerHTML = ""; return; }
+    const left = sensorLeftText(s);
+    status.textContent = left.charAt(0).toUpperCase() + left.slice(1) + ".";
+    status.classList.toggle("pen-status--low", !!(s.soon || s.inGrace || s.ended));
+    det.textContent = `${sensorTypeName(r.type)}, day ${Math.min(s.dayNumber, Math.ceil(r.wearDays))} of ${r.wearDays}. ${s.ended ? "Ended" : "Ends"} ${sensorWhen(s.ended ? s.graceEndsAt : s.endsAt)}${r.graceHours && !s.ended ? `, then ${r.graceHours} h of grace` : ""}.`;
+    drawSensorDial(el("sensor-dial"), s);
+  }
+  function saveSensor(patch) {
+    const before = sensorRule(state.settings.sensor);
+    const next = sensorRule({ ...before, ...patch });
+    if (JSON.stringify(next) !== JSON.stringify(before)) { state.settings.sensor = next; saveState(); }
+    renderSensorSettings(); renderPenNotice(); queueDosingSummaries();
+  }
+  function startNewSensor() {
+    if (supRule().enabled) return openNewSensorSheet();
+    doStartNewSensor(false);
+  }
+  // lot: the box it came from; null = the box expiring first where you are; false = not from your supplies
+  function doStartNewSensor(lot) {
+    const before = structuredClone(state.settings.sensor), suppliesBefore = structuredClone(state.settings.supplies);
+    const at = Date.now();
+    state.settings.sensor = newSensor(state.settings.sensor, at);
+    let spare = "";
+    const r = supRule();
+    if (lot !== false && r.enabled) {
+      state.settings.supplies = usePen(r, "sensors", sensorRule(state.settings.sensor).type, at, lot || null);
+      const st = supStock();
+      const l = lot && st.rp.lots.find(x => x.id === lot);
+      spare = l ? ` · ${l.left} left in that box` : st.byPlace[r.active] ? ` · ${supAvailable(st.byPlace[r.active], "sensors", curSensorType())} spare in ${placeName(r, r.active)}` : "";
+    }
+    saveState(); renderSensorSettings(); renderSupplySettings(); renderPenNotice(); queueDosingSummaries();
+    const s = sensorNow();
+    showUndoToast(`New sensor started: ends ${sensorWhen(s.endsAt)}${spare}`, () => { state.settings.sensor = before; state.settings.supplies = suppliesBefore; saveState(); renderSensorSettings(); renderSupplySettings(); renderPenNotice(); queueDosingSummaries(); });
+  }
+  function openNewSensorSheet() {
+    const { r, rp } = supStock();
+    const choices = penChoices(r, rp, "sensors", curSensorType());   // the type you wear (and boxes with no type set)
+    const suggested = choices.find(c => c.suggested);
+    let pick = suggested ? suggested.lot.id : "none";
+    const s = sensorNow();
+    const row = c => {
+      const d = c.daysToExpiry;
+      const exp = !c.lot.expiry ? "No expiry date" : c.expired ? `Expired ${fmtDate(c.lot.expiry)}` : `Expires ${fmtDate(c.lot.expiry)}${d != null && d <= EXPIRY_SOON_DAYS ? ` (in ${d} ${d === 1 ? "day" : "days"})` : ""}`;
+      return `<button type="button" class="supply-pick${c.expired ? " supply-pick--bad" : ""}" data-pen-lot="${escapeAttr(c.lot.id)}">
+        <span class="supply-pick__main"><b>${escapeHtml(exp)}</b>${c.suggested ? `<span class="supply-tag">Use first</span>` : ""}</span>
+        <span class="supply-pick__sub">${escapeHtml(`${supCount("sensors", c.lot.left, c.lot.insulin)} left in this box · ${c.placeName}`)}</span></button>`;
+    };
+    const here = choices.filter(c => c.here), away = choices.filter(c => !c.here);
+    const api = supplySheet({
+      id: "supsens", title: "Start a new sensor", saveText: "Start new sensor",
+      body: `${s.tracking ? `<div class="sensor-dial sensor-dial--sheet" id="supsens-dial" aria-hidden="true"></div><p class="basal-hint">${escapeHtml(`Now: ${sensorLeftText(s)}.`)}</p>` : ""}
+        <span class="field__label">Take it from</span>
+        <div class="supply-picks" role="radiogroup" aria-label="Which box the new sensor comes from">
+          ${here.length ? here.map(row).join("") : `<p class="supply-empty">${escapeHtml(`No spare ${curSensorType() ? `${supInsulin(curSensorType())} ` : ""}sensors in ${placeName(r, r.active)}.`)}</p>`}
+          ${away.length ? `<span class="supply-picks__group">Somewhere else</span>${away.map(row).join("")}` : ""}
+          <button type="button" class="supply-pick" data-pen-lot="none"><span class="supply-pick__main"><b>Not from my supplies</b></span><span class="supply-pick__sub">A sensor you got some other way: nothing is taken off</span></button>
+        </div>`,
+      onSave(a) { a.close(); doStartNewSensor(pick === "none" ? false : pick); }
+    });
+    if (s.tracking) drawSensorDial(api.$("#supsens-dial"), s);
+    const draw = () => api.$$("[data-pen-lot]").forEach(b => { const on = b.dataset.penLot === pick; b.classList.toggle("is-active", on); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(on)); });
+    api.backdrop.addEventListener("click", e => { const b = e.target.closest("[data-pen-lot]"); if (b) { pick = b.dataset.penLot; draw(); } });
+    draw();
+  }
+  // Calculator: in its last day, in a grace period, or ended
+  function sensorNoticeRows() {
+    const s = sensorNow();
+    if (!s.tracking || !(s.soon || s.inGrace || s.ended)) return [];
+    const stateKey = s.ended ? "ended" : s.inGrace ? "grace" : "soon";
+    const key = `${s.startedAt}:${stateKey}`;
+    if (readPenDismissed().sensor === key) return [];
+    const head = s.ended ? "Sensor ended: start a new one" : s.inGrace ? "Sensor in its grace period: start a new one" : `Sensor ends in ${sensorLeftText(s).replace(/ left$/, "")}: have a new one ready`;
+    const text = `${sensorTypeName(s.rule.type)}, ${s.ended ? "ended" : "ends"} ${sensorWhen(s.ended ? s.graceEndsAt : s.endsAt)}.`;
+    return [`<div class="pen-notice__row"><div class="reminder-card__text"><b>${escapeHtml(head)}</b><span>${escapeHtml(text)}</span></div>
+      <div class="reminder-card__btns"><button type="button" class="reminder-btn" data-sensor-new="1">Start new sensor</button><button type="button" class="reminder-btn" data-sensor-dismiss="${escapeAttr(key)}">Dismiss</button></div></div>`];
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest && e.target.closest("[data-sensor-new], [data-sensor-dismiss]");
+    if (!t) return;
+    if (t.dataset.sensorNew) return startNewSensor();
+    const d = readPenDismissed(); d.sensor = t.dataset.sensorDismiss;
+    try { store.setItem(PEN_DISMISS_KEY, JSON.stringify(d)); } catch (err) { /* shows again next time */ }
+    renderPenNotice();
+  });
+  bind("sensor-toggle", "change", e => {
+    const r = sensorRule(state.settings.sensor);
+    saveSensor(e.target.checked ? (r.startedAt ? { enabled: true } : { enabled: true, startedAt: Date.now() }) : { enabled: false });
+  });
+  bind("sensor-type", "change", e => saveSensor({ type: e.target.value }));
+  bind("sensor-days", "change", e => { const n = parseDecimalInput(e.target.value); if (n >= 1 && n <= 30) saveSensor({ wearDays: n }); else renderSensorSettings(); });
+  bind("sensor-days", "focusout", () => renderSensorSettings());
+  bind("sensor-started", "change", e => { const ts = new Date(e.target.value).getTime(); if (Number.isFinite(ts) && ts <= Date.now() + 5 * 60000) saveSensor({ startedAt: ts }); });
+  bind("sensor-started", "focusout", () => renderSensorSettings());
+  bind("sensor-new", "click", () => startNewSensor());
 
   // ---- Wiring ----
   bind("supply-toggle", "change", e => {
@@ -8757,8 +8924,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     else {
       const sp = supStock().byPlace[r.active];
       const spare = sp ? sp.bolusPen.left + sp.basalPen.left : 0;
-      out.supplies = { text: `${r.holiday ? "On holiday: travel kit" : `In ${placeName(r, r.active)}`}${sp && sp.needles.stocked ? ` · ${supCount("needles", sp.needles.left)}` : ""} · ${spare} spare ${spare === 1 ? "pen" : "pens"}`, warn: supplyAlertsNow().some(a => a.level === "bad" || a.key.startsWith("needles")) };
+      out.supplies = { text: `${r.holiday ? "On holiday: travel kit" : `In ${placeName(r, r.active)}`}${sp && sp.needles.stocked ? ` · ${supCount("needles", sp.needles.left)}` : ""} ${sp && (sp.bolusPen.stocked || sp.basalPen.stocked) ? ` · ${spare} spare ${spare === 1 ? "pen" : "pens"}` : ""}${sp && sp.sensors.stocked ? ` · ${supCount("sensors", sp.sensors.left)}` : ""}`, warn: supplyAlertsNow().some(a => a.level === "bad" || a.key.startsWith("needles")) };
     }
+    const sn = sensorStatus(st.sensor);   // 2.120.0
+    out.sensor = sn.tracking ? { text: `${sensorTypeName(sn.rule.type).replace(/^FreeStyle /, "")} · ${sensorLeftText(sn)}`, warn: !!(sn.soon || sn.inGrace || sn.ended) } : { text: "Not tracked" };
     const hrs = Number(st.checkAfterHours) || 0;
     out.reminders = { text: hrs > 0 ? `Glucose check ${hrs} ${hrs === 1 ? "hour" : "hours"} after meals` : "Glucose check off" };
     return out;
@@ -9244,6 +9413,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
   function renderPenSettings(skip = null) {
     renderSupplySettings();
+    renderSensorSettings();   // 2.120.0
     queueDosingSummaries();   // 2.116.0: the section summaries follow the pens and supplies   // 2.114.0: spare pens and needles follow the pens
     for (const kind of ["bolus", "basal"]) {
       const tg = el(`pen-${kind}-toggle`);
