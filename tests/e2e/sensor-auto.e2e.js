@@ -32,7 +32,7 @@ t.check("start taken from Nightscout", st.settings.sensor.startedAt === changeAt
 t.check("toast says so, with Undo", /New sensor found in Nightscout: started/.test(await dev.text("#undo-toast-message")), await dev.text("#undo-toast-message"));
 t.check("one Libre 3 sensor left the supplies", st.settings.supplies.events.some(e => e.type === "pen" && e.item === "sensors" && e.insulin === "libre3" && e.at === changeAt));
 await goSensor(dev);
-t.check("status: 12 days left", /^1[12] days( \d+ h)? left\.$/.test(await dev.text("#sensor-status")), await dev.text("#sensor-status"));
+t.check("status: 13 days left", /^1[23] days( \d+ h)? left\.$/.test(await dev.text("#sensor-status")), await dev.text("#sensor-status"));
 t.check("Settings says where it came from", /Nightscout's latest sensor change:/.test(await dev.text("#sensor-auto-status")), await dev.text("#sensor-auto-status"));
 if (SHOTS) { await dev.eval(`document.getElementById("sensor-card").scrollIntoView({ block: "start" })`); await sleep(300); await dev.shot(`${SHOTS}/sensor-auto-${W}.png`); }
 await dev.click("#undo-toast-btn"); await sleep(300);
@@ -44,7 +44,7 @@ t.check("an undone Nightscout change isn't used again by itself", st.settings.se
 dev.close();
 
 t.section("NO SENSOR CHANGES IN NIGHTSCOUT: A WARM-UP GAP IS OFFERED");
-seed(now - 14 * D - 5 * H);   // ended 5 h ago
+seed(now - 15 * D - 5 * H);   // ended 5 h ago
 be.mode.nsNoSensor = true;
 const gapStart = Math.floor((now - 3 * H) / 300000) * 300000;
 const entries = [];
@@ -64,7 +64,7 @@ t.check("the question is gone", !/New sensor\?/.test(await notice()));
 dev.close();
 
 t.section("TURNING ONE DOWN");
-seed(now - 14 * D - 5 * H);
+seed(now - 15 * D - 5 * H);
 be.mode.nsNoSensor = true;
 be.glucose = entriesToGlucoseRows(entries, "user-1");
 be.ns.entries = entries.filter(e => e.date > now - 8 * H);

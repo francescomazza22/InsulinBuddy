@@ -328,3 +328,16 @@ test("switching needle counting back on doesn't take off the injections from bef
   s = { ...suppliesRule(s), countNeedles: true, needlesFrom: NOW };
   assert.equal(stockOf(s, "london", h, NOW + 2 * H).needles.left, 99, "only the dose after switching on");
 });
+
+test("another sensor type is a backup: offered after, picked only when the worn type has none", () => {
+  let s = addBox(on(), { place: "london", item: "sensors", insulin: "libre3", count: 1, expiry: "2027-03-31" }, NOW - 5 * DAY);
+  s = addBox(s, { place: "london", item: "sensors", insulin: "libre2", count: 1, expiry: "2027-01-31" }, NOW - 5 * DAY);
+  let r = suppliesRule(s), ch = penChoices(r, replay(r, [], NOW), "sensors", "libre3", NOW);
+  assert.deepEqual(ch.map(c => [c.lot.insulin, !!c.backup, c.suggested]), [["libre3", false, true], ["libre2", true, false]], "the Libre 2 expires first but is a backup");
+  s = usePen(s, "sensors", "libre3", NOW - DAY, ch[0].lot.id);
+  r = suppliesRule(s); ch = penChoices(r, replay(r, [], NOW), "sensors", "libre3", NOW);
+  assert.deepEqual(ch.map(c => [c.lot.insulin, c.suggested]), [["libre2", true]], "no Libre 3 left: the backup is picked");
+  const a = supplyAlerts(r, stockOf(s, "london", []), { pens: { sensors: { tracking: true, daysLeft: 0.5, type: "libre3", typeName: "Libre 3" } } });
+  assert.equal(a[0].level, "warn");
+  assert.match(a[0].text, /You have 1 backup sensor of another type/);
+});

@@ -4706,7 +4706,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (st.bolusPen.stocked || st.bolusPen.left) line("Bolus pens", spare(st.bolusPen.left), "", inUse && st.bolusPen.left <= 0);
     for (const b of st.basalPens) line(b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", spare(b.left));
     if (st.basalPen.stocked && !st.basalPens.length) line("Basal pens", spare(0), "", inUse);
-    for (const x of st.sensorTypes) line(x.type ? `${supInsulin(x.type)} sensors` : "Sensors", `${x.left} spare`);   // 2.120.0: Libre 2 / Libre 3 apart
+    const worn = curSensorType();
+    for (const x of st.sensorTypes) line(x.type ? `${supInsulin(x.type)} sensors` : "Sensors", `${x.left} spare`, worn && x.type && x.type !== worn ? "backup" : "");   // 2.120.0: Libre 2 / Libre 3 apart; 2.123.0: another type is a backup
     if (st.sensors.stocked && !st.sensorTypes.length) line("Sensors", "0 spare", "", inUse);
     const all = [...st.needles.lots, ...st.bolusPen.lots, ...st.basalPens.flatMap(b => b.lots), ...st.sensors.lots].filter(l => l.expiry).sort((a, b) => a.expiry < b.expiry ? -1 : 1);
     const next = all[0];
@@ -4817,7 +4818,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         { name: "Needles", tone: "needles", lots: st.needles.lots, unit: ["needle", "needles"] },
         { name: "Bolus pens", tone: "bolus", lots: st.bolusPen.lots, unit: ["pen", "pens"] },
         ...st.basalPens.map((b, i) => ({ name: b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", tone: i % 2 ? "basal2" : "basal", lots: b.lots, unit: ["pen", "pens"] })),
-        ...st.sensorTypes.map((x, i) => ({ name: x.type ? `${supInsulin(x.type)} sensors` : "Sensors", tone: i % 2 ? "sensors2" : "sensors", lots: x.lots, unit: ["sensor", "sensors"] }))   // 2.120.0
+        ...st.sensorTypes.map((x, i) => ({ name: x.type ? `${supInsulin(x.type)} sensors${curSensorType() && x.type !== curSensorType() ? " (backup)" : ""}` : "Sensors", tone: i % 2 ? "sensors2" : "sensors", lots: x.lots, unit: ["sensor", "sensors"] }))   // 2.120.0
       ].filter(g => g.lots.length);
       const word = (g, n) => g.unit[n === 1 ? 0 : 1];
       const tally = l => {
@@ -5207,9 +5208,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   function doStartNewSensor(lot) {
     const before = structuredClone(state.settings.sensor), suppliesBefore = structuredClone(state.settings.supplies);
     const at = Date.now();
-    state.settings.sensor = newSensor(state.settings.sensor, at);
-    let spare = "";
     const r = supRule();
+    // 2.123.0: a backup of another type (a Libre 2 when you wear Libre 3) makes the new sensor that type
+    const picked = lot ? supStock().rp.lots.find(x => x.id === lot) : null;
+    const type = picked && picked.insulin && SENSOR_TYPES.some(t => t.id === picked.insulin) ? picked.insulin : sensorRule(state.settings.sensor).type;
+    state.settings.sensor = newSensor({ ...sensorRule(state.settings.sensor), type }, at);
+    let spare = "";
     if (lot !== false && r.enabled) {
       state.settings.supplies = usePen(r, "sensors", sensorRule(state.settings.sensor).type, at, lot || null);
       const st = supStock();
@@ -5231,9 +5235,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const exp = !c.lot.expiry ? "No expiry date" : c.expired ? `Expired ${fmtDate(c.lot.expiry)}` : `Expires ${fmtDate(c.lot.expiry)}${d != null && d <= EXPIRY_SOON_DAYS ? ` (in ${d} ${d === 1 ? "day" : "days"})` : ""}`;
       return `<button type="button" class="supply-pick${c.expired ? " supply-pick--bad" : ""}" data-pen-lot="${escapeAttr(c.lot.id)}">
         <span class="supply-pick__main"><b>${escapeHtml(exp)}</b>${c.suggested ? `<span class="supply-tag">Use first</span>` : ""}</span>
-        <span class="supply-pick__sub">${escapeHtml(`${supCount("sensors", c.lot.left, c.lot.insulin)} left in this box · ${c.placeName}`)}</span></button>`;
+        <span class="supply-pick__sub">${escapeHtml(`${supCount("sensors", c.lot.left, c.lot.insulin)} left in this box · ${c.placeName}${c.backup ? " · backup" : ""}`)}</span></button>`;
     };
-    const here = choices.filter(c => c.here), away = choices.filter(c => !c.here);
+    const here = choices.filter(c => c.here && !c.backup), away = choices.filter(c => !c.here && !c.backup), backups = choices.filter(c => c.backup);
     const api = supplySheet({
       id: "supsens", title: "Start a new sensor", saveText: "Start new sensor",
       body: `${s.tracking ? `<div class="sensor-dial sensor-dial--sheet" id="supsens-dial" aria-hidden="true"></div><p class="basal-hint">${escapeHtml(`Now: ${sensorLeftText(s)}.`)}</p>` : ""}
@@ -5241,6 +5245,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         <div class="supply-picks" role="radiogroup" aria-label="Which box the new sensor comes from">
           ${here.length ? here.map(row).join("") : `<p class="supply-empty">${escapeHtml(`No spare ${curSensorType() ? `${supInsulin(curSensorType())} ` : ""}sensors in ${placeName(r, r.active)}.`)}</p>`}
           ${away.length ? `<span class="supply-picks__group">Somewhere else</span>${away.map(row).join("")}` : ""}
+          ${backups.length ? `<span class="supply-picks__group">Backup: another sensor (the new one is then tracked as that type)</span>${backups.map(row).join("")}` : ""}
           <button type="button" class="supply-pick" data-pen-lot="none"><span class="supply-pick__main"><b>Not from my supplies</b></span><span class="supply-pick__sub">A sensor you got some other way: nothing is taken off</span></button>
         </div>`,
       onSave(a) { a.close(); doStartNewSensor(pick === "none" ? false : pick); }

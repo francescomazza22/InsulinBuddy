@@ -262,8 +262,10 @@ export function supplyAlerts(rule, stock, { pens = {}, basalInsulin = null, insu
   // a sensor of the type worn (or a box with no type set) counts as spare
   const snLeft = sn && cur.type ? stock.sensorTypes.filter(x => x.type === cur.type || x.type == null).reduce((t, x) => t + x.left, 0) : sn ? sn.left : 0;
   if (sn && sn.stocked && snLeft <= 0 && !(cur.tracking && cur.daysLeft != null && cur.daysLeft >= 3)) {
-    out.push({ key: `sensors:none:${cur.type || ""}`, level: cur.tracking && cur.daysLeft != null && cur.daysLeft < 1 ? "bad" : "warn", item: "sensors",
-      head: `No spare ${cur.typeName ? `${cur.typeName} ` : ""}sensor in ${stock.name}`, text: cur.tracking && cur.daysLeft != null ? `The one you're wearing has ${dayText(cur.daysLeft)} left.` : "Add a box when you get more." });
+    const backups = cur.type ? stock.sensorTypes.filter(x => x.type && x.type !== cur.type).reduce((t, x) => t + x.left, 0) : 0;   // 2.123.0
+    out.push({ key: `sensors:none:${cur.type || ""}`, level: backups ? "warn" : cur.tracking && cur.daysLeft != null && cur.daysLeft < 1 ? "bad" : "warn", item: "sensors",
+      head: `No spare ${cur.typeName ? `${cur.typeName} ` : ""}sensor in ${stock.name}`,
+      text: `${cur.tracking && cur.daysLeft != null ? `The one you're wearing has ${dayText(cur.daysLeft)} left.` : "Add a box when you get more."}${backups ? ` You have ${backups} backup ${backups === 1 ? "sensor" : "sensors"} of another type.` : ""}` });
   }
   for (const l of stock.expired) out.push({ key: `exp:${l.id}`, level: "bad", item: l.item, lot: l.id, head: `${lotName(l, insulinName)} past expiry in ${stock.name}`, text: `${l.left} ${unitWord(l.item, l.left)} expired ${fmtDate(l.expiry)}. Throw them away.` });
   for (const l of stock.expiring) out.push({ key: `soon:${l.id}`, level: "warn", item: l.item, lot: l.id, head: `${lotName(l, insulinName)} expiring soon in ${stock.name}`, text: `${l.left} ${unitWord(l.item, l.left)} expire ${fmtDate(l.expiry)}${l.daysToExpiry === 0 ? " (today)" : ` (in ${l.daysToExpiry} ${l.daysToExpiry === 1 ? "day" : "days"})`}. They're used first.` });
@@ -340,7 +342,18 @@ export function penChoices(rule, rp, item, insulin = null, now = Date.now()) {
       out.push({ lot: l, place, placeName: (r.places.find(p => p.id === place) || {}).name || "", here: place === r.active, expired: d != null && d < 0, daysToExpiry: d, suggested: false });
     }
   }
-  const pick = out.find(c => c.here && !c.expired) || out.find(c => !c.expired);
+  // 2.123.0: sensors of another type are backups (Francesco keeps a Libre 2 in case): listed after, picked only when
+  // there's nothing in date of the type worn
+  if (item === "sensors" && insulin) {
+    for (const place of order) {
+      for (const l of rp.lots.filter(x => x.place === place && x.item === "sensors" && x.left > 0 && x.insulin && x.insulin !== insulin).sort(fefo)) {
+        const d = l.expiry ? daysTo(l.expiry, now) : null;
+        out.push({ lot: l, place, placeName: (r.places.find(p => p.id === place) || {}).name || "", here: place === r.active, expired: d != null && d < 0, daysToExpiry: d, suggested: false, backup: true });
+      }
+    }
+  }
+  const main = out.filter(c => !c.backup);
+  const pick = main.find(c => c.here && !c.expired) || main.find(c => !c.expired) || out.find(c => c.here && !c.expired) || out.find(c => !c.expired);
   if (pick) pick.suggested = true;
   return out;
 }

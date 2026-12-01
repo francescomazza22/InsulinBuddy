@@ -4,15 +4,16 @@
 // Pure: nothing here talks to the sensor, Nightscout or Apple Health, and nothing here changes a dose.
 
 export const SENSOR_TYPES = [
-  { id: "libre3", name: "FreeStyle Libre 3", days: 14, grace: 0 },
-  { id: "libre2", name: "FreeStyle Libre 2", days: 14, grace: 0 },
+  // 2.123.0: Francesco's Libre 2 and Libre 3 both last 15 days (the Plus versions)
+  { id: "libre3", name: "FreeStyle Libre 3", days: 15, grace: 0 },
+  { id: "libre2", name: "FreeStyle Libre 2", days: 15, grace: 0 },
   { id: "g7", name: "Dexcom G7", days: 10, grace: 12 },
   { id: "g6", name: "Dexcom G6", days: 10, grace: 0 },
   { id: "simplera", name: "Simplera", days: 7, grace: 0 },
   { id: "other", name: "Other", days: 14, grace: 0 }
 ];
 const BY_ID = Object.fromEntries(SENSOR_TYPES.map(t => [t.id, t]));
-export const SENSOR_DEFAULTS = { enabled: false, type: "libre3", wearDays: 14, graceHours: 0, startedAt: null };
+export const SENSOR_DEFAULTS = { enabled: false, type: "libre3", wearDays: 15, graceHours: 0, startedAt: null };
 export const SENSOR_SOON_HOURS = 24;   // under a day left: time to have the next one ready
 const H = 3600000, DAY = 24 * H;
 const num = v => { const n = typeof v === "string" ? Number(v.trim().replace(",", ".")) : v; return typeof n === "number" && isFinite(n) ? n : NaN; };

@@ -2,6 +2,16 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.123.0",
+    summary: "Libre 2 and Libre 3 last 15 days, and another sensor type is kept as a backup.",
+    changes: [
+      "FreeStyle Libre 2 and Libre 3 now last 15 days (they were 14). Your sensor's days left, the dial and the warnings use the new length straight away",
+      "Sensors of a type you don't wear (your Libre 2 while you wear Libre 3) are backups: London shows them marked backup, New sensor lists them last under Backup and only picks one when you have no sensor of your own type left. Picking one makes the new sensor that type",
+      "With no spare of your own type, the warning says how many backups you still have",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.122.0",
     summary: "Needles can be kept as whole boxes instead of counted per injection.",
     changes: [

@@ -7,6 +7,7 @@ const NOW = Date.UTC(2026, 11, 1, 18, 0);
 
 test("sensor settings: known types set their own wear length; Other keeps the days typed", () => {
   assert.deepEqual(sensorRule(null), SENSOR_DEFAULTS);
+  assert.equal(sensorRule({ type: "libre2", wearDays: 14 }).wearDays, 15, "Libre 2 and 3 last 15 days, whatever was saved");
   assert.deepEqual(sensorRule({ type: "g7", wearDays: 3, graceHours: 1 }), { enabled: false, type: "g7", wearDays: 10, graceHours: 12, startedAt: null });
   assert.equal(sensorRule({ type: "other", wearDays: "7,5" }).wearDays, 7.5);
   assert.equal(sensorRule({ type: "other", wearDays: 90 }).wearDays, 14, "out of range falls back");
@@ -15,13 +16,13 @@ test("sensor settings: known types set their own wear length; Other keeps the da
 });
 
 test("days left, soon, ended, grace", () => {
-  const libre = newSensor({ type: "libre3" }, NOW - 8 * DAY - 4 * H);
+  const libre = newSensor({ type: "libre3" }, NOW - 9 * DAY - 4 * H);   // 15-day sensor (2.123.0)
   let s = sensorStatus(libre, NOW);
   assert.equal(s.tracking, true);
   assert.equal(sensorLeftText(s, NOW), "5 days 20 h left");
-  assert.equal(s.dayNumber, 9);
+  assert.equal(s.dayNumber, 10);
   assert.equal(s.soon, false);
-  assert.ok(Math.abs(s.fraction - (5 * DAY + 20 * H) / (14 * DAY)) < 1e-9);
+  assert.ok(Math.abs(s.fraction - (5 * DAY + 20 * H) / (15 * DAY)) < 1e-9);
   s = sensorStatus(libre, NOW + 5 * DAY + 15 * H);
   assert.equal(s.soon, true);
   assert.equal(sensorLeftText(s, NOW + 5 * DAY + 15 * H), "5 h left");
@@ -63,7 +64,7 @@ test("warm-up gaps: an hour without readings between steady stretches", () => {
 });
 
 test("advice: Nightscout wins; a gap is only suggested near the end of the current sensor", () => {
-  const rule = newSensor({ type: "libre3" }, NOW - 14 * DAY - 3 * H);   // ended 3 h ago
+  const rule = newSensor({ type: "libre3" }, NOW - 15 * DAY - 3 * H);   // ended 3 h ago
   assert.deepEqual(sensorStartAdvice(rule, { nsChange: NOW - 2 * H, now: NOW }), { apply: NOW - 2 * H, source: "nightscout" });
   assert.equal(sensorStartAdvice(rule, { nsChange: rule.startedAt + 10 * 60000, now: NOW }), null, "the same change we already have");
   const gap = { startedAt: NOW - 2 * H, resumedAt: NOW - H, gapMin: 60 };
