@@ -3012,3 +3012,68 @@ button.batch-action small { display: block; font-size: var(--fs-s); color: var(-
 .batch-action--danger .batch-action__icon { background: color-mix(in srgb, var(--brick) 14%, transparent); color: var(--brick); }
 .batch-action--danger b { color: var(--brick); }
 @media (prefers-reduced-motion: reduce) { button.shelf-row { transition: none; } }
+
+/* ================= Time-based ratios (2.125.0) =================
+   A 24-hour dial: each range an arc in its colour around the clock (midnight at the top), the hand at now, the ratio in use
+   in the middle; beside it what's in use, until when, and what comes next; day chips preview another day. Rows: a time-of-day
+   icon in the range's colour, hours, Now on the one in use, the ratio. */
+.rdial-wrap { margin: 0 0 var(--space-m); }
+.rdial { display: flex; align-items: center; gap: var(--space-m); }
+.rdial__svg { flex: none; width: min(46vw, 210px); height: auto; overflow: visible; }
+@media (min-width: 700px) { .rdial__svg { width: 210px; } }
+.rdial__track { fill: none; stroke: color-mix(in srgb, var(--ink-soft) 14%, transparent); stroke-width: 24; }
+.rdial__seg { fill: none; stroke-width: 24; stroke-linecap: butt; }
+.rdial__seg path, .rdial__seg circle { fill: none; }
+.rdial__seg.is-now { stroke-width: 30; }
+.rdial__tick { stroke: var(--ink-soft); stroke-opacity: 0.45; stroke-width: 1.2; stroke-linecap: round; }
+.rdial__tick--major { stroke-opacity: 0.8; stroke-width: 1.8; }
+.rdial__hour { font: 600 9.5px var(--font-ui); fill: var(--ink-soft); text-anchor: middle; }
+.rdial__hand { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.rdial__hand-dot { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.rdial__small { font: 600 10.5px var(--font-ui); fill: var(--ink-soft); text-anchor: middle; letter-spacing: 0.02em; }
+.rdial__big { font: 800 25px var(--font-ui); fill: var(--ink); text-anchor: middle; }
+.rdial__name { font: 600 11px var(--font-ui); fill: var(--ink-soft); text-anchor: middle; }
+.rdial-now { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rdial-now__label { font-size: var(--fs-xs); font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; }
+.rdial-now__ratio { font-size: var(--fs-l); font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rdial-now__ratio b { font-weight: 800; }
+.rdial-now__until { font-size: var(--fs-s); color: var(--ink-soft); }
+.rdial-now__next { margin-top: var(--space-xs); padding-top: var(--space-xs); border-top: 1px solid var(--line); font-size: var(--fs-s); color: var(--ink-soft); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rdial-now__next b { color: var(--ink); }
+.rdial-now__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--rc); flex: none; }
+.rdial-days { display: flex; gap: 4px; margin-top: var(--space-s); }
+.rdial-day { position: relative; flex: 1; min-height: 34px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); font: inherit; font-size: var(--fs-s); font-weight: 600; cursor: pointer; padding: 0; }
+.rdial-day.is-today { color: var(--ink); border-color: color-mix(in srgb, var(--acc-1) 55%, var(--line)); }
+.rdial-day.is-on { background: var(--acc-fill); border-color: var(--acc-fill); color: var(--on-acc); }
+.rdial-day__dot { position: absolute; top: 4px; right: 6px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.ratio-list { display: grid; gap: var(--space-xs); }
+.ratio-row.ratio-row--time { position: relative; overflow: hidden; background: color-mix(in srgb, var(--rc) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--rc) 25%, var(--line)); padding: var(--space-s) var(--space-s) var(--space-s) calc(var(--space-s) + 4px); border-radius: var(--radius-m); }
+.ratio-row.ratio-row--time::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--rc); }
+.ratio-row.ratio-row--time.is-now { border-color: var(--rc); box-shadow: 0 0 0 1px var(--rc) inset; }
+.ratio-row--time .ratio-row__top { gap: var(--space-s); }
+.ratio-row__icon { width: 36px; height: 36px; border-radius: 50%; background: var(--rc); color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+.ratio-row__icon svg { width: 20px; height: 20px; }
+.ratio-row--time .ratio-row__text { flex: 1; min-width: 0; }
+.ratio-row--time .ratio-row__name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ratio-row--time .ratio-row__top > span.ratio-row__icon { flex: none; position: relative; }
+.ratio-row--time .ratio-row__top > span.ratio-row__text { flex: 1; min-width: 0; }
+.ratio-row--time .ratio-row__time { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ratio-row__now { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font-size: 9px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--rc); background: var(--surface); border: 1.5px solid var(--rc); border-radius: var(--radius-pill); padding: 0 4px; line-height: 13px; }
+@media (max-width: 420px) { .ratio-row--time .ratio-row__chev { display: none; } }
+.ratio-row--time .ratio-row__value { font-size: var(--fs-m); font-weight: 800; border-color: color-mix(in srgb, var(--rc) 45%, var(--line)); }
+.ratio-row__chev { width: 18px; height: 18px; flex: none; color: var(--ink-soft); transition: transform 0.15s ease; }
+.ratio-row__top[aria-expanded="true"] .ratio-row__chev { transform: rotate(180deg); }
+.ratio-row--time .ratio-row__edit { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-s); min-width: 0; }
+.ratio-row--time .ratio-name input, .ratio-hours input { min-width: 0; width: 100%; box-sizing: border-box; }
+.ratio-row--time .day-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.ratio-row--time .day-chips__label { grid-column: 1 / -1; }
+.ratio-row--time .day-chip { min-width: 0; padding: 0 2px; }
+.ratio-row--time .ratio-row__edit[hidden] { display: none; }
+.ratio-hours { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-s); }
+.ratio-hours label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); }
+.ratio-hours input[type="time"] { width: 100%; box-sizing: border-box; }
+.ratio-row--time .ratio-x { font-weight: 600; }
+.ratio-row--time .day-chips { margin-top: 0; }
+button.ratio-row__delete { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-2xs); border: 1px solid color-mix(in srgb, var(--brick) 40%, var(--line)); background: none; color: var(--brick); font: inherit; font-size: var(--fs-s); font-weight: 600; border-radius: var(--radius-pill); padding: var(--space-2xs) var(--space-s); cursor: pointer; }
+button.ratio-row__delete svg { width: 15px; height: 15px; }
+@media (prefers-reduced-motion: reduce) { .ratio-row__chev { transition: none; } }

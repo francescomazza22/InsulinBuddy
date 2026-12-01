@@ -2,6 +2,17 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.125.0",
+    summary: "Time-based ratios, redrawn as a 24-hour dial.",
+    changes: [
+      "Settings > Dosing > Time-based ratios now opens with a 24-hour clock: each range is an arc in its colour (midnight at the top, 06 on the right, 12 at the bottom, 18 on the left), the hand shows now, and the middle shows the ratio in use. Beside it: the range in use, until when, and the one that comes next",
+      "Day chips under the dial show another day's ratios, so your Sunday ranges can be seen where they apply. A dot marks the days with their own ranges",
+      "Each range has an icon for its time of day (sunrise, sun, sunset, moon) in its colour, its hours on one line, and NOW on the one in use",
+      "Tap a range to edit it: name, From / To, the ratio, the days. Delete is now inside the edit panel and asks first, with an Undo, so a stray tap can't remove a range",
+      "Nothing about doses or the maths changed: the same ranges, ratios and days are used exactly as before"
+    ]
+  },
+  {
     version: "2.124.0",
     summary: "Your supplies, redrawn: one colour and icon per type, boxes in batches with a calendar for the expiry.",
     changes: [

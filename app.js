@@ -137,6 +137,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   let sensorSuggestion = null, sensorCheckBusy = false;
   const DOSING_OPEN_KEY = "insulinBuddy.dosingOpen";   // 2.116.0: which Settings > Dosing sections are open on this device
   const DOSE_SECS = ["meal", "basal", "pens", "sensor", "supplies", "reminders"];
+  let ratioDialDay = null;   // 2.125.0: the day the ratio dial shows (null = today)
+  const DAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   let dosingSumQueued = false;   // up here: start-up can draw the pens (which queue the summaries) before later lines run   // 2.114.0: dismissed needle / spare pen / expiry notices
   const penOtherOpen = { bolus: false, basal: false };   // "Other size" picked: keep the box open even for a listed size
 
@@ -10536,42 +10538,75 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     return (1.05) / (L + 0.05) >= (L + 0.05) / 0.05 ? "#fff" : "#000";
   }
   function renderTimeline() {
-    const bar = el("timeline-bar");
-    bar.innerHTML = "";
-    // Brackets can overlap (a Sunday one over the everyday one), so draw what is actually in force today, in 15-minute steps.
-    const today = new Date().getDay(), segs = [];
+    // 2.125.0: a 24-hour dial instead of the old bar. Each range in force on the chosen day is an arc around the clock (midnight
+    // at the top), the hand shows now, and the middle shows the ratio in use. Day chips under it preview another day, so a
+    // Sunday-only range can be seen in place. Drawn from what is actually in force (ranges can overlap), in 15-minute steps.
+    const box = el("timeline-bar");
+    if (!box) return;
+    const now = new Date(), today = now.getDay(), day = ratioDialDay == null ? today : ratioDialDay;
+    const segs = [];
     for (let m = 0; m < 1440; m += 15) {
-      const r = ratioMatch(state.settings.timeRatios, m, today);
+      const r = ratioMatch(state.settings.timeRatios, m, day);
       if (!r) continue;
       const last = segs[segs.length - 1];
       if (last && last.r === r && last.end === m) last.end = m + 15; else segs.push({ start: m, end: m + 15, r });
     }
-    // Full "Morning · 1:10" only where it fits; a narrow slice shows just its ratio, a sliver shows nothing (the rows below name every range).
-    const barPx = bar.clientWidth || 320, fits = (text, px) => text.length * 6.6 + 12 <= px;
-    segs.forEach(seg => {
-      const width = ((seg.end - seg.start) / 1440) * 100;
-      if (width <= 0) return;
-      const div = document.createElement("div");
-      div.className = "timeline__seg";
-      div.style.width = width + "%";
-      div.style.background = seg.r.color;
-      // White or black text, whichever reads better on this range's own colour (2.68.7: white on a light colour was hard to read).
-      if (readableTextOn(seg.r.color) === "#000") { div.style.color = "#000"; div.classList.add("timeline__seg--dark-text"); }
-      const px = width / 100 * barPx, full = `${seg.r.name} · ${ratioText(seg.r.ratio)}`, short = `${ratioText(seg.r.ratio)}`;
-      div.textContent = fits(full, px) ? full : fits(short, px) ? short : "";
-      div.title = full;
-      bar.appendChild(div);
-    });
-
-    const now = new Date();
-    const nowMinutes = now.getHours() * 60 + now.getMinutes();
-    const marker = document.createElement("div");
-    marker.className = "timeline__now";
-    marker.style.left = ((nowMinutes / 1440) * 100) + "%";
-    marker.title = "Now";
-    bar.appendChild(marker);
+    if (segs.length > 1 && segs[0].r === segs[segs.length - 1].r && segs[0].start === 0 && segs[segs.length - 1].end === 1440) { segs[0].start = segs[segs.length - 1].start - 1440; segs.pop(); }   // a range over midnight is one arc
+    const C = 110, R = 78, W = 24;
+    const pt = (min, rad) => { const a = (min / 1440) * 2 * Math.PI - Math.PI / 2; return [C + rad * Math.cos(a), C + rad * Math.sin(a)]; };
+    const arc = (s, e) => {
+      const gap = segs.length > 1 ? 4 : 0;   // a hair between ranges
+      const a = s + gap, b = Math.max(a + 1, e - gap);
+      if (b - a >= 1439) return `<circle cx="${C}" cy="${C}" r="${R}"/>`;
+      const [x1, y1] = pt(a, R), [x2, y2] = pt(b, R);
+      return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A${R} ${R} 0 ${b - a > 720 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}"/>`;
+    };
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const onToday = day === today;
+    const cur = ratioMatch(state.settings.timeRatios, onToday ? nowMin : 12 * 60, day);
+    const at = onToday ? nowMin : 720;
+    const inSeg = sg => sg.start < 0 ? (at >= sg.start + 1440 || at < sg.end) : (at >= sg.start && at < sg.end);
+    const curSeg = cur && segs.find(sg => sg.r === cur && inSeg(sg));
+    const hhmm = m => `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0")}:${String(((m % 60) + 60) % 60).padStart(2, "0")}`;
+    let ticks = "";
+    for (let h = 0; h < 24; h++) {
+      const [x1, y1] = pt(h * 60, R + W / 2 + 3), [x2, y2] = pt(h * 60, R + W / 2 + (h % 6 ? 6 : 10));
+      ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="rdial__tick${h % 6 ? "" : " rdial__tick--major"}"/>`;
+    }
+    const labels = [0, 6, 12, 18].map(h => { const [x, y] = pt(h * 60, R - W / 2 - 11); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" class="rdial__hour">${String(h).padStart(2, "0")}</text>`; }).join("");
+    const arcs = segs.map(sg => `<g class="rdial__seg${cur && sg.r === cur ? " is-now" : ""}" stroke="${escapeAttr(sg.r.color)}"><title>${escapeHtml(`${sg.r.name} · ${ratioText(sg.r.ratio)} · ${hhmm(sg.start)}–${hhmm(sg.end)}`)}</title>${arc(sg.start, sg.end)}</g>`).join("");
+    let hand = "";
+    if (onToday) {
+      const [hx, hy] = pt(nowMin, R + W / 2 + 2), [ix, iy] = pt(nowMin, R - W / 2 - 2);
+      hand = `<line x1="${ix.toFixed(1)}" y1="${iy.toFixed(1)}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" class="rdial__hand"/><circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="4" class="rdial__hand-dot"/>`;
+    }
+    const centre = cur
+      ? `<text x="${C}" y="${C - 14}" class="rdial__small">${onToday ? "Now" : DAY_LONG[day]}</text><text x="${C}" y="${C + 12}" class="rdial__big">${escapeHtml(ratioText(cur.ratio))}</text><text x="${C}" y="${C + 32}" class="rdial__name">${escapeHtml(cur.name.length > 16 ? cur.name.slice(0, 15) + "…" : cur.name)}</text>`
+      : `<text x="${C}" y="${C + 4}" class="rdial__small">No range</text>`;
+    // Beside the dial: what's in force now, until when, and what comes next
+    let side = "";
+    if (cur && curSeg) {
+      const next = segs[(segs.indexOf(curSeg) + 1) % segs.length];
+      side = `<div class="rdial-now__label">${onToday ? "In use now" : `${DAY_LONG[day]} at noon`}</div>
+        <div class="rdial-now__ratio" style="--rc:${escapeAttr(cur.color)}"><span class="rdial-now__dot"></span>${escapeHtml(cur.name)} <b>${escapeHtml(ratioText(cur.ratio))}</b></div>
+        <div class="rdial-now__until">until ${hhmm(curSeg.end)}</div>
+        ${next && next !== curSeg ? `<div class="rdial-now__next" style="--rc:${escapeAttr(next.r.color)}"><span class="rdial-now__dot"></span>Then ${escapeHtml(next.r.name)} <b>${escapeHtml(ratioText(next.r.ratio))}</b></div>` : ""}`;
+    }
+    const special = new Set(state.settings.timeRatios.flatMap(r => bracketDays(r)));
+    const chips = [1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="rdial-day${d === day ? " is-on" : ""}${d === today ? " is-today" : ""}" data-dial-day="${d}" aria-pressed="${d === day}" aria-label="${escapeAttr(`${DAY_LONG[d]}${d === today ? " (today)" : ""}${special.has(d) ? ", has its own ranges" : ""}`)}">${DAY_NAMES[d].slice(0, 2)}${special.has(d) ? `<span class="rdial-day__dot"></span>` : ""}</button>`).join("");
+    box.innerHTML = `<div class="rdial"><svg class="rdial__svg" viewBox="0 0 220 220" role="img" aria-label="${escapeAttr(`Ratios through ${onToday ? "today" : DAY_LONG[day]}: ${segs.map(sg => `${sg.r.name} ${ratioText(sg.r.ratio)} from ${hhmm(sg.start)}`).join(", ")}`)}">
+        <circle cx="${C}" cy="${C}" r="${R}" class="rdial__track"/>${arcs}${ticks}${labels}${hand}${centre}</svg>
+        <div class="rdial-now">${side}</div></div>
+      <div class="rdial-days" role="group" aria-label="Show the ratios for a day">${chips}</div>`;
   }
 
+  bind("timeline-bar", "click", e => {
+    const b = e.target.closest("[data-dial-day]");
+    if (!b) return;
+    const d = Number(b.dataset.dialDay);
+    ratioDialDay = d === new Date().getDay() ? null : d;
+    renderTimeline();
+  });
   // Renaming a range or activity: meals are tied to a range by its name, so past meals follow the new name and the
   // insights keep them together. Names stay unique (the reports group by name); a blank or taken name is refused.
   function renameRatio(list, r, raw) {
@@ -10586,37 +10621,46 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
 
   // Panels that were open stay open when the list is redrawn (plus any ids passed in, e.g. a range just added).
+  // 2.125.0: each range a row with a time-of-day icon in its colour, its hours (a day-limited one names its days), Now on the
+  // one in use and its ratio; tap to edit. Delete lives in the edit panel (with a check and Undo), so a stray tap can't remove one.
+  function ratioTimeIcon(start) {
+    const h = Number(String(start || "0").split(":")[0]);
+    const p = h >= 4 && h < 11 ? '<path d="M3 18h18M7 18a5 5 0 0110 0M12 7V4M5.6 10.6L4 9M18.4 10.6L20 9"/>'   // sunrise
+      : h >= 11 && h < 15 ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'   // sun
+      : h >= 15 && h < 20 ? '<path d="M3 18h18M7 18a5 5 0 0110 0M12 9V6M9 4l3 2 3-2"/>'   // sunset
+      : '<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>';   // night
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  }
   function renderTimeRatioList(alsoOpen = []) {
     const box = el("time-ratio-list");
     const open = new Set([...box.querySelectorAll(".ratio-row__edit:not([hidden])")].map(x => x.id.slice(5)).concat(alsoOpen));
+    const now = new Date(), inUse = ratioMatch(state.settings.timeRatios, now.getHours() * 60 + now.getMinutes(), now.getDay());
     box.innerHTML = "";
     state.settings.timeRatios.forEach(r => {
       const row = document.createElement("div");
-      row.className = "ratio-row";
-      row.style.borderLeft = `4px solid ${escapeAttr(r.color)}`;
-      row.style.background = `${escapeAttr(r.color)}12`;
+      row.className = `ratio-row ratio-row--time${r === inUse ? " is-now" : ""}`;
+      row.style.setProperty("--rc", r.color);
       row.innerHTML = `
-        <div class="ratio-row__top" data-toggle="${escapeAttr(r.id)}" style="cursor:pointer;">
-          <span>
+        <div class="ratio-row__top" data-toggle="${escapeAttr(r.id)}" role="button" tabindex="0" aria-expanded="${open.has(r.id)}">
+          <span class="ratio-row__icon" aria-hidden="true">${ratioTimeIcon(r.start)}${r === inUse ? `<span class="ratio-row__now">Now</span>` : ""}</span>
+          <span class="ratio-row__text">
             <span class="ratio-row__name">${escapeHtml(r.name)}</span>
             <span class="ratio-row__time">${r.start} – ${r.end}${daysLabel(r) ? ` · ${daysLabel(r)}` : ""}</span>
           </span>
           <span class="ratio-row__value">${ratioText(r.ratio)}</span>
-          <button class="ratio-row__del" data-del="${escapeAttr(r.id)}" aria-label="Delete" style="margin-left:4px;">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-9 0l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <svg class="ratio-row__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </div>
         <div class="ratio-row__edit" id="edit-${escapeAttr(r.id)}"${open.has(r.id) ? "" : " hidden"}>
           <label class="ratio-name"><span>Name</span><input type="text" value="${escapeAttr(r.name)}" maxlength="40" data-field="name" data-id="${escapeAttr(r.id)}" autocomplete="off"></label>
-          <input type="time" value="${r.start}" data-field="start" data-id="${escapeAttr(r.id)}">
-          <span>to</span>
-          <input type="time" value="${r.end}" data-field="end" data-id="${escapeAttr(r.id)}">
-          <span class="ratio-x">1 unit per <input type="number" min="1" value="${r.ratio}" data-field="ratio" data-id="${escapeAttr(r.id)}"> g</span>
+          <div class="ratio-hours"><label><span>From</span><input type="time" value="${r.start}" data-field="start" data-id="${escapeAttr(r.id)}"></label>
+            <label><span>To</span><input type="time" value="${r.end}" data-field="end" data-id="${escapeAttr(r.id)}"></label></div>
+          <span class="ratio-x">1 unit per <input type="number" min="1" value="${r.ratio}" data-field="ratio" data-id="${escapeAttr(r.id)}"> g carbs</span>
           <div class="day-chips" role="group" aria-label="Days this range applies">
             <span class="day-chips__label">Days</span>
             ${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="day-chip${bracketDays(r).length === 0 || bracketDays(r).includes(d) ? " is-on" : ""}" data-day="${d}" data-id="${escapeAttr(r.id)}" aria-pressed="${bracketDays(r).length === 0 || bracketDays(r).includes(d)}">${DAY_NAMES[d]}</button>`).join("")}
           </div>
           <p class="day-chips__hint">${bracketDays(r).length ? "Only on the days lit. Where it overlaps an every-day range, this one is used on those days." : "All days lit means every day. Untick days to make this a special range, for example Sunday only."}</p>
+          <button type="button" class="ratio-row__delete" data-del="${escapeAttr(r.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Delete this range</button>
         </div>
       `;
       box.appendChild(row);
@@ -10639,16 +10683,40 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const del = e.target.closest("[data-del]");
     if (del) {
       if (state.settings.timeRatios.length <= 1) { dialogs.alert("You need at least one time range."); return; }
-      state.settings.timeRatios = state.settings.timeRatios.filter(r => r.id !== del.dataset.del);
-      saveState(); renderTimeline(); renderTimeRatioList();
+      const r = state.settings.timeRatios.find(x => x.id === del.dataset.del);
+      if (!r) return;
+      dialogs.confirm(`Delete ${r.name} (${r.start} – ${r.end}, ${ratioText(r.ratio)})? Meals already logged keep their ratio.`, { title: "Delete range", confirmText: "Delete", danger: true }).then(ok => {
+        if (!ok) return;
+        const before = structuredClone(state.settings.timeRatios);
+        state.settings.timeRatios = state.settings.timeRatios.filter(x => x.id !== r.id);
+        saveState(); renderTimeline(); renderTimeRatioList(); queueDosingSummaries();
+        showUndoToast(`${r.name} deleted`, () => { state.settings.timeRatios = before; saveState(); renderTimeline(); renderTimeRatioList(); queueDosingSummaries(); });
+      });
       return;
     }
     const toggle = e.target.closest("[data-toggle]");
     if (toggle) {
       const box = el("edit-" + toggle.dataset.toggle);
       box.hidden = !box.hidden;
+      toggle.setAttribute("aria-expanded", String(!box.hidden));
     }
   });
+  bind("time-ratio-list", "keydown", e => {   // the row is a button for the keyboard too
+    const t = e.target.closest && e.target.closest("[data-toggle]");
+    if (t && e.target === t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); t.click(); }
+  });
+  // The dial's hand and the Now mark move on: redrawn every minute while Dosing is on screen, and on coming back
+  setInterval(() => { if (!document.hidden && el("timeline-bar") && el("timeline-bar").offsetParent) { renderTimeline(); refreshNowMark(); } }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && el("timeline-bar") && el("timeline-bar").offsetParent) { renderTimeline(); refreshNowMark(); } });
+  function refreshNowMark() {
+    const now = new Date(), inUse = ratioMatch(state.settings.timeRatios, now.getHours() * 60 + now.getMinutes(), now.getDay());
+    for (const top of el("time-ratio-list").querySelectorAll("[data-toggle]")) {
+      const on = !!inUse && top.dataset.toggle === inUse.id, row = top.closest(".ratio-row"), badge = top.querySelector(".ratio-row__now");
+      row.classList.toggle("is-now", on);
+      if (on && !badge) top.querySelector(".ratio-row__icon").insertAdjacentHTML("beforeend", `<span class="ratio-row__now">Now</span>`);
+      if (!on && badge) badge.remove();
+    }
+  }
   // Edits change the range in place and only refresh the row's summary line and the timeline. The list is never rebuilt
   // under the field being edited: iPhone's time wheel fires change events while it is still open, and rebuilding the
   // list destroyed the field (closing or breaking the picker, and sending later spins to a field no longer on the page).
@@ -10659,6 +10727,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     top.querySelector(".ratio-row__name").textContent = r.name;
     top.querySelector(".ratio-row__time").textContent = `${r.start} – ${r.end}${daysLabel(r) ? ` · ${daysLabel(r)}` : ""}`;
     top.querySelector(".ratio-row__value").textContent = ratioText(r.ratio);
+    const ic = top.querySelector(".ratio-row__icon"), svg = ic.querySelector("svg");   // 2.125.0: the icon follows the start time
+    if (svg) svg.outerHTML = ratioTimeIcon(r.start);
+    refreshNowMark();
   }
   function timeRatioFieldValue(r, field, raw) {
     if (field === "start" || field === "end") return normalizeTime(raw);
