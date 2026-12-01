@@ -2,6 +2,15 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.127.0",
+    summary: "Pens in their makers' colours.",
+    changes: [
+      "The bolus pen picture is now NovoRapid's colours: the dark Novo blue pen with orange. The basal pen follows the insulin set in Basal insulin: Levemir is Novo blue with green, and Lantus is grey with purple (colours from the makers' leaflets). Any other basal insulin keeps the purple",
+      "The same colours are used for the pens in your boxes: bolus pens orange, Levemir green, Lantus purple. Backup sensors are now grey, so they aren't confused with the orange NovoRapid",
+      "A pen running low keeps its own colour (the words already say it's low). An empty pen still turns red"
+    ]
+  },
+  {
     version: "2.126.0",
     summary: "Full-width Dosing sections and redone activity ratios.",
     changes: [

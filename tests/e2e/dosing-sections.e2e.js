@@ -37,6 +37,11 @@ t.check("its cards show", await dev.eval(`document.getElementById("pen-bolus-car
 t.check("others stay closed", !(await open("meal")));
 await sleep(300);
 t.check("the pen picture is full for a new pen, the basal one hidden (not tracked)", (await dev.eval(`document.querySelector("#pen-bolus-graphic .pen-svg__liquid").style.transform`)) === "scaleX(1)" && await dev.eval(`document.getElementById("pen-basal-graphic").hidden || !document.getElementById("pen-basal-graphic").offsetParent`));
+t.check("2.127.0: the bolus pen in NovoRapid colours (Novo blue body, orange)", await dev.eval(`(() => { const g = document.getElementById("pen-bolus-graphic"); const cs = getComputedStyle(g.querySelector(".pen-svg__body")), lq = getComputedStyle(g.querySelector(".pen-svg__liquid")); return g.classList.contains("pen-graphic--novorapid") && cs.fill === "rgb(1, 33, 105)" && lq.fill === "rgb(255, 130, 0)"; })()`));
+t.check("the basal pen follows the insulin: Lantus", await dev.eval(`document.getElementById("pen-basal-graphic").classList.contains("pen-graphic--lantus")`));
+await dev.eval(`(() => { const s = document.getElementById("basal-plan-insulin"); s.value = "levemir"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(300);
+t.check("…then Levemir (green), not Lantus", await dev.eval(`(() => { const g = document.getElementById("pen-basal-graphic"); return g.classList.contains("pen-graphic--levemir") && !g.classList.contains("pen-graphic--lantus") && getComputedStyle(g.querySelector(".pen-svg__liquid")).fill === "rgb(0, 171, 132)"; })()`));
+await dev.eval(`(() => { const s = document.getElementById("basal-plan-insulin"); s.value = "lantus"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(300);
 t.check("open state saved on this device", JSON.parse(await dev.eval(`localStorage.getItem("insulinBuddy.dosingOpen")`)).pens === true);
 await dev.eval(`(() => { const s = document.getElementById("pen-bolus-size"); s.value = "600"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(300);
 t.check("summary follows a change", /Bolus 600u left/.test(await sum("pens")), await sum("pens"));

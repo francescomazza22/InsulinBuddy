@@ -78,10 +78,10 @@ t.check("toast says what was added", /Added 5 Lantus pens in London/.test(await 
 t.section("PLACE SHEET: boxes, throw away");
 await dev.click('[data-supply-place="london"]'); await sleep(400);
 const lots = () => dev.text("#supplace-lots");
-t.check("big totals by type at the top, each in its colour", (await dev.eval(`[...document.querySelectorAll(".shelf-stat")].map(x => x.className.match(/lot-tone--(\\w+)/)[1] + ":" + x.querySelector(".shelf-stat__n").textContent).join(" ")`)) === "needles:106 bolus:2 basal:5", await dev.eval(`[...document.querySelectorAll(".shelf-stat")].map(x => x.textContent).join(" | ")`));
+t.check("big totals by type at the top, each in its colour", (await dev.eval(`[...document.querySelectorAll(".shelf-stat")].map(x => x.className.match(/lot-tone--(\\w+)/)[1] + ":" + x.querySelector(".shelf-stat__n").textContent).join(" ")`)) === "needles:106 bolus:2 lantus:5", await dev.eval(`[...document.querySelectorAll(".shelf-stat")].map(x => x.textContent).join(" | ")`));
 t.check("needles first: the box expiring soon is amber, the other full", /Needles\s*106 needles · 2 boxes/.test(await lots()) && await dev.eval(`!!document.querySelector(".lot-tone--needles .shelf-row--soon .needle-bar") && /6 of 30 left/.test(document.querySelector(".lot-tone--needles .shelf-row--soon").textContent)`) && /Full box of 100/.test(await lots()), await lots());
 t.check("expired pens marked, drawn one per pen", /Bolus pens\s*2 pens · 1 box/.test(await lots()) && await dev.eval(`document.querySelectorAll(".lot-tone--bolus .shelf-row--bad .pen-glyph.is-full").length === 2 && /Past its date/.test(document.querySelector(".lot-tone--bolus .shelf-row--bad").textContent)`), await lots());
-t.check("Lantus pens in their own group", await dev.eval(`!!document.querySelector(".shelf.lot-tone--basal")`) && /Lantus pens\s*5 pens · 1 box/.test(await lots()), await lots());
+t.check("Lantus pens in their own group", await dev.eval(`!!document.querySelector(".shelf.lot-tone--lantus")`) && /Lantus pens\s*5 pens · 1 box/.test(await lots()), await lots());
 t.check("a calendar chip per row", (await dev.eval(`document.querySelectorAll("#supplace-lots .shelf-row .cal-chip").length`)) === 4);
 // A row opens its own sheet: − / + there
 await dev.click('[data-batch="bx-new"]'); await sleep(400);

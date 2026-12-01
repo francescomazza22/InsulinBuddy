@@ -2825,7 +2825,7 @@ button.dose-sec__head:active { transform: scale(0.99); }
 .pen-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .pen-svg__needle { stroke: var(--ink-soft); stroke-width: 1.5; stroke-linecap: round; }
 .pen-svg__hub { fill: color-mix(in srgb, var(--ink-soft) 35%, var(--surface)); }
-.pen-svg__body { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.pen-svg__body { fill: var(--pen-body, var(--surface)); stroke: var(--pen-body-line, var(--line)); stroke-width: 1.5; transition: fill 0.4s ease; }
 .pen-svg__window { fill: color-mix(in srgb, var(--ink-soft) 10%, var(--surface)); stroke: var(--line); stroke-width: 1; }
 .pen-svg__liquid { fill: var(--pen-liquid); transform-box: fill-box; transform-origin: left center; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), fill 0.4s ease; }
 .pen-svg__shine { fill: #fff; opacity: 0.28; pointer-events: none; }
@@ -2834,6 +2834,15 @@ html[data-theme="dark"] .pen-svg__shine { opacity: 0.12; }
 .pen-svg__dial { fill: var(--pen-liquid-2); transition: fill 0.4s ease; }
 .pen-svg__groove { stroke: #fff; stroke-opacity: 0.35; stroke-width: 1.5; }
 .pen-svg__button { fill: color-mix(in srgb, var(--pen-liquid-2) 70%, var(--ink)); }
+/* 2.127.0: the makers' colours, from their leaflets. NovoRapid FlexPen: Novo blue (Pantone 280C) with orange (151C);
+   Levemir FlexPen: Novo blue with green (Pantone Green C); Lantus SoloStar: grey with a purple button. The window stays
+   light so the level reads; an empty pen still turns red. In these colours a low pen keeps its own colour (the words
+   say it's low), since NovoRapid orange and the low amber would look the same. */
+.pen-graphic--novorapid, .pen-graphic--novorapid.pen-graphic--low { --pen-body: #012169; --pen-body-line: #012169; --pen-liquid: #FF8200; --pen-liquid-2: #FF8200; }
+.pen-graphic--levemir, .pen-graphic--levemir.pen-graphic--low { --pen-body: #012169; --pen-body-line: #012169; --pen-liquid: #00AB84; --pen-liquid-2: #00AB84; }
+.pen-graphic--lantus, .pen-graphic--lantus.pen-graphic--low { --pen-body: #8D9093; --pen-body-line: #75787B; --pen-liquid: #9B6BC9; --pen-liquid-2: #7A3FB0; }
+html[data-theme="dark"] :is(.pen-graphic--novorapid, .pen-graphic--levemir) { --pen-body-line: #4A6BC4; }
+.pen-graphic:is(.pen-graphic--novorapid, .pen-graphic--levemir, .pen-graphic--lantus).pen-graphic--empty { --pen-liquid: #FF6961; --pen-liquid-2: #D70015; }
 .pen-graphic--mini { width: 120px; margin: 0 0 var(--space-2xs); }
 .pen-graphic--sheet { max-width: 300px; margin: 0 0 var(--space-2xs); }
 
@@ -2856,17 +2865,21 @@ html[data-theme="dark"] .pen-svg__shine { opacity: 0.12; }
    Grouped by type, each in its own colour: needles green, bolus pens blue, basal pens purple (a second basal insulin
    pink). Pens are drawn one per pen (filled = still in the box); needles as a bar. */
 .lot-tone--needles { --t: #34C759; --t-ink: #248A3D; }
-.lot-tone--bolus { --t: #32ADE6; --t-ink: #0071A4; }
+.lot-tone--bolus { --t: #FF8200; --t-ink: #B85C00; }   /* 2.127.0: NovoRapid orange */
+.lot-tone--levemir { --t: #00AB84; --t-ink: #00785C; }
+.lot-tone--lantus { --t: #9B6BC9; --t-ink: #6A3399; }
 .lot-tone--basal { --t: #7D7AFF; --t-ink: #5856D6; }
 .lot-tone--basal2 { --t: #FF6FB5; --t-ink: #C2185B; }
 .lot-tone--sensors { --t: #30B0C7; --t-ink: #0E7C86; }
-.lot-tone--sensors2 { --t: #FF9500; --t-ink: #C93400; }
+.lot-tone--sensors2 { --t: #8E8E93; --t-ink: #5E5E63; }   /* 2.127.0: backup sensors grey (orange is now NovoRapid) */
 html[data-theme="dark"] .lot-tone--needles { --t: #30D158; --t-ink: #30D158; }
-html[data-theme="dark"] .lot-tone--bolus { --t: #40B6F0; --t-ink: #64D2FF; }
+html[data-theme="dark"] .lot-tone--bolus { --t: #FF9A33; --t-ink: #FFB366; }
+html[data-theme="dark"] .lot-tone--levemir { --t: #1FC79E; --t-ink: #4FD8B5; }
+html[data-theme="dark"] .lot-tone--lantus { --t: #B48AE0; --t-ink: #C9A8EC; }
 html[data-theme="dark"] .lot-tone--basal { --t: #8F8CFF; --t-ink: #A9A7FF; }
 html[data-theme="dark"] .lot-tone--basal2 { --t: #FF7DBF; --t-ink: #FF9ACD; }
 html[data-theme="dark"] .lot-tone--sensors { --t: #40C8E0; --t-ink: #5ED4E8; }
-html[data-theme="dark"] .lot-tone--sensors2 { --t: #FF9F0A; --t-ink: #FFB340; }
+html[data-theme="dark"] .lot-tone--sensors2 { --t: #A1A1A6; --t-ink: #C7C7CC; }
 .lot-strip { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 0 0 var(--space-m); }
 .lot-strip__item { display: inline-flex; align-items: center; gap: var(--space-2xs); font-size: var(--fs-s); color: var(--ink-soft); padding: 4px var(--space-s); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--t) 12%, transparent); }
 .lot-strip__item b { color: var(--t-ink); font-size: var(--fs-m); }

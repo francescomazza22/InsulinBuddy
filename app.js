@@ -4533,7 +4533,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       if (dismissed[kind] === key) continue;
       // 2.115.0: says what to do: start a new pen (the button then asks which box it comes from, when supplies are tracked)
       const head = s.empty ? `${PEN_NAMES[kind]} probably empty: start a new one` : s.reason === "expired" ? `${PEN_NAMES[kind]}: time for a new one` : `${PEN_NAMES[kind]} running low: start a new one`;
-      rows.push(`<div class="pen-notice__row"><div class="reminder-card__text"><div class="pen-graphic pen-graphic--mini pen-graphic--${kind} ${s.empty ? "pen-graphic--empty" : "pen-graphic--low"}" aria-hidden="true">${penPictureSvg(penFraction(s), kind)}</div><b>${head}</b><span>${escapeHtml(penSummary(s))}</span></div>
+      rows.push(`<div class="pen-notice__row"><div class="reminder-card__text"><div class="pen-graphic pen-graphic--mini pen-graphic--${kind}${penBrandClass(kind)} ${s.empty ? "pen-graphic--empty" : "pen-graphic--low"}" aria-hidden="true">${penPictureSvg(penFraction(s), kind)}</div><b>${head}</b><span>${escapeHtml(penSummary(s))}</span></div>
         <div class="reminder-card__btns"><button type="button" class="reminder-btn" data-pen-new="${kind}">Start new pen</button><button type="button" class="reminder-btn" data-pen-dismiss="${kind}" data-key="${escapeAttr(key)}">Dismiss</button></div></div>`);
     }
     rows.push(...sensorSuggestionRows());   // 2.121.0: a warm-up pause in the readings that looks like a new sensor
@@ -4708,7 +4708,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     }
     const spare = n => `${n} spare ${n === 1 ? "pen" : "pens"}`;
     if (st.bolusPen.stocked || st.bolusPen.left) line("Bolus pens", spare(st.bolusPen.left), "", inUse && st.bolusPen.left <= 0, "bolus", supIcon("pen"));
-    st.basalPens.forEach((b, i) => line(b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", spare(b.left), "", false, i % 2 ? "basal2" : "basal", supIcon("pen")));
+    st.basalPens.forEach((b, i) => line(b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", spare(b.left), "", false, basalTone(b.insulin, i), supIcon("pen")));
     if (st.basalPen.stocked && !st.basalPens.length) line("Basal pens", spare(0), "", inUse, "basal", supIcon("pen"));
     const worn = curSensorType();
     for (const x of st.sensorTypes) {   // 2.120.0: Libre 2s / 3s apart; 2.123.0: another type is a backup
@@ -4883,9 +4883,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     return [
       { item: "needles", name: "Needles", short: "Needles", tone: "needles", lots: st.needles.lots, unit: ["needle", "needles"], icon: supIcon("needle") },
       { item: "bolusPen", name: "Bolus pens", short: "Bolus", tone: "bolus", lots: st.bolusPen.lots, unit: ["pen", "pens"], icon: supIcon("pen") },
-      ...st.basalPens.map((b, i) => ({ item: "basalPen", name: b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", short: b.insulin ? supInsulin(b.insulin) : "Basal", tone: i % 2 ? "basal2" : "basal", lots: b.lots, unit: ["pen", "pens"], icon: supIcon("pen") })),
+      ...st.basalPens.map((b, i) => ({ item: "basalPen", name: b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", short: b.insulin ? supInsulin(b.insulin) : "Basal", tone: basalTone(b.insulin, i), lots: b.lots, unit: ["pen", "pens"], icon: supIcon("pen") })),
       ...st.sensorTypes.slice().sort((a, b) => (worn && a.type && a.type !== worn ? 1 : 0) - (worn && b.type && b.type !== worn ? 1 : 0)).map(x => {
-        // the type worn (and untyped boxes) in teal, a backup type in orange
+        // the type worn (and untyped boxes) in teal, a backup type in grey (2.127.0)
         const backup = !!(worn && x.type && x.type !== worn);
         return { item: "sensors", name: x.type ? `${supInsulin(x.type)} sensors${backup ? " (backup)" : ""}` : "Sensors", short: x.type ? supInsulin(x.type) : "Sensors", backup, tone: backup ? "sensors2" : "sensors", lots: x.lots, unit: backup ? ["backup sensor", "backup sensors"] : ["sensor", "sensors"], icon: supIcon("sensor") };
       })
@@ -5192,7 +5192,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const here = choices.filter(c => c.here), away = choices.filter(c => !c.here);
     const api = supplySheet({
       id: "supnew", title: `Start a new ${what}`, saveText: "Start new pen",
-      body: `${s.tracking ? `<div class="pen-graphic pen-graphic--sheet pen-graphic--${kind}${s.empty ? " pen-graphic--empty" : s.reason ? " pen-graphic--low" : ""}" aria-hidden="true">${penPictureSvg(penFraction(s), kind)}</div><p class="basal-hint">${escapeHtml(`Now: ${penSummary(s)}`)}</p>` : ""}
+      body: `${s.tracking ? `<div class="pen-graphic pen-graphic--sheet pen-graphic--${kind}${penBrandClass(kind)}${s.empty ? " pen-graphic--empty" : s.reason ? " pen-graphic--low" : ""}" aria-hidden="true">${penPictureSvg(penFraction(s), kind)}</div><p class="basal-hint">${escapeHtml(`Now: ${penSummary(s)}`)}</p>` : ""}
         <span class="field__label">Take it from</span>
         <div class="supply-picks" role="radiogroup" aria-label="Which box the new pen comes from">
           ${here.length ? here.map(row).join("") : `<p class="supply-empty">${escapeHtml(`No spare ${what}s in ${placeName(r, r.active)}.`)}</p>`}
@@ -9538,6 +9538,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // A drawn insulin pen whose window holds what is left: full when new, emptying toward the needle as doses are taken.
   // Colour: the section's blue, amber when running low, red when probably empty. The level glides to a new value (CSS
   // transition, once per change: nothing loops, so no extra battery use; off with Reduce Motion).
+  // 2.127.0: pens in their maker's colours. The bolus pen is NovoRapid (orange on Novo blue); a basal pen follows its insulin:
+  // Levemir green on Novo blue, Lantus purple on SoloStar grey; any other basal keeps the app's purple.
+  // (declarations only, no const: the start-up pen notice draws pens before this line runs)
+  function isPenBrand(insulin) { return insulin === "levemir" || insulin === "lantus"; }
+  function penBrand(kind, insulin) { return kind === "bolus" ? "novorapid" : isPenBrand(insulin) ? insulin : ""; }
+  function basalTone(insulin, i) { return isPenBrand(insulin) ? insulin : i % 2 ? "basal2" : "basal"; }
+  function penBrandClass(kind) { const b = penBrand(kind, kind === "basal" ? basalPlan(state.settings.basalPlan).insulin : ""); return b ? ` pen-graphic--${b}` : ""; }
   function penPictureSvg(fraction, kind) {
     const ticks = Array.from({ length: 9 }, (_, i) => { const x = 62 + i * 14; return `<line x1="${x}" y1="${i % 2 ? 31 : 29}" x2="${x}" y2="37" class="pen-svg__tick"/>`; }).join("");
     const grooves = [258, 264, 270, 276].map(x => `<line x1="${x}" y1="17" x2="${x}" y2="39" class="pen-svg__groove"/>`).join("");
@@ -9562,6 +9569,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     box.hidden = !(s && s.tracking);
     box.classList.toggle("pen-graphic--low", !!(s && s.tracking && s.reason && !s.empty));
     box.classList.toggle("pen-graphic--empty", !!(s && s.empty));
+    for (const b of ["novorapid", "levemir", "lantus"]) box.classList.toggle(`pen-graphic--${b}`, penBrandClass(kind) === ` pen-graphic--${b}`);
     if (!box.firstElementChild) {
       box.innerHTML = penPictureSvg(0, kind);   // drawn empty, then filled: the level rises the first time it is seen
       requestAnimationFrame(() => requestAnimationFrame(() => { const l = box.querySelector(".pen-svg__liquid"); if (l) l.style.transform = `scaleX(${f})`; }));
