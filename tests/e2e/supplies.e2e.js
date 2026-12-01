@@ -28,8 +28,8 @@ const supplies = {
   ],
   events: []
 };
-// Bolus pen of 200u started 6 days ago: 96u of insulin + 48u priming used, 56u left, under 3 days at 24u a day
-const pens = { bolus: { enabled: true, capacity: 200, prime: 2, startedAt: now - 6 * D - 15 * H, startUnits: null, discardDays: null },
+// Bolus pen of 130u started 6 days ago: 96u used, 34u left, about 2.1 days at 16u a day (no priming counted, 2.118.0)
+const pens = { bolus: { enabled: true, capacity: 130, prime: 2, startedAt: now - 6 * D - 15 * H, startUnits: null, discardDays: null },
   basal: { enabled: false, capacity: 300, prime: 2, startedAt: null, startUnits: null, discardDays: null } };
 const dev = await openDevice(app, { width: W, height: 900, mobile: W < 700, dark: DARK, inject: `if (!localStorage.getItem("insulinBuddy.v2")) { ${seedLocal(stateBlob({ history: hist, settings: { supplies, pens } }))} }`, wait: 1500 });
 const goSettings = async () => { await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="ratios"]'); await sleep(300); };
@@ -175,16 +175,16 @@ if (SHOTS) await dev.shot(`${SHOTS}/supplies-newpen-${sfx}.png`);
 const bolLot = await dev.eval(`[...document.querySelectorAll("[data-pen-lot]")].find(b => /Bologna/.test(b.textContent)).dataset.penLot`);
 await dev.click(`[data-pen-lot="${bolLot}"]`); await sleep(100);
 await dev.click("#supnew-save"); await sleep(400);
-t.check("toast says what's left in that box", /New bolus pen started: 200u · 4 left in that box \(Bologna\)/.test(await dev.text("#undo-toast-message")), await dev.text("#undo-toast-message"));
+t.check("toast says what's left in that box", /New bolus pen started: 130u · 4 left in that box \(Bologna\)/.test(await dev.text("#undo-toast-message")), await dev.text("#undo-toast-message"));
 t.check("pen notice gone (new pen)", !/Bolus pen running low/.test(await notice()));
 await goSettings(); await dev.eval(`document.getElementById("supply-card").scrollIntoView({ block: "start" })`); await sleep(200);
 t.check("taken from Bologna, London untouched", /Bolus pens\s*4 spare pens/.test(await placeText("bologna")) && /Bolus pens\s*5 spare pens/.test(await placeText("london")), (await placeText("bologna")) + " | " + (await placeText("london")));
 await dev.click("#undo-toast-btn"); await sleep(300);
-t.check("undo: pen and box back", /Bolus pens\s*5 spare pens/.test(await placeText("bologna")) && (await localState(dev)).settings.pens.bolus.capacity === 200 && (await localState(dev)).settings.pens.bolus.startedAt < now - D);
+t.check("undo: pen and box back", /Bolus pens\s*5 spare pens/.test(await placeText("bologna")) && (await localState(dev)).settings.pens.bolus.capacity === 130 && (await localState(dev)).settings.pens.bolus.startedAt < now - D);
 await dev.click("#pen-bolus-new"); await sleep(400);
 await dev.click('[data-pen-lot="none"]'); await sleep(100);
 await dev.click("#supnew-save"); await sleep(400);
-t.check("Not from my supplies: nothing taken", /Bolus pens\s*5 spare pens/.test(await placeText("bologna")) && /Bolus pens\s*5 spare pens/.test(await placeText("london")) && /^200u left/.test(await dev.text("#pen-bolus-status")), await dev.text("#pen-bolus-status"));
+t.check("Not from my supplies: nothing taken", /Bolus pens\s*5 spare pens/.test(await placeText("bologna")) && /Bolus pens\s*5 spare pens/.test(await placeText("london")) && /^130u left/.test(await dev.text("#pen-bolus-status")), await dev.text("#pen-bolus-status"));
 
 t.section("SWITCH OFF");
 await dev.click("#supply-toggle"); await sleep(300);

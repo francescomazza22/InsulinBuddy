@@ -2,6 +2,15 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.118.0",
+    summary: "No more priming shot in the pen counts.",
+    changes: [
+      "The pens no longer take a priming (safety) shot off with each injection: units left are just the pen size minus the doses you log. The Priming setting is gone from both pens",
+      "So the pens, the days left, the basal sheet, the Calculator warnings and the travel suggestions all count only your doses. Your pens may show a few more units left than before",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.117.0",
     summary: "See your pens: a drawn insulin pen fills to what's left, and Dosing moves a little.",
     changes: [

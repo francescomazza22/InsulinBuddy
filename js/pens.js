@@ -9,7 +9,7 @@ export const PEN_KINDS = ["bolus", "basal"];
 export const PEN_SIZES = [300, 450, 600, 900];   // 3 mL U-100, 1.5 mL U-300, 3 mL U-200, 3 mL U-300
 export const PEN_MAX_UNITS = 3000;
 export const PEN_PRIME_MAX = 10;
-export const PEN_DEFAULT = { enabled: false, capacity: 300, prime: 2, startedAt: null, startUnits: null, discardDays: null, insulin: null };
+export const PEN_DEFAULT = { enabled: false, capacity: 300, prime: 0, startedAt: null, startUnits: null, discardDays: null, insulin: null };
 export const PENS_DEFAULTS = { bolus: { ...PEN_DEFAULT }, basal: { ...PEN_DEFAULT } };
 
 const DAY = 86400000;
@@ -24,7 +24,7 @@ export function penRule(p) {
   return {
     enabled: o.enabled === true,
     capacity,
-    prime: prime >= 0 && prime <= PEN_PRIME_MAX ? r2(prime) : PEN_DEFAULT.prime,
+    prime: prime >= 0 && prime <= PEN_PRIME_MAX ? r2(prime) : PEN_DEFAULT.prime,   // 2.118.0: the app counts none (see penStatusFor)
     startedAt: started > 0 ? started : null,
     startUnits: su >= 0 && su <= capacity ? r2(su) : null,   // null means a full pen (the size)
     discardDays: dd >= 1 && dd <= 365 ? Math.round(dd) : null,
@@ -132,7 +132,7 @@ export function penSummary(s) {
   if (!s || !s.tracking) return "";
   if (s.empty) return `Probably empty: ${fu(s.used + s.priming)}u used of ${fu(s.start)}u. Start a new pen.`;
   const left = leftText(s);
-  if (s.reason === "short") return `${left}: not enough for a ${fd(s.typical)}u dose plus ${fd(s.rule.prime)}u priming.`;
+  if (s.reason === "short") return `${left}: not enough for a ${fd(s.typical)}u dose${s.rule.prime ? ` plus ${fd(s.rule.prime)}u priming` : ""}.`;
   const days = s.daysLeft == null ? "" : s.daysLeft < 1 ? ", less than a day" : `, about ${fd(s.daysLeft)} ${s.daysLeft === 1 ? "day" : "days"}`;
   const exp = s.expired ? ` In use ${s.daysInUse} days: past your ${s.rule.discardDays}-day limit.` : "";
   return `${left}${days}.${exp}`;

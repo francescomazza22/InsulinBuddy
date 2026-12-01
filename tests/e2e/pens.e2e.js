@@ -32,15 +32,11 @@ const val = id => dev.eval(`document.getElementById(${JSON.stringify(id)}).value
 
 t.section(`SETTINGS (${W}px${DARK ? ", dark" : ""}): bolus pen counted from the log`);
 await goSettings();
-// 5 + 5 + 6 = 16u in 3 injections (the treated low takes nothing) + 6u priming -> 278u
-t.check("bolus status: 278u left", /^278u left/.test(await dev.text("#pen-bolus-status")), await dev.text("#pen-bolus-status"));
-t.check("detail lists injections, insulin and priming", /3 injections, 16u of insulin and 6u priming/.test(await dev.text("#pen-bolus-detail")), await dev.text("#pen-bolus-detail"));
+// 5 + 5 + 6 = 16u in 3 injections (the treated low takes nothing); 2.118.0: no priming counted, even with an old saved 2u -> 284u
+t.check("bolus status: 284u left", /^284u left/.test(await dev.text("#pen-bolus-status")), await dev.text("#pen-bolus-status"));
+t.check("detail lists injections and insulin, no priming", /3 injections, 16u of insulin\./.test(await dev.text("#pen-bolus-detail")) && !/priming/i.test(await dev.text("#pen-bolus-detail")), await dev.text("#pen-bolus-detail"));
 t.check("basal pen off: its fields hidden", await dev.eval(`document.getElementById("pen-basal-fields").hidden`));
-await setBox("pen-bolus-prime", "1,5"); await sleep(200);
-t.check("priming 1,5 reads as 1.5 and is counted", (await saved()).bolus.prime === 1.5 && /^279u left/.test(await dev.text("#pen-bolus-status")), await dev.text("#pen-bolus-status"));
-await setBox("pen-bolus-prime", "abc"); await sleep(150);
-t.check("a bad priming value keeps the saved one", (await saved()).bolus.prime === 1.5 && (await val("pen-bolus-prime")) === "1.5");
-await setBox("pen-bolus-prime", "2"); await sleep(150);
+t.check("no priming field any more", !(await dev.eval(`!!document.getElementById("pen-bolus-prime") || !!document.getElementById("pen-basal-prime")`)));
 
 t.section("SETTINGS: switching the basal pen on starts a full pen now");
 await dev.click("#pen-basal-toggle"); await sleep(250);
@@ -53,11 +49,11 @@ await dev.eval(`(() => { const s = document.getElementById("pen-basal-size"); s.
 t.check("Other size shows the box", !(await dev.eval(`document.getElementById("pen-basal-other-field").hidden`)));
 await setBox("pen-basal-other", "320"); await sleep(200);
 t.check("other size saved", (await saved()).basal.capacity === 320);
-// Move the start back so the logged basal doses count: b1 and b2 (14u each + 2u priming)
+// Move the start back so the logged basal doses count: b1 and b2 (14u each)
 const back = new Date(now - 3 * D);
 const pad = n => String(n).padStart(2, "0");
 await setBox("pen-basal-started", `${back.getFullYear()}-${pad(back.getMonth() + 1)}-${pad(back.getDate())}T${pad(back.getHours())}:${pad(back.getMinutes())}`); await sleep(200);
-t.check("start moved back: 320 − 28 − 4 = 288u left", /^288u left/.test(await dev.text("#pen-basal-status")), await dev.text("#pen-basal-status"));
+t.check("start moved back: 320 − 28 = 292u left", /^292u left/.test(await dev.text("#pen-basal-status")), await dev.text("#pen-basal-status"));
 if (SHOTS) { await dev.eval(`document.getElementById("pen-bolus-card").scrollIntoView({ block: "start" })`); await sleep(200); await dev.shot(`${SHOTS}/pens-settings-${sfx}.png`); }
 
 t.section("SET UNITS LEFT, with undo");
@@ -66,19 +62,19 @@ await dev.eval(`(() => { const i = document.querySelector(".dialog-backdrop inpu
 await dev.eval(`(() => { const b = [...document.querySelectorAll(".dialog-backdrop button")].find(b => /save/i.test(b.textContent)); b.click(); })()`); await sleep(300);
 p = await saved();
 t.check("20u left now", p.basal.startUnits === 20 && /^20u left/.test(await dev.text("#pen-basal-status")), await dev.text("#pen-basal-status"));
-t.check("about 2.5 days at 8u a day: marked low", /^20u left, about 2\.5 days/.test(await dev.text("#pen-basal-status")) && await dev.eval(`document.getElementById("pen-basal-status").classList.contains("pen-status--low")`), await dev.text("#pen-basal-status"));
+t.check("about 2.8 days at 7u a day: marked low", /^20u left, about 2\.8 days/.test(await dev.text("#pen-basal-status")) && await dev.eval(`document.getElementById("pen-basal-status").classList.contains("pen-status--low")`), await dev.text("#pen-basal-status"));
 
 t.section("BASAL SHEET: what this dose leaves");
 await dev.tab("history"); await dev.click('[data-seg="log"]'); await sleep(250); await dev.click("#btn-log-basal"); await sleep(500);
 const penLine = () => dev.text("#basal-pen");
-t.check("says what is left after the dose", /Pen: 20u left, about 4u after this dose and 2u priming\./.test(await penLine()), await penLine());
+t.check("says what is left after the dose", /^Pen: 20u left, about 6u after this dose\.$/.test(await penLine()), await penLine());
 if (SHOTS) await dev.shot(`${SHOTS}/pens-basal-sheet-${sfx}.png`);
-await dev.eval(`(() => { const i = document.getElementById("basal-units"); i.value = "19"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(150);
-t.check("a dose bigger than what's left warns", /less than this dose plus 2u priming/.test(await penLine()) && await dev.eval(`document.getElementById("basal-pen").classList.contains("basal-pen--low")`), await penLine());
+await dev.eval(`(() => { const i = document.getElementById("basal-units"); i.value = "21"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(150);
+t.check("a dose bigger than what's left warns", /less than this dose\.$/.test(await penLine()) && await dev.eval(`document.getElementById("basal-pen").classList.contains("basal-pen--low")`), await penLine());
 await dev.eval(`(() => { const i = document.getElementById("basal-units"); i.value = "14"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(100);
 await dev.click("#basal-save"); await sleep(600);
 const toast = await dev.text("#undo-toast-message");
-t.check("toast after logging says the pen is low (4u left)", /Basal 14u logged · pen low: 4u left/.test(toast), toast);
+t.check("toast after logging says the pen is low (6u left)", /Basal 14u logged · pen low: 6u left/.test(toast), toast);
 
 t.section("CALCULATOR NOTICE");
 await dev.tab("calculator"); await sleep(300);
@@ -96,7 +92,7 @@ t.check("New pen: full 320u from now", p.basal.startUnits === null && Math.abs(p
 await dev.click("#undo-toast-btn"); await sleep(300);
 t.check("Undo puts the old pen back", (await saved()).basal.startUnits === 20, JSON.stringify((await saved()).basal));
 
-t.check("bolus pen untouched by the basal work", (await dev.text("#pen-bolus-status")).startsWith("278u left"), await dev.text("#pen-bolus-status"));
+t.check("bolus pen untouched by the basal work", (await dev.text("#pen-bolus-status")).startsWith("284u left"), await dev.text("#pen-bolus-status"));
 
 t.check("no sideways scroll", await dev.eval(`document.documentElement.scrollWidth <= innerWidth + 1`));
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));

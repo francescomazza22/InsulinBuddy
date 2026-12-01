@@ -4502,7 +4502,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     return Math.max(...planSlots(state.settings.basalPlan).map(sl => b[sl] || 0)) || null;   // 2.112.0: only the slots in use
   }
   function penStatusFor(kind, history = state.history) {
-    const pen = pensRule(state.settings.pens)[kind];
+    const pen = { ...pensRule(state.settings.pens)[kind], prime: 0 };   // 2.118.0: no priming shot is counted (Francesco doesn't do one)
     // 2.112.0: a basal pen holds one insulin; doses of another one (the old pen, on the day of a switch) aren't taken from it
     const match = kind === "basal" && pen.insulin ? (e => { const k = entryBasalKind(e, state.settings.basalPlan).insulin; return k == null || k === pen.insulin; }) : null;
     return penStatus(pen, history, { kind, now: Date.now(), usual: penUsual(kind), match });
@@ -9199,7 +9199,6 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       el(`pen-${kind}-other-field`).hidden = sizeSel.value !== "other";
       const set = (id, v) => { const f = el(id); if (f && f !== skip) f.value = v; };
       set(`pen-${kind}-other`, String(r.capacity));
-      set(`pen-${kind}-prime`, String(r.prime));
       set(`pen-${kind}-started`, r.startedAt ? toDatetimeLocalValue(r.startedAt) : "");
       set(`pen-${kind}-discard`, r.discardDays == null ? "" : String(r.discardDays));
       const s = penStatusFor(kind);
@@ -9210,8 +9209,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       statusEl.textContent = penSummary(s);
       const n = s.injections;
       const penIns = kind === "basal" && r.insulin ? `${insulinName(r.insulin, basalPlan(state.settings.basalPlan).customName)} pen. ` : "";
-      det.textContent = `${penIns}Started ${penDay(s.startedAt)} with ${s.start}u (day ${s.daysInUse + 1}). Since then: ${n} ${n === 1 ? "injection" : "injections"}, ${s.used}u of insulin and ${s.priming}u priming.` +
-        (s.perDay ? ` You use about ${Math.round(s.perDay * 10) / 10}u a day, priming included.` : "");
+      det.textContent = `${penIns}Started ${penDay(s.startedAt)} with ${s.start}u (day ${s.daysInUse + 1}). Since then: ${n} ${n === 1 ? "injection" : "injections"}, ${s.used}u of insulin.` +
+        (s.perDay ? ` You use about ${Math.round(s.perDay * 10) / 10}u a day.` : "");
     }
   }
   for (const kind of ["bolus", "basal"]) {
@@ -9234,19 +9233,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       if (ok) savePen(kind, { capacity: n });
       renderPenSettings(ok && document.activeElement === e.target ? e.target : null);   // not a size: show the saved one again
     });
-    bind(`pen-${kind}-prime`, "change", e => {
-      const n = parseDecimalInput(e.target.value);
-      const ok = e.target.value.trim() !== "" && n >= 0 && n <= 10;
-      if (ok) savePen(kind, { prime: n });
-      renderPenSettings(ok && document.activeElement === e.target ? e.target : null);
-    });
     bind(`pen-${kind}-started`, "change", e => {
       const ts = new Date(e.target.value).getTime();
       if (Number.isFinite(ts) && ts <= Date.now() + 5 * 60000) savePen(kind, { startedAt: ts });
       renderPenSettings(e.target);   // the iPhone wheel fires change while open: leave this field alone until it is left
     });
     // Leaving a box always shows what is saved (a cleared or invalid value is never kept, 2.62.2)
-    for (const f of ["other", "prime", "started", "discard"]) bind(`pen-${kind}-${f}`, "focusout", () => renderPenSettings());
+    for (const f of ["other", "started", "discard"]) bind(`pen-${kind}-${f}`, "focusout", () => renderPenSettings());
     bind(`pen-${kind}-discard`, "change", e => {
       const raw = e.target.value.trim(), n = parseDecimalInput(raw);
       const ok = raw === "" || (n >= 1 && n <= 365);

@@ -76,7 +76,7 @@ await sleep(400);
 e = await newest();
 t.check("saved as Lantus", e.basalInsulin === "lantus" && e.basalDose === 9, JSON.stringify(e));
 await goSettings();
-t.check("Lantus pen counts only the Lantus dose: 300 − 9 − 2 = 289u", /^289u left/.test(await dev.text("#pen-basal-status")), await dev.text("#pen-basal-status"));
+t.check("Lantus pen counts only the Lantus dose: 300 − 9 = 291u (no priming)", /^291u left/.test(await dev.text("#pen-basal-status")), await dev.text("#pen-basal-status"));
 
 t.section("ONCE A DAY");
 await dev.click('#basal-plan-perday [data-perday="1"]'); await sleep(300);
