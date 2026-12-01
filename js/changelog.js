@@ -2,6 +2,18 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.124.0",
+    summary: "Your supplies, redrawn: one colour and icon per type, boxes in batches with a calendar for the expiry.",
+    changes: [
+      "Each type keeps one colour and one icon everywhere: needles green, bolus pens blue, basal pens purple, your sensors teal and backup sensors orange",
+      "A place's card shows a small tile per type with its icon and number. Tapping it opens the place: big totals at the top (tap one to jump to it), then each type's boxes",
+      "Boxes are shown as batches: identical full boxes are one row with ×3, each row has a little calendar with the expiry month and year (amber when it expires within 30 days, red past its date), the boxes drawn (pens one by one, sensors as discs, needle boxes as small boxes) and Use first on the one to use next. On iPad and PC the rows sit two by two",
+      "Tapping a row opens that box: its expiry and what's in it, − / + for what's left, Change date or count, Throw away (and Opened a box for needles kept as boxes). No more small buttons in the list to hit by mistake",
+      "The sensors are named FreeStyle Libre 2s and 3s",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed"
+    ]
+  },
+  {
     version: "2.123.0",
     summary: "Libre 2 and Libre 3 last 15 days, and another sensor type is kept as a backup.",
     changes: [

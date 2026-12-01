@@ -78,18 +78,26 @@ t.check("toast says what was added", /Added 5 Lantus pens in London/.test(await 
 t.section("PLACE SHEET: boxes, throw away");
 await dev.click('[data-supply-place="london"]'); await sleep(400);
 const lots = () => dev.text("#supplace-lots");
-t.check("grouped by type with totals: needles first, expiring box first", /Needles\s*106 needles · 2 boxes[\s\S]*Expires[^]*In 10 days[\s\S]*6 of 30 needles/.test(await lots()) && await dev.eval(`!!document.querySelector(".lot-tone--needles .lot-tile--soon .needle-bar")`), await lots());
-t.check("then the new box: 100 of 100", /100 of 100 needles/.test(await lots()), await lots());
-t.check("expired pens marked, drawn one per pen", /Bolus pens\s*2 pens · 1 box[\s\S]*Expired[\s\S]*2 of 2 pens/.test(await lots()) && await dev.eval(`document.querySelectorAll(".lot-tone--bolus .lot-tile--bad .pen-glyph.is-full").length === 2`), await lots());
-t.check("Lantus pens in their own group", await dev.eval(`!!document.querySelector(".lot-tone--basal")`) && /Lantus pens\s*5 pens · 1 box/.test(await lots()), await lots());
+t.check("big totals by type at the top, each in its colour", (await dev.eval(`[...document.querySelectorAll(".shelf-stat")].map(x => x.className.match(/lot-tone--(\\w+)/)[1] + ":" + x.querySelector(".shelf-stat__n").textContent).join(" ")`)) === "needles:106 bolus:2 basal:5", await dev.eval(`[...document.querySelectorAll(".shelf-stat")].map(x => x.textContent).join(" | ")`));
+t.check("needles first: the box expiring soon is amber, the other full", /Needles\s*106 needles · 2 boxes/.test(await lots()) && await dev.eval(`!!document.querySelector(".lot-tone--needles .shelf-row--soon .needle-bar") && /6 of 30 left/.test(document.querySelector(".lot-tone--needles .shelf-row--soon").textContent)`) && /Full box of 100/.test(await lots()), await lots());
+t.check("expired pens marked, drawn one per pen", /Bolus pens\s*2 pens · 1 box/.test(await lots()) && await dev.eval(`document.querySelectorAll(".lot-tone--bolus .shelf-row--bad .pen-glyph.is-full").length === 2 && /Past its date/.test(document.querySelector(".lot-tone--bolus .shelf-row--bad").textContent)`), await lots());
+t.check("Lantus pens in their own group", await dev.eval(`!!document.querySelector(".shelf.lot-tone--basal")`) && /Lantus pens\s*5 pens · 1 box/.test(await lots()), await lots());
+t.check("a calendar chip per row", (await dev.eval(`document.querySelectorAll("#supplace-lots .shelf-row .cal-chip").length`)) === 4);
+// A row opens its own sheet: − / + there
+await dev.click('[data-batch="bx-new"]'); await sleep(400);
+const batch = () => dev.text("#supbatch-body");
+t.check("the box's sheet: expiry, what's left, the actions", /Expires[\s\S]*100 of 100 needles in this box[\s\S]*Left in this box[\s\S]*Change date or count[\s\S]*Throw away/.test(await batch()), await batch());
 await dev.click('[data-lot-dec="bx-new"]'); await sleep(200); await dev.click('[data-lot-dec="bx-new"]'); await sleep(200); await dev.click('[data-lot-inc="bx-new"]'); await sleep(200);
-t.check("− − + updates the box in place: 99 of 100", /99 of 100 needles/.test(await lots()), await lots());
+t.check("− − + updates the box: 99 of 100, the list behind too", /99 of 100 needles/.test(await batch()) && /99 of 100 left/.test(await lots()), await batch());
 t.check("one correction for the taps in the same minute", (await saved()).events.filter(e => e.type === "fix" && e.lot === "bx-new").length === 1);
 await dev.click('[data-lot-inc="bx-new"]'); await sleep(200);
+if (SHOTS) await dev.shot(`${SHOTS}/supplies-batch-${sfx}.png`);
+await dev.click("#supbatch-close"); await sleep(300);
 if (SHOTS) await dev.shot(`${SHOTS}/supplies-place-${sfx}.png`);
-await dev.click('#supplace-lots [data-supply-throw="bx-pen"]'); await sleep(300);
+await dev.click('[data-batch="bx-pen"]'); await sleep(400);
+await dev.click('#supbatch-body [data-supply-throw="bx-pen"]'); await sleep(300);
 await dev.eval(`(() => { const b = [...document.querySelectorAll(".dialog-backdrop button")].find(b => /throw away/i.test(b.textContent)); b.click(); })()`); await sleep(400);
-t.check("expired pens gone from the sheet", !/Bolus pens/.test(await lots()), await lots());
+t.check("thrown away: its sheet closes and the pens are gone from the list", !(await dev.eval(`!!document.getElementById("supbatch-body")`)) && !/Bolus pens/.test(await lots()), await lots());
 await dev.click("#supplace-close"); await sleep(300);
 t.check("no expiry warning left on London for the pens", !/past expiry/.test(await placeText("london")), await placeText("london"));
 

@@ -4,9 +4,9 @@
 // Pure: nothing here talks to the sensor, Nightscout or Apple Health, and nothing here changes a dose.
 
 export const SENSOR_TYPES = [
-  // 2.123.0: Francesco's Libre 2 and Libre 3 both last 15 days (the Plus versions)
-  { id: "libre3", name: "FreeStyle Libre 3", days: 15, grace: 0 },
-  { id: "libre2", name: "FreeStyle Libre 2", days: 15, grace: 0 },
+  // 2.123.0: Francesco's Libre 2s and 3s both last 15 days; 2.124.0: named 2s / 3s as he calls them
+  { id: "libre3", name: "FreeStyle Libre 3s", days: 15, grace: 0 },
+  { id: "libre2", name: "FreeStyle Libre 2s", days: 15, grace: 0 },
   { id: "g7", name: "Dexcom G7", days: 10, grace: 12 },
   { id: "g6", name: "Dexcom G6", days: 10, grace: 0 },
   { id: "simplera", name: "Simplera", days: 7, grace: 0 },
