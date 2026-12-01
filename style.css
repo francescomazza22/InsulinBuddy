@@ -2772,20 +2772,20 @@ html[data-input="mouse"] .merge-bar button { min-height: 34px; }
 .dose-sec--meal { --sec: #FF9500; --sec-ink: #C93400; }
 .dose-sec--basal { --sec: #5856D6; --sec-ink: #5856D6; }
 .dose-sec--pens { --sec: #32ADE6; --sec-ink: #0071A4; }
-.dose-sec--sensor { --sec: #30B0C7; --sec-ink: #0E7C86; }
+.dose-sec--sensor { --sec: #FFD100; --sec-ink: #8A6500; --sec-on: #3D2E00; }   /* 2.128.0: FreeStyle Libre yellow; dark icons on it */
 .dose-sec--supplies { --sec: #34C759; --sec-ink: #248A3D; }
 .dose-sec--reminders { --sec: #FF3B30; --sec-ink: #D70015; }
 html[data-theme="dark"] .dose-sec--meal { --sec: #FF9F0A; --sec-ink: #FF9F0A; }
 html[data-theme="dark"] .dose-sec--basal { --sec: #5E5CE6; --sec-ink: #9F9DFF; }
 html[data-theme="dark"] .dose-sec--pens { --sec: #2A9FD6; --sec-ink: #64D2FF; }
-html[data-theme="dark"] .dose-sec--sensor { --sec: #2AA5BC; --sec-ink: #5ED4E8; }
+html[data-theme="dark"] .dose-sec--sensor { --sec: #FFD60A; --sec-ink: #FFD60A; --sec-on: #3D2E00; }
 html[data-theme="dark"] .dose-sec--supplies { --sec: #30A14E; --sec-ink: #30D158; }
 html[data-theme="dark"] .dose-sec--reminders { --sec: #E5352B; --sec-ink: #FF6961; }
 h2.dose-sec__h { margin: 0; font: inherit; }
 button.dose-sec__head { display: flex; align-items: center; gap: var(--space-m); width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; padding: var(--space-m); margin-bottom: var(--space-s); }
 button.dose-sec__head:active { transform: scale(0.99); }
 .dose-sec.is-open button.dose-sec__head { border-color: var(--sec); }
-.dose-sec__icon { flex: none; width: 40px; height: 40px; border-radius: var(--radius-s); background: var(--sec); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
+.dose-sec__icon { flex: none; width: 40px; height: 40px; border-radius: var(--radius-s); background: var(--sec); color: var(--sec-on, #fff); display: flex; align-items: center; justify-content: center; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
 .dose-sec__icon svg { width: 22px; height: 22px; }
 .dose-sec__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dose-sec__title { font-size: var(--fs-l); font-weight: 700; }
@@ -2870,7 +2870,7 @@ html[data-theme="dark"] :is(.pen-graphic--novorapid, .pen-graphic--levemir) { --
 .lot-tone--lantus { --t: #9B6BC9; --t-ink: #6A3399; }
 .lot-tone--basal { --t: #7D7AFF; --t-ink: #5856D6; }
 .lot-tone--basal2 { --t: #FF6FB5; --t-ink: #C2185B; }
-.lot-tone--sensors { --t: #30B0C7; --t-ink: #0E7C86; }
+.lot-tone--sensors { --t: #FFD100; --t-ink: #8A6500; --t-on: #3D2E00; }   /* 2.128.0: FreeStyle Libre yellow */
 .lot-tone--sensors2 { --t: #8E8E93; --t-ink: #5E5E63; }   /* 2.127.0: backup sensors grey (orange is now NovoRapid) */
 html[data-theme="dark"] .lot-tone--needles { --t: #30D158; --t-ink: #30D158; }
 html[data-theme="dark"] .lot-tone--bolus { --t: #FF9A33; --t-ink: #FFB366; }
@@ -2878,7 +2878,7 @@ html[data-theme="dark"] .lot-tone--levemir { --t: #1FC79E; --t-ink: #4FD8B5; }
 html[data-theme="dark"] .lot-tone--lantus { --t: #B48AE0; --t-ink: #C9A8EC; }
 html[data-theme="dark"] .lot-tone--basal { --t: #8F8CFF; --t-ink: #A9A7FF; }
 html[data-theme="dark"] .lot-tone--basal2 { --t: #FF7DBF; --t-ink: #FF9ACD; }
-html[data-theme="dark"] .lot-tone--sensors { --t: #40C8E0; --t-ink: #5ED4E8; }
+html[data-theme="dark"] .lot-tone--sensors { --t: #FFD60A; --t-ink: #FFD60A; --t-on: #3D2E00; }
 html[data-theme="dark"] .lot-tone--sensors2 { --t: #A1A1A6; --t-ink: #C7C7CC; }
 .lot-strip { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 0 0 var(--space-m); }
 .lot-strip__item { display: inline-flex; align-items: center; gap: var(--space-2xs); font-size: var(--fs-s); color: var(--ink-soft); padding: 4px var(--space-s); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--t) 12%, transparent); }
@@ -2886,7 +2886,7 @@ html[data-theme="dark"] .lot-tone--sensors2 { --t: #A1A1A6; --t-ink: #C7C7CC; }
 .lot-strip__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--t); }
 .lot-group { margin: 0 0 var(--space-l); }
 .lot-group__head { display: flex; align-items: center; gap: var(--space-xs); margin: 0 0 var(--space-xs); }
-.lot-group__icon { width: 28px; height: 28px; border-radius: var(--radius-xs); background: var(--t); color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+.lot-group__icon { width: 28px; height: 28px; border-radius: var(--radius-xs); background: var(--t); color: var(--t-on, #fff); display: flex; align-items: center; justify-content: center; flex: none; }
 .lot-group__icon svg { width: 17px; height: 17px; }
 .lot-group__name { font-weight: 700; font-size: var(--fs-l); color: var(--ink); }
 .lot-group__total { margin-left: auto; font-size: var(--fs-s); color: var(--ink-soft); }
@@ -2926,13 +2926,13 @@ html[data-theme="dark"] .lot-tone--sensors2 { --t: #A1A1A6; --t-ink: #C7C7CC; }
 @media (prefers-reduced-motion: reduce) { .needle-bar > span { transition: none; } }
 
 /* ================= Glucose sensor (2.120.0) =================
-   The sensor being worn as a dial: the arc is the time left of its wear, one tick per day; teal, amber in its last day or
+   The sensor being worn as a dial: the arc is the time left of its wear, one tick per day; Libre yellow (2.128.0), orange in its last day or
    grace period, red when ended. Spare sensors are drawn as discs in a place's boxes. */
 .sensor-now { display: flex; align-items: center; gap: var(--space-m); margin: var(--space-xs) 0 var(--space-s); }
 .sensor-now__text { flex: 1; min-width: 0; }
 .sensor-now__text .pen-status { margin-top: 0; }
-.sensor-dial { --dial: #30B0C7; flex: none; width: 112px; height: 112px; }
-.sensor-dial--soon { --dial: #FF9F0A; }
+.sensor-dial { --dial: #FFD100; flex: none; width: 112px; height: 112px; }
+.sensor-dial--soon { --dial: #FF6B00; }   /* orange, apart from the Libre yellow */
 .sensor-dial--ended { --dial: #FF453A; }
 .sensor-dial--sheet { width: 96px; height: 96px; margin: 0 auto var(--space-2xs); }
 .sensor-svg { width: 100%; height: 100%; display: block; }
@@ -2944,7 +2944,7 @@ html[data-theme="dark"] .lot-tone--sensors2 { --t: #A1A1A6; --t-ink: #C7C7CC; }
 .sensor-glyph { position: relative; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--t) 55%, var(--line)); }
 .sensor-glyph::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: color-mix(in srgb, var(--t) 45%, var(--line)); }
 .sensor-glyph.is-full { background: var(--t); border-color: var(--t); }
-.sensor-glyph.is-full::after { background: #fff; opacity: 0.85; }
+.sensor-glyph.is-full::after { background: var(--t-on, #fff); opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) { .sensor-svg__arc { transition: none; } }
 .sensor-auto { display: flex; align-items: center; gap: var(--space-s); flex-wrap: wrap; margin-top: var(--space-xs); }
 .sensor-auto__text { flex: 999 1 14em; margin: 0; }
@@ -2952,11 +2952,11 @@ html[data-theme="dark"] .lot-tone--sensors2 { --t: #A1A1A6; --t-ink: #C7C7CC; }
 
 /* ================= Supplies as a shelf (2.124.0) =================
    Each type keeps one colour and one icon everywhere: needles green, bolus pens blue, basal pens purple (pink for a second
-   insulin), sensors teal (orange for a backup type). Place cards show a tile per type; a place's sheet shows big totals, then
+   insulin), sensors Libre yellow (grey for a backup type). Place cards show a tile per type; a place's sheet shows big totals, then
    each type's boxes in batches with a calendar chip for the expiry. */
 .supply-lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--space-xs); margin-top: var(--space-2xs); }
 .supply-lines .supply-line { display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-areas: "icon label" "icon value" "icon sub"; column-gap: var(--space-xs); row-gap: 0; align-items: center; padding: var(--space-xs) var(--space-s); border-radius: var(--radius-s); background: color-mix(in srgb, var(--t, var(--ink-soft)) 10%, transparent); }
-.supply-lines .supply-line__icon { grid-area: icon; width: 30px; height: 30px; border-radius: 50%; background: var(--t, var(--ink-soft)); color: #fff; display: flex; align-items: center; justify-content: center; align-self: start; }
+.supply-lines .supply-line__icon { grid-area: icon; width: 30px; height: 30px; border-radius: 50%; background: var(--t, var(--ink-soft)); color: var(--t-on, #fff); display: flex; align-items: center; justify-content: center; align-self: start; }
 .supply-lines .supply-line__icon svg { width: 17px; height: 17px; }
 .supply-lines .supply-line__label { grid-area: label; min-width: 0; font-size: var(--fs-xs); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .supply-lines .supply-line__value { grid-area: value; font-size: var(--fs-m); font-weight: 700; color: var(--t-ink, var(--ink)); }
@@ -2966,14 +2966,14 @@ html[data-theme="dark"] .lot-tone--sensors2 { --t: #A1A1A6; --t-ink: #C7C7CC; }
 .sheet:has(#supplace-lots) { max-width: 880px; }
 .shelf-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--space-xs); margin: 0 0 var(--space-l); }
 a.shelf-stat { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "icon n" "label label" "unit unit"; align-items: center; column-gap: var(--space-xs); padding: var(--space-s); border-radius: var(--radius-m); background: color-mix(in srgb, var(--t) 13%, transparent); border: 1px solid color-mix(in srgb, var(--t) 30%, transparent); text-decoration: none; color: var(--ink); }
-.shelf-stat__icon { grid-area: icon; width: 30px; height: 30px; border-radius: 50%; background: var(--t); color: #fff; display: flex; align-items: center; justify-content: center; }
+.shelf-stat__icon { grid-area: icon; width: 30px; height: 30px; border-radius: 50%; background: var(--t); color: var(--t-on, #fff); display: flex; align-items: center; justify-content: center; }
 .shelf-stat__icon svg { width: 17px; height: 17px; }
 .shelf-stat__n { grid-area: n; font-size: calc(1.75 * var(--rem)); font-weight: 800; line-height: 1; color: var(--t-ink); text-align: right; }
 .shelf-stat__label { grid-area: label; margin-top: var(--space-xs); font-size: var(--fs-s); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shelf-stat__unit { grid-area: unit; font-size: var(--fs-xs); color: var(--ink-soft); }
 .shelf { margin: 0 0 var(--space-l); scroll-margin-top: var(--space-m); }
 .shelf__head { display: flex; align-items: center; gap: var(--space-xs); margin: 0 0 var(--space-xs); }
-.shelf__icon { width: 28px; height: 28px; border-radius: var(--radius-xs); background: var(--t); color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+.shelf__icon { width: 28px; height: 28px; border-radius: var(--radius-xs); background: var(--t); color: var(--t-on, #fff); display: flex; align-items: center; justify-content: center; flex: none; }
 .shelf__icon svg { width: 17px; height: 17px; }
 .shelf__name { font-weight: 700; font-size: var(--fs-l); }
 .shelf__total { margin-left: auto; font-size: var(--fs-s); color: var(--ink-soft); text-align: right; }
@@ -2999,10 +2999,10 @@ button.shelf-row:active { transform: scale(0.985); }
 .shelf-row__chev { width: 18px; height: 18px; flex: none; color: var(--ink-soft); }
 /* A small calendar: the month in a coloured band, the year under it */
 .cal-chip { flex: none; width: 46px; border-radius: var(--radius-xs); overflow: hidden; background: var(--surface); border: 1px solid color-mix(in srgb, var(--t, var(--ink-soft)) 40%, var(--line)); display: flex; flex-direction: column; align-items: stretch; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
-.cal-chip__m { display: block; background: var(--t, var(--ink-soft)); color: #fff; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 0; }
+.cal-chip__m { display: block; background: var(--t, var(--ink-soft)); color: var(--t-on, #fff); font-size: var(--fs-2xs); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 0; }
 .cal-chip__y { display: block; font-size: var(--fs-s); font-weight: 800; color: var(--ink); padding: 3px 0 4px; }
-.cal-chip--soon .cal-chip__m { background: var(--amber); }
-.cal-chip--bad .cal-chip__m { background: var(--brick); }
+.cal-chip--soon .cal-chip__m { background: var(--amber); color: #fff; }
+.cal-chip--bad .cal-chip__m { background: var(--brick); color: #fff; }
 .cal-chip--bad .cal-chip__y { color: var(--brick); }
 .cal-chip--big { width: 64px; }
 .cal-chip--big .cal-chip__m { font-size: var(--fs-xs); padding: 4px 0; }

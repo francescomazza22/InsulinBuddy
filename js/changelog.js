@@ -2,6 +2,14 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.128.0",
+    summary: "Sensors in FreeStyle Libre yellow.",
+    changes: [
+      "Sensors now use the FreeStyle Libre yellow everywhere: the Glucose sensor section, the dial showing the time left, and the sensors in your boxes. Icons on the yellow are dark so they stay readable",
+      "In its last day the sensor dial turns orange (it was amber, too close to the yellow); when it has ended it is still red. Backup sensors stay grey and needles stay green"
+    ]
+  },
+  {
     version: "2.127.0",
     summary: "Pens in their makers' colours.",
     changes: [
