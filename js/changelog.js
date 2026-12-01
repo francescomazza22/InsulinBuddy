@@ -2,6 +2,15 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.126.0",
+    summary: "Full-width Dosing sections and redone activity ratios.",
+    changes: [
+      "Settings > Dosing: the coloured line down the side of each open section is gone, so cards use the full width again. The open section's header is now tinted in its colour and each card in it has a thin coloured edge along the top",
+      "Activity ratios now look and work like the time-based ratios: a row with an activity icon in its colour, the name and the ratio (like 1u:20g). Tap it to change the name or the grams of carbs per unit",
+      "Delete is inside the activity's panel, asks first, and has an Undo. A new activity opens ready for its ratio"
+    ]
+  },
+  {
     version: "2.125.0",
     summary: "Time-based ratios, redrawn as a 24-hour dial.",
     changes: [

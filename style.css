@@ -2794,7 +2794,11 @@ button.dose-sec__head:active { transform: scale(0.99); }
 .dose-sec__sum--warn::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brick); margin-right: 6px; vertical-align: 1px; }
 .dose-sec__chev { flex: none; width: 20px; height: 20px; color: var(--ink-soft); transition: transform 0.15s ease; }
 .dose-sec.is-open .dose-sec__chev { transform: rotate(180deg); }
-.dose-sec__body { padding-left: var(--space-s); border-left: 3px solid var(--sec); margin: 0 0 var(--space-l) var(--space-m); }
+/* 2.126.0: no side line or indent (it took width from every card): the open header is tinted in the section's colour and
+   each card in the section carries a thin coloured edge along its top */
+.dose-sec__body { margin: 0 0 var(--space-l); }
+.dose-sec.is-open button.dose-sec__head { background: color-mix(in srgb, var(--sec) 12%, var(--surface)); }
+.dose-sec__body > .panel-card { border-top: 3px solid var(--sec); }
 .dose-sec__close { display: flex; align-items: center; justify-content: center; gap: var(--space-2xs); width: 100%; border: none; background: none; font: inherit; font-size: var(--fs-s); font-weight: 600; color: var(--sec-ink); padding: var(--space-xs); cursor: pointer; }
 .dose-sec__close svg { width: 16px; height: 16px; }
 .dose-sec__body .panel-card__title .panel-card__icon-badge, .dose-sec__body .toggle-row .panel-card__icon-badge { background: color-mix(in srgb, var(--sec) 16%, transparent); color: var(--sec-ink); }
@@ -3077,3 +3081,6 @@ button.batch-action small { display: block; font-size: var(--fs-s); color: var(-
 button.ratio-row__delete { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--space-2xs); border: 1px solid color-mix(in srgb, var(--brick) 40%, var(--line)); background: none; color: var(--brick); font: inherit; font-size: var(--fs-s); font-weight: 600; border-radius: var(--radius-pill); padding: var(--space-2xs) var(--space-s); cursor: pointer; }
 button.ratio-row__delete svg { width: 15px; height: 15px; }
 @media (prefers-reduced-motion: reduce) { .ratio-row__chev { transition: none; } }
+.ratio-row--activity .ratio-row__time { font-size: var(--fs-xs); }
+.ratio-row--time .ratio-x input { width: 72px; }
+.ratio-row--activity input.ratio-row__name-input { background: var(--surface); border-color: var(--line); font-weight: 500; }

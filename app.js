@@ -10768,21 +10768,30 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     saveState(); renderTimeline(); renderTimeRatioList([id]);
   });
 
-  function renderActivityRatioList() {
+  // 2.126.0: activity ratios look and work like the time ranges: a row with an activity icon in its colour, the name and the
+  // ratio; tap to edit (name, ratio) with Delete inside, which asks first and has an Undo.
+  function renderActivityRatioList(alsoOpen = []) {
     const box = el("activity-ratio-list");
+    const open = new Set([...box.querySelectorAll(".ratio-row__edit:not([hidden])")].map(x => x.id.slice(6)).concat(alsoOpen));
     box.innerHTML = "";
     state.settings.activityRatios.forEach(r => {
       const row = document.createElement("div");
-      row.className = "ratio-row";
-      row.style.borderLeft = `4px solid ${escapeAttr(r.color)}`;
-      row.style.background = `${escapeAttr(r.color)}12`;
+      row.className = "ratio-row ratio-row--time ratio-row--activity";
+      row.style.setProperty("--rc", r.color);
       row.innerHTML = `
-        <div class="ratio-row__top">
-          <input type="text" class="ratio-row__name-input" value="${escapeAttr(r.name)}" maxlength="40" data-field="name" data-id="${escapeAttr(r.id)}" aria-label="Activity name" autocomplete="off">
-          <span class="ratio-x">1 unit per <input type="number" min="1" value="${r.ratio}" data-field="ratio" data-id="${escapeAttr(r.id)}" style="width:52px;padding:6px;text-align:center;"> g</span>
-          <button class="ratio-row__del" data-del="${escapeAttr(r.id)}" aria-label="Delete">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-9 0l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+        <div class="ratio-row__top" data-atoggle="${escapeAttr(r.id)}" role="button" tabindex="0" aria-expanded="${open.has(r.id)}">
+          <span class="ratio-row__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4.5" r="1.8"/><path d="M6 21l3.5-5.5 3 2.5V22M9.5 15.5L11 9l-3.5 1.5L6 13M11 9l3 2.5h3.5M12.5 18L17 15"/></svg></span>
+          <span class="ratio-row__text">
+            <span class="ratio-row__name">${escapeHtml(r.name)}</span>
+            <span class="ratio-row__time">Pick it on the Calculator</span>
+          </span>
+          <span class="ratio-row__value">${ratioText(r.ratio)}</span>
+          <svg class="ratio-row__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <div class="ratio-row__edit" id="aedit-${escapeAttr(r.id)}"${open.has(r.id) ? "" : " hidden"}>
+          <label class="ratio-name"><span>Name</span><input type="text" class="ratio-row__name-input" value="${escapeAttr(r.name)}" maxlength="40" data-field="name" data-id="${escapeAttr(r.id)}" aria-label="Activity name" autocomplete="off"></label>
+          <span class="ratio-x">1 unit per <input type="number" min="1" value="${r.ratio}" data-field="ratio" data-id="${escapeAttr(r.id)}"> g carbs</span>
+          <button type="button" class="ratio-row__delete" data-del="${escapeAttr(r.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Delete this activity</button>
         </div>
       `;
       box.appendChild(row);
@@ -10790,9 +10799,24 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
   bind("activity-ratio-list", "click", e => {
     const del = e.target.closest("[data-del]");
-    if (!del) return;
-    state.settings.activityRatios = state.settings.activityRatios.filter(r => r.id !== del.dataset.del);
-    saveState(); renderActivityRatioList();
+    if (del) {
+      const r = state.settings.activityRatios.find(x => x.id === del.dataset.del);
+      if (!r) return;
+      dialogs.confirm(`Delete ${r.name} (${ratioText(r.ratio)})? Meals already logged keep their ratio.`, { title: "Delete activity", confirmText: "Delete", danger: true }).then(ok => {
+        if (!ok) return;
+        const before = structuredClone(state.settings.activityRatios);
+        state.settings.activityRatios = state.settings.activityRatios.filter(x => x.id !== r.id);
+        saveState(); renderActivityRatioList();
+        showUndoToast(`${r.name} deleted`, () => { state.settings.activityRatios = before; saveState(); renderActivityRatioList(); });
+      });
+      return;
+    }
+    const t = e.target.closest("[data-atoggle]");
+    if (t) { const panel = el("aedit-" + t.dataset.atoggle); panel.hidden = !panel.hidden; t.setAttribute("aria-expanded", String(!panel.hidden)); }
+  });
+  bind("activity-ratio-list", "keydown", e => {
+    const t = e.target.closest && e.target.closest("[data-atoggle]");
+    if (t && e.target === t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); t.click(); }
   });
   // Edited in place, like the time ranges: the list is never rebuilt under the field being typed in, and a cleared,
   // zero or negative ratio is never saved (leaving the field puts the saved value back).
@@ -10809,6 +10833,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       r.ratio = v;
     }
     saveState();
+    const top = el("activity-ratio-list").querySelector(`[data-atoggle="${CSS.escape(r.id)}"]`);   // the row's summary, never the field being edited
+    if (top) { top.querySelector(".ratio-row__name").textContent = r.name; top.querySelector(".ratio-row__value").textContent = ratioText(r.ratio); }
   });
   bind("activity-ratio-list", "focusout", e => {
     if (!e.target.dataset || e.target.dataset.field !== "ratio") return;
@@ -10818,8 +10844,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   bind("add-activity-btn", "click", async () => {
     const name = (await dialogs.prompt("For example Sport or Stress.", { title: "Activity name", placeholder: "Activity name", confirmText: "Add" }) || "").trim();
     if (!name) return;
-    state.settings.activityRatios.push({ id: "ar-" + Date.now(), name, ratio: 15, color: RANGE_COLORS[state.settings.activityRatios.length % RANGE_COLORS.length] });
-    saveState(); renderActivityRatioList();
+    const id = "ar-" + Date.now();
+    state.settings.activityRatios.push({ id, name, ratio: 15, color: RANGE_COLORS[state.settings.activityRatios.length % RANGE_COLORS.length] });
+    saveState(); renderActivityRatioList([id]);   // opens ready to set its ratio
   });
 
   // Switching glucose units converts the target and correction factor in the boxes (and says so), so a unit switch can never leave

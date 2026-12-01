@@ -17,7 +17,7 @@ const timeRatios = [
   { id: "rest", name: "Rest", start: hm(nowMin + 60), end: hm(nowMin - 60), ratio: 14, color: "#0071E3" },
   { id: "special", name: "Special", start: hm(nowMin - 60), end: hm(nowMin + 60), ratio: 9, color: "#D70015", days: [other] }
 ];
-const dev = await openDevice(app, { width: W, height: 900, mobile: W < 700, inject: `if (!localStorage.getItem("insulinBuddy.v2")) { ${seedLocal(stateBlob({ history: [], settings: { timeRatios } }))} }`, wait: 1500 });
+const dev = await openDevice(app, { width: W, height: 900, mobile: W < 700, inject: `if (!localStorage.getItem("insulinBuddy.v2")) { ${seedLocal(stateBlob({ history: [], settings: { timeRatios, activityRatios: [{ id: "ar-run", name: "Running", ratio: 20, color: "#FF9500" }] } }))} }`, wait: 1500 });
 await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="ratios"]'); await sleep(400);
 const svgText = () => dev.eval(`document.querySelector("#timeline-bar .rdial__svg").textContent`);
 const side = () => dev.text("#timeline-bar .rdial-now");
@@ -47,6 +47,20 @@ t.check("deleted", !(await localState(dev)).settings.timeRatios.some(r => r.id =
 await dev.click("#undo-toast-btn"); await sleep(300);
 t.check("Undo brings it back", (await localState(dev)).settings.timeRatios.some(r => r.id === "rest"));
 await dev.eval(`(() => { const i = document.querySelector('#edit-rest [data-field="start"]'); if (!i) return; i.value = "${hm(nowMin + 30)}"; i.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(200);
+t.section("ACTIVITY RATIOS (2.126.0): same rows, tap to edit");
+t.check("row shows name and ratio, no fields while closed", /Running[\s\S]*1u:20g/.test(await dev.text('[data-atoggle="ar-run"]')) && (await dev.eval(`[...document.querySelectorAll("#activity-ratio-list input")].every(i => !i.offsetParent)`)));
+await dev.click('[data-atoggle="ar-run"]'); await sleep(200);
+t.check("edit panel: Name, ratio, Delete", /Name[\s\S]*1 unit per[\s\S]*Delete this activity/.test(await dev.text("#aedit-ar-run")));
+await dev.eval(`(() => { const i = document.querySelector('#aedit-ar-run [data-field="ratio"]'); i.focus(); i.value = "18"; i.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(200);
+t.check("ratio saved and the row updates in place, field kept", (await localState(dev)).settings.activityRatios[0].ratio === 18 && /1u:18g/.test(await dev.text('[data-atoggle="ar-run"]')) && (await dev.eval(`document.activeElement === document.querySelector('#aedit-ar-run [data-field="ratio"]')`)));
+await dev.click('#aedit-ar-run [data-del="ar-run"]'); await sleep(300);
+t.check("delete asks first", /Delete Running/.test(await dev.text(".dialog-backdrop")));
+await dev.eval(`[...document.querySelectorAll(".dialog-backdrop button")].find(b => /^Delete$/.test(b.textContent.trim())).click()`); await sleep(300);
+t.check("deleted", (await localState(dev)).settings.activityRatios.length === 0);
+await dev.click("#undo-toast-btn"); await sleep(300);
+t.check("Undo brings it back", (await localState(dev)).settings.activityRatios.length === 1);
+t.check("sections use the full width (no side line or indent)", await dev.eval(`[...document.querySelectorAll(".dose-sec__body")].every(b => { const c = getComputedStyle(b); return parseFloat(c.borderLeftWidth) === 0 && parseFloat(c.paddingLeft) === 0 && parseFloat(c.marginLeft) === 0; })`));
+if (SHOTS) { await dev.click('[data-atoggle="ar-run"]'); await sleep(200); await dev.eval(`document.getElementById("activity-ratio-list").scrollIntoView({block:"center"})`); await sleep(200); await dev.shot(`${SHOTS}/activity-${W}.png`); }
 t.check("no sideways scroll", await dev.eval(`document.documentElement.scrollWidth <= innerWidth + 1`));
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close(); await app.close();
