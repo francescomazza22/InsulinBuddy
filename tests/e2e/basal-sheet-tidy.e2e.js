@@ -1,4 +1,4 @@
-// 2.77.4: the basal sheet was "a bit clogged up" (his screenshot, iPhone, dark, keyboard up, after an elliptical + gym session):
+// 2.61.4: the basal sheet was "a bit clogged up" (his screenshot, iPhone, dark, keyboard up, after an elliptical + gym session):
 //  1. the dose box drew a second focus ring around the number (the general focus rule outranked the field's own "no ring"),
 //  2. the "Active before this dose" card ran to five lines plus a full-width button that ended up under Cancel / Log dose,
 //  3. with the keyboard up the sheet stopped short of iOS's floating keyboard bar, so the log showed through the gap.

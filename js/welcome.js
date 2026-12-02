@@ -1,11 +1,11 @@
-// First-run welcome and setup (2.106.0). Pure rules only; app.js draws the screens and saves.
+// First-run welcome and setup (2.84.0). Pure rules only; app.js draws the screens and saves.
 //
 // Who sees it: a device that has never been set up. Any sign that this device is already in use (a signed-in account,
 // a meal in the log, an account that has synced here, a passphrase lock, or the welcome already finished) keeps it away,
 // so an existing device never sees it. `?welcome` in the address forces it as a PREVIEW: nothing it collects is saved.
 //
 // Dosing: the fields start EMPTY. Nothing is suggested, and setup can't finish the dosing step until every required
-// number has been typed (2.87.0's lesson: factory values must never pass for someone's real settings).
+// number has been typed (2.69.1's lesson: factory values must never pass for someone's real settings).
 
 import { parseDecimalInput } from "./util.js";
 

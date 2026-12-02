@@ -1,4 +1,4 @@
-// Today's carbs against the average day (2.75.0): a slim bar at the bottom of the dose card.
+// Today's carbs against the average day (2.59.0): a slim bar at the bottom of the dose card.
 // DC_WIDTH (default 390), DC_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, meal } from "./helpers.js";

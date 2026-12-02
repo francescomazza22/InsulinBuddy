@@ -1,4 +1,4 @@
-// Mouse layout (2.104.0): on a computer with a mouse the app is denser (14px text, tighter controls), shows hover
+// Mouse layout (2.82.2): on a computer with a mouse the app is denser (14px text, tighter controls), shows hover
 // actions on log rows, lets you click a meal's grams to change them, and moves between days with the arrow keys.
 // iPhone and iPad (touchscreens) keep the touch layout. Settings > General > Layout overrides it on that device only.
 // Usage: [ML_WIDTH=1280] [SHOTS=<dir>] node tests/e2e/mouse-layout.e2e.js

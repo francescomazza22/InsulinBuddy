@@ -1,4 +1,4 @@
-// Text contrast audit (2.68.7; night only required since 2.68.8): every visible piece of text on the main screens, in every theme, measured
+// Text contrast audit (2.52.6; night only required since 2.52.7): every visible piece of text on the main screens, in every theme, measured
 // against what is really behind it (solid colours, gradients and see-through layers composited), against WCAG AA: 4.5:1, or
 // 3:1 for large text (24px+, or 18.66px+ bold). Disabled controls are exempt, as in WCAG.
 // CONTRAST_REPORT=1 prints every failure; SHOTS=<dir> saves the dose card in each theme.
@@ -11,7 +11,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const SHOTS = process.env.SHOTS || "", REPORT = process.env.CONTRAST_REPORT === "1";
 import { PALETTES as ALL_PALETTES } from "../../js/palettes.js";
 const PALETTES = (process.env.PALETTES || ALL_PALETTES.map(p => p.id).join(",")).split(",");
-// Night mode must pass. Day mode shows each theme's designed colours exactly (Francesco's choice, 2.68.8), so it is reported
+// Night mode must pass. Day mode shows each theme's designed colours exactly (Francesco's choice, 2.52.7), so it is reported
 // with MODES=light,dark but not required.
 const MODES = (process.env.MODES || "dark").split(",");
 const app = await startApp(DIR, null, { "foods_data.js": FOODS_JS, "manifest.json": "{}" });
@@ -89,20 +89,20 @@ const screens = [
     await dev.eval(`document.getElementById("cc-correction-toggle") && document.getElementById("cc-correction-toggle").click()`); await sleep(200);
     await dev.eval(`(() => { const g = document.getElementById("cc-glucose"); if (g) { g.value = "190"; g.dispatchEvent(new Event("input", { bubbles: true })); } })()`); await sleep(200);
   }],
-  // The live glucose pill turns yellow above range and white below it (2.72.4: at night the card's dark wash hid those
+  // The live glucose pill turns yellow above range and white below it (2.56.4: at night the card's dark wash hid those
   // backgrounds and left dark text on the dark card). Drawn as renderLiveGlucosePill draws it.
   ...[["high", "183 mg/dL \u2197"], ["low", "62 mg/dL \u2198"]].map(([kind, text]) => [`calculator, glucose ${kind}`, async dev => {
     await dev.tab("calculator");
     await dev.eval(`(() => { const p = document.getElementById("cc-live-glucose"); p.className = "glucose-pill glucose-pill--${kind}"; p.textContent = ${JSON.stringify(text)}; p.hidden = false; })()`);
   }]),
-  // 2.77.2: two things only seen after a tap, which the audit (it skips hidden text) never reached: the hint under
+  // 2.61.2: two things only seen after a tap, which the audit (it skips hidden text) never reached: the hint under
   // "Log Meal" when it can't log yet, and an "i" button once opened (white on light grey at night).
   ["calculator, log hint", async dev => { await dev.tab("calculator"); await dev.eval(`(() => { const w = document.getElementById("cc-log-why"); w.textContent = "Add a food or a correction to log"; w.hidden = false; })()`); }],
   ["insights trends, an i button open", async dev => { await dev.tab("history"); await dev.click('#history-segmented [data-seg="trends"]'); await sleep(400); await dev.eval(`(() => { const b = document.querySelector(".info-btn"); if (b) b.click(); })()`); await sleep(150); }],
   ["insights meals", async dev => { await dev.tab("history"); await dev.click('#history-segmented [data-seg="log"]'); }],
   ["insights trends", async dev => { await dev.tab("history"); await dev.click('#history-segmented [data-seg="trends"]'); await sleep(400); }],
   ["settings dosing", async dev => { await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="ratios"]'); }],
-  ["settings calories, an extra open", async dev => { await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="calories"]'); await sleep(200); if (!(await dev.eval(`document.querySelectorAll("#cal-extras .cal-extra").length`))) await dev.click("#cal-add-extra"); await dev.eval(`(() => { const b = document.querySelector('#cal-extras [data-xtoggle][aria-expanded="false"]'); if (b) b.click(); document.activeElement && document.activeElement.blur(); })()`); await sleep(150); }],   // 2.101.0
+  ["settings calories, an extra open", async dev => { await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="calories"]'); await sleep(200); if (!(await dev.eval(`document.querySelectorAll("#cal-extras .cal-extra").length`))) await dev.click("#cal-add-extra"); await dev.eval(`(() => { const b = document.querySelector('#cal-extras [data-xtoggle][aria-expanded="false"]'); if (b) b.click(); document.activeElement && document.activeElement.blur(); })()`); await sleep(150); }],   // 2.80.2
   ["settings general", async dev => { await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="general"]'); }],
   ["settings library", async dev => { await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="library"]'); }],
   ["settings sync", async dev => { await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="sync"]'); }],
@@ -112,7 +112,7 @@ const screens = [
   ["swap foods sheet", async dev => { await dev.tab("history"); await dev.click('#history-segmented [data-seg="log"]'); await dev.eval(`document.querySelector('[data-swap="m1"]').click()`); await sleep(400); await dev.eval(`document.querySelector('[data-adjust="0"]').click()`); await sleep(200); }],
   ["swap foods sheet, over", async dev => { await dev.eval(`(() => { const s = document.getElementById("sw-search"); s.value = "pane"; s.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(150); await dev.eval(`document.querySelector(".swap-result").click()`); await sleep(150); await dev.eval(`(() => { const i = document.querySelector('.swap-row__grams[data-idx="1"]'); i.value = "200"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(150); }],
   ["edit meal sheet", async dev => { await dev.eval(`document.getElementById("sw-cancel") && document.getElementById("sw-cancel").click()`); await sleep(400); await dev.tab("history"); await dev.click('#history-segmented [data-seg="log"]'); await dev.eval(`document.querySelector('[data-edit="m1"]').click()`); await sleep(500); }],
-  // 2.86.0: a recipe whose food changed in the Library since it was saved (list line and the sheet's notice).
+  // 2.69.0: a recipe whose food changed in the Library since it was saved (list line and the sheet's notice).
   ["recipes list, food changed", async dev => { await dev.eval(`document.querySelectorAll(".sheet-backdrop").forEach(b => b.remove())`); await sleep(200); await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="library"]'); await dev.eval(`document.querySelector("[data-seg=recipes]").click()`); await sleep(300); }],
   ["recipe sheet, food changed", async dev => { await dev.eval(`document.querySelector("[data-act=edit][data-id=rc1]").click()`); await sleep(500); }]
 ];

@@ -1,4 +1,4 @@
-// First sign-in on a new device (2.87.0). On 6 Nov 2026 a new device signed in with password + code and replaced the
+// First sign-in on a new device (2.69.1). On 6 Nov 2026 a new device signed in with password + code and replaced the
 // account's real settings (ratios, target, max dose, usual basal, Nightscout link) with its factory values, because its
 // first save had stamped those defaults as "just edited". A new device must take the account's settings, Nightscout
 // included, and leave the cloud copy's settings alone.

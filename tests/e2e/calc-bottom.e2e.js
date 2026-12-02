@@ -1,4 +1,4 @@
-// 2.77.2: scrolled to the bottom of the Calculator, its last line ("…this isn't medical advice") sat behind the Log Meal bar,
+// 2.61.2: scrolled to the bottom of the Calculator, its last line ("…this isn't medical advice") sat behind the Log Meal bar,
 // because the spacer that keeps room for the bar came before it. Phone and iPad, empty and with a meal (the bar grows).
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob } from "./helpers.js";

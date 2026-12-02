@@ -1,4 +1,4 @@
-// Insights > Trends > Ratio over time (2.76.0): ratio used per meal by bracket, and changes made in Settings (recorded
+// Insights > Trends > Ratio over time (2.60.0): ratio used per meal by bracket, and changes made in Settings (recorded
 // from now on). RT_WIDTH (default 390), RT_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, meal } from "./helpers.js";

@@ -1,4 +1,4 @@
-// 2.77.2: a glucose change that rounds to zero showed as "−0 mg/dL" (Insights > Activity and glucose: an average
+// 2.61.2: a glucose change that rounds to zero showed as "−0 mg/dL" (Insights > Activity and glucose: an average
 // change of -0.3). The sign must follow the number actually shown.
 import test from "node:test";
 import assert from "node:assert/strict";

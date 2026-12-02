@@ -1,4 +1,4 @@
-// Food name search (2.100.1). Accents and case don't matter, and common foods are found in English or Italian: his library
+// Food name search (2.80.0). Accents and case don't matter, and common foods are found in English or Italian: his library
 // mixes both ("Vino Bianco e Rosso" must come up for "wine", "Pane comune" for "bread"). Every word typed has to match; a
 // word matches a name directly, or through its group of translations. Words of 3+ letters also match as the start of a
 // translation, so the list already narrows while "win" is being typed. Pure functions only.

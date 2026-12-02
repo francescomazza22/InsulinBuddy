@@ -1,4 +1,4 @@
-// 2.77.2: Settings > Sync said "74 meals loaded" while Insights said 42 meals: the 74 included basal doses and
+// 2.61.2: Settings > Sync said "74 meals loaded" while Insights said 42 meals: the 74 included basal doses and
 // activities. Counts now name each kind.
 import test from "node:test";
 import assert from "node:assert/strict";

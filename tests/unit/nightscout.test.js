@@ -107,7 +107,7 @@ test("client: sends the right action and payload to the proxy", async () => {
   assert.equal(seen[0].body.count, 5); assert.equal(seen[2].body.id, "a");
 });
 
-test("client: without nightscout-proxy it never calls the deleted legacy functions (removed 2.69.2), it goes direct", async () => {
+test("client: without nightscout-proxy it never calls the deleted legacy functions (removed 2.53.2), it goes direct", async () => {
   const names = [];
   const invoke = async (name) => { names.push(name); return { data: null, error: { message: "Requested function was not found", context: { status: 404 } } }; };
   const f = spyFetch(() => okRes({ _id: "direct1" }));

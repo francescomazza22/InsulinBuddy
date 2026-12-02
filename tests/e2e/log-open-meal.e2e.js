@@ -1,4 +1,4 @@
-// An opened meal in the log (2.82.1): the dose, carbs and kcal move to the top right beside the title, and every food line
+// An opened meal in the log (2.65.1): the dose, carbs and kcal move to the top right beside the title, and every food line
 // gains its kcal in a column of its own, using the width the totals no longer take. The closed row is unchanged.
 // LO_WIDTH (default 390), LO_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";

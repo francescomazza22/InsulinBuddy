@@ -1,4 +1,4 @@
-// Calories (2.78.0): Trends card (food + daily extras against what the day needed) and the Settings > Calories tab (2.79.3; it was the bottom of Dosing).
+// Calories (2.62.0): Trends card (food + daily extras against what the day needed) and the Settings > Calories tab (2.64.3; it was the bottom of Dosing).
 // CAL_WIDTH (default 390), CAL_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, meal } from "./helpers.js";
@@ -20,7 +20,7 @@ const hist = [
   { id: "hk-r", ts: at(1, 7), entryType: "activity", mealType: "activity", activityType: "cycle", intensity: "moderate", durationMin: 19, source: "appleHealth", note: "From Apple Health · 82 kcal (intensity estimated)", items: [], totalCarbs: 0, totalKcal: 0, mealDose: 0, correctionDose: 0 },
   meal("p1", at(3, 13), { totalKcal: 1500 }),
   meal("e1", at(2, 20), { carbsUnknown: true, totalKcal: 0, items: [], mealDose: 3 }), meal("e2", at(2, 9), { totalKcal: 400 }),
-  meal("c1", at(2, 21), { mealType: "correction", items: [], totalCarbs: 0, totalKcal: 0, mealDose: 0, correctionDose: 1.5 }),   // 2.82.0: a correction an hour after eating out
+  meal("c1", at(2, 21), { mealType: "correction", items: [], totalCarbs: 0, totalKcal: 0, mealDose: 0, correctionDose: 1.5 }),   // 2.65.0: a correction an hour after eating out
   { id: "bs", ts: at(1, 22), entryType: "basal", mealType: "basal", basalDose: 12, items: [], totalCarbs: 0, totalKcal: 0, mealDose: 0, correctionDose: 0 }
 ].sort((a, b) => b.ts - a.ts);
 const calories = { sex: "male", birthYear: year - 41, heightCm: 180, weightKg: 75, lifeFactor: 1.3, eatingOutKcal: null, eatingOutMultiplier: null, extras: [
@@ -81,7 +81,7 @@ await setField("#cal-weight", "");
 t.check("clearing it asks for the weight", (await saved()).weightKg === null && /Add your weight/.test(await status()), await status());
 await setField("#cal-weight", "75");
 
-t.section("COMPACT DAILY EXTRAS (2.101.0)");
+t.section("COMPACT DAILY EXTRAS (2.80.2)");
 const sumOf = id => dev.eval(`(() => { const r = document.querySelector('#cal-extras [data-xid="${id}"]'); const b = r.querySelector("[data-xtoggle]"); return { name: r.querySelector(".cal-extra__sum-name").textContent, amt: r.querySelector(".cal-extra__sum-amt").textContent, when: r.querySelector(".cal-extra__sum-when").textContent, kcal: r.querySelector(".cal-extra__kcal").textContent, open: b.getAttribute("aria-expanded"), editHidden: r.querySelector(".cal-extra__edit").hidden, h: Math.round(r.getBoundingClientRect().height) }; })()`);
 let so = await sumOf("olive-oil");
 t.check("each extra starts as one closed summary line: name, amount, when, kcal", so.name === "Olive oil" && so.amt === "2 tbsp" && so.when === "Any meal \u00b7 every day" && so.kcal === "238 kcal" && so.open === "false" && so.editHidden && so.h > 0 && so.h <= 72, JSON.stringify(so));
@@ -97,7 +97,7 @@ let c = await saved();
 t.check("olive oil 1,5 a day is saved as 1.5 and the totals update in place", c.extras[0].perDay === 1.5 && /Extras: 289 kcal a day/.test(await status()) &&
   (await dev.eval(`document.querySelector('#cal-extras [data-xid="olive-oil"] .cal-extra__kcal').textContent`)) === "179 kcal", JSON.stringify(c.extras));
 t.check("the field stays connected and focused after the change", await dev.eval(`document.activeElement && document.activeElement.isConnected && document.activeElement.dataset.xfield === "perDay"`));
-// 2.78.1: focusing a filled box shows the clear X, which used to make the box as tall as it is wide.
+// 2.62.1: focusing a filled box shows the clear X, which used to make the box as tall as it is wide.
 const boxH = () => dev.eval(`(() => { const f = document.querySelector('#cal-extras [data-xid="flat-white"] [data-xfield="perDay"]'); return Math.round(f.getBoundingClientRect().height); })()`);
 const hBefore = await boxH();
 await dev.eval(`(() => { const f = document.querySelector('#cal-extras [data-xid="flat-white"] [data-xfield="perDay"]'); f.focus(); f.dispatchEvent(new FocusEvent("focusin", { bubbles: true })); })()`); await sleep(300);
@@ -126,7 +126,7 @@ await dev.eval(`(() => { const b = [...document.querySelectorAll(".dialog__btn--
 t.check("removing asks first, then removes it", (await saved()).extras.length === 2 && !(await dev.eval(`!!document.querySelector('#cal-extras [data-xid="${newId}"]')`)));
 await dev.eval(`(() => { const s = document.getElementById("cal-life"); s.value = "1.4"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(200);
 t.check("everyday moving is saved", (await saved()).lifeFactor === 1.4);
-// 2.89.0: add a daily extra from the library.
+// 2.71.0: add a daily extra from the library.
 const nBefore = (await saved()).extras.length;
 await dev.click("#cal-add-from-library"); await sleep(400);
 const xl = () => dev.eval(`[...document.querySelectorAll(".xlib-sheet .xlib-row")].map(b => b.textContent.replace(/\\s+/g, " ").trim())`);
@@ -135,7 +135,7 @@ t.check("From your library lists the foods with their kcal", rows.some(r => /^Pa
 await dev.eval(`(() => { const f = document.getElementById("xlib-search"); f.value = "pane"; f.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(150);
 rows = await xl();
 t.check("search narrows the list", rows.length === 1 && /^Pane comune/.test(rows[0]), JSON.stringify(rows));
-// 2.100.1: English finds the Italian name, and the empty message isn't clipped under the search box
+// 2.80.0: English finds the Italian name, and the empty message isn't clipped under the search box
 await dev.eval(`(() => { const f = document.getElementById("xlib-search"); f.value = "Bread"; f.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(150);
 rows = await xl();
 t.check("searching Bread finds Pane comune", rows.length === 1 && /^Pane comune/.test(rows[0]), JSON.stringify(rows));
@@ -157,7 +157,7 @@ t.check("no sideways scroll in Settings", await dev.eval(`document.documentEleme
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close();
 
-t.section("EATING OUT FROM INSULIN (2.82.0)");
+t.section("EATING OUT FROM INSULIN (2.65.0)");
 { const { eatingOutKcal, eatingOutMultiplier, ...rest } = calories; dev = await boot({ calories: rest }); }   // saved before: gets the defaults (x2, 900)
 await openTrends(dev);
 s = await card(dev);
@@ -198,7 +198,7 @@ t.check("and the eating-out day is back to an outline with ?", s.partial === 1 &
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close();
 
-t.section("TODAY'S CALORIES BAR (2.79.0)");
+t.section("TODAY'S CALORIES BAR (2.64.0)");
 {
   const todayHist = [meal("t1", Math.max(at(0, 0, 1), Date.now() - 60000), { totalKcal: 600 }), ...hist];
   const blob = stateBlob({ history: todayHist, settings: { darkMode: dark, darkModeAuto: false, calories } });
@@ -212,7 +212,7 @@ const kbar = () => dev.eval(`(() => { const b = document.getElementById("cc-day-
     belowCarbs: !c.hidden && r.top >= c.getBoundingClientRect().bottom - 0.5, inCard: r.bottom <= card.bottom + 0.5, oneLine: r.height < 28, over: b.classList.contains("is-over"), label: b.getAttribute("aria-label") }; })()`);
 let k = await kbar();
 console.log("  ", JSON.stringify(k));
-// Today: 600 food against 2177.5 - 348 extras = 1829.5 left for food (no activity today). 2.79.1: extras are set aside, not added.
+// Today: 600 food against 2177.5 - 348 extras = 1829.5 left for food (no activity today). 2.64.1: extras are set aside, not added.
 t.check("shown under the carbs bar, inside the dose card, on one line", k.shown && k.belowCarbs && k.inCard && k.oneLine, JSON.stringify(k));
 t.check("today 600 kcal of food, 1,230 left of the 1,830 for food once extras are set aside", k.today === "Today 600 kcal" && k.target === "1,230 left" && Math.abs(k.fill - 600 / 1829.5) < 0.02, `${k.today} | ${k.target} | ${k.fill}`);
 t.check("screen readers hear it in words", /Food today: about 600 kcal logged\. About 2,178 needed today, 348 of it set aside for your daily extras, so 1,830 for food: 1,230 left/.test(k.label), k.label);
@@ -228,7 +228,7 @@ k = await kbar();
 const align = await dev.eval(`(() => { const [a, b] = ["cc-day-carbs", "cc-day-kcal"].map(id => document.querySelector("#" + id + " .day-carbs__bar").getBoundingClientRect()); return { dl: Math.abs(a.left - b.left), dr: Math.abs(a.right - b.right) }; })()`);
 t.check("the carbs and calories bars line up", align.dl < 1.5 && align.dr < 1.5, JSON.stringify(align));
 t.check("once logged it counts: 778 kcal, 1,052 left", k.today === "Today 778 kcal" && k.target === "1,052 left" && k.draft < 0.01, JSON.stringify(k));
-// 2.83.0: tapping the bar opens today's extras, starting at the usual amounts (olive oil 2 tbsp, flat white 1 cup = 348).
+// 2.66.0: tapping the bar opens today's extras, starting at the usual amounts (olive oil 2 tbsp, flat white 1 cup = 348).
 await dev.click("#cc-day-kcal"); await sleep(600); await dev.click("#dc-extras"); await sleep(400);
 const dxs = () => dev.eval(`(() => { const sh = document.querySelector(".day-extras-sheet"); if (!sh) return { open: false };
   const rows = [...sh.querySelectorAll(".dx-row")].map(r => ({ id: r.dataset.xid, n: r.querySelector(".dx-step__count").textContent, sub: r.querySelector(".dx-row__sub").textContent, changed: r.classList.contains("is-changed"), minusOff: r.querySelector('[data-dx="-1"]').disabled }));
@@ -265,7 +265,7 @@ await dev.tab("calculator"); await sleep(300);
 t.check("no sideways scroll, no JS errors", (await dev.eval(`document.documentElement.scrollWidth <= innerWidth + 1`)) && (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close();
 
-t.section("PAST DAYS AND ONE-OFF ITEMS (2.91.0)");
+t.section("PAST DAYS AND ONE-OFF ITEMS (2.72.0)");
 dev = await boot({ calories });
 await openTrends(dev);
 t.check("no day picked: no day button", await dev.eval(`document.getElementById("cal-day-extras-btn").hidden`));
@@ -312,7 +312,7 @@ await dev.click("#dx-done"); await sleep(300);
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close();
 
-t.section("EXTRAS WITH MEALS (2.94.0; several meals 2.95.0)");
+t.section("EXTRAS WITH MEALS (2.74.0; several meals 2.75.0)");
 const { autoMealType } = await import(new URL("../../js/core/time.js", import.meta.url).href);
 const curMeal = autoMealType(new Date());                                         // what a meal built now is logged as
 const seedType = curMeal === "breakfast" ? "lunch" : "breakfast";                  // the meal already logged today
@@ -344,7 +344,7 @@ await dev.click("#cc-day-kcal"); await sleep(400); await dev.click("#dc-extras")
 let mrow = await dev.eval(`document.querySelector('.day-extras-sheet [data-xid="${mid}"] .dx-row__sub').textContent`);
 t.check("Today's extras says it counts once that meal is logged", mrow === `1 ball · 250 kcal · counts once ${otherMeal} is logged`, mrow);
 await dev.click("#dx-done"); await sleep(300);
-// 2.95.0: mozzarella with the meal of the moment; flat white (1 cup) split over the meal already logged and this one
+// 2.75.0: mozzarella with the meal of the moment; flat white (1 cup) split over the meal already logged and this one
 await dev.tab("settings"); await sleep(300); await dev.click('#settings-segmented [data-seg="calories"]'); await sleep(300);
 await tapChip(mid, otherMeal); await tapChip(mid, curMeal); await sleep(150);
 await tapChip("flat-white", seedType); await tapChip("flat-white", curMeal); await sleep(200);
@@ -377,7 +377,7 @@ if (SHOTS) { await dev.tab("settings"); await sleep(300); await dev.click('#sett
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close();
 
-t.section("EATING OUT WITH CALORIES TYPED (2.96.0)");
+t.section("EATING OUT WITH CALORIES TYPED (2.76.0)");
 { const { eatingOutKcal, eatingOutMultiplier, ...rest } = calories; dev = await boot({ calories: rest }); }   // defaults: estimate from insulin x2
 await dev.tab("calculator"); await sleep(300);
 await dev.click("#cc-eating-out-toggle"); await sleep(250);
@@ -417,13 +417,13 @@ t.check(`the bar then counts the estimate again (${estK.toLocaleString()})`, k.t
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close();
 
-t.section("EXTRAS ON SOME WEEKDAYS (2.98.0)");
+t.section("EXTRAS ON SOME WEEKDAYS (2.78.0)");
 dev = await boot({ calories });
 const todayDow = new Date().getDay();
 await dev.tab("settings"); await sleep(300); await dev.click('#settings-segmented [data-seg="calories"]'); await sleep(400);
 const dayChips = id => dev.eval(`(() => { const r = document.querySelector('#cal-extras [data-xid="${id}"]'); return { labels: [...r.querySelectorAll("[data-xday]")].map(b => b.textContent), names: [...r.querySelectorAll("[data-xday]")].map(b => b.getAttribute("aria-label")), on: [...r.querySelectorAll("[data-xday]")].filter(b => b.getAttribute("aria-pressed") === "true").map(b => Number(b.dataset.xday)), text: r.querySelector(".cal-extra__when-text").textContent }; })()`);
 let dc = await dayChips("flat-white");
-t.check("each extra has seven day chips, Monday first, every day = all seven lit (2.101.0)", dc.labels.join(",") === "Mo,Tu,We,Th,Fr,Sa,Su" && dc.names[0] === "Monday" && dc.on.length === 7 && /^Every day you log a meal/.test(dc.text), JSON.stringify(dc));
+t.check("each extra has seven day chips, Monday first, every day = all seven lit (2.80.2)", dc.labels.join(",") === "Mo,Tu,We,Th,Fr,Sa,Su" && dc.names[0] === "Monday" && dc.on.length === 7 && /^Every day you log a meal/.test(dc.text), JSON.stringify(dc));
 for (const n of [6, 0]) await dev.eval(`document.querySelector('#cal-extras [data-xid="flat-white"] [data-xday="${n}"]').click()`);
 await sleep(200);
 dc = await dayChips("flat-white");
@@ -462,7 +462,7 @@ if (SHOTS) { await dev.tab("settings"); await sleep(300); await dev.click('#sett
 t.check("no sideways scroll, no JS errors", (await dev.eval(`document.documentElement.scrollWidth <= innerWidth + 1`)) && (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close();
 
-t.section("MEALS LOGGED FOR LATER (2.99.0)");
+t.section("MEALS LOGGED FOR LATER (2.78.2)");
 {
   // A meal a minute ago (600) and one 90 min ahead (700, as dinner, with a dinner extra). Skipped close to midnight.
   const endOfDay = new Date(); endOfDay.setHours(23, 58, 0, 0);
@@ -487,7 +487,7 @@ t.section("MEALS LOGGED FOR LATER (2.99.0)");
   }
 }
 
-t.section("TODAY'S CALORIES BREAKDOWN (2.100.0)");
+t.section("TODAY'S CALORIES BREAKDOWN (2.79.0)");
 {
   const curMeal2 = autoMealType(new Date());
   const endOfDay2 = new Date(); endOfDay2.setHours(23, 58, 0, 0);
@@ -530,7 +530,7 @@ t.section("TODAY'S CALORIES BREAKDOWN (2.100.0)");
   dev.close();
 }
 
-t.section("PROTEIN, CARBS, FAT AND SALT (2.102.0)");
+t.section("PROTEIN, CARBS, FAT AND SALT (2.81.0)");
 {
   const lib = [
     { id: "s1", name: "Pane comune", category: "grains", carbs: 65, kcal: 300, protein: 8, fat: 1.5, salt: 1.2, gi: 75, notes: "", favorite: false, usageCount: 9 },
@@ -561,7 +561,7 @@ t.section("PROTEIN, CARBS, FAT AND SALT (2.102.0)");
   dev.close();
 }
 
-t.section("MISSING FIGURES (2.103.0)");
+t.section("MISSING FIGURES (2.82.0)");
 {
   const lib = [
     { id: "m1", name: "Pane comune", category: "grains", carbs: 65, kcal: 300, protein: 8, fat: 1.5, salt: 1.2, gi: 75, notes: "", favorite: false, usageCount: 9 },
@@ -596,7 +596,7 @@ t.section("MISSING FIGURES (2.103.0)");
   if (SHOTS) await dev.shot(`${SHOTS}/missing-${W}${dark ? "-dark" : ""}.png`);
   await dev.click('[data-miss-food="m3"]'); await sleep(500);
   t.check("tapping a food opens its editor", !(await dev.eval(`!!document.querySelector(".miss-sheet")`)) && (await dev.eval(`document.getElementById("fs-name").value === "Farina"`)));
-  // 2.103.1: fill some figures and save: back to the panel, saying what's still missing
+  // 2.82.1: fill some figures and save: back to the panel, saying what's still missing
   await dev.eval(`document.getElementById("fs-protein").value = "10"; document.getElementById("fs-fat").value = "1"`);
   await dev.click("#fs-save"); await sleep(600);
   let note = await dev.eval(`(document.querySelector(".miss-sheet .miss-saved") || {}).textContent || ""`);

@@ -1,4 +1,4 @@
-// Meals log on a large screen (2.93.1). Francesco's iPad (about 1600 points wide) showed the log as a grid of four cards per row:
+// Meals log on a large screen (2.73.3). Francesco's iPad (about 1600 points wide) showed the log as a grid of four cards per row:
 // ragged rows from cards of different heights, a hole beside an opened meal, names cut short, and an order that zigzagged.
 // Now it is one list: every row the same width, doses and carbs in the same two columns all the way down, an opened meal
 // growing in place. Usage: [WL_WIDTH=1600] [SHOTS=<dir>] node tests/e2e/wide-log.e2e.js

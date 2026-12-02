@@ -1,4 +1,4 @@
-// 2.104.0: which layout a device gets (js/boot-head.js). Mouse only for a precise, hovering pointer with no touchscreen;
+// 2.82.2: which layout a device gets (js/boot-head.js). Mouse only for a precise, hovering pointer with no touchscreen;
 // every touchscreen (iPhone, iPad with or without a trackpad, touchscreen laptop) stays touch; a saved choice wins.
 import { test } from "node:test";
 import assert from "node:assert/strict";

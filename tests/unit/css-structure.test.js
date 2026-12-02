@@ -1,6 +1,6 @@
 // A stray "}" in a stylesheet is silently forgiven by browsers in the worst possible way: they glue it to the next rule's
 // selector, which then matches nothing, so that whole rule vanishes. That is how the Undo bar lost all its styling
-// (position, pill shape, slide-in) from 2.47.1 to 2.53.9. These checks walk every stylesheet's braces.
+// (position, pill shape, slide-in) from 2.35.1 to 2.40.9. These checks walk every stylesheet's braces.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

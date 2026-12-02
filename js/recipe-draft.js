@@ -1,4 +1,4 @@
-// Recipe autosave (2.84.0). The recipe sheet saves as you go: every change that leaves a complete recipe is written to the
+// Recipe autosave (2.67.0). The recipe sheet saves as you go: every change that leaves a complete recipe is written to the
 // library straight away, and a recipe that isn't complete yet (no final weight, an empty amount) is kept as a draft on the
 // device so closing the sheet, or iOS closing the app, never loses the amounts being tried. Pure: no DOM, no app state.
 import { parseDecimalInput } from "./util.js";
@@ -48,7 +48,7 @@ export function recipeFingerprint(r) {
   if (!r) return "";
   return JSON.stringify({
     name: r.name || "", category: r.category || "other", notes: r.notes || "", favorite: !!r.favorite,
-    // 2.86.0: the per-100 g figures count too, so updating an ingredient to the Library's figures is saved (and undoable).
+    // 2.69.0: the per-100 g figures count too, so updating an ingredient to the Library's figures is saved (and undoable).
     items: (r.items || []).map(i => [i.foodId || "", i.name || "", Number(i.grams) || 0, i.carbsPer100g ?? null, i.kcalPer100g ?? null]),
     rawWeight: r.rawWeight || null, slices: r.slices || null, finalWeight: Number(r.finalWeight) || 0
   });

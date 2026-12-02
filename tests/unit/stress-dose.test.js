@@ -1,4 +1,4 @@
-// Stress test of the dose maths (2.68.4): thousands of random and awkward inputs through planDose / planEditDose /
+// Stress test of the dose maths (2.52.3): thousands of random and awkward inputs through planDose / planEditDose /
 // computeDose, checking rules that must ALWAYS hold. Seeded, so any failure reproduces exactly (the seed is in the message).
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -1,4 +1,4 @@
-// Still on board (2.73.0): the Now tab shows insulin and carbs in glucose terms from now on (down, up and net), with clock
+// Still on board (2.57.0): the Now tab shows insulin and carbs in glucose terms from now on (down, up and net), with clock
 // times, totals in words, and a clear "not where you'll end up" note. Replaces the two-axis units/grams chart.
 // Env: OB_WIDTH (default 390), OB_DARK=1, OB_UNITS=mmol, SHOTS=<dir>.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";

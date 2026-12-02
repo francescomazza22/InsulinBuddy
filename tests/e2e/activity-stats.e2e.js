@@ -1,4 +1,4 @@
-// Activity in the statistics (2.67.0): the "Meals near activity" switch, the Activity summary card and the breakfast
+// Activity in the statistics (2.50.0): the "Meals near activity" switch, the Activity summary card and the breakfast
 // comparison. 13 days: breakfast at 07:30 every day; on weekdays a 20-minute ride at 08:18 and glucose falls to ~80, at
 // weekends no ride and glucose rises to ~200. AS_WIDTH (default 390), AS_DARK=1, SHOTS=<dir>.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";

@@ -1,4 +1,4 @@
-// Recipe autosave (2.84.0): what counts as a complete recipe, change detection and the stored draft.
+// Recipe autosave (2.67.0): what counts as a complete recipe, change detection and the stored draft.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readRecipeForm, recipeFingerprint, formHasContent, parseRecipeDraft, RECIPE_DRAFT_TTL } from "../../js/recipe-draft.js";

@@ -1,8 +1,8 @@
-// Stress test round 3 (27 Nov 2026 sweep, 2.105.8): the code added since the 16 Nov sweep and the statistics around it.
-// - workoutSpans / nearActivity (2.105.8) against a brute-force reference: which meals are "near a workout" (moderate/hard,
+// Stress test round 3 (27 Nov 2026 sweep, 2.83.8): the code added since the 16 Nov sweep and the statistics around it.
+// - workoutSpans / nearActivity (2.83.8) against a brute-force reference: which meals are "near a workout" (moderate/hard,
 //   pieces joined across gaps of up to 15 min, 30+ min in all; the meal window 2 h before to 4 h after), order-independent,
 //   light activity and short rides never count, adding a light activity changes nothing.
-// - keepActivityRatioMeals (2.105.6): a meal at an activity ratio is never left out; everything else follows the filter.
+// - keepActivityRatioMeals (2.83.6): a meal at an activity ratio is never left out; everything else follows the filter.
 // - ratioByBracket / idealRatioByBracket: every applied meal is counted exactly once (count + skipped = meals), totals add
 //   up, used is within min..max, figures finite, order-independent.
 // - calorieSummary / todayCalories / nutrientSummary / dailyCarbsSummary: finite, never negative, order-independent, day

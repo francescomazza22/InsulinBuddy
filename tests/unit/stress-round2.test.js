@@ -1,4 +1,4 @@
-// Second stress round (2.68.5): meal building, recipe totals, what leaves the app (Nightscout, Apple Health export), sync
+// Second stress round (2.52.4): meal building, recipe totals, what leaves the app (Nightscout, Apple Health export), sync
 // merging between devices, backups/validation and the Apple Health import. Seeded; STRESS_N scales it.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -42,11 +42,11 @@ test(`a logged meal re-opened in Edit Meal and saved unchanged keeps its dose ($
     assert.equal(entry.totalCarbs, round1(exact), `${ctx}: saved total`);
     assert.equal(entry.totalKcal, Math.round(items.reduce((s, x) => s + x.kcal, 0)));
     assert.deepEqual(validateEntry(entry), [], `${ctx}: the saved meal isn't valid`);
-    // Edit Meal (2.68.5): the dose from the exact sum of the saved items.
+    // Edit Meal (2.52.4): the dose from the exact sum of the saved items.
     const again = planEditDose({ entry, totalCarbs: entry.items.reduce((s, x) => s + x.carbs, 0), ratio, glucoseText: glucose != null ? String(glucose) : null, settings });
     assert.equal(again.mealDose, entry.mealDose, `${ctx}: logged ${entry.mealDose} u meal, Edit Meal makes it ${again.mealDose} u`);
     assert.equal(again.finalDose, plan.finalDose, ctx);
-    // The rounded total is what made 2.0 u into 2.5 u before 2.68.5: confirm such cases exist in this data at all.
+    // The rounded total is what made 2.0 u into 2.5 u before 2.52.4: confirm such cases exist in this data at all.
     const gi = compoundGiInfo(items);
     if (gi) { const gis = items.filter(x => x.gi != null && x.carbs > 0).map(x => x.gi); assert.ok(gi.value >= Math.min(...gis) - 0.5 && gi.value <= Math.max(...gis) + 0.5, `${ctx}: GI ${gi.value} outside its foods`); }
   }

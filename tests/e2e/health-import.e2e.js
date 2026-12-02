@@ -1,4 +1,4 @@
-// Apple Health workouts (2.66.0, 2.66.1): deliveries in health_inbox become activity entries, once, without touching
+// Apple Health workouts (2.49.0, 2.49.1): deliveries in health_inbox become activity entries, once, without touching
 // Nightscout. A workout and the calories burned during it can arrive in different deliveries, in either order (seen on
 // Francesco's phone on 26 Oct 2026: the ride came in as "intensity not known"). Uses the real ride's id and timing.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";

@@ -1,4 +1,4 @@
-// Basal insulin type and schedule (2.112.0). Which long-acting insulin is in use (Levemir, Lantus, ...), and whether it is
+// Basal insulin type and schedule (2.89.1). Which long-acting insulin is in use (Levemir, Lantus, ...), and whether it is
 // taken twice a day (morning and evening) or once a day (at a chosen time). Set in Settings > Dosing. It is a label and a
 // way to keep doses of different insulins apart (the basal sheet starts from, and compares with, the last dose of the SAME
 // insulin and schedule), never maths: Insulin Buddy never works a basal dose out, and nothing here reaches a bolus.

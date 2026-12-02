@@ -32,7 +32,7 @@ test("velocity: measured over the last 100 ms only", () => {
   assert.equal(swipeVelocity([{ x: 0, t: 0 }], 10), 0);
 });
 
-// ---- Day view flick (2.68.1) ----
+// ---- Day view flick (2.52.0) ----
 import { daySwipeResult, daySwipeOffset, flickVelocity } from "../../js/swipe.js";
 test("day swipe: finger right = previous day, left = next day", () => {
   assert.equal(daySwipeResult({ dx: 120, velocity: 0.1, width: 360 }), -1);   // slow drag past a quarter

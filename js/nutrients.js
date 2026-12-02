@@ -1,4 +1,4 @@
-// Protein, carbs, fat and salt per day against a daily guide (2.102.0). Pure functions; never used for a dose.
+// Protein, carbs, fat and salt per day against a daily guide (2.81.0). Pure functions; never used for a dose.
 //
 // Where the figures come from:
 //  * a logged food: its library food's protein / fat / salt per 100 g x the grams eaten; carbs as logged on the meal.
@@ -6,7 +6,7 @@
 //    and are reported as missing).
 //  * an eating-out meal (estimated): carbs from the insulin when its calories came from the insulin, else calories /
 //    multiplier / 4; the other calories split 70% fat / 30% protein (a typical restaurant meal); salt 2.5 g per 1,000 kcal.
-//  * daily extras: their own per-unit figures (added from the library since 2.102.0), else standard values for the two
+//  * daily extras: their own per-unit figures (added from the library since 2.81.0), else standard values for the two
 //    built-in extras (olive oil, flat white); a hand-typed extra without figures is reported as missing.
 // The guide: UK Reference Intakes (adult, 2,000 kcal: fat 70 g, carbohydrate 260 g, protein 50 g, salt 6 g) with fat and
 // carbs scaled to the day's calorie need, protein 0.75 g per kg of body weight, salt a 6 g maximum.
@@ -156,7 +156,7 @@ export function compareToGuide(nutrient, value, guide) {
 
 export { calorieRule };
 
-// ---- Missing figures (2.103.0) ----
+// ---- Missing figures (2.82.0) ----
 // What stops the calorie and nutrient figures being complete, with what you eat most first: library foods without kcal /
 // protein / fat / salt (eaten in the last `days` days first, then the rest), recipes whose ingredients lack figures or
 // aren't linked to a library food, logged foods that are no longer in the library, and daily extras without a breakdown.

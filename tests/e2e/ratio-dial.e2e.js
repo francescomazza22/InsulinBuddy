@@ -1,4 +1,4 @@
-// 2.125.0: the time-based ratios as a 24-hour dial (arcs per range, hand at now, the ratio in use in the middle, day chips to
+// 2.100.0: the time-based ratios as a 24-hour dial (arcs per range, hand at now, the ratio in use in the middle, day chips to
 // preview another day) and rows with Now, delete moved into the edit panel with a check and Undo. Env: RD_WIDTH, SHOTS.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, localState } from "./helpers.js";
@@ -47,7 +47,7 @@ t.check("deleted", !(await localState(dev)).settings.timeRatios.some(r => r.id =
 await dev.click("#undo-toast-btn"); await sleep(300);
 t.check("Undo brings it back", (await localState(dev)).settings.timeRatios.some(r => r.id === "rest"));
 await dev.eval(`(() => { const i = document.querySelector('#edit-rest [data-field="start"]'); if (!i) return; i.value = "${hm(nowMin + 30)}"; i.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(200);
-t.section("ACTIVITY RATIOS (2.126.0): same rows, tap to edit");
+t.section("ACTIVITY RATIOS (2.100.1): same rows, tap to edit");
 t.check("row shows name and ratio, no fields while closed", /Running[\s\S]*1u:20g/.test(await dev.text('[data-atoggle="ar-run"]')) && (await dev.eval(`[...document.querySelectorAll("#activity-ratio-list input")].every(i => !i.offsetParent)`)));
 await dev.click('[data-atoggle="ar-run"]'); await sleep(200);
 t.check("edit panel: Name, ratio, Delete", /Name[\s\S]*1 unit per[\s\S]*Delete this activity/.test(await dev.text("#aedit-ar-run")));

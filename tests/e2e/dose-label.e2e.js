@@ -1,5 +1,5 @@
 // The "Insulin dose" label at the top left of the dose card is the card's heading: it must be clearly bigger than the
-// pills next to it (2.64.1, Francesco found it too small), shown in full, and the top row must stay on one line with the
+// pills next to it (2.47.1, Francesco found it too small), shown in full, and the top row must stay on one line with the
 // live glucose pill and the carbs pill showing, down to a 375px phone.
 // LABEL_WIDTH (default 390), LABEL_DARK=1, SHOTS=<dir> for screenshots.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";
@@ -23,7 +23,7 @@ const dev = await openDevice(app, { width: W, height: 900, mobile: W < 1000, dar
 await dev.tab("calculator");
 await dev.waitFor(`(() => { const p = document.getElementById("cc-live-glucose"); return !!p && !p.hidden && /\\d/.test(p.textContent); })()`, 60000, 300);
 // A long carbs figure, so the row is as full as it gets in normal use.
-await dev.eval(`(() => { const p = document.getElementById("cc-carbs-pill"); p.hidden = false; p.textContent = "152.5g carbs";   /* 2.81.0: hidden while the meal is empty */ return true; })()`);
+await dev.eval(`(() => { const p = document.getElementById("cc-carbs-pill"); p.hidden = false; p.textContent = "152.5g carbs";   /* 2.64.5: hidden while the meal is empty */ return true; })()`);
 await sleep(200);
 
 t.section(`DOSE LABEL (${W}px${dark ? ", dark" : ""}): the "Insulin dose" heading is big enough and the top row fits`);

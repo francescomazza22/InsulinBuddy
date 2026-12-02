@@ -1,4 +1,4 @@
-// 2.80.0: with several foods in the meal, the food search sat under the iPhone keyboard. While the search or the amount
+// 2.64.4: with several foods in the meal, the food search sat under the iPhone keyboard. While the search or the amount
 // box has focus, the meal folds to one line and the search is brought near the top; it opens again once focus leaves
 // the add row (keyboard closed) or when the line is tapped. Tapping a food in the list must not unfold it in between
 // (that would move the list under the finger).
@@ -66,7 +66,7 @@ await tap("#cc-food-list .food-pick-item"); await sleep(700);
 v = await look();
 t.check("the amount box takes focus", v.active === "cc-grams", v.active);
 t.check("still folded after the search lost focus to the amount box", v.folded && !v.itemsShown, JSON.stringify(v));
-// 2.81.0: once a food is picked the list makes way for the amount; what must stay put is the search row itself.
+// 2.64.5: once a food is picked the list makes way for the amount; what must stay put is the search row itself.
 const rowTop2 = await dev.eval(`document.getElementById("cc-search").getBoundingClientRect().top`);
 t.check("the search row didn't move under the finger", Math.abs(rowTop2 - rowTop) < 2, `${Math.round(rowTop)} → ${Math.round(rowTop2)}`);
 await dev.eval(`(() => { const g = document.getElementById("cc-grams"); g.value = "40"; g.dispatchEvent(new Event("input", { bubbles: true })); })()`);
@@ -75,7 +75,7 @@ v = await look();
 t.check("the new food is counted on the line", /^6 foods/.test(v.text) || !v.folded, v.text);
 
 t.section("MEAL FOLD: it opens again");
-await tap("#cc-search"); await sleep(150);   // 2.81.0: + hides once the food is added, so go back to the search first
+await tap("#cc-search"); await sleep(150);   // 2.64.5: + hides once the food is added, so go back to the search first
 await blurAll(); await sleep(150);
 t.check("not straight away (no jump mid-tap)", (await look()).folded, "");
 await sleep(500);

@@ -1,4 +1,4 @@
-// Compact Daily extras (2.101.0): one summary line per extra, editor on tap, aligned columns on wide screens.
+// Compact Daily extras (2.80.2): one summary line per extra, editor on tap, aligned columns on wide screens.
 // EC_WIDTH (default 390), EC_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob } from "./helpers.js";

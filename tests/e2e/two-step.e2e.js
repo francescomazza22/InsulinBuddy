@@ -1,4 +1,4 @@
-// Two-step sign-in (TOTP) and "Sign out other devices" (2.70.0).
+// Two-step sign-in (TOTP) and "Sign out other devices" (2.54.0).
 // The fake Supabase plays the database rule from supabase/mfa.sql: once the account has a verified authenticator, a session
 // that hasn't given a code sees no rows and can't write. The app must ask for the code BEFORE it touches the cloud copy, so an
 // unverified session never mistakes "no rows" for "no data yet" (and never uploads over the cloud copy).

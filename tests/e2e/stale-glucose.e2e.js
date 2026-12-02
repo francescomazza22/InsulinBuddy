@@ -1,4 +1,4 @@
-// 2.105.2 (found in the debug sweep of 16 Nov): the Calculator's draft survives closing the app, and so did the glucose in the
+// 2.83.2 (found in the debug sweep of 16 Nov): the Calculator's draft survives closing the app, and so did the glucose in the
 // Correction box, with no time on it. Reopened hours later, the old reading still drove the correction dose. A glucose more
 // than 30 minutes old (or of unknown age, from an older draft) is now cleared, with a note; a recent one is kept.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
@@ -26,7 +26,7 @@ t.check("the saved draft no longer holds it", (await dev.eval(`JSON.parse(localS
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close();
 
-t.section("THE SAME FROM A DRAFT SAVED BEFORE 2.105.2 (NO TIME)");
+t.section("THE SAME FROM A DRAFT SAVED BEFORE 2.83.2 (NO TIME)");
 dev = await reopenWith(base);
 v = await view(dev);
 t.check("a glucose of unknown age is cleared too", v.glucose === "" && v.dose === "0.0" && /typed earlier was cleared/.test(v.note), JSON.stringify(v));

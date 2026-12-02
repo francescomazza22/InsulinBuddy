@@ -1,10 +1,10 @@
-// Words on the Calculator (2.81.0): the dose-mode chip and the Log button. Pure, so they can be tested without the page.
+// Words on the Calculator (2.64.5): the dose-mode chip and the Log button. Pure, so they can be tested without the page.
 // Nothing here works out a dose: the Log button only repeats the dose planDose already gave.
 
 /** The chip that opens Correction / Treating a low / Eating out. */
 export function modeChipLabel({ correctionOn = false, noInsulinOn = false, eatingOutOn = false, extraOn = false, hasFood = false } = {}) {
   const base = noInsulinOn ? "Treating a low" : eatingOutOn ? "Eating out" : null;
-  // A dose changed by hand (2.84.0 extra, 2.85.0 − / +) doesn't change the words (the chip is lit and the line under the dose
+  // A dose changed by hand (2.67.0 extra, 2.68.0 − / +) doesn't change the words (the chip is lit and the line under the dose
   // says it), so the chip keeps its width and the − / + beside the number don't get pushed onto another line.
   void extraOn;
   if (correctionOn) return base ? `${base} + correction` : hasFood ? "Meal + correction" : "Correction";
@@ -15,7 +15,7 @@ const u2 = v => Math.round((Number(v) || 0) * 100) / 100;
 
 /**
  * The line under the dose that shows the parts it is made of, or null when there is only one part.
- * mealDose / correctionDose are the saved parts; the extra (2.84.0) is inside the meal dose (extraInMeal) or, with no meal
+ * mealDose / correctionDose are the saved parts; the extra (2.67.0) is inside the meal dose (extraInMeal) or, with no meal
  * part, inside the correction dose, and is taken out of it here so each part is shown once: "Meal 3 u + extra 1 u".
  */
 export function doseBreakdownText({ mealDose = 0, correctionDose = 0, extraDose = 0, extraInMeal = true, noInsulin = false } = {}) {
@@ -57,7 +57,7 @@ export function logButtonLabel({ hasDose, empty, noInsulinOn, eatingOutOn, final
 }
 
 /**
- * 2.97.0: what the mode chip offers from the live glucose. "low" below `low`, "high" above `high` (the same 70 / 180 mg/dL
+ * 2.77.0: what the mode chip offers from the live glucose. "low" below `low`, "high" above `high` (the same 70 / 180 mg/dL
  * as the glucose pill's colours), else null. Only for a fresh reading (no older than staleMs) and only while no mode is on,
  * so it never changes what you have already chosen. It only offers: nothing is switched on until the chip is tapped.
  */
@@ -68,7 +68,7 @@ export function glucoseSuggestion({ mgdl, at, now = Date.now(), staleMs = 15 * 6
   return null;
 }
 
-// 2.105.2: Treating a low switched off by hand stays off for THAT low only. The switch-off (stored as the time it happened) is
+// 2.83.2: Treating a low switched off by hand stays off for THAT low only. The switch-off (stored as the time it happened) is
 // forgotten once any reading of 70 mg/dL or more comes after it, including readings the app only hears about later (it was
 // closed while glucose came back up), or after LOW_OFF_MAX_MS. Before, only a live reading of 70+ seen with the app open
 // cleared it, so the next morning's new low was taken for the same one and Treating a low stayed off.

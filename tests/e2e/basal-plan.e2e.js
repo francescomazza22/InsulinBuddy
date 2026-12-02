@@ -1,4 +1,4 @@
-// 2.112.0: basal insulin type and schedule. Levemir twice a day -> Lantus twice a day -> Lantus once a day.
+// 2.89.1: basal insulin type and schedule. Levemir twice a day -> Lantus twice a day -> Lantus once a day.
 // Env: BP_WIDTH (default 390), BP_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, localState } from "./helpers.js";

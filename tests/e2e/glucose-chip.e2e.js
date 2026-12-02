@@ -1,5 +1,5 @@
-// The Calculator follows the live glucose. 2.99.1: a fresh low switches Treating a low ON by itself (carbs only, no
-// insulin); 2.97.0 only offered it, and the amber offer read as "on" while insulin was being worked out (his 9 Nov
+// The Calculator follows the live glucose. 2.78.3: a fresh low switches Treating a low ON by itself (carbs only, no
+// insulin); 2.77.0 only offered it, and the amber offer read as "on" while insulin was being worked out (his 9 Nov
 // screenshot: 64 mg/dL, 250 g banana, 5.0 u). Switched off by hand it stays off until a reading of 70 or more.
 // A fresh high is still only offered ("+ Correction"; one tap turns it on and fills the glucose box, read only).
 // A stale reading does nothing, and a mode already chosen is never overridden.
@@ -44,9 +44,9 @@ const addFood = async (dev, name, grams) => {
 t.section(`LOW (64 mg/dL): HIS 9 NOV CASE (${W}px${dark ? ", dark" : ""})`);
 let { app, dev, be } = await boot(64);
 let c = await chip(dev);
-t.check("Treating a low is ON by itself: chip amber, quick add ready; 2.105.1: the four-button row stays closed", c.lowOn && c.on && c.amber && c.label === "Treating a low" && !c.open && (await dev.eval(`!document.getElementById("quick-carb-row").hidden`)), JSON.stringify(c));
+t.check("Treating a low is ON by itself: chip amber, quick add ready; 2.83.1: the four-button row stays closed", c.lowOn && c.on && c.amber && c.label === "Treating a low" && !c.open && (await dev.eval(`!document.getElementById("quick-carb-row").hidden`)), JSON.stringify(c));
 t.check("the note says so: carbs only, no insulin", /Treating a low is on: carbs only, no insulin/.test(c.hint), c.hint);
-// 2.105.1 (his 15 Nov screenshot, "a bit cluttered"): one line says it, not three
+// 2.83.1 (his 15 Nov screenshot, "a bit cluttered"): one line says it, not three
 const vis = id => dev.eval(`(() => { const e = document.getElementById(${JSON.stringify(id)}); return !!e && !e.hidden && getComputedStyle(e).display !== "none"; })()`);
 t.check("the second 'Logging carbs only' line is gone while the low note shows", !(await vis("cc-no-insulin-note")), "");
 t.check("the low note doesn't repeat the usual amount (it is under Quick add)", !/usually treat/i.test(c.hint), c.hint);
@@ -91,7 +91,7 @@ t.check("the chip offers '+ Correction' (an outline, not a lit mode); nothing is
 if (SHOTS) { await dev.eval(`scrollTo(0, 0)`); await sleep(200); await dev.shot(`${SHOTS}/chip-high-${W}${dark ? "-dark" : ""}.png`); }
 await dev.click("#cc-mode-btn"); await sleep(900);
 c = await chip(dev);
-t.check("one tap: Correction is on; 2.105.3: the four-button row stays folded (the chip says Correction)", c.corrOn && !c.open && c.label === "Correction" && !(await dev.eval(`document.getElementById("cc-correction-row").hidden`)), JSON.stringify(c));
+t.check("one tap: Correction is on; 2.83.3: the four-button row stays folded (the chip says Correction)", c.corrOn && !c.open && c.label === "Correction" && !(await dev.eval(`document.getElementById("cc-correction-row").hidden`)), JSON.stringify(c));
 if (SHOTS) { await dev.eval(`scrollTo(0, 0)`); await sleep(200); await dev.shot(`${SHOTS}/chip-correction-${W}${dark ? "-dark" : ""}.png`); }
 t.check("…the glucose box is filled from Nightscout (250) and a correction dose shows", c.glucose === "250" && Number(c.dose) > 0, JSON.stringify(c));
 t.check("nothing was sent to Nightscout (only reads)", be.ns.treatments.length === 0 && be.log.filter(l => l.kind === "ns" && l.action !== "read").length === 0, JSON.stringify(be.log.filter(l => l.kind === "ns").map(l => l.action)));
@@ -129,7 +129,7 @@ c = await chip(dev);
 t.check("a low from 40 minutes ago: plain 'Meal', nothing switched on", c.label === "Meal" && !c.lowOn, JSON.stringify(c));
 dev.close(); await app.close();
 
-// 2.98.1, found on his phone: sign-in finishing after the 4 s start-up fallback redraws the Calculator from the saved draft,
+// 2.78.1, found on his phone: sign-in finishing after the 4 s start-up fallback redraws the Calculator from the saved draft,
 // which dropped a Treating a low with no carbs yet while its button still looked on, so 15 g of fast carbs came out as
 // "Log 1.0 u · 15g carbs". The sign-in here is slowed past the fallback.
 t.section("A LATE SIGN-IN DOESN'T UNDO TREATING A LOW");
@@ -153,7 +153,7 @@ t.section("A LATE SIGN-IN DOESN'T UNDO TREATING A LOW");
   d2.close(); await app2.close();
 }
 
-// 2.100.2, his 11 Nov screenshot: 145 mg/dL, yet the app opened on Treating a low. It had switched on at an earlier low and
+// 2.80.1, his 11 Nov screenshot: 145 mg/dL, yet the app opened on Treating a low. It had switched on at an earlier low and
 // nothing switched it off, so the empty draft kept it on across reopens. Now it goes off once the low is over, unless carbs
 // were added or it was turned on by hand.
 const setReading = async (dev, be, mgdl) => {
@@ -169,7 +169,7 @@ await setReading(dev, be, 145); await reopen(dev);
 c = await chip(dev);
 t.check("reopened at 145 mg/dL with nothing added: Treating a low is off, plain Meal, row closed", !c.lowOn && !c.amber && c.label === "Meal" && !c.open && c.log === "Add food to log a meal", JSON.stringify(c));
 t.check("the saved draft no longer has it on", !(await dev.eval(`(JSON.parse(localStorage.getItem("insulinBuddy.draft") || "null") || {}).noInsulinOn`)));
-// A draft saved by 2.100.1 or earlier (no lowAuto flag), empty, with Treating a low on: what his phone holds now.
+// A draft saved by 2.80.0 or earlier (no lowAuto flag), empty, with Treating a low on: what his phone holds now.
 await dev.eval(`localStorage.setItem("insulinBuddy.draft", JSON.stringify({ items: [], noInsulinOn: true, correctionOn: false, eatingOutOn: false }))`);
 await reopen(dev);
 c = await chip(dev);
@@ -190,7 +190,7 @@ t.check("turned on by hand at 78 mg/dL: still on after reopening", c.lowOn, JSON
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close(); await app.close();
 
-// 2.105.2, his 16 Nov 05:31 screenshot: 66 mg/dL, "Treating a low is off". He had switched it off by hand at a low the
+// 2.83.2, his 16 Nov 05:31 screenshot: 66 mg/dL, "Treating a low is off". He had switched it off by hand at a low the
 // night before; the low then ended while the app was closed, so it never saw the reading of 70+ that forgets the switch-off,
 // and the new low in the morning was treated as the same one. A reading of 70+ in the stored history now ends it too, and
 // so does time (3 h).

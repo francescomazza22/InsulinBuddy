@@ -1,4 +1,4 @@
-// One day at a glance (2.68.0): the glucose readings for a local calendar day together with everything logged that day
+// One day at a glance (2.51.0): the glucose readings for a local calendar day together with everything logged that day
 // (meals, corrections, low treatments, basal, activities), plus the day's totals. Pure functions; app.js draws it.
 
 import { activityLabel, intensityLabel } from "./activity.js";

@@ -99,7 +99,7 @@ test("the meal dose is not touched by the rule or by activity", () => {
 });
 
 // 28 Oct 2026, Francesco's real evening: Apple Health sent one workout as two sessions, a hard 25 min (20:51-21:16) then a
-// moderate 26 min (21:18-21:44). Each is under his 30-minute minimum, so 2.72.0 suggested nothing at 22:19.
+// moderate 26 min (21:18-21:44). Each is under his 30-minute minimum, so 2.56.0 suggested nothing at 22:19.
 test("REGRESSION: back-to-back sessions count as one workout (two Apple Health pieces, each under the minimum)", () => {
   const at = (h, m, s = 0) => Date.UTC(2026, 9, 28, h, m, s);
   const other = makeActivityEntry({ type: "other", minutes: 25, intensity: "hard", ts: at(20, 51, 20), now: 1 });

@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-// Both reports follow dark mode on screen (2.77.1) and still save light PDFs. RT2_WIDTH (default 420), SHOTS=<dir>.
+// Both reports follow dark mode on screen (2.61.1) and still save light PDFs. RT2_WIDTH (default 420), SHOTS=<dir>.
 // Was: Doctor report > Save PDF: a real PDF is made in the app and shared (printing does nothing in a home-screen app). Was: Glucose > Statistics: the figures a FreeStyle Libre report and Gluroo show, from stored readings and logged insulin.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";
 import { FOODS_JS, stateBlob } from "./helpers.js";

@@ -1,4 +1,4 @@
-// 2.104.1: in the basal sheet, the first tap on − or + while typing the dose took the focus off the number,
+// 2.82.3: in the basal sheet, the first tap on − or + while typing the dose took the focus off the number,
 // so iOS put the keyboard away and the sheet dropped to the bottom of the screen (his screenshot, iPhone, 15 Nov).
 // The step buttons must leave the focus (and the keyboard) where it is; with no keyboard up they must not raise one.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";

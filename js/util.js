@@ -21,7 +21,7 @@ export function parseDecimalInput(text) {
 }
 
 /** A change such as "+2" or "−13" (a true minus sign), formatted by `fmt`; the sign follows the number shown, so a change
- *  that rounds to zero is plain "0", never "−0" (2.77.2). No value gives a dash. */
+ *  that rounds to zero is plain "0", never "−0" (2.61.2). No value gives a dash. */
 export function signedChange(v, fmt) {
   if (v == null || !Number.isFinite(v)) return "\u2014";
   const shown = fmt(Math.abs(v));

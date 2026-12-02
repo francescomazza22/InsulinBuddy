@@ -134,7 +134,7 @@ test("activity summary: minutes, active days, types, and glucose on active vs re
   assert.equal(activitySummary(entries, rs, { days: 7, now: at(13, 20) }).sessions, 5);
 });
 
-test("near activity counts workouts, not commutes (2.105.8)", () => {
+test("near activity counts workouts, not commutes (2.83.8)", () => {
   const H = 3600000, t = Date.UTC(2026, 10, 10, 8), meal = { ts: t + H, mealType: "breakfast", totalCarbs: 40, mealDose: 4 };
   const ride20 = ride(t, 20), ride30 = ride(t, 30), light60 = { ...ride(t, 60), intensity: "light" };
   assert.equal(nearActivity([meal, ride20])(meal), false, "a 20 min ride (a commute) does not count");

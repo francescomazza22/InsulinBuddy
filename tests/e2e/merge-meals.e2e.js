@@ -1,4 +1,4 @@
-// 2.105.0: merge meals from Insights > Meals with real taps: Select on a day, pick two meals, Merge, confirm; Undo puts them back.
+// 2.83.0: merge meals from Insights > Meals with real taps: Select on a day, pick two meals, Merge, confirm; Undo puts them back.
 // Env: MERGE_WIDTH (default 390), MERGE_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob } from "./helpers.js";

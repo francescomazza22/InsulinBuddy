@@ -1,4 +1,4 @@
-// 2.114.0: needles and spare pens. Places (London, Bologna, travel kit), boxes with expiry dates, holiday mode, the
+// 2.91.0: needles and spare pens. Places (London, Bologna, travel kit), boxes with expiry dates, holiday mode, the
 // Calculator notice and the toast after logging. Env: SUP_WIDTH (default 390), SUP_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, localState } from "./helpers.js";
@@ -28,7 +28,7 @@ const supplies = {
   ],
   events: []
 };
-// Bolus pen of 130u started 6 days ago: 96u used, 34u left, about 2.1 days at 16u a day (no priming counted, 2.118.0)
+// Bolus pen of 130u started 6 days ago: 96u used, 34u left, about 2.1 days at 16u a day (no priming counted, 2.93.1)
 const pens = { bolus: { enabled: true, capacity: 130, prime: 2, startedAt: now - 6 * D - 15 * H, startUnits: null, discardDays: null },
   basal: { enabled: false, capacity: 300, prime: 2, startedAt: null, startUnits: null, discardDays: null } };
 const dev = await openDevice(app, { width: W, height: 900, mobile: W < 700, dark: DARK, inject: `if (!localStorage.getItem("insulinBuddy.v2")) { ${seedLocal(stateBlob({ history: hist, settings: { supplies, pens } }))} }`, wait: 1500 });

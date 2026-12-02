@@ -1,4 +1,4 @@
-// Field sweep: the 2.62.1 ratio-time test, applied to every editable field on every screen, Settings panel and sheet.
+// Field sweep: the 2.45.3 ratio-time test, applied to every editable field on every screen, Settings panel and sheet.
 // For each visible field it (1) changes the value the way a picker or keyboard does (input + change events) and checks the
 // field is still the same element on the page and still has the focus (a redraw under the field closes iPhone's pickers
 // and keyboard and sends further typing to a dead field), and (2) clears it, leaves it, and checks that nothing invalid
@@ -20,8 +20,8 @@ await dev.cdp.send("Page.bringToFront"); await dev.cdp.send("Emulation.setFocusE
 
 // Fields whose empty value legitimately means something ("no URL", "nothing searched"), so clearing them may change state.
 const CLEAR_OK = new Set(["ns-url", "ns-token", "ns-secret", "lib-search", "history-search", "cc-search", "cc-glucose", "cc-batch-weight", "cc-grams", "cc-correction-manual-input", "cc-eating-out-dose",
-  "basal-usual-am", "basal-usual-pm",   // 2.77.0: an empty usual basal dose means "not set" (start from the last dose); the box shows it
-  "cal-birth-year", "cal-height", "cal-weight", "cal-extra-unit", "cal-eating-out", "cal-eating-out-mult"]);   // 2.78.0: an empty body detail means "not set"; an extra may have no unit
+  "basal-usual-am", "basal-usual-pm",   // 2.61.0: an empty usual basal dose means "not set" (start from the last dose); the box shows it
+  "cal-birth-year", "cal-height", "cal-weight", "cal-extra-unit", "cal-eating-out", "cal-eating-out-mult"]);   // 2.62.0: an empty body detail means "not set"; an extra may have no unit
 await dev.eval(`window.__probe = async (rootSel, label) => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const { validateState, hasErrors } = await import("./js/core/schema.js");
@@ -112,7 +112,7 @@ await dev.tab("settings"); await sleep(300);
 for (const seg of ["ratios", "library", "calories", "sync", "general"]) {
   await dev.click(`#settings-segmented [data-seg="${seg}"]`); await sleep(350);
   if (seg === "ratios") { await dev.eval(`document.querySelectorAll("#time-ratio-list [data-toggle]").forEach(x => x.click())`); await sleep(150); }
-  if (seg === "calories") { await dev.eval(`document.querySelectorAll('#cal-extras [data-xtoggle][aria-expanded="false"]').forEach(x => x.click())`); await sleep(150); }   // 2.101.0: extras open on tap
+  if (seg === "calories") { await dev.eval(`document.querySelectorAll('#cal-extras [data-xtoggle][aria-expanded="false"]').forEach(x => x.click())`); await sleep(150); }   // 2.80.2: extras open on tap
   await probe(`#panel-${seg}`, "Settings · " + seg);
   if (seg === "library") {
     for (const lseg of ["foods", "recipes"]) {

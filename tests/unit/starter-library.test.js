@@ -1,4 +1,4 @@
-// The starter library (2.86.0): foods_data.js no longer carries the old Base44 export, so a brand-new device has nothing
+// The starter library (2.69.0): foods_data.js no longer carries the old Base44 export, so a brand-new device has nothing
 // of its own to merge into the account: what arrives with sign-in is exactly the account's library.
 import test from "node:test";
 import assert from "node:assert/strict";

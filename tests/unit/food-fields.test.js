@@ -1,4 +1,4 @@
-// Food fields (2.86.0): where the figures come from, and unit names that are names, not amounts.
+// Food fields (2.69.0): where the figures come from, and unit names that are names, not amounts.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { FOOD_SOURCES, foodSource, cleanUnitLabel } from "../../js/core/food-fields.js";

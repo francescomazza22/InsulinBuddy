@@ -1,4 +1,4 @@
-// Logged physical activity (2.65.0): the helpers, and the promise that an activity can never change a dose, active insulin,
+// Logged physical activity (2.48.0): the helpers, and the promise that an activity can never change a dose, active insulin,
 // carbs on board, trends or any meal figure. Each "leak" test computes a figure with and without activities in the log and
 // requires the two to be identical.
 import test from "node:test";

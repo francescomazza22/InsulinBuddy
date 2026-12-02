@@ -41,7 +41,7 @@ export function validateEntry(e, path = "entry") {
     if (e.basalSlot != null && !BASAL_SLOTS.includes(e.basalSlot)) out.push(problem(`${path}.basalSlot`, "warn", `unknown slot "${e.basalSlot}"`));
     return out;
   }
-  // A logged activity (2.65.0): no food or insulin, just what, how long and how hard.
+  // A logged activity (2.48.0): no food or insulin, just what, how long and how hard.
   if (isActivity(e)) {
     numberField(out, e, path, "durationMin", { required: true, min: 0 });
     if (!isStr(e.activityType) || !e.activityType) out.push(problem(`${path}.activityType`, "warn", "is missing"));
@@ -60,9 +60,9 @@ export function validateEntry(e, path = "entry") {
   });
   for (const k of ["totalCarbs", "totalKcal", "mealDose"]) numberField(out, e, path, k, { min: 0 });
   numberField(out, e, path, "correctionDose", { min: -1000 });
-  numberField(out, e, path, "extraDose", { min: -1000 });   // 2.84.0: units added by hand (inside mealDose, or correctionDose); 2.85.0: negative = taken off by hand (inside correctionDose)   // negative = insulin taken off the meal because glucose was low (or typed as a subtraction)
+  numberField(out, e, path, "extraDose", { min: -1000 });   // 2.67.0: units added by hand (inside mealDose, or correctionDose); 2.68.0: negative = taken off by hand (inside correctionDose)   // negative = insulin taken off the meal because glucose was low (or typed as a subtraction)
   for (const k of ["glucose", "ratioValue", "cappedFrom"]) numberField(out, e, path, k, { nullable: true });
-  numberField(out, e, path, "knownKcal", { nullable: true, min: 0 });   // 2.96.0: calories typed for an eating-out meal
+  numberField(out, e, path, "knownKcal", { nullable: true, min: 0 });   // 2.76.0: calories typed for an eating-out meal
   if (e.noInsulin != null && typeof e.noInsulin !== "boolean") out.push(problem(`${path}.noInsulin`, "warn", "should be true or false"));
   if (e.ns != null && !isObj(e.ns)) out.push(problem(`${path}.ns`, "warn", "should be an object"));
   return out;

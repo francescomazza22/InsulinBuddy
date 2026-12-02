@@ -40,7 +40,7 @@ export function swipeVelocity(samples, now) {
   return b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
 }
 
-// ---- Day view (2.68.1): flick sideways to change day ----
+// ---- Day view (2.52.0): flick sideways to change day ----
 export const DAY_DRAG_FRACTION = 0.25;   // a slow drag past a quarter of the width changes day
 export const DAY_FLICK_MIN_PX = 30;      // a flick still has to travel this far (a tap that wobbles is not a flick)
 

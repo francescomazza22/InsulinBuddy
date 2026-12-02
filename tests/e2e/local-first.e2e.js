@@ -1,4 +1,4 @@
-// 2.107.1: the app opens on this device's own copy at once and merges the cloud copy in when it arrives.
+// 2.84.2: the app opens on this device's own copy at once and merges the cloud copy in when it arrives.
 // Guards: it really opens before the cloud answers; a meal logged in that gap survives the merge (and reaches the cloud);
 // a meal logged elsewhere arrives once the cloud answers; Nightscout sending waits for the sign-in, then goes via the proxy.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";

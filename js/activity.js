@@ -1,4 +1,4 @@
-// Logged physical activity (2.65.0): what you did, for how long and how hard, so its effect on glucose can be looked at later.
+// Logged physical activity (2.48.0): what you did, for how long and how hard, so its effect on glucose can be looked at later.
 //
 // An activity is stored as an ordinary history entry (entryType "activity"), so cloud sync, tombstones, undo, backup and the
 // Nightscout outbox work for it exactly as they do for meals and basal. Every meal-shaped field is present and zero, and every

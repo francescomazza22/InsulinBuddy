@@ -28,7 +28,7 @@ t.check("the range section explains itself: labelled range, or why there is none
 t.check("the carbs say they follow the readings (or why they can't)", /Carbs follow your glucose readings|Not enough readings/.test(now_));
 await dev.eval(`document.getElementById("aiog-content").scrollIntoView()`); await dev.shot("/tmp/shots/gm-now.png"); await dev.eval(`document.getElementById("aiog-content").scrollTop=0`);
 t.check("the active insulin & carbs chart is drawn (the range needs weeks of history: see forecast.e2e.js)", (await dev.eval(`document.querySelectorAll("#aiog-content svg").length`)) >= 1);
-// 2.73.0: one chart in glucose terms from now on: carbs only push up, insulin only pulls down, both start at zero
+// 2.57.0: one chart in glucose terms from now on: carbs only push up, insulin only pulls down, both start at zero
 const lineYs = cls => dev.eval(`(() => { const p = document.querySelector("#aiog-content path.${cls}"); return p ? (p.getAttribute("d").match(/[ML][-\\d.]+,[-\\d.]+/g) || []).map(x => Number(x.slice(1).split(",")[1])) : []; })()`);
 const cy = await lineYs("onboard-carbs"), iy = await lineYs("onboard-insulin");
 let carbsDown = 0; for (let k = 1; k < cy.length; k++) carbsDown = Math.max(carbsDown, cy[k] - cy[k - 1]);   // SVG y grows when the line goes DOWN

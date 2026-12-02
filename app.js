@@ -85,7 +85,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // Everything device-specific (files, clipboard, scheduled notifications, Health, haptics) goes through this one object; see docs/PLATFORM.md.
   const platform = assertPlatform(window.__ibPlatform || createWebPlatform(window));
   const PENDING_SYNC_KEY = "insulinBuddy.pendingSync";
-  // Which account this device's settings belong to (2.87.0): set after every cloud load. A device without it for the
+  // Which account this device's settings belong to (2.69.1): set after every cloud load. A device without it for the
   // signed-in account takes the account's settings at sign-in instead of letting its own (factory) ones win.
   const SETTINGS_OWNER_KEY = "insulinBuddy.settingsOwner";
   const markSettingsOwner = id => { try { store.setItem(SETTINGS_OWNER_KEY, id); } catch {} };
@@ -129,17 +129,17 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     { id: "ar-sport", name: "Sport", ratio: 18, color: "#8B5CF6" }
   ];
 
-  // 2.110.0 insulin pens: declared up here because start-up can draw the pen notice before later lines run (no TDZ)
+  // 2.87.0 insulin pens: declared up here because start-up can draw the pen notice before later lines run (no TDZ)
   const PEN_NAMES = { bolus: "Bolus pen", basal: "Basal pen" };
   const PEN_DISMISS_KEY = "insulinBuddy.penNoticeDismissed";
   const SUPPLY_DISMISS_KEY = "insulinBuddy.supplyNoticeDismissed";
-  const SENSOR_CHECK_KEY = "insulinBuddy.sensorCheck";   // 2.121.0: when the sensor start was last looked for, and what was turned down
+  const SENSOR_CHECK_KEY = "insulinBuddy.sensorCheck";   // 2.96.0: when the sensor start was last looked for, and what was turned down
   let sensorSuggestion = null, sensorCheckBusy = false;
-  const DOSING_OPEN_KEY = "insulinBuddy.dosingOpen";   // 2.116.0: which Settings > Dosing sections are open on this device
+  const DOSING_OPEN_KEY = "insulinBuddy.dosingOpen";   // 2.92.1: which Settings > Dosing sections are open on this device
   const DOSE_SECS = ["meal", "basal", "pens", "sensor", "supplies", "reminders"];
-  let ratioDialDay = null;   // 2.125.0: the day the ratio dial shows (null = today)
+  let ratioDialDay = null;   // 2.100.0: the day the ratio dial shows (null = today)
   const DAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  let dosingSumQueued = false;   // up here: start-up can draw the pens (which queue the summaries) before later lines run   // 2.114.0: dismissed needle / spare pen / expiry notices
+  let dosingSumQueued = false;   // up here: start-up can draw the pens (which queue the summaries) before later lines run   // 2.91.0: dismissed needle / spare pen / expiry notices
   const penOtherOpen = { bolus: false, basal: false };   // "Other size" picked: keep the box open even for a listed size
 
   function defaultState() {
@@ -165,12 +165,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         learnedAbsorption: null,       // last learned snapshot: { high:{minutes,n}|null, ..., counts, at }
         iobAwareCorrection: false,
         basalActivity: { ...BASAL_ACTIVITY_DEFAULTS },
-        calories: { ...CALORIE_DEFAULTS, extras: CALORIE_DEFAULTS.extras.map(x => ({ ...x })) },   // 2.78.0: body details, daily-life factor and daily extras for the Calories card in Trends
+        calories: { ...CALORIE_DEFAULTS, extras: CALORIE_DEFAULTS.extras.map(x => ({ ...x })) },   // 2.62.0: body details, daily-life factor and daily extras for the Calories card in Trends
         pens: structuredClone(PENS_DEFAULTS),
         supplies: structuredClone(SUPPLIES_DEFAULTS),
-        sensor: { ...SENSOR_DEFAULTS },   // 2.120.0: the CGM sensor being worn (js/sensors.js)   // 2.114.0: needles and spare pens per place, with expiry dates (js/supplies.js)
-        basalPlan: { ...BASAL_PLAN_DEFAULTS },   // 2.112.0: which basal insulin, twice or once a day (js/basal-insulin.js)   // 2.110.0: the bolus and basal pens in use; units left come from the log (js/pens.js)
-        basalBaseline: { ...BASAL_BASELINE_DEFAULTS },   // 2.77.0: his usual morning / evening basal; the basal sheet starts from it   // 2.72.0: suggest a lower basal after activity (his own % in Settings > Dosing; off until he turns it on)
+        sensor: { ...SENSOR_DEFAULTS },   // 2.95.0: the CGM sensor being worn (js/sensors.js)   // 2.91.0: needles and spare pens per place, with expiry dates (js/supplies.js)
+        basalPlan: { ...BASAL_PLAN_DEFAULTS },   // 2.89.1: which basal insulin, twice or once a day (js/basal-insulin.js)   // 2.87.0: the bolus and basal pens in use; units left come from the log (js/pens.js)
+        basalBaseline: { ...BASAL_BASELINE_DEFAULTS },   // 2.61.0: his usual morning / evening basal; the basal sheet starts from it   // 2.56.0: suggest a lower basal after activity (his own % in Settings > Dosing; off until he turns it on)
         reduceBelowTarget: false,   // when glucose is below target, take insulin off the meal dose (off = a low reading changes nothing)
         nightscoutUrl: "",
         nsFormat: "combined",   // "combined" (one Meal Bolus) or "split" (carbs and insulin separately)
@@ -379,7 +379,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
 
   let state; // populated by boot() below, once (and if) the lock screen is cleared
-  let awaitingCloud = false;   // 2.107.1: open on the local copy, the cloud copy not merged in yet (see boot)
+  let awaitingCloud = false;   // 2.84.2: open on the local copy, the cloud copy not merged in yet (see boot)
 
   // ================= Services: dialogs, diagnostics, local backups, Nightscout =================
   const dialogs = createDialogs(document);
@@ -398,7 +398,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const json = JSON.stringify(st);            // captured synchronously, before any caller mutates state
       let payload = json, encrypted = false;
       if (encryptionKey) { payload = JSON.stringify(await encryptString(encryptionKey, json)); encrypted = true; }
-      await backups.snapshot(payload, { reason, meals: st.history.filter(e => !isNonMealEntry(e)).length,   /* meals only, as Insights counts (2.77.2) */ foods: st.library.length, encrypted });
+      await backups.snapshot(payload, { reason, meals: st.history.filter(e => !isNonMealEntry(e)).length,   /* meals only, as Insights counts (2.61.2) */ foods: st.library.length, encrypted });
       store.setItem(LAST_SNAPSHOT_KEY, String(Date.now()));
       diag.log("info", "backup", `Snapshot saved (${reason}): ${st.history.length} meals`);
     } catch (e) { diag.log("warn", "backup", "Snapshot failed: " + ((e && e.message) || e)); }
@@ -420,7 +420,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     storage: store, client: nsClient, diag,
     getConfig: () => nsCfg(),
     onEntryPatch: (entryId, patch) => {
-      // 2.105.0: a meal merged into another is kept inside it (mergedFrom); a send or delete still in flight for it lands there
+      // 2.83.0: a meal merged into another is kept inside it (mergedFrom); a send or delete still in flight for it lands there
       let entry = state.history.find(h => h.id === entryId);
       if (!entry) for (const h of state.history) { const src = Array.isArray(h.mergedFrom) && h.mergedFrom.find(x => x && x.id === entryId); if (src) { entry = src; break; } }
       if (!entry) return;
@@ -479,7 +479,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     return cloud.pull(reason);
   }
 
-  // 2.88.0: settings that decide a dose and arrive from another device are never changed silently. One notice lists what
+  // 2.70.0: settings that decide a dose and arrive from another device are never changed silently. One notice lists what
   // changed (a bad sync on 6 Nov 2026 swapped the real ratios for factory ones without a word).
   let dosingNoticeOpen = false;
   function noticeDosingChanges(before, after) {
@@ -559,7 +559,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // becomes visible again (covers phones where the 'online' event can be
   // unreliable, e.g. coming back from a lift or a tunnel).
   async function attemptReconnectSync() {
-    if (!supabaseClient || awaitingCloud) return;   // 2.107.1: start-up is still merging the cloud copy in; it signs in itself
+    if (!supabaseClient || awaitingCloud) return;   // 2.84.2: start-up is still merging the cloud copy in; it signs in itself
     if (currentUser) {
       try {
         if (cloudSyncPending) await saveStateCloud();                       // merges, then uploads
@@ -596,11 +596,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     }
   }
   let slotUsageCache = null;   // the Calculator food order's counts per time slot (see slotUsageFor)
-  let mergeSel = null;   // 2.105.0: the ids of the meals picked to merge in Insights > Meals, while picking (null otherwise). Up here: renderHistory can run during start-up
+  let mergeSel = null;   // 2.83.0: the ids of the meals picked to merge in Insights > Meals, while picking (null otherwise). Up here: renderHistory can run during start-up
   async function saveState() {
     slotUsageCache = null;   // history or ranges may have changed: the food order recounts on its next draw
     if (!stateFp) { stateFp = makeFingerprint(state); diag.log("warn", "state", "saveState ran before the change baseline existed"); }
-    recordRatioChange(state.settings);          // a changed ratio is kept with its date (2.76.0), for Trends > Ratio over time
+    recordRatioChange(state.settings);          // a changed ratio is kept with its date (2.60.0), for Trends > Ratio over time
     stateFp = stampChanges(state, stateFp);   // notice what changed since the last save
     await saveStateRaw(state, encryptionKey);
     maybeAutoSnapshot();
@@ -638,7 +638,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
 
   function showView(name) {
     if (!state) return; // still waiting on the cloud auth check (see boot()); nothing to show yet
-    // 2.72.2: a screen opens at the top. The page is one scroller, so it used to keep the position of the screen you came
+    // 2.56.2: a screen opens at the top. The page is one scroller, so it used to keep the position of the screen you came
     // from (halfway down Settings opened Insights halfway down). The old screen's own position is saved first, for reopening.
     if (!restoringPlace) rememberPlace(currentViewName());
     views.forEach(v => { v.hidden = v.id !== `view-${name}`; });
@@ -661,7 +661,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // The screen you were on, its sub-tab (Insights: Meals / Trends / Glucose and their period and view; Settings: Dosing /
   // Library / Sync / Data / General) and how far down each one was scrolled are kept on this device; the app reopens there if
   // it was left less than PLACE_TTL ago (after a longer break the first screen is the useful one). A meal in progress is kept
-  // separately (DRAFT_KEY). Each sub-tab keeps its own scroll position (2.68.3): before, only the screen was remembered, so
+  // separately (DRAFT_KEY). Each sub-tab keeps its own scroll position (2.52.2): before, only the screen was remembered, so
   // leaving from Trends reopened on Meals scrolled to where Trends had been.
   const PLACE_KEY = "insulinBuddy.place";
   const PLACE_TTL = 6 * 3600 * 1000;
@@ -711,7 +711,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       if (["pattern", "tir", "stats", "day"].includes(sub.glucoseView)) { glucoseView = sub.glucoseView; preset("glucose-view-segmented", "data-glview", glucoseView); }
       pressSeg("history-segmented", "data-seg", sub.history);
     }
-    if (sub && p.view === "settings") pressSeg("settings-segmented", "data-seg", sub.settings === "data" ? "sync" : sub.settings);   // "data" merged into "sync" in 2.79.3
+    if (sub && p.view === "settings") pressSeg("settings-segmented", "data-seg", sub.settings === "data" ? "sync" : sub.settings);   // "data" merged into "sync" in 2.64.3
     // Only a position saved for this exact sub-tab is used; an older saved place (no sub-tab) opens at the top.
     const y = sub ? ((p.scroll && p.scroll[spotKey(p.view, sub)]) || 0) : 0;
     if (!(y > 0)) { setTimeout(() => { restoringPlace = false; }, 150); return true; }
@@ -784,12 +784,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   const clearAllBtn = el("cc-clear-all-btn");
 
   let selectedPickId = null; // id of highlighted item in the pick list (format "food:ID" or "recipe:ID")
-  // 2.105.2: when the glucose in the Correction box was typed (or, if fetched, when that reading was taken). A glucose more
+  // 2.83.2: when the glucose in the Correction box was typed (or, if fetched, when that reading was taken). A glucose more
   // than GLUCOSE_MAX_AGE_MS old is cleared (expireOldGlucose): the draft is kept across closing the app, and an old reading
   // brought back hours later was still being used for the correction.
   let glucoseEnteredAt = 0;
   const GLUCOSE_MAX_AGE_MS = 30 * 60000;
-  let modeOpen = false, modeWasOn = false;   // 2.81.0: whether the Correction / Low / Eating out row under the mode chip is open
+  let modeOpen = false, modeWasOn = false;   // 2.64.5: whether the Correction / Low / Eating out row under the mode chip is open
 
 
   function recipeTotals(recipe) { return recipeTotalsWith(recipe, state.library); }
@@ -800,7 +800,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       carbsPer100g: f.carbs, kcalPer100g: f.kcal, notes: f.notes, gi: f.gi || null,
       usageCount: f.usageCount || 0, favorite: f.favorite,
       unitBased: !!f.unitBased, unitLabel: f.unitLabel || null, gramsPerUnit: f.gramsPerUnit || null,
-      proteinPer100g: f.protein ?? null, fatPer100g: f.fat ?? null, saltPer100g: f.salt ?? null   // 2.102.0: for extras from the library
+      proteinPer100g: f.protein ?? null, fatPer100g: f.fat ?? null, saltPer100g: f.salt ?? null   // 2.81.0: for extras from the library
     }));
     const nIdx = per100Index(state.library, state.recipes);
     const recipes = state.recipes.filter(r => r.finalWeight > 0).map(r => {
@@ -844,7 +844,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   function renderFoodPickList() {
     const q = searchInput.value.trim().toLowerCase();
     let items = pickableItems();
-    if (q) items = items.filter(i => foodNameMatches(i.name, q));   // 2.100.1: accents, English/Italian names
+    if (q) items = items.filter(i => foodNameMatches(i.name, q));   // 2.80.0: accents, English/Italian names
     // Most eaten in this time slot first (Morning, Lunch…), then most eaten overall, then A to Z.
     const slot = foodOrderSlot();
     foodOrderSlotId = slot ? slot.id : null;
@@ -875,7 +875,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           ${item.notes ? `<p class="food-pick-item__note">${escapeHtml(item.notes)}</p>` : ""}
         </div>
         ${item.refType === "recipe"
-          // A recipe shows how often it was used too (2.68.6; it only said "Recipe"), in its own tint so it still stands out.
+          // A recipe shows how often it was used too (2.52.5; it only said "Recipe"), in its own tint so it still stands out.
           // A small bowl stands for "recipe" so the badge is no wider than a food's and the name keeps its room.
           ? `<span class="food-pick-item__badge food-pick-item__badge--recipe" role="img" aria-label="Recipe${item.usageCount ? `, used ${item.usageCount} times` : ""}" title="Recipe"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 11h18a9 9 0 01-18 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${item.usageCount ? `${item.usageCount}\u00d7` : ""}</span>`
           : (item.usageCount ? `<span class="food-pick-item__badge">${item.usageCount}×</span>` : "")}
@@ -884,7 +884,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     });
     syncPickState();
   }
-  // 2.81.0: until a food is picked the search runs full width with Browse beside it; once one is picked, Grams and +
+  // 2.64.5: until a food is picked the search runs full width with Browse beside it; once one is picked, Grams and +
   // take Browse's place and the list makes way for the amount (and the portion chips / last times under it).
   function syncPickState() {
     const picked = !!selectedPickId;
@@ -934,7 +934,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     searchInput.focus();
   });
 
-  // ----- Fold a long meal while adding food (2.80.0) -----
+  // ----- Fold a long meal while adding food (2.64.4) -----
   // With several foods in the meal, the search box sat under the iPhone keyboard. While the search or the amount box
   // has focus, the meal shrinks to one line ("3 foods, 52g carbs  Show") and the page scrolls the search up. It opens
   // again once focus has left the add row for a moment (keyboard closed), or when the line is tapped. The wait matters:
@@ -1196,7 +1196,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     }
   });
 
-  // 2.104.0: with a mouse the grams can be clicked straight away (no swipe needed); focusing it shows the edit box.
+  // 2.82.2: with a mouse the grams can be clicked straight away (no swipe needed); focusing it shows the edit box.
   mealItemsBox.addEventListener("focusin", e => {
     if (e.target.classList.contains("meal-item__grams-input")) e.target.classList.add("is-editing");
   });
@@ -1214,7 +1214,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const item = draft.items[idx];
     if (!item) return;
     e.target.style.setProperty("--qch", String(e.target.value || "0").length);
-    const entered = parseDecimalInput(e.target.value) || 0;   // "1,5" is 1.5 (2.68.4)
+    const entered = parseDecimalInput(e.target.value) || 0;   // "1,5" is 1.5 (2.52.3)
     let grams;
     if (item.quantity != null && item.gramsPerUnit) {
       item.quantity = entered;
@@ -1567,7 +1567,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     bind("btn-clinic-report", "click", () => openClinicReport(days));
   }
 
-  // The daily pattern last drawn, so a width change redraws only its chart, in place (2.93.0).
+  // The daily pattern last drawn, so a width change redraws only its chart, in place (2.73.2).
   let lastPatternBuckets = null;
   function redrawGlucosePattern(box) {
     const holder = box.querySelector(".glu-pattern-chart");
@@ -1795,7 +1795,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       }).join("");
   }
 
-  // `width` (2.77.2): the on-screen width to draw for, so a wide iPad/desktop card gets a wider drawing with normal-size
+  // `width` (2.61.2): the on-screen width to draw for, so a wide iPad/desktop card gets a wider drawing with normal-size
   // text instead of a phone-width drawing stretched to twice the size. Left out (the reports), it is drawn 340 wide as before.
   function renderDailyPatternSVG(buckets, preset, width) {
     if (buckets.length === 0) return null;
@@ -1850,7 +1850,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     `;
   }
 
-  // ---- Glucose > Day (2.68.0): one day's glucose with everything logged that day on top ----
+  // ---- Glucose > Day (2.51.0): one day's glucose with everything logged that day on top ----
   // Meals, corrections, low treatments and basal are icons above the chart (with a faint guide down to the line); an
   // activity is an icon plus a shaded band for as long as it lasted. Tapping an icon picks out its row in the list below.
   // js/day-timeline.js does the sums; this only draws.
@@ -1932,7 +1932,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       </svg>`;
   }
 
-  // Swiping the Day view (2.68.1): the stats and chart follow the finger; a flick or a long enough drag moves a day
+  // Swiping the Day view (2.52.0): the stats and chart follow the finger; a flick or a long enough drag moves a day
   // (right = the day before, left = the day after, never past today). Arrow keys do the same on a keyboard.
   const reduceMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function dayLimits() {
@@ -2020,7 +2020,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const drawDay = (res, from) => { if (stillHere()) drawDayView(box, nav, res, from); };
     const wanted = glucoseDay, dayEnd = shiftDay(glucoseDay, 1);
     const stillHere = () => box.isConnected && glucoseView === "day" && wanted === glucoseDay;
-    // Draw at once from what is already on the device (2.72.3): this day's cached readings, a fresh cached window, or, for
+    // Draw at once from what is already on the device (2.56.3): this day's cached readings, a fresh cached window, or, for
     // today, the last-24-hours store the Now view keeps. Then fetch just this day and redraw only if anything changed.
     const quick = dayReadingsNow(glucoseDay, dayEnd);
     let shown = null;
@@ -2085,7 +2085,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (mk && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); highlightDayRow(mk.dataset.dayev); }
   });
   // Charts on the Glucose tab are drawn for the card's width: redraw them when that width changes, never for a
-  // height-only resize (2.93.0). The Day view redraws from its cache; the other views reuse the readings they have.
+  // height-only resize (2.73.2). The Day view redraws from its cache; the other views reuse the readings they have.
   let dayResizeTimer = null;
   window.addEventListener("resize", () => {
     if (historySeg !== "glucose") return;
@@ -2210,7 +2210,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // Records a long-acting dose. It deliberately never suggests one: it logs what was taken, nothing more.
   // Entries live in the normal history (so sync, undo, backup and Nightscout just work) but are kept out of
   // active insulin, corrections, trends and meal stats -- see isBasalEntry in js/history.js.
-  // "Levemir · long-acting" / "Lantus · once a day" (2.112.0); plain "Long-acting insulin" until an insulin is chosen
+  // "Levemir · long-acting" / "Lantus · once a day" (2.89.1); plain "Long-acting insulin" until an insulin is chosen
   function basalRowKind(entry) {
     const k = entryBasalKind(entry, state.settings.basalPlan);
     return k.name ? `${k.name} \u00b7 ${k.perDay === 1 ? "once a day" : "long-acting"}` : "Long-acting insulin";
@@ -2219,7 +2219,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const row = document.createElement("div");
     row.className = "history-entry history-entry--basal";
     row.dataset.id = entry.id;
-    const slotLabel = Number(entry.basalPerDay) === 1 ? "" : basalSlotLabel(entry.basalSlot);   // once a day: just the time (2.112.0)
+    const slotLabel = Number(entry.basalPerDay) === 1 ? "" : basalSlotLabel(entry.basalSlot);   // once a day: just the time (2.89.1)
     const units = Math.round((entry.basalDose || 0) * 100) / 100;
     row.innerHTML = `
       <div class="history-entry__icon" style="background:${BASAL_COLOR}">${iconBasal()}</div>
@@ -2244,7 +2244,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const editing = !!existing;
     const trigger = el("btn-log-basal");
     const startTs = editing ? existing.ts : Date.now();
-    // 2.112.0: the basal plan. Once a day, a new dose goes in the chosen slot (no Morning/Evening buttons, no time-of-day check).
+    // 2.89.1: the basal plan. Once a day, a new dose goes in the chosen slot (no Morning/Evening buttons, no time-of-day check).
     const plan = basalPlan(state.settings.basalPlan);
     const onceNew = !editing && plan.perDay === 1;
     const existingKind = editing ? entryBasalKind(existing, plan) : null;
@@ -2264,7 +2264,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const others = () => state.history.filter(e => e !== existing);   // an edit shouldn't compare against itself
     const fieldStyle = "padding:12px 14px; border:1.5px solid var(--line); border-radius:var(--radius-s); font-size:16px; background:var(--surface); color:var(--ink); font-family:var(--font-ui);";
     const when = ts => `${new Date(ts).toLocaleDateString(undefined, { weekday: "short" })} ${formatTime(ts)}`;
-    // 2.72.0: his own "less basal after activity" rule. Only for a new dose (an edit was already decided), and only with a
+    // 2.56.0: his own "less basal after activity" rule. Only for a new dose (an edit was already decided), and only with a
     // percentage set. `applied` remembers the dose before he tapped Use, so Undo puts it back and a second look never
     // takes the percentage off twice.
     const activityRule = basalActivityRule(state.settings.basalActivity);
@@ -2331,10 +2331,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         activityEl.hidden = false; return;
       }
       const a = acts[0];
-      // 2.77.4: the timing is the heading, so what was done fits one short line under it
+      // 2.61.4: the timing is the heading, so what was done fits one short line under it
       const ago = a.minutesBefore === 0 ? "Active at the time of this dose" : `Active until ${a.minutesBefore} min before this dose`;
       const more = acts.length > 1 ? ` (and ${acts.length - 1} more)` : "";
-      // 2.77.4: one short line ("Elliptical + Gym / weights · 47 min"); each piece's own time and effort are in the log.
+      // 2.61.4: one short line ("Elliptical + Gym / weights · 47 min"); each piece's own time and effort are in the log.
       const what = a.entries.length > 1
         ? `${a.entries.map(x => escapeHtml(activityLabel(x))).join(" + ")} · ${escapeHtml(formatMinutes(a.minutes))}`
         : escapeHtml(describeActivity(a.entry));
@@ -2356,7 +2356,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const len = unitsInput.value ? unitsInput.value.length : (unitsInput.validity && unitsInput.validity.badInput ? 4 : 1);
       unitsInput.style.width = Math.max(2, len + 0.5) + "ch";
     };
-    // 2.110.0: what this dose leaves in the basal pen (new doses only: an edit may be from an older pen)
+    // 2.87.0: what this dose leaves in the basal pen (new doses only: an edit may be from an older pen)
     const penEl = $("#basal-pen");
     const refreshPen = () => {
       const a = editing ? null : afterDose(penStatusFor("basal", others()), parseDecimalInput(unitsInput.value));
@@ -2365,13 +2365,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       penEl.textContent = a.text;
       penEl.classList.toggle("basal-pen--low", !a.ok);
     };
-    // What the hint under the dose says: the usual dose (or the last one) and how today's compares (2.77.0).
+    // What the hint under the dose says: the usual dose (or the last one) and how today's compares (2.61.0).
     const refreshUsual = () => {
       refreshPen();
       const name = basalSlotLabel(slot).toLowerCase();
       const usual = usualFor(slot);
       const last = lastBasalDose(others(), slot, kindMatch());
-      // 2.112.0: with an insulin chosen, "No Lantus evening dose logged yet" (the old insulin's doses don't count)
+      // 2.89.1: with an insulin chosen, "No Lantus evening dose logged yet" (the old insulin's doses don't count)
       const kindName = showInsulin && sheetInsulin ? `${insulinName(sheetInsulin, sheetOtherName)} ${sheetPerDay === 1 ? "once-a-day" : name}` : name;
       const lastText = last ? `Last: ${last.units}u, ${when(last.ts)}.` : `No ${kindName} dose logged yet.`;
       const typed = parseDecimalInput(unitsInput.value);
@@ -2397,7 +2397,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         b.setAttribute("aria-pressed", String(on));
       });
       const last = lastBasalDose(others(), slot, kindMatch());
-      // Start from his usual dose for this slot (2.77.0), else the last one logged, but only ever replace a value we put there ourselves.
+      // Start from his usual dose for this slot (2.61.0), else the last one logged, but only ever replace a value we put there ourselves.
       const start = basalStartDose(baselineFor(), last, slot);
       const untouched = unitsInput.value === "" || unitsInput.value === String(prefilled);
       if (!editing && untouched) {
@@ -2423,7 +2423,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       try {
         errEl.hidden = true;
         const fail = msg => { errEl.textContent = msg; errEl.hidden = false; };
-        const units = parseDecimalInput(unitsInput.value);   // "12,5" is 12.5 (2.68.4)
+        const units = parseDecimalInput(unitsInput.value);   // "12,5" is 12.5 (2.52.3)
         const ts = new Date(timeInput.value).getTime();
         if (isNaN(ts)) return fail("Choose when you took it.");
         if (ts > Date.now() + 5 * 60000) return fail("That time is in the future.");
@@ -2457,7 +2457,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       } finally { busy = false; saveBtn.disabled = false; }
     };
 
-    // − / + must not take the focus off the dose box (2.104.1): on iPhone the first tap put the keyboard away and
+    // − / + must not take the focus off the dose box (2.82.3): on iPhone the first tap put the keyboard away and
     // the sheet dropped to the bottom of the screen. Holding the focus on press keeps the keyboard where it is;
     // if the browser moves it anyway, the click puts it straight back (only when it was there to begin with).
     let stepHadFocus = false;
@@ -2481,7 +2481,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         refreshUsual();
         refreshActivity();
       }
-      // "Make 9u my usual morning dose" (2.77.0): saves it in Settings > Dosing for this slot.
+      // "Make 9u my usual morning dose" (2.61.0): saves it in Settings > Dosing for this slot.
       if (e.target.closest("[data-usual]") && baselineFor()) {
         const typed = parseDecimalInput(unitsInput.value);
         const next = basalBaseline({ ...basalBaseline(state.settings.basalBaseline), [slot]: typed });
@@ -2528,7 +2528,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     try { const n = unitsInput.value.length; unitsInput.setSelectionRange(n, n); } catch { /* number inputs have no selection API */ }
   }
 
-  // ---- Physical activity (Insights > Meals log), 2.65.0 ----
+  // ---- Physical activity (Insights > Meals log), 2.48.0 ----
   // A record of what was done, for how long and how hard, kept for the "Activity and glucose" insight. Like basal it lives in
   // the normal history (so sync, undo, backup and the Nightscout outbox work) but it is never a meal or a dose: every meal,
   // trend and insulin figure skips it (isNonMealEntry), and nothing here suggests changing a dose.
@@ -2878,7 +2878,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       <p class="panel-card__hint" style="margin-top:12px;">${msg}</p>`;
   }
 
-  // ---- Next 2 hours (2.71.0): a likely range from what your glucose did next at similar past moments ----
+  // ---- Next 2 hours (2.55.0): a likely range from what your glucose did next at similar past moments ----
   // js/glucose-forecast.js. Needs ~2 weeks of stored readings (Cloud Sync), fetched once and kept for FORECAST_REFRESH_MS;
   // the library of past moments and its track record are rebuilt only when those readings or the history change.
   const FORECAST_DAYS = 30, FORECAST_REFRESH_MS = 10 * 60000;
@@ -2933,7 +2933,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       <p class="panel-card__hint" style="margin-top:12px;">By ${clockTime(sum.end.t)}: usually between <b>${glucoseDisp(sum.end.low)} and ${glucoseDisp(sum.end.high)} ${u}</b>, middle about ${glucoseDisp(sum.end.mid)}.</p>${low}${rec}`;
   }
 
-  // ---- Still on board (2.73.0) ----
+  // ---- Still on board (2.57.0) ----
   // The Now tab used to draw insulin (u) and carbs (g) on two axes each stretched to its own maximum, so a 4 u : 7 g moment looked
   // even. Now both are in glucose terms from now on (js/glucose-model.js onBoardEffect): how far the insulin still pulls down,
   // how far the carbs still push up, and the net. Changes, never an absolute glucose: this maths overstates real movement.
@@ -3176,7 +3176,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   bind("active-panel", "click", () => openActiveDetailSheet("now"));
   bind("cc-live-glucose", "click", () => openActiveDetailSheet("glucose"));
 
-  // ---- today's carbs against the usual day (2.75.0): a slim bar at the bottom of the dose card ----
+  // ---- today's carbs against the usual day (2.59.0): a slim bar at the bottom of the dose card ----
   // Logged carbs fill the bar, the meal being put together shows lighter on top; the end of the bar is the average day
   // (last 14 complete days with something logged, as in Trends). Hidden until there is an earlier day to compare with.
   function renderDayCarbs() {
@@ -3195,9 +3195,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
   bind("cc-day-carbs", "click", () => { showView("history"); const b = document.querySelector('#history-segmented [data-seg="trends"]'); if (b) b.click(); });
 
-  // Today's calories against today's target (2.79.0): the same slim bar, just under the carbs one. Hidden until the body
+  // Today's calories against today's target (2.64.0): the same slim bar, just under the carbs one. Hidden until the body
   // details are set in Settings > Calories (no target without them). The meal being built shows as the lighter piece.
-  // The estimate for the eating-out meal being built: 2.82.0, from the typed dose at the meal's ratio, like the logged meal
+  // The estimate for the eating-out meal being built: 2.65.0, from the typed dose at the meal's ratio, like the logged meal
   // will be; the fixed figure with no dose yet. { kcal, from: "insulin" | "fixed" }.
   function eatingOutEstimateNow() {
     const r = calorieRule(state.settings.calories);
@@ -3208,38 +3208,38 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
   function draftKcal() {
     if (draft.eatingOutOn) {
-      const typed = eatingOutTypedKcal();   // 2.96.0: calories he typed beat the estimate
+      const typed = eatingOutTypedKcal();   // 2.76.0: calories he typed beat the estimate
       return typed != null ? typed : eatingOutEstimateNow().kcal;
     }
     return draft.items.reduce((s, i) => s + (Number(i.kcal) > 0 ? Number(i.kcal) : 0), 0);
   }
   function renderDayKcal() {
-    if (draft.eatingOutOn && el("cc-eating-out-kcal")) {   // 2.96.0: the estimate shows in the empty calories box
+    if (draft.eatingOutOn && el("cc-eating-out-kcal")) {   // 2.76.0: the estimate shows in the empty calories box
       const est = eatingOutEstimateNow();
       el("cc-eating-out-kcal").placeholder = est.kcal > 0 ? `\u2248 ${kcalText(est.kcal)} estimated` : "Not counted";
     }
     const box = el("cc-day-kcal");
     if (!box) return;
-    const buildingMeal = draft.items.length > 0 && !draft.eatingOutOn ? autoMealType(new Date()) : null;   // 2.94.0: its meal extras join the draft
+    const buildingMeal = draft.items.length > 0 && !draft.eatingOutOn ? autoMealType(new Date()) : null;   // 2.74.0: its meal extras join the draft
     const t = todayCalories(state.history, state.settings, Date.now(), draftKcal(), buildingMeal);
     if (!t) { box.hidden = true; alignDayBars(); return; }
     box.hidden = false;
     el("cc-day-kcal-today").innerHTML = `Today <b>${kcalText(t.eaten)} kcal</b>${t.draft > 0 ? ` <span class="day-carbs__plus">+${kcalText(t.draft)}</span>` : ""}`;
-    // 2.79.2: the right side is what's left (or over), not the allowance: "need" read as either.
+    // 2.64.2: the right side is what's left (or over), not the allowance: "need" read as either.
     const rest = t.target - t.eaten - t.draft;
     el("cc-day-kcal-target").textContent = rest >= 0 ? `${kcalText(rest)} left` : `${kcalText(-rest)} over`;
     paintDayBar("cc-day-kcal", overBar({ logged: t.eaten, draft: t.draft, target: t.target }));
     box.classList.toggle("is-over", t.over);
     const left = rest;
     box.setAttribute("aria-label", `Food today: about ${kcalText(t.eaten)} kcal logged${t.mealExtras > 0 ? ` (including ${kcalText(t.mealExtras)} of extras that go with your meals)` : ""}${t.draft > 0 ? `, plus ${kcalText(t.draft)} in this meal${t.draftExtras > 0 ? ` (${kcalText(t.draftExtras)} of it extras for ${MEAL_TYPES[buildingMeal].label.toLowerCase()})` : ""}` : ""}. About ${kcalText(t.needed)} needed today${t.activity > 0 ? ` including ${kcalText(t.activity)} for activity` : ""}${t.extras > 0 ? `, ${kcalText(t.extras)} of it set aside for your daily extras, so ${kcalText(t.target)} for food` : ""}: ${left >= 0 ? `${kcalText(left)} left` : `${kcalText(-left)} over`}. Estimates. Tap for the breakdown.`);
-    const laterText = (t.later || []).map(x => `${MEAL_TYPES[x.mealType] ? MEAL_TYPES[x.mealType].label : "A meal"} at ${formatTime(x.ts)} (${kcalText(x.kcal)} kcal) counts from then`).join("; ");   // 2.99.0
+    const laterText = (t.later || []).map(x => `${MEAL_TYPES[x.mealType] ? MEAL_TYPES[x.mealType].label : "A meal"} at ${formatTime(x.ts)} (${kcalText(x.kcal)} kcal) counts from then`).join("; ");   // 2.78.2
     if (laterText) box.setAttribute("aria-label", `${box.getAttribute("aria-label")} ${laterText}.`);
     box.title = `${laterText ? laterText + ". " : ""}${kcalText(t.target)} for food today${t.extras > 0 ? ` (${kcalText(t.needed)} for the day less ${kcalText(t.extras)} of daily extras)` : ""}, minus ${kcalText(t.eaten)} logged${t.draft > 0 ? ` and ${kcalText(t.draft)} in this meal` : ""}`;
     alignDayBars();
   }
-  // 2.81.0: up to the target the bar fills as before; past it a white mark shows where the target is and the part past it
+  // 2.64.5: up to the target the bar fills as before; past it a white mark shows where the target is and the part past it
   // turns solid white (lighter for the meal being built), so "over" no longer looks like a bar that is merely full.
-  // 2.81.1: monochrome so it suits every theme: soft white up to the mark, solid white past it.
+  // 2.64.6: monochrome so it suits every theme: soft white up to the mark, solid white past it.
   const DAY_BAR_OVER = "#FFFFFF";
   function paintDayBar(prefix, g) {
     const pct = x => `${(x * 100).toFixed(1)}%`;
@@ -3267,9 +3267,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const c = el("trend-card-calories");
     if (c) requestAnimationFrame(() => { if (!c.hidden) c.scrollIntoView({ block: "start", behavior: "smooth" }); });
   }
-  bind("cc-day-kcal", "click", () => openDayCaloriesSheet());   // 2.100.0: today's breakdown (2.83.0–2.99: the extras sheet, now one tap further)
+  bind("cc-day-kcal", "click", () => openDayCaloriesSheet());   // 2.79.0: today's breakdown (2.66.0–2.78.2: the extras sheet, now one tap further)
 
-  // ---- Today's calories (2.100.0) ----
+  // ---- Today's calories (2.79.0) ----
   // Everything counted today, in one list: each meal (food, treated lows, eating out and how its figure was reached), the
   // extras (whole, a share so far, or still waiting for their meal), meals logged for later, activity, and how "needed" and
   // "left" are worked out. Same maths as the bar (js/calories.js); this only lays it out.
@@ -3339,7 +3339,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     // later today
     if (d.later.length) html += section("Later today", null, d.later.slice().sort((a, b) => a.ts - b.ts).map(x =>
       row(`${formatTime(x.ts)} \u00b7 ${escapeHtml(mealLabel(x.mealType))}`, "counts from then", kcalText(x.kcal), "is-waiting")).join(""));
-    // 2.102.0: protein, carbs, fat and salt so far, against the whole day's guide
+    // 2.81.0: protein, carbs, fat and salt so far, against the whole day's guide
     {
       const nd = nutrientSummary(state.history, state.settings, state.library, state.recipes, { days: 1, now }).days[0];
       if (nd.logged) html += section("Nutrients so far", null, `<div class="nut-rows">${nutrientRowsHtml(nd.totals, nd.guide, { soFar: true })}</div>` +
@@ -3367,7 +3367,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     requestAnimationFrame(() => { const f = $("#dc-close"); if (f) f.focus({ preventScroll: true }); });
   }
 
-  // ---- Today's extras (2.83.0; any day and one-off items 2.91.0) ----
+  // ---- Today's extras (2.66.0; any day and one-off items 2.72.0) ----
   // Each day starts at the usual daily extras; here he says what he actually had. Every tap is saved at once (a day set
   // back to the usual follows the usual again). "+ Add something" puts a library food on that day only. Opened from the
   // Calculator's calories bar (today) or from a day picked in the Trends Calories card (opts.dayKey, opts.onClose).
@@ -3433,7 +3433,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         row.classList.toggle("is-once", x.oneOff);
         const mn = m => MEAL_TYPES[m].label.toLowerCase();
         const ms = x.meals || [];
-        // 2.95.0: an extra split over several meals counts its share for each one logged.
+        // 2.75.0: an extra split over several meals counts its share for each one logged.
         const when = !ms.length ? ""
           : x.share >= 1 ? ` \u00b7 with ${ms.map(mn).join(" + ")}`
           : x.share > 0 ? ` \u00b7 ${kcalText(x.counted)} counted (${x.logged.map(mn).join(" + ")}${isToday ? " so far" : " only"})`
@@ -3444,7 +3444,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         row.querySelector('[data-dx="-1"]').setAttribute("aria-label", x.oneOff && x.count <= 1 ? `Remove ${x.name}` : `One less ${x.name}`);
         row.querySelector('[data-dx="-1"]').disabled = !(x.count > 0);
       });
-      const usual = dx.items.filter(x => !x.oneOff).reduce((s, x) => s + x.kcalPerUnit * x.usual, 0);   // 2.98.0: that weekday's usual
+      const usual = dx.items.filter(x => !x.oneOff).reduce((s, x) => s + x.kcalPerUnit * x.usual, 0);   // 2.78.0: that weekday's usual
       $("#dx-total").innerHTML = `${isToday ? "Today" : escapeHtml(dayName)} <b>${kcalText(dx.total)} kcal</b> of extras${dx.adjusted ? ` (usual ${kcalText(usual)})` : ""}`;
       $("#dx-reset").hidden = !dx.adjusted;
     }
@@ -3514,22 +3514,22 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     el(inputId).setAttribute("aria-invalid", unreadable ? "true" : "false");
   }
 
-  // 2.81.0: one chip for Correction / Treating a low / Eating out. Its row opens by itself when any of them comes on (a
+  // 2.64.5: one chip for Correction / Treating a low / Eating out. Its row opens by itself when any of them comes on (a
   // restored draft too), and closes on a fresh meal; the chip's words say what is on even while the row is closed.
   function renderModeChip() {
-    // A dose changed with the − / + buttons lights the chip but doesn't open the row (2.85.0): that would push the card down on every tap.
+    // A dose changed with the − / + buttons lights the chip but doesn't open the row (2.68.0): that would push the card down on every tap.
     const opener = !!(draft.correctionOn || draft.noInsulinOn || draft.eatingOutOn);   // !!: classList.toggle(x, undefined) flips instead of clearing
     const on = opener || !!draft.extraOn;
-    // 2.105.3: the row works like a menu. When Correction, Treating a low or Eating out comes on (picked in the row, from the
+    // 2.83.3: the row works like a menu. When Correction, Treating a low or Eating out comes on (picked in the row, from the
     // chip's "+ Correction", by itself at a low, or with a restored meal) the row folds away: the chip says what is on, and
-    // the four buttons pushed the food search off the screen (2.105.1 did this for Treating a low on its own). Tap the chip
+    // the four buttons pushed the food search off the screen (2.83.1 did this for Treating a low on its own). Tap the chip
     // to see them again.
     if (opener && !modeWasOn) modeOpen = false;
     modeWasOn = opener;
     const chip = el("cc-mode-btn");
     if (!chip) return;
     const label = modeChipLabel({ correctionOn: draft.correctionOn, noInsulinOn: draft.noInsulinOn, eatingOutOn: draft.eatingOutOn, extraOn: !!draft.extraOn, hasFood: draft.items.length > 0 });
-    // 2.97.0 offered the mode that fits a fresh low or high reading. 2.99.1: a low switches Treating a low ON by itself
+    // 2.77.0 offered the mode that fits a fresh low or high reading. 2.78.3: a low switches Treating a low ON by itself
     // (autoLowOn, below), because an amber "Treating a low" that was only an offer read as on while insulin was being worked
     // out. A high is still only offered (switching on Correction by itself would add insulin), worded as an action.
     const suggest = on || modeOpen ? null : (liveGlucoseSuggestion() === "high" ? "high" : null);
@@ -3542,7 +3542,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     chip.setAttribute("aria-expanded", modeOpen ? "true" : "false");
     chip.setAttribute("aria-label", suggest === "low" ? "Glucose is low. Turn on Treating a low" : suggest === "high" ? "Glucose is high. Turn on Correction and fill in the glucose" : `${label}. ${modeOpen ? "Hide" : "Show"} Correction, Treating a low, Eating out and Adjust`);
     el("cc-mode-controls").hidden = !modeOpen;
-    el("cc-extra-row").hidden = true;   // 2.105.4: the Adjust row is never shown; − / + beside the dose set the extra (Francesco: "the plus and minus is in the top")
+    el("cc-extra-row").hidden = true;   // 2.83.4: the Adjust row is never shown; − / + beside the dose set the extra (Francesco: "the plus and minus is in the top")
   }
   let chipSuggestion = null;
   // The live reading lives further down (liveGlucose, declared with let); before it exists there is simply nothing to offer.
@@ -3561,12 +3561,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     modeOpen = !modeOpen; renderModeChip();
   });
 
-  // 2.99.1: with a fresh low (under 70 mg/dL, last 15 minutes) Treating a low switches on by itself: carbs only, no insulin.
+  // 2.78.3: with a fresh low (under 70 mg/dL, last 15 minutes) Treating a low switches on by itself: carbs only, no insulin.
   // It never adds insulin, only takes the meal dose away. Switched off by hand (or by turning on Correction or Eating out) it
   // stays off for that low; the next reading of 70 or more ends the low, so the next one switches it on again. It doesn't
   // override a mode already chosen or a dose changed with − / +. The draft is saved, so a reload keeps it.
   const LOW_AUTO_OFF_KEY = "insulinBuddy.lowAutoOff";
-  // 2.105.2: the time it was switched off (an older "1" has no time and is forgotten at the next check). See lowSwitchOffApplies.
+  // 2.83.2: the time it was switched off (an older "1" has no time and is forgotten at the next check). See lowSwitchOffApplies.
   let lowAutoOffAt = (() => { try { return Number(store.getItem(LOW_AUTO_OFF_KEY)) || 0; } catch (e) { return 0; } })();
   function setLowAutoOff(v) {
     lowAutoOffAt = v ? Date.now() : 0;
@@ -3600,10 +3600,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     return true;
   }
 
-  // 2.100.2: the other half. A Treating a low that switched on by itself is switched off again once the low is over (no
+  // 2.80.1: the other half. A Treating a low that switched on by itself is switched off again once the low is over (no
   // reading under 70 in the last 15 minutes), as long as no carbs have been added: before, it stayed on, was saved with the
   // draft and greeted every reopen hours later. Once carbs are in, it stays (fast carbs eaten at a low never get insulin). Turned
-  // on by hand, it is never touched. Drafts saved before 2.100.2 have no flag: an empty one counts as switched on by itself.
+  // on by hand, it is never touched. Drafts saved before 2.80.1 have no flag: an empty one counts as switched on by itself.
   function autoLowOff() {
     if (!draft.noInsulinOn || draft.lowAuto === false || draft.items.length > 0 || lowNow()) return false;
     draft.noInsulinOn = false;
@@ -3615,7 +3615,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     return true;
   }
 
-  // 2.98.1: the mode buttons and their rows always show what the draft says. A path that replaces the draft (a late sign-in,
+  // 2.78.1: the mode buttons and their rows always show what the draft says. A path that replaces the draft (a late sign-in,
   // a cloud pull, "delete all") used to leave a button looking on while the draft had it off, so the Calculator could work
   // out an insulin dose under a lit "Treating a low". Called from recompute, so every redraw puts them back in step.
   function syncModeButtons() {
@@ -3638,7 +3638,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     // ratio-based formula are both bypassed in favor of the insulin dose entered directly.
     const carbs = draft.eatingOutOn ? 0 : totalCarbs();
     carbsPill.textContent = draft.eatingOutOn ? "Carbs not logged" : `${round1(carbs)}g Carbs`;
-    carbsPill.hidden = !draft.eatingOutOn && !(carbs > 0);   // 2.81.0: nothing to say until there is food
+    carbsPill.hidden = !draft.eatingOutOn && !(carbs > 0);   // 2.64.5: nothing to say until there is food
     renderDayCarbs();
     renderDayKcal();
 
@@ -3696,7 +3696,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     doseNumber.textContent = finalDose.toFixed(1);
     // When a correction is part of the dose, show the two parts that make it up, so the sum can be checked at a glance.
     const breakdownEl = el("cc-dose-breakdown");
-    // 2.84.0: an extra is shown as its own part ("Meal 3 u + correction 1 u + extra 0.5 u"), never hidden inside the others.
+    // 2.67.0: an extra is shown as its own part ("Meal 3 u + correction 1 u + extra 0.5 u"), never hidden inside the others.
     const breakdown = doseBreakdownText({ mealDose: loggedMealDose, correctionDose: loggedCorrectionDose, extraDose: plan.extraDose, extraInMeal: plan.extraInMeal, noInsulin: draft.noInsulinOn });
     breakdownEl.hidden = !breakdown;
     if (breakdown) breakdownEl.textContent = breakdown;
@@ -3722,9 +3722,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
 
     const hasSomethingToLog = plan.hasDose;
     logBtn.disabled = !hasSomethingToLog;
-    // 2.81.0: the button says what it will log (the same figure as the big number), and the empty card says what to do.
+    // 2.64.5: the button says what it will log (the same figure as the big number), and the empty card says what to do.
     const emptyDraft = draft.items.length === 0 && !draft.correctionOn && !draft.noInsulinOn && !draft.eatingOutOn && !(plan.extraDose > 0);
-    // − / + beside the number (2.85.0): there whenever there is a dose to change; − rests at 0 u.
+    // − / + beside the number (2.68.0): there whenever there is a dose to change; − rests at 0 u.
     const adjustBox = el("cc-dose-adjust");
     adjustBox.hidden = draft.noInsulinOn || draft.eatingOutOn || (emptyDraft && !draft.extraOn);
     el("cc-dose-minus").disabled = !(finalDose > 0);
@@ -3750,7 +3750,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     }
     whyEl.textContent = why; whyEl.hidden = !why;
     logBtn.classList.toggle("btn--pulse", hasSomethingToLog);
-    // Clear All is the one way to start over (the dose card's bin went in 2.60.0), so it shows whenever there is anything to
+    // Clear All is the one way to start over (the dose card's bin went in 2.44.3), so it shows whenever there is anything to
     // clear, not only when there is a dose: food with no insulin, a switched-on Correction or a typed glucose count too.
     const hasAnythingToClear = draft.items.length > 0 || draft.correctionOn || draft.noInsulinOn || draft.eatingOutOn || !!draft.extraOn || glucoseInput.value.trim() !== "";
     clearAllBtn.hidden = !(hasSomethingToLog || hasAnythingToClear);
@@ -3768,7 +3768,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     }
 
     draft._computed = { carbs, mealDose: loggedMealDose, correctionDose: loggedCorrectionDose, extraDose: plan.extraDose, finalDose, ratioEntry, requested: plan.requested, capped: plan.capped };
-    if (draft.eatingOutOn) renderDayKcal();   // 2.82.0: the eating-out estimate needs this dose (the bar was drawn before it was known)
+    if (draft.eatingOutOn) renderDayKcal();   // 2.65.0: the eating-out estimate needs this dose (the bar was drawn before it was known)
   }
 
   // The history boiled down once and reused until it changes (length or newest/oldest entry), so keystrokes never rescan it.
@@ -3874,7 +3874,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     saveDraftLocal();
   });
 
-  // Extra (2.84.0): units Francesco chooses to add on top of what the Calculator worked out (fat, protein, a hunch). It goes
+  // Extra (2.67.0): units Francesco chooses to add on top of what the Calculator worked out (fat, protein, a hunch). It goes
   // through planDose like everything else; it never changes the calculated part, and it is off again for every new meal.
   function setExtraMode(on) {
     draft.extraOn = !!on;
@@ -3894,7 +3894,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     row.classList.toggle("is-adjust-below", need > row.clientWidth);
   }
   window.addEventListener("resize", () => { try { fitDoseAdjust(); } catch (e) { /* before start-up */ } });
-  // 2.105.5: the choice was made only on a redraw or a window resize, so a moment when the card was narrower (coming back from
+  // 2.83.5: the choice was made only on a redraw or a window resize, so a moment when the card was narrower (coming back from
   // the background, fonts still loading) left − / + stuck under the number (his 16 Nov 10:51 screenshot). Any change in the size
   // of the row, the number or the chips now checks again; once settled it does nothing.
   try {
@@ -3922,7 +3922,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     saveDraftLocal();
   });
   bind("cc-extra-dose", "input", () => { recompute(); saveDraftLocal(); });
-  // − / + (in the Adjust row and, since 2.85.0, beside the dose number) step by the rounding step in Settings (0.5 u at most).
+  // − / + (in the Adjust row and, since 2.68.0, beside the dose number) step by the rounding step in Settings (0.5 u at most).
   // Signed: below 0 takes insulin off, but never more than the dose there is (planDose limits it; the box follows).
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-extra-step]");
@@ -3955,7 +3955,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     else if (e.isTrusted || !glucoseEnteredAt) glucoseEnteredAt = Date.now();   // typed; a fetched reading sets its own time (applyFetchedGlucoseEntries)
     recompute(); saveDraftLocal();
   });
-  // A glucose in the box older than 30 minutes (or of unknown age: a draft saved before 2.105.2) is cleared, with a note.
+  // A glucose in the box older than 30 minutes (or of unknown age: a draft saved before 2.83.2) is cleared, with a note.
   function expireOldGlucose(now = Date.now()) {
     if (!glucoseInput.value.trim()) return false;
     if (glucoseEnteredAt && now - glucoseEnteredAt <= GLUCOSE_MAX_AGE_MS && glucoseEnteredAt <= now + 60000) return false;
@@ -4066,7 +4066,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     // Eating Out dose, and was being thrown away on reload because it has no items.
     const hasTypedCorrection = !!saved && !!saved.correctionOn && !!(saved.correctionManualValue || saved.glucose);
     const hasTypedExtra = !!saved && !!saved.extraOn && !!saved.extraValue;
-    // 2.98.1: Treating a low switched on before any carbs are added (the chip's one tap, 2.97.0) is a real in-progress entry
+    // 2.78.1: Treating a low switched on before any carbs are added (the chip's one tap, 2.77.0) is a real in-progress entry
     // too. Dropping it here, while its button still looked on, let 15 g of fast carbs be offered with an insulin dose.
     const hasLowOn = !!saved && !!saved.noInsulinOn;
     if (!saved || (!Array.isArray(saved.items) || saved.items.length === 0) && !saved.eatingOutOn && !hasTypedCorrection && !hasTypedExtra && !hasLowOn) return;
@@ -4239,7 +4239,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       if ((atTop && dy > 0) || (atBottom && dy < 0)) e.preventDefault();
     }, { passive: false });
   }
-  // 2.104.0: Escape closes the sheet on top, for every sheet (several had no key of their own). It presses that sheet's own
+  // 2.82.2: Escape closes the sheet on top, for every sheet (several had no key of their own). It presses that sheet's own
   // Cancel or close button, so whatever the sheet does on Cancel (asking about unsaved changes, say) still happens. Sheets
   // that already handle Escape close first and are left alone; a dialog on top, or an Escape a field used (closing a
   // suggestion list), is left alone too.
@@ -4298,7 +4298,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       now, mealType, periodEntry, ratioEntry, items: draft.items, eatingOut: draft.eatingOutOn, noInsulin: draft.noInsulinOn,
       computed: draft._computed, glucoseVal
     });
-    const typedKcal = draft.eatingOutOn ? eatingOutTypedKcal() : null;   // 2.96.0: calories typed for an eating-out meal
+    const typedKcal = draft.eatingOutOn ? eatingOutTypedKcal() : null;   // 2.76.0: calories typed for an eating-out meal
     if (typedKcal != null) entry.knownKcal = typedKcal;
     state.history.unshift(entry);
     if (!draft.eatingOutOn) adjustUsage(state.library, state.recipes, draft.items, +1);
@@ -4364,7 +4364,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const carbs = Math.round(item.carbsPer100g * (ctx.dishWeight === item.dishWeight ? 1 : item.dishWeight / ctx.dishWeight) * p.grams) / 100;
     portionMessage(p.kind === "grams" ? `${p.grams} g, ${round1(carbs)} g carbs` : `${p.share === 1 ? "The whole dish" : p.label + " of the dish"} (${Math.round(ctx.dishWeight)} g) = ${p.grams} g, ${round1(carbs)} g carbs`, false);
   }
-  // 2.81.0: a food weighed in grams offers the amount you had last time as one tap.
+  // 2.64.5: a food weighed in grams offers the amount you had last time as one tap.
   function renderLastAmountChip(item, typed) {
     const box = el("cc-portion"), chips = el("cc-portion-chips");
     const last = lastTimesFor(state.history, cachedReadings(), { refId: item.refId, name: item.name }, 3).find(l => l.quantity == null && l.grams > 0);
@@ -4452,8 +4452,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (!nightscoutConfigured() || !fresh || liveGlucose.mgdl >= 70) { hint.hidden = true; return; }
     const u = lowTreatmentUsual(state.history);
     const usual = u.n ? ` You usually treat with about ${round1(u.medianCarbs)} g of fast carbs.` : "";
-    // 2.99.1: say plainly whether insulin is being worked out, since the mode switches on by itself at a low.
-    // 2.105.1: when it is on, this one line replaces "Logging carbs only…", and the usual amount sits under Quick add.
+    // 2.78.3: say plainly whether insulin is being worked out, since the mode switches on by itself at a low.
+    // 2.83.1: when it is on, this one line replaces "Logging carbs only…", and the usual amount sits under Quick add.
     hint.innerHTML = `<b>Low (${fmtGluShort(liveGlucose.mgdl)} ${gluUnitShort()}).</b> ` + (draft.noInsulinOn
       ? `Treating a low is on: carbs only, no insulin.`
       : `Treating a low is off, so the dose above includes insulin.${usual}`);
@@ -4497,7 +4497,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   setInterval(() => { if (!document.hidden) renderReminder(); }, 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderReminder(); });
 
-  // ================= Insulin pens (2.110.0) =================
+  // ================= Insulin pens (2.87.0) =================
   // Units left in the bolus and basal pens, worked out from the log every time (js/pens.js), so edits, deletes, undo and
   // doses synced from another device are always counted. Shown in Settings > Dosing, in the basal sheet, after logging
   // and, when a pen is running low, as a notice on the Calculator. It never changes a dose and is never sent anywhere.
@@ -4505,11 +4505,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   function penUsual(kind) {
     if (kind !== "basal") return null;
     const b = basalBaseline(state.settings.basalBaseline);
-    return Math.max(...planSlots(state.settings.basalPlan).map(sl => b[sl] || 0)) || null;   // 2.112.0: only the slots in use
+    return Math.max(...planSlots(state.settings.basalPlan).map(sl => b[sl] || 0)) || null;   // 2.89.1: only the slots in use
   }
   function penStatusFor(kind, history = state.history) {
-    const pen = { ...pensRule(state.settings.pens)[kind], prime: 0 };   // 2.118.0: no priming shot is counted (Francesco doesn't do one)
-    // 2.112.0: a basal pen holds one insulin; doses of another one (the old pen, on the day of a switch) aren't taken from it
+    const pen = { ...pensRule(state.settings.pens)[kind], prime: 0 };   // 2.93.1: no priming shot is counted (Francesco doesn't do one)
+    // 2.89.1: a basal pen holds one insulin; doses of another one (the old pen, on the day of a switch) aren't taken from it
     const match = kind === "basal" && pen.insulin ? (e => { const k = entryBasalKind(e, state.settings.basalPlan).insulin; return k == null || k === pen.insulin; }) : null;
     return penStatus(pen, history, { kind, now: Date.now(), usual: penUsual(kind), match });
   }
@@ -4531,19 +4531,19 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       if (!s.tracking || !s.reason) continue;
       const key = `${s.startedAt}:${s.start}:${s.reason}`;   // a new pen, or a worse state (short -> empty), shows again
       if (dismissed[kind] === key) continue;
-      // 2.115.0: says what to do: start a new pen (the button then asks which box it comes from, when supplies are tracked)
+      // 2.92.0: says what to do: start a new pen (the button then asks which box it comes from, when supplies are tracked)
       const head = s.empty ? `${PEN_NAMES[kind]} probably empty: start a new one` : s.reason === "expired" ? `${PEN_NAMES[kind]}: time for a new one` : `${PEN_NAMES[kind]} running low: start a new one`;
       rows.push(`<div class="pen-notice__row"><div class="reminder-card__text"><div class="pen-graphic pen-graphic--mini pen-graphic--${kind}${penBrandClass(kind)} ${s.empty ? "pen-graphic--empty" : "pen-graphic--low"}" aria-hidden="true">${penPictureSvg(penFraction(s), kind)}</div><b>${head}</b><span>${escapeHtml(penSummary(s))}</span></div>
         <div class="reminder-card__btns"><button type="button" class="reminder-btn" data-pen-new="${kind}">Start new pen</button><button type="button" class="reminder-btn" data-pen-dismiss="${kind}" data-key="${escapeAttr(key)}">Dismiss</button></div></div>`);
     }
-    rows.push(...sensorSuggestionRows());   // 2.121.0: a warm-up pause in the readings that looks like a new sensor
-    rows.push(...sensorNoticeRows());   // 2.120.0: the sensor in its last day or ended
-    rows.push(...supplyNoticeRows());   // 2.114.0: needles, spare pens and expiry dates in the place in use
+    rows.push(...sensorSuggestionRows());   // 2.96.0: a warm-up pause in the readings that looks like a new sensor
+    rows.push(...sensorNoticeRows());   // 2.95.0: the sensor in its last day or ended
+    rows.push(...supplyNoticeRows());   // 2.91.0: needles, spare pens and expiry dates in the place in use
     if (!rows.length) { box.hidden = true; box.innerHTML = ""; return; }
     box.innerHTML = rows.join("");
     box.hidden = false;
   }
-  // 2.115.0: with supplies tracked, a new pen first asks which box it comes from (the one expiring first is picked for you)
+  // 2.92.0: with supplies tracked, a new pen first asks which box it comes from (the one expiring first is picked for you)
   function startNewPen(kind) {
     if (supRule().enabled) return openNewPenSheet(kind);
     doStartNewPen(kind, null);
@@ -4556,7 +4556,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     next[kind] = { ...newPen(next[kind], at), insulin: penInsulin(kind) };
     state.settings.pens = next;
     const suppliesBefore = structuredClone(state.settings.supplies);
-    const spare = lot === false ? "" : supplyUsePen(kind, next[kind].insulin, at, lot);   // 2.114.0: one spare pen leaves the place in use
+    const spare = lot === false ? "" : supplyUsePen(kind, next[kind].insulin, at, lot);   // 2.91.0: one spare pen leaves the place in use
     saveState(); renderPenNotice(); renderPenSettings();
     showUndoToast(`New ${kind} pen started: ${next[kind].capacity}u${spare}`, () => { state.settings.pens = before; state.settings.supplies = suppliesBefore; saveState(); renderPenNotice(); renderPenSettings(); });
   }
@@ -4570,16 +4570,16 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderPenNotice(); });
 
-  // ================= Needles and spare pens (2.114.0) =================
+  // ================= Needles and spare pens (2.91.0) =================
   // Supplies in each place (London, Bologna, the travel kit), every box with its expiry date. What is left is worked out
   // from the log and the record of boxes added, moved, corrected and pens started (js/supplies.js), so edits, deletes,
   // undo and doses from another device always count right. Never changes a dose; never sent anywhere.
   // Function declarations (not const arrows): start-up can draw the Calculator notice before these lines run (TDZ)
   function supRule() { return suppliesRule(state.settings.supplies); }
-  // A box's variant name: the basal insulin (Levemir) or, 2.120.0, the sensor type (Libre 3); their ids never overlap
+  // A box's variant name: the basal insulin (Levemir) or, 2.95.0, the sensor type (Libre 3); their ids never overlap
   function supInsulin(id) { return sensorShortName(id) || insulinName(id, basalPlan(state.settings.basalPlan).customName) || "Basal"; }
   function curSensorType() { const r = sensorRule(state.settings.sensor); return r.enabled ? r.type : null; }
-  function supUnit(item) { return item === "needles" ? "needles" : item === "sensors" ? "sensors" : "pens"; }   // 2.120.0
+  function supUnit(item) { return item === "needles" ? "needles" : item === "sensors" ? "sensors" : "pens"; }   // 2.95.0
   function supCount(item, n, insulin = null) {
     if (item === "sensors") return `${n} ${insulin ? `${supInsulin(insulin)} ` : ""}${n === 1 ? "sensor" : "sensors"}`;
     return item === "needles" ? `${n} ${n === 1 ? "needle" : "needles"}`
@@ -4600,7 +4600,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const s = penStatusFor(kind);
       out[item] = { tracking: !!s.tracking, daysLeft: s.tracking ? s.daysLeft : null, perDay: s.tracking ? s.perDay : null, capacity: pens[kind].capacity };
     }
-    const sn = sensorStatus(state.settings.sensor);   // 2.120.0: the sensor being worn
+    const sn = sensorStatus(state.settings.sensor);   // 2.95.0: the sensor being worn
     out.sensors = { tracking: !!sn.tracking, daysLeft: sn.tracking ? (sn.ended ? 0 : sn.daysLeft) : null, type: sn.tracking ? sn.rule.type : null, typeName: sn.tracking ? sensorShortName(sn.rule.type) : "" };
     return out;
   }
@@ -4681,7 +4681,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       return `<button type="button" class="segmented__btn${on ? " is-active" : ""}" data-supply-where="${escapeAttr(p.id)}" aria-pressed="${on}"${away ? " disabled" : ""}>${escapeHtml(p.name)}</button>`;
     }).join("");
     const rate = perDay ? ` You use about ${Math.round(perDay * 10) / 10} a day.` : "";
-    el("supply-count-needles").checked = r.countNeedles;   // 2.122.0
+    el("supply-count-needles").checked = r.countNeedles;   // 2.97.0
     el("supply-where-hint").textContent = !r.countNeedles
       ? `Needles are kept as whole boxes${away ? " (the travel kit's are used now)" : ""}: when you open one, throw it away in Boxes (the bin), so the count stays right.`
       : away
@@ -4696,14 +4696,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     el("supply-places").innerHTML = places.map(p => supplyPlaceHtml(byPlace[p.id], p.id === r.active)).join("");
   }
   function supplyPlaceHtml(st, inUse) {
-    // 2.124.0: one tile per type, each with its icon in the type's colour, the number big and what it is under it
+    // 2.99.0: one tile per type, each with its icon in the type's colour, the number big and what it is under it
     const lines = [];
     const line = (label, value, sub = "", low = false, tone = "", icon = "") => lines.push(`<span class="supply-line${low ? " supply-line--low" : ""}${tone ? ` lot-tone--${tone}` : ""}"><span class="supply-line__icon" aria-hidden="true">${icon}</span><span class="supply-line__label">${escapeHtml(label)}</span><span class="supply-line__value">${escapeHtml(value)}</span>${sub ? `<span class="supply-line__sub">${escapeHtml(sub)}</span>` : ""}</span>`);
     const groups = supTypeGroups(st), tone = item => (groups.find(g => g.item === item) || {}).tone || "";
     const n = st.needles;
     if (n.stocked || n.left) {
       const sub = n.uncovered && n.left <= 0 ? `${n.uncovered} ${n.uncovered === 1 ? "injection" : "injections"} with none left` : inUse && n.daysLeft != null ? dayText(n.daysLeft) : "";
-      if (!supRule().countNeedles) line("Needles", `${n.boxes} ${n.boxes === 1 ? "box" : "boxes"}`, `${supCount("needles", n.left)}`, inUse && n.left <= 0, "needles", supIcon("needle"));   // 2.122.0: boxes only
+      if (!supRule().countNeedles) line("Needles", `${n.boxes} ${n.boxes === 1 ? "box" : "boxes"}`, `${supCount("needles", n.left)}`, inUse && n.left <= 0, "needles", supIcon("needle"));   // 2.97.0: boxes only
       else line("Needles", supCount("needles", n.left), sub, inUse && (n.left <= 0 || (n.daysLeft != null && n.daysLeft < NEEDLE_LOW_DAYS)), "needles", supIcon("needle"));
     }
     const spare = n => `${n} spare ${n === 1 ? "pen" : "pens"}`;
@@ -4711,7 +4711,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     st.basalPens.forEach((b, i) => line(b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", spare(b.left), "", false, basalTone(b.insulin, i), supIcon("pen")));
     if (st.basalPen.stocked && !st.basalPens.length) line("Basal pens", spare(0), "", inUse, "basal", supIcon("pen"));
     const worn = curSensorType();
-    for (const x of st.sensorTypes) {   // 2.120.0: Libre 2s / 3s apart; 2.123.0: another type is a backup
+    for (const x of st.sensorTypes) {   // 2.95.0: Libre 2s / 3s apart; 2.98.0: another type is a backup
       const g = groups.find(gg => gg.item === "sensors" && gg.lots === x.lots);
       line(x.type ? `${supInsulin(x.type)} sensors` : "Sensors", `${x.left} spare`, worn && x.type && x.type !== worn ? "backup" : "", false, g ? g.tone : "sensors", supIcon("sensor"));
     }
@@ -4815,7 +4815,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         <div class="pen-actions supply-actions"><button type="button" class="btn btn--secondary" id="supplace-add">Add a box here</button><button type="button" class="btn btn--ghost" id="supplace-move">Move from here</button></div>`,
       onClose() { supplySheetRefresh = null; }
     });
-    // 2.124.0: a place's boxes as a shelf. Totals as coloured tiles at the top; then, for each type, its boxes in batches:
+    // 2.99.0: a place's boxes as a shelf. Totals as coloured tiles at the top; then, for each type, its boxes in batches:
     // identical boxes (same expiry, still full) are one row "×3", each row a calendar chip (amber when expiring soon, red past
     // its date), the boxes drawn (pens one by one, sensors as discs, needle boxes as small boxes) and a count. Tapping a row
     // opens that box's actions; the list itself has no small buttons to hit by mistake.
@@ -4866,7 +4866,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     draw();
   }
 
-  // ---- Shelf helpers (2.124.0) ----
+  // ---- Shelf helpers (2.99.0) ----
   // One icon per kind of supply, drawn in the type's colour
   // A function, not a const: the place cards are drawn at start-up, before later lines run (TDZ)
   function supIcon(name) {
@@ -4885,7 +4885,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       { item: "bolusPen", name: "Bolus pens", short: "Bolus", tone: "bolus", lots: st.bolusPen.lots, unit: ["pen", "pens"], icon: supIcon("pen") },
       ...st.basalPens.map((b, i) => ({ item: "basalPen", name: b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", short: b.insulin ? supInsulin(b.insulin) : "Basal", tone: basalTone(b.insulin, i), lots: b.lots, unit: ["pen", "pens"], icon: supIcon("pen") })),
       ...st.sensorTypes.slice().sort((a, b) => (worn && a.type && a.type !== worn ? 1 : 0) - (worn && b.type && b.type !== worn ? 1 : 0)).map(x => {
-        // the type worn (and untyped boxes) in teal, a backup type in grey (2.127.0)
+        // the type worn (and untyped boxes) in teal, a backup type in grey (2.100.2)
         const backup = !!(worn && x.type && x.type !== worn);
         return { item: "sensors", name: x.type ? `${supInsulin(x.type)} sensors${backup ? " (backup)" : ""}` : "Sensors", short: x.type ? supInsulin(x.type) : "Sensors", backup, tone: backup ? "sensors2" : "sensors", lots: x.lots, unit: backup ? ["backup sensor", "backup sensors"] : ["sensor", "sensors"], icon: supIcon("sensor") };
       })
@@ -5024,7 +5024,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const vs = variantsOf(st);
       return vs ? (vs.find(b => (b.v || "") === (ins || "")) || { left: 0 }).left : supAvailable(st, what);
     }
-    // Basal pens by insulin, sensors by type (2.120.0): [{ v, left }], or null for the others
+    // Basal pens by insulin, sensors by type (2.95.0): [{ v, left }], or null for the others
     function variantsOf(st) { return what === "basalPen" ? st.basalPens.map(b => ({ v: b.insulin, left: b.left })) : what === "sensors" ? st.sensorTypes.map(x => ({ v: x.type, left: x.left })) : null; }
     const draw = () => {
       supPick(api, "sup-from", src); supPick(api, "sup-to", dst); supPick(api, "sup-item", what);
@@ -5171,7 +5171,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     draw();
   }
 
-  // 2.115.0: "Start a new pen": which box it comes from. The place you're in first, the box expiring first picked for you;
+  // 2.92.0: "Start a new pen": which box it comes from. The place you're in first, the box expiring first picked for you;
   // a box past its date is shown but never picked for you; "Not from my supplies" starts the pen without taking one.
   function openNewPenSheet(kind) {
     const item = kind === "bolus" ? "bolusPen" : "basalPen";
@@ -5209,7 +5209,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     draw();
   }
 
-  // ================= Glucose sensor (2.120.0) =================
+  // ================= Glucose sensor (2.95.0) =================
   // The CGM sensor being worn: days left on a dial in Settings > Dosing > Glucose sensor, a Calculator warning in its last
   // day (and once it has ended), and New sensor, which takes a spare from the supplies (box picked like a pen). It never
   // reads the sensor and never changes a dose. All function declarations: the start-up notice uses them (TDZ).
@@ -5255,7 +5255,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (document.activeElement !== days) days.value = String(r.wearDays);
     const started = el("sensor-started");
     if (document.activeElement !== started) started.value = r.startedAt ? toDatetimeLocalValue(r.startedAt) : "";
-    if (el("sensor-auto-status")) el("sensor-auto-status").textContent = sensorAutoText();   // 2.121.0
+    if (el("sensor-auto-status")) el("sensor-auto-status").textContent = sensorAutoText();   // 2.96.0
     const status = el("sensor-status"), det = el("sensor-detail");
     if (!s.tracking) { status.textContent = "Tap New sensor when you put one on."; det.textContent = ""; el("sensor-dial").innerHTML = ""; return; }
     const left = sensorLeftText(s);
@@ -5279,7 +5279,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const before = structuredClone(state.settings.sensor), suppliesBefore = structuredClone(state.settings.supplies);
     const at = Date.now();
     const r = supRule();
-    // 2.123.0: a backup of another type (a Libre 2 when you wear Libre 3) makes the new sensor that type
+    // 2.98.0: a backup of another type (a Libre 2 when you wear Libre 3) makes the new sensor that type
     const picked = lot ? supStock().rp.lots.find(x => x.id === lot) : null;
     const type = picked && picked.insulin && SENSOR_TYPES.some(t => t.id === picked.insulin) ? picked.insulin : sensorRule(state.settings.sensor).type;
     state.settings.sensor = newSensor({ ...sensorRule(state.settings.sensor), type }, at);
@@ -5345,7 +5345,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     try { store.setItem(PEN_DISMISS_KEY, JSON.stringify(d)); } catch (err) { /* shows again next time */ }
     renderPenNotice();
   });
-  // ---- Finding the sensor start by itself (2.121.0) ----
+  // ---- Finding the sensor start by itself (2.96.0) ----
   // Nightscout first: a "Sensor Change" / "Sensor Start" newer than the start we have is used straight away (with Undo).
   // Otherwise the stored readings of the last 7 days are searched for a new sensor's warm-up gap, which is only offered on the
   // Calculator ("New sensor?") because a phone left off looks the same. Checked when the app opens or comes back, at most every
@@ -5428,7 +5428,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   bind("sensor-toggle", "change", e => {
     const r = sensorRule(state.settings.sensor);
     saveSensor(e.target.checked ? (r.startedAt ? { enabled: true } : { enabled: true, startedAt: Date.now() }) : { enabled: false });
-    if (e.target.checked) checkSensorStart({ force: true });   // 2.121.0: look for the real start straight away
+    if (e.target.checked) checkSensorStart({ force: true });   // 2.96.0: look for the real start straight away
   });
   bind("sensor-type", "change", e => saveSensor({ type: e.target.value }));
   bind("sensor-days", "change", e => { const n = parseDecimalInput(e.target.value); if (n >= 1 && n <= 30) saveSensor({ wearDays: n }); else renderSensorSettings(); });
@@ -5669,7 +5669,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const firstError = pages.find(p => p.error);
       if (firstError) throw firstError.error;
       // Live readings first: Nightscout also carries a later, arrow-less copy of the same sensor; those rows are used only
-      // where no live reading is near (js/glucose-stats.js preferLiveReadings, 2.69.1).
+      // where no live reading is near (js/glucose-stats.js preferLiveReadings, 2.53.1).
       const readings = preferLiveReadings(pages.flatMap(p => p.data || []).map(row => ({ at: new Date(row.at).getTime(), mgdl: row.mgdl, direction: row.direction })))
         .map(r => ({ at: r.at, mgdl: r.mgdl }));
       // Don't cache an empty result: it's most often a transient state (a write just failed, or
@@ -5680,7 +5680,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     } catch (e) { return { ok: false, reason: "Couldn't load your glucose history." }; }
   }
 
-  // ---- Day view readings (2.72.3) ----
+  // ---- Day view readings (2.56.3) ----
   // The Day view used to load a whole week (or more) through fetchStoredGlucoseReadings: a Nightscout catch-up, a count and
   // several pages, all before drawing, with a 60-second memory cache. Now it asks only for the day on show (usually one page),
   // and today also uses the last-24-hours store, so it can draw before any network request.
@@ -5746,7 +5746,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     return { ok: true, readings };
   }
 
-  // ---- Apple Health workouts (2.66.0, 2.66.1) ----
+  // ---- Apple Health workouts (2.49.0, 2.49.1) ----
   // The Health Webhook iPhone app posts Apple Health data to the health-webhook function, which keeps each delivery in
   // the health_inbox table. Here we read only the workout part of deliveries we haven't seen, add each workout as an
   // activity (js/health-import.js: ids come from Apple Health, so nothing is ever added twice or brought back after a
@@ -5800,7 +5800,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const sessionRows = list.filter(r => Array.isArray(r.sessions) && r.sessions.length).map(r => ({ sessions: r.sessions }));
       const known = { history: state.history, deleted: state.deleted && state.deleted.history, now };
       const fresh = workoutsToActivities(sessionRows, known);                 // new workouts, before calories
-      // Earlier imports still without calories, and recent estimates that may have counted the same calories twice (2.75.1).
+      // Earlier imports still without calories, and recent estimates that may have counted the same calories twice (2.59.1).
       const waiting = state.history.filter(e => awaitingIntensity(e, now) || mayBeDoubleCounted(e, now));
       let calories = [];
       if (fresh.length || waiting.length) {
@@ -5923,7 +5923,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         persistGlucoseStore();
         const changed = before !== (glucoseStore.entries.length ? `${glucoseStore.entries[0].date}:${glucoseStore.entries.length}` : "");
         if (changed) for (const fn of [...glucoseStore.listeners]) { try { fn(); } catch (e) { /* a listener must never break the refresh */ } }
-        // 2.128.1: the dose card's pill follows every new reading, whoever fetched it (the glucose sheet showed 76 over a pill still reading 168)
+        // 2.100.4: the dose card's pill follows every new reading, whoever fetched it (the glucose sheet showed 76 over a pill still reading 168)
         try { renderLiveGlucosePill(); } catch (e) { diag.log("warn", "glucose", `pill redraw: ${e && e.message}`); }
         return { ok: true, changed };
       } catch (e) {
@@ -5934,7 +5934,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
 
   async function refreshLiveGlucose(force = false) {
-    if (!nightscoutConfigured() || awaitingCloud) return;   // 2.107.1: after start-up has signed in (cloudSettled runs it)
+    if (!nightscoutConfigured() || awaitingCloud) return;   // 2.84.2: after start-up has signed in (cloudSettled runs it)
     await refreshGlucoseStore({ force, maxAgeMs: 55000 });   // a sensor reports every 1 to 5 minutes, so asking more often than once a minute only wakes the radio   // a failed background poll just leaves the last known reading showing
     renderLiveGlucosePill();
   }
@@ -5942,19 +5942,19 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   function renderLiveGlucosePill() {
     const pill = el("cc-live-glucose");
     if (!pill) return;
-    // 2.99.1: a reading of 70 or more ends the low (a by-hand switch-off is forgotten); a low switches Treating a low on.
+    // 2.78.3: a reading of 70 or more ends the low (a by-hand switch-off is forgotten); a low switches Treating a low on.
     try { if (liveGlucose && typeof liveGlucose.mgdl === "number" && liveGlucose.mgdl >= 70 && Date.now() - liveGlucose.at <= LIVE_GLUCOSE_STALE_MS) setLowAutoOff(false); } catch (e) { /* no reading */ }
-    if (!autoLowOn()) { renderLowHint(); renderModeChip(); }   // 2.97.0: a new reading can make the chip offer Correction
+    if (!autoLowOn()) { renderLowHint(); renderModeChip(); }   // 2.77.0: a new reading can make the chip offer Correction
     if (!nightscoutConfigured() || !liveGlucose || typeof liveGlucose.mgdl !== "number") { pill.hidden = true; return; }
     const stale = Date.now() - liveGlucose.at > LIVE_GLUCOSE_STALE_MS;
     const value = round1(convertGlucose(liveGlucose.mgdl, "mgdl", state.settings.units));
-    const arrow = stale ? "" : glucoseTrendArrow(liveGlucose.direction);   // 2.128.1: an old arrow says nothing about now
+    const arrow = stale ? "" : glucoseTrendArrow(liveGlucose.direction);   // 2.100.4: an old arrow says nothing about now
     const rangeClass = glucoseRangeClass(liveGlucose.mgdl); // "low" | "high" | "in-range" | null
     const classes = ["glucose-pill"];
     if (rangeClass === "low" || rangeClass === "high") classes.push(`glucose-pill--${rangeClass}`);
     if (stale) classes.push("glucose-pill--stale");
     pill.className = classes.join(" ");
-    // 2.128.1: an old reading says how old it is ("168 mg/dL · 1h 40m ago"), so it can't pass for the current one
+    // 2.100.4: an old reading says how old it is ("168 mg/dL · 1h 40m ago"), so it can't pass for the current one
     pill.textContent = `${value} ${gluUnitShort()}${stale ? " · " + readingAgeShort(Date.now() - liveGlucose.at) : arrow ? " " + arrow : ""}`;   // the unit makes it read as glucose, not as the dose beside it
     pill.title = stale
       ? "Last reading is more than 15 minutes old"
@@ -5990,13 +5990,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     statusOf: entry => entry.ns,
     flush: () => flushNightscoutQueue()
   }];
-  // ---- Apple Health through a Shortcut (2.108.0, batches 2.109.0), see js/health-shortcut.js ----
+  // ---- Apple Health through a Shortcut (2.85.0, batches 2.86.0), see js/health-shortcut.js ----
   // Per device and off by default, so the PC and iPad never try to open Shortcuts. The batch is every entry this phone hasn't
   // sent yet (entries synced from other devices included). An entry counts as sent once iOS has left the app for Shortcuts.
   const HEALTH_SENT_AT_KEY = "insulinBuddy.healthSentAt";
   const healthMode = () => { try { return readMode(store.getItem(HEALTH_MODE_KEY)); } catch (e) { return "off"; } };
   const healthSent = () => { try { return readSent(store.getItem(HEALTH_SENT_KEY)); } catch (e) { return null; } };
-  // 2.108.0 sent each dose as it was logged and kept no record: start the record now so today's doses don't go to Health twice.
+  // 2.85.0 sent each dose as it was logged and kept no record: start the record now so today's doses don't go to Health twice.
   try { if (store.getItem(HEALTH_MODE_KEY) === "1" && !healthSent()) store.setItem(HEALTH_SENT_KEY, JSON.stringify({ since: Date.now(), ids: {} })); } catch (e) { /* storage unavailable */ }
   function healthPending() { return pendingForHealth(state.history, healthSent()); }
   // Opens a Shortcut; `entries` count as sent once iOS has left the app for it (not on the Shortcut's own success).
@@ -6156,7 +6156,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
 
   // immediate = the user (or the network coming back) asked for a retry, so skip the back-off wait.
   async function flushNightscoutQueue(immediate) {
-    // 2.107.1: not while start-up is still signing in (opened on the local copy): signed out, a send would skip the
+    // 2.84.2: not while start-up is still signing in (opened on the local copy): signed out, a send would skip the
     // Supabase proxy. The entry stays queued and goes as soon as the cloud has answered (cloudSettled).
     if (awaitingCloud) { refreshNsUi(); return { skipped: true }; }
     const r = immediate === true ? await nsOutbox.retryAll() : await nsOutbox.flush();
@@ -6259,7 +6259,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
 
 
   window.addEventListener("online", () => { flushNightscoutQueue(true); refreshLiveGlucose(true); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderLiveGlucosePill(); flushNightscoutQueue(true); refreshLiveGlucose(true); } });   // 2.128.1: mark an old reading at once, before the network answers
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderLiveGlucosePill(); flushNightscoutQueue(true); refreshLiveGlucose(true); } });   // 2.100.4: mark an old reading at once, before the network answers
 
 
   // ================= Undo toast =================
@@ -6548,7 +6548,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const unreadable = Object.entries(optional).filter(([, v]) => v != null && isNaN(v)).map(([k]) => ({ kcal: "Calories", fat: "Fat", protein: "Protein", salt: "Salt", gi: "GI" })[k]);
       if (unreadable.length) { dialogs.alert(`${unreadable.join(", ")}: that isn't a number I can read. Try something like 1.5 or 1,5, or leave it empty.`); return; }
       const unitBased = backdrop.querySelector("#fs-unit-based").checked;
-      // 2.86.0: the unit is a name ("bag"), not an amount: "1 bag" read as "50 1 bags" wherever a quantity is shown.
+      // 2.69.0: the unit is a name ("bag"), not an amount: "1 bag" read as "50 1 bags" wherever a quantity is shown.
       const unitLabel = cleanUnitLabel(backdrop.querySelector("#fs-unit-label").value);
       const gramsPerUnit = num("#fs-grams-per-unit");
       if (unitBased && (!unitLabel || !gramsPerUnit || gramsPerUnit <= 0)) {
@@ -6559,7 +6559,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         name,
         category: backdrop.querySelector("#fs-cat").value,
         carbs,
-        // 2.103.1: 0 is a real figure (no salt in a banana), not a gap, so it's kept; only an empty box is "unknown"
+        // 2.82.1: 0 is a real figure (no salt in a banana), not a gap, so it's kept; only an empty box is "unknown"
         kcal: optional.kcal ?? null,
         fat: optional.fat ?? null,
         protein: optional.protein ?? null,
@@ -6586,7 +6586,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
 
 
-  // 2.86.0: after a food's carbs or kcal change, offer to bring the recipes made with it up to date (never done silently:
+  // 2.69.0: after a food's carbs or kcal change, offer to bring the recipes made with it up to date (never done silently:
   // a recipe's figures decide future doses). One Undo puts every updated recipe back.
   async function offerRecipeUpdate(food) {
     const affected = recipesUsingFood(state.recipes, food.id)
@@ -6669,7 +6669,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     }
   });
 
-  // 2.84.0: the recipe sheet saves as you go (Francesco: "make sure recipes are autosaved when playing with the dosage even
+  // 2.67.0: the recipe sheet saves as you go (Francesco: "make sure recipes are autosaved when playing with the dosage even
   // before pressing save recipe"). A complete recipe is written to the library a moment after each change; an incomplete one
   // (no final weight yet, an empty amount) is kept on this device as a draft and comes back when the sheet is opened again.
   // One draft per recipe ("new" for one not in the library yet), so an unfinished new recipe survives editing another one.
@@ -6788,7 +6788,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     backdrop.querySelector("#rs-raw-weight").addEventListener("input", renderTotal);
     backdrop.querySelector("#rs-final-weight").addEventListener("input", renderTotal);
 
-    // 2.86.0: ingredients whose food has different figures in the Library now. The recipe keeps its own copy until updated here.
+    // 2.69.0: ingredients whose food has different figures in the Library now. The recipe keeps its own copy until updated here.
     function renderStale() {
       const box = backdrop.querySelector("#rs-stale");
       const stale = staleIngredients({ items }, state.library);
@@ -7114,8 +7114,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }, true);
 
   function renderHistory(opts = {}) {
-    renderPenNotice();   // 2.110.0: a logged, edited, deleted or synced dose changes what is left in the pens
-    renderSupplySettings();   // 2.114.0: ...and the needles
+    renderPenNotice();   // 2.87.0: a logged, edited, deleted or synced dose changes what is left in the pens
+    renderSupplySettings();   // 2.91.0: ...and the needles
     const mealCount = state.history.filter(e => !isNonMealEntry(e)).length;   // a basal dose or an activity isn't a meal
     histCountPill.textContent = `${mealCount} meal${mealCount === 1 ? "" : "s"}`;
     historyEmpty.hidden = state.history.length > 0;
@@ -7214,7 +7214,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     historySeg = btn.dataset.seg;
     if (historySeg !== "log") endMergeSelect();
     historySegmented.querySelectorAll(".segmented__btn").forEach(b => b.classList.toggle("is-active", b === btn));
-    if (!restoringPlace) toTop();   // 2.72.2: a sub-tab opens at the top too
+    if (!restoringPlace) toTop();   // 2.56.2: a sub-tab opens at the top too
     historyLogPanel.hidden = historySeg !== "log";
     historyTrendsPanel.hidden = historySeg !== "trends";
     historyGlucosePanel.hidden = historySeg !== "glucose";
@@ -7404,7 +7404,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const svg = box && box.querySelector("svg");
       const readout = box && box.querySelector(".trend-readout");
       if (!svg || !readout) return;
-      if (typeof trendChartCtx[id].onSelect === "function") trendChartCtx[id].onSelect(idx);   // 2.91.0: the Calories card's day button
+      if (typeof trendChartCtx[id].onSelect === "function") trendChartCtx[id].onSelect(idx);   // 2.72.0: the Calories card's day button
       box.querySelectorAll(".is-selected").forEach(n => n.classList.remove("is-selected"));
       if (idx == null) {
         svg.classList.remove("has-selection");
@@ -7503,7 +7503,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
 
   // The "Daily basal insulin" card. Shown only when a basal dose was logged in the period; it joins the tap-a-day
   // selection shared by the other charts (see setTrendSelection) while it is showing.
-  // ---- Protein, carbs, fat and salt against a daily guide (2.102.0) ----
+  // ---- Protein, carbs, fat and salt against a daily guide (2.81.0) ----
   // One row per nutrient: what was eaten, the guide, and a bar running to 150% of the guide with a mark at 100%. Lower /
   // about right (within 10%) / higher for protein, carbs and fat; within / higher than the 6 g maximum for salt. js/nutrients.js
   // does the maths. Estimates, never used for a dose.
@@ -7534,14 +7534,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (missing.extras && missing.extras.length) notes.push(`Extras without a breakdown: ${[...new Set(missing.extras)].map(escapeHtml).join(", ")} (add them from your library to include them).`);
     return notes.join(" ");
   }
-  // ---- Missing figures (2.103.0) ----
+  // ---- Missing figures (2.82.0) ----
   // Everything that keeps calories and nutrients from being complete, most eaten first: library foods without kcal /
   // protein / fat / salt, recipes whose ingredients lack them (or aren't linked to a library food), logged foods no longer
   // in the library, and extras without a breakdown. A food or recipe opens its editor; js/nutrients.js builds the list.
   function missingCount() {
     return missingReport(state.history, state.library, state.recipes, calorieRule(state.settings.calories).extras, { days: 30 }).total;
   }
-  // 2.103.1: after editing a food or recipe from the panel, come straight back to it (refreshed) and say what the save did,
+  // 2.82.1: after editing a food or recipe from the panel, come straight back to it (refreshed) and say what the save did,
   // so a saved food visibly drops off, or it's clear what's still missing. Trends and the calories bar are redrawn too.
   function backFromMissing(saved, kind) {
     refreshAfterLibraryEdit();
@@ -7632,7 +7632,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       `<p class="trend-caption trend-caption--tight">Guide: UK Reference Intakes (fat 70 g, carbs 260 g, salt 6 g a day for 2,000 kcal) with fat and carbs scaled to what you needed each day (about ${kcalText(g.carbs / 260 * 2000)} kcal on average), protein ${ns.rule.weightKg ? `0.75 g per kg of your weight (${round1(g.protein)} g)` : "50 g (add your weight in Settings > Calories for your own figure)"}. A general guide for adults, not a diabetes plan: your carbs follow what you and your team agreed. ${nutrientNotes(missing, a.daysEstimated, { avg: true })} All figures are estimates.</p>`;
   }
 
-  // ---- Calories card (2.78.0; redrawn as a daily balance in 2.78.2) ----
+  // ---- Calories card (2.62.0; redrawn as a daily balance in 2.62.2) ----
   // Each day's balance: eaten (food logged + daily extras) minus what the day needed (resting x everyday moving + logged
   // activity). Bars rise for over and fall for under around the "needed" line, so the question "how did the day go" is read
   // straight off the bar. Eating-out days (calories unknown) and today (still going) are outlines, never in the averages.
@@ -7725,7 +7725,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       : (a.daysUsed ? `Avg ${kcalText(a.eaten)} kcal eaten a day · tap a day for details` : "Tap a day for details");
     trendChartCtx["trend-chart-calories"] = {
       defaultText,
-      // 2.91.0: with a day picked, a button under the chart opens that day's extras (today included).
+      // 2.72.0: with a day picked, a button under the chart opens that day's extras (today included).
       onSelect: i => {
         const b = el("cal-day-extras-btn");
         if (!b) return;
@@ -7967,8 +7967,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
 
   // "Average ratio by time of day": for each of your brackets, the insulin-to-carb ratio actually used in this period.
-  // "Ratio over time" (2.76.0): the ratio each meal was dosed with, per bracket, through the Trends period, and (dashed) what
-  // the bracket was set to, from the changes recorded since 2.76.0. js/ratio-history.js has the data; this draws it.
+  // "Ratio over time" (2.60.0): the ratio each meal was dosed with, per bracket, through the Trends period, and (dashed) what
+  // the bracket was set to, from the changes recorded since 2.60.0. js/ratio-history.js has the data; this draws it.
   const RATIO_TIME_KEY = "insulinBuddy.ratioTimeBracket";
   let ratioTimePick = "all";
   try { ratioTimePick = store.getItem(RATIO_TIME_KEY) || "all"; } catch (e) { /* storage unavailable: show all */ }
@@ -8057,7 +8057,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
 
   // "Ideal ratio by time of day": the ratio that would have matched each meal if the carbs eaten to treat a low shortly
   // afterwards had been counted into it. The look-back window is the person's choice (2, 3 or 4 hours; 3 by default).
-  // "Meals near activity" (2.67.0): exercise lowers glucose for hours, so a meal eaten from 2 h before to 4 h after a logged
+  // "Meals near activity" (2.50.0): exercise lowers glucose for hours, so a meal eaten from 2 h before to 4 h after a logged
   // activity ends lower and makes its ratio look stronger than it is. This switch decides which meals the ideal ratio and the
   // meal-based glucose insights use: without activity (the default), only those near activity, or all. It is shown only when
   // the period has meals near an activity. js/activity-stats.js has the rule; the statistics take it as a `skip` option.
@@ -8113,7 +8113,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     renderIdealRatioTrend(lastIdealEntries);
   });
 
-  // How a bracket's ideal ratio came about (2.68.2): lows treated and corrections given after its meals.
+  // How a bracket's ideal ratio came about (2.52.1): lows treated and corrections given after its meals.
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   function idealAffectedText(r) {
     const what = r.withLows && r.withCorrections ? "a low or a correction" : r.withLows ? "a low" : "a correction";
@@ -8181,7 +8181,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   const fmtGluU = v => { const t = fmtGlu(v); return t === "—" ? t : `${t} ${gluUnit()}`; };   // with its unit
   const gluUnit = () => (state.settings.units === "mmol" ? "mmol/L" : "mg/dL");
   const pctTxt = v => (v == null ? "—" : Math.round(v) + "%");
-  const INS_WIDE = new Set(["Glucose after meals", "Where glucose is 3 hours after a meal", "Activity summary"]);   // full width in the two-column wide layout (2.93.0)
+  const INS_WIDE = new Set(["Glucose after meals", "Where glucose is 3 hours after a meal", "Activity summary"]);   // full width in the two-column wide layout (2.73.2)
   const insCard = (title, hint, body) => `<div class="panel-card ins-card${INS_WIDE.has(title) ? " ins-card--wide" : ""}"><h2 class="panel-card__title">${title}</h2>${hint ? `<p class="trend-caption trend-caption--tight" style="margin-top:-4px;">${hint}</p>` : ""}${body}</div>`;
 
   async function renderInsights(inRange, days) {
@@ -8201,7 +8201,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
 
   function insCurveSvg(group, hours) {
-    // drawn at the card's inside width (2.77.2: a 640 cap stretched it, and its text, on a desktop)
+    // drawn at the card's inside width (2.61.2: a 640 cap stretched it, and its text, on a desktop)
     const W = Math.max(280, (el("trend-insights").clientWidth || 340) - 34), H = 190, L = 34, R = 8, T = 8, B = 22;
     const pts = group.points.filter(p => p.p50 != null);
     if (pts.length < 2) return `<p class="trend-caption">Not enough readings after these meals yet.</p>`;
@@ -8223,7 +8223,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (!box || !lastInsights) return;
     const { entries, readings } = lastInsights;
     const cards = [];
-    const skip = mealSkip();   // meals near a logged activity, per the meal-choice chips at the top of Trends (2.67.0, 2.105.7)
+    const skip = mealSkip();   // meals near a logged activity, per the meal-choice chips at the top of Trends (2.50.0, 2.83.7)
 
     // 1. Glucose after meals
     const cur = postMealCurves(entries, readings, { hours: 4, stepMin: 15, skip });
@@ -8275,7 +8275,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     // 6. Overnight
     const ov = overnightStats(entries, readings);
     if (ov.n) {
-      const sign = v => signedChange(v, fmtGlu);   // never "−0" (2.77.2)
+      const sign = v => signedChange(v, fmtGlu);   // never "−0" (2.61.2)
       cards.push(insCard("Overnight (00:00–06:00)", "Quiet nights only: no food or mealtime insulin in the 3 hours before midnight or during the night.",
         `<div class="ins-cols"><div class="ins-col"><div class="ins-col__title">Average drift</div><div class="ins-col__num">${sign(ov.avgDrift)}</div><div class="rtrend__n">${gluUnit()} by 06:00 · ${ov.n} nights</div></div><div class="ins-col"><div class="ins-col__title">Nights with a low</div><div class="ins-col__num">${ov.lowNights}</div><div class="rtrend__n">of ${ov.n}</div></div></div>` +
         (ov.byBasal.length > 1 ? `<ul class="ins-list ins-list--plain">${ov.byBasal.map(b => `<li><span class="ins-li__name">Basal ${round1(b.dose)} u</span><span class="ins-li__val">${sign(b.avgDrift)} ${gluUnit()}</span><span class="rtrend__n">${b.n} nights${b.lows ? ` · ${b.lows} with a low` : ""}</span></li>`).join("")}</ul>` : `<p class="trend-caption trend-caption--tight">Log basal doses in more than one amount to compare how the night went for each.</p>`)));
@@ -8293,11 +8293,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         `<ul class="ins-list ins-list--plain"><li><span class="ins-li__name">Everyday</span><span class="ins-li__val">${ratioText(round1(wk.everyday.avgRatio))}</span><span class="rtrend__n">${wk.everyday.n} meals${wk.everyday.n3h ? ` · 3 h after avg ${fmtGluU(wk.everyday.avg3h)}, ${pctTxt(wk.everyday.lowPct)} low` : ""}</span></li>${wk.activity.map(ar).join("")}</ul>`));
     }
 
-    // 8. Logged physical activity (2.65.0): what glucose did during and after each kind of activity
+    // 8. Logged physical activity (2.48.0): what glucose did during and after each kind of activity
     const since = Date.now() - (lastInsights.days || 14) * 86400000;
     const acts = activityImpact(state.history.filter(e => isActivityEntry(e) && e.ts >= since), readings);
     if (acts.length) {
-      const sign = v => signedChange(v, fmtGlu);   // never "−0" (2.77.2)
+      const sign = v => signedChange(v, fmtGlu);   // never "−0" (2.61.2)
       const row = a => {
         const ints = a.byIntensity.length > 1 ? `<span class="rtrend__n">${a.byIntensity.map(b => `${escapeHtml(intensityLabel(b.intensity))} ${sign(b.avgChange)} (${b.n})`).join(" · ")}</span>` : "";
         return `<li><span class="ins-li__name">${escapeHtml(a.label)}</span><span class="ins-li__val">${sign(a.avgChange)} ${gluUnit()}</span><span class="rtrend__n">${a.n} time${a.n === 1 ? "" : "s"} · about ${escapeHtml(formatMinutes(a.avgMinutes))} · started at ${fmtGluU(a.avgStart)}</span><span class="rtrend__n">lowest in the ${ACTIVITY_AFTER_HOURS} h after: ${fmtGluU(a.avgLowest)} on average${a.lows ? ` · ${a.lows} went below ${fmtGluU(70)}` : ""}</span>${ints}</li>`;
@@ -8306,7 +8306,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         `<ul class="ins-list ins-list--plain">${acts.map(row).join("")}</ul>`));
     }
 
-    // 9. Activity summary and breakfast comparison (2.67.0)
+    // 9. Activity summary and breakfast comparison (2.50.0)
     const days = lastInsights.days || 14;
     const summ = activitySummary(state.history, readings, { days });
     if (summ.sessions) {
@@ -8341,7 +8341,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     drawInsights();
   });
 
-  // Redraw the Trends charts only when the panel's WIDTH changes (2.93.0). Height-only resizes (a keyboard, an address bar,
+  // Redraw the Trends charts only when the panel's WIDTH changes (2.73.2). Height-only resizes (a keyboard, an address bar,
   // the iPad dock) used to redraw everything, and a hidden panel was redrawn too. A resize reuses the glucose readings
   // already loaded for the insight cards instead of fetching them again.
   let trendResizeTimer = null;
@@ -8416,14 +8416,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const summary = row.querySelector(".history-entry__foods");
     detail.hidden = !detail.hidden;
     summary.hidden = !detail.hidden;
-    row.classList.toggle("is-expanded", !detail.hidden);   // 2.82.1: an opened meal moves its totals to the top right
+    row.classList.toggle("is-expanded", !detail.hidden);   // 2.65.1: an opened meal moves its totals to the top right
     if (!detail.hidden && row.classList.contains("history-entry--activity")) {
       const entry = state.history.find(h => h.id === row.dataset.id);
       if (entry) fillActivityGlucose(row, entry);
     }
   });
 
-  // ---- Merging meals (2.105.0): "Select" on a day, pick meals, Merge. The logic is in js/merge-meals.js ----
+  // ---- Merging meals (2.83.0): "Select" on a day, pick meals, Merge. The logic is in js/merge-meals.js ----
   function startMergeSelect() {
     mergeSel = new Set();
     hsCloseOthers(null);
@@ -8535,7 +8535,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
-  // Doses read the same way everywhere, with one decimal like the dose card: "1.0 units", "1.5 units" (2.76.1: a correction said "1 units").
+  // Doses read the same way everywhere, with one decimal like the dose card: "1.0 units", "1.5 units" (2.60.1: a correction said "1 units").
   const unitsText = u => `${round1(Number(u) || 0).toFixed(1)} units`;
   function openEditMealSheet(entry) {
     let items = entry.items.map(i => ({ ...i }));
@@ -8659,7 +8659,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const plan = planEditDose({ entry: { ...entry, noInsulin: false, extraDose: 0, mealDose: Math.max(0, eatOutUnits() || 0) }, totalCarbs: 0, ratio: 0, glucoseText: glucoseEl ? glucoseEl.value : null, settings: state.settings, extraUnits: 0 });
       return { meal: plan.mealDose, correction: plan.correctionDose, total: plan.finalDose, requested: plan.requested, capped: plan.capped, overMax: plan.overMax };
     }
-    // Extra insulin (2.84.0): only on a meal dose; the box is read like every dose box ("0,5" is 0.5).
+    // Extra insulin (2.67.0): only on a meal dose; the box is read like every dose box ("0,5" is 0.5).
     const extraText = () => backdrop.querySelector("#em-extra-dose").value.trim();
     const extraUnreadable = () => kind === "meal" && extraText() !== "" && !/^[-\u2212+]?[.,]?$/.test(extraText()) && !/^[-\u2212+]?0*([.,]0*)?$/.test(extraText()) && cleanExtraUnits(extraText()) === 0;
     const extraNow = () => (kind === "meal" ? cleanExtraUnits(extraText()) : 0);
@@ -8686,7 +8686,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       backdrop.querySelector("#em-items-part").hidden = kind === "eatout";
       backdrop.querySelectorAll("#em-meal-types button").forEach(b => {
         const m = MEAL_TYPES[b.dataset.meal], on = b.dataset.meal === mealType;
-        // The meal's colour is in the border, tint and icon; the label stays ink so it is readable (2.68.7: yellow text was 1.7:1).
+        // The meal's colour is in the border, tint and icon; the label stays ink so it is readable (2.52.6: yellow text was 1.7:1).
         b.style.borderColor = on ? m.color : ""; b.style.fontWeight = on ? "700" : ""; b.style.background = on ? m.color + "1a" : "";
         b.hidden = b.dataset.meal === "correction";             // "Correction" is now picked above, not as a meal type
       });
@@ -8717,7 +8717,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       }
       if (extraUnreadable()) { backdrop.querySelector("#em-preview").textContent = "Adjusted by hand: that isn't a number I can read. Try something like 0.5, 0,5 or -0.5"; return; }
       const totalCarbs = round1(items.reduce((s, i) => s + i.carbs, 0));
-      // The dose comes from the exact carb total, as in the Calculator; only the shown/saved total is rounded (2.68.5:
+      // The dose comes from the exact carb total, as in the Calculator; only the shown/saved total is rounded (2.52.4:
       // rounding first made a meal logged at 2.0 u re-save as 2.5 u when its carbs sat on a rounding boundary).
       const parts = editDoseParts(items.reduce((s, i) => s + (Number(i.carbs) || 0), 0));
       const capText = parts.capped ? ` — capped at your ${state.settings.maxDose} u maximum (calculated ${parts.requested} u)`
@@ -8816,14 +8816,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         entry.mealDose = mealDose; entry.correctionDose = correctionDose;
         if (parts.capped) entry.cappedFrom = parts.requested; else delete entry.cappedFrom;
         entry.glucose = newGlucose;
-        // 2.96.0: calories typed for it (empty = not known: back to the estimate from its insulin)
+        // 2.76.0: calories typed for it (empty = not known: back to the estimate from its insulin)
         const kc = parseKcalInput(backdrop.querySelector("#em-eatout-kcal").value);
         if (Number.isFinite(kc) && kc > 0 && kc <= 10000) entry.knownKcal = Math.round(kc); else delete entry.knownKcal;
       } else {
         entry.items = items;
         entry.totalCarbs = totalCarbs;
         entry.totalKcal = totalKcal;
-        delete entry.knownKcal;   // 2.96.0: only an eating-out entry keeps typed calories
+        delete entry.knownKcal;   // 2.76.0: only an eating-out entry keeps typed calories
         entry.mealDose = mealDose;
         entry.correctionDose = correctionDose;
         if (kind === "low") entry.noInsulin = true; else delete entry.noInsulin;
@@ -8858,7 +8858,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     });
   }
 
-  // ================= Swap foods (2.74.0) =================
+  // ================= Swap foods (2.58.0) =================
   // For a meal already injected for: change the foods and let ONE food the person picks take up the carbs that are left,
   // so the total still matches what the bolus covered. No dose is worked out (the insulin is already taken); the maths is
   // js/swap.js. "Update meal" replaces the foods; total carbs, insulin and ratio stay exactly as they were.
@@ -9039,7 +9039,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   const panelSync = el("panel-sync");
   const panelData = el("panel-data");
   const panelGeneral = el("panel-general");
-  const panelCalories = el("panel-calories");   // 2.79.3: its own tab (was the bottom of Dosing)
+  const panelCalories = el("panel-calories");   // 2.64.3: its own tab (was the bottom of Dosing)
 
   settingsSegmented.addEventListener("click", e => {
     const btn = e.target.closest(".segmented__btn");
@@ -9063,12 +9063,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     panelRatios.hidden = settingsSeg !== "ratios";
     panelLibrary.hidden = settingsSeg !== "library";
     panelSync.hidden = settingsSeg !== "sync";
-    panelData.hidden = settingsSeg !== "sync";   // 2.79.3: one "Data" tab shows sync, then backups
+    panelData.hidden = settingsSeg !== "sync";   // 2.64.3: one "Data" tab shows sync, then backups
     panelGeneral.hidden = settingsSeg !== "general";
     if (panelCalories) panelCalories.hidden = settingsSeg !== "calories";
   }
 
-  // ================= Dosing sections (2.116.0) =================
+  // ================= Dosing sections (2.92.1) =================
   // Settings > Dosing is five sections (meal and correction, basal, pens, needles and spare pens, reminders), each a
   // coloured header with a one-line summary that opens and closes its cards. Which are open is kept on this device. Long
   // explanations show their first sentence, with More for the rest. Nothing here changes a setting.
@@ -9098,7 +9098,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const spare = sp ? sp.bolusPen.left + sp.basalPen.left : 0;
       out.supplies = { text: `${r.holiday ? "On holiday: travel kit" : `In ${placeName(r, r.active)}`}${sp && sp.needles.stocked ? ` · ${supCount("needles", sp.needles.left)}` : ""} ${sp && (sp.bolusPen.stocked || sp.basalPen.stocked) ? ` · ${spare} spare ${spare === 1 ? "pen" : "pens"}` : ""}${sp && sp.sensors.stocked ? ` · ${supCount("sensors", sp.sensors.left)}` : ""}`, warn: supplyAlertsNow().some(a => a.level === "bad" || a.key.startsWith("needles")) };
     }
-    const sn = sensorStatus(st.sensor);   // 2.120.0
+    const sn = sensorStatus(st.sensor);   // 2.95.0
     out.sensor = sn.tracking ? { text: `${sensorTypeName(sn.rule.type).replace(/^FreeStyle /, "")} · ${sensorLeftText(sn)}`, warn: !!(sn.soon || sn.inGrace || sn.ended) } : { text: "Not tracked" };
     const hrs = Number(st.checkAfterHours) || 0;
     out.reminders = { text: hrs > 0 ? `Glucose check ${hrs} ${hrs === 1 ? "hour" : "hours"} after meals` : "Glucose check off" };
@@ -9164,7 +9164,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   function renderSettings() {
     if (el("set-check-after")) el("set-check-after").value = String(Number(state.settings.checkAfterHours) || 0);
     showSettingsPanel();
-    renderDosingSections();   // 2.116.0
+    renderDosingSections();   // 2.92.1
     renderTimeline();
     renderTimeRatioList();
     renderActivityRatioList();
@@ -9451,11 +9451,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     recompute();
   });
 
-  // ---- Suggest less basal after activity (2.72.0) ----
+  // ---- Suggest less basal after activity (2.56.0) ----
   // His own rule: a percentage, a minimum activity length and how far back to look. Read through basalActivityRule so a
   // missing or odd value can never reach the sheet. Off, or on without a percentage, means no suggestion is ever shown.
-  // ---- Usual basal doses (2.77.0) ----
-  // ---- Basal insulin and schedule (2.112.0) ----
+  // ---- Usual basal doses (2.61.0) ----
+  // ---- Basal insulin and schedule (2.89.1) ----
   // Which insulin, twice or once a day, and for once a day which time. Buttons and the select update in place.
   function renderBasalPlanSettings() {
     const sel = el("basal-plan-insulin");
@@ -9490,7 +9490,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         const at = Date.now();
         all.basal = { ...newPen({ ...all.basal, capacity: size }, at), insulin: next.insulin };
         state.settings.pens = all;
-        supplyUsePen("basal", next.insulin, at);   // 2.114.0
+        supplyUsePen("basal", next.insulin, at);   // 2.91.0
         saveState(); renderPenSettings(); renderPenNotice();
       }
     }
@@ -9508,9 +9508,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       if (!inp) continue;
       inp.value = b[slot] == null ? "" : String(b[slot]);   // drawn after each change, so it always shows what is saved
       const field = inp.closest(".field");
-      if (field) field.hidden = !slots.includes(slot);   // 2.112.0: once a day shows only that dose
+      if (field) field.hidden = !slots.includes(slot);   // 2.89.1: once a day shows only that dose
     }
-    const title = el("basal-usual-card") && el("basal-usual-card").querySelector(".panel-card__title-text");   // 2.116.0: beside its badge
+    const title = el("basal-usual-card") && el("basal-usual-card").querySelector(".panel-card__title-text");   // 2.92.1: beside its badge
     if (title) title.textContent = p.insulin ? `Usual ${planName(p)} ${p.perDay === 1 ? "dose" : "doses"}` : "Usual basal doses";
     const status = el("basal-usual-status");
     if (!status) return;
@@ -9537,11 +9537,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   bind("basal-usual-am", "change", () => saveBasalUsual("am"));
   bind("basal-usual-pm", "change", () => saveBasalUsual("pm"));
 
-  // ---- Pen picture (2.117.0) ----
+  // ---- Pen picture (2.93.0) ----
   // A drawn insulin pen whose window holds what is left: full when new, emptying toward the needle as doses are taken.
   // Colour: the section's blue, amber when running low, red when probably empty. The level glides to a new value (CSS
   // transition, once per change: nothing loops, so no extra battery use; off with Reduce Motion).
-  // 2.127.0: pens in their maker's colours. The bolus pen is NovoRapid (orange on Novo blue); a basal pen follows its insulin:
+  // 2.100.2: pens in their maker's colours. The bolus pen is NovoRapid (orange on Novo blue); a basal pen follows its insulin:
   // Levemir green on Novo blue, Lantus purple on SoloStar grey; any other basal keeps the app's purple.
   // (declarations only, no const: the start-up pen notice draws pens before this line runs)
   function isPenBrand(insulin) { return insulin === "levemir" || insulin === "lantus"; }
@@ -9582,8 +9582,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     }
   }
 
-  // ---- Insulin pens (2.110.0) ----
-  // Fields are updated in place (never rebuilt from their own handlers, 2.62.1); a value that isn't valid keeps what is saved.
+  // ---- Insulin pens (2.87.0) ----
+  // Fields are updated in place (never rebuilt from their own handlers, 2.45.3); a value that isn't valid keeps what is saved.
   const penDay = ts => `${new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${formatTime(ts)}`;
   function savePen(kind, patch) {
     const all = pensRule(state.settings.pens);
@@ -9593,8 +9593,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
   function renderPenSettings(skip = null) {
     renderSupplySettings();
-    renderSensorSettings();   // 2.120.0
-    queueDosingSummaries();   // 2.116.0: the section summaries follow the pens and supplies   // 2.114.0: spare pens and needles follow the pens
+    renderSensorSettings();   // 2.95.0
+    queueDosingSummaries();   // 2.92.1: the section summaries follow the pens and supplies   // 2.91.0: spare pens and needles follow the pens
     for (const kind of ["bolus", "basal"]) {
       const tg = el(`pen-${kind}-toggle`);
       if (!tg) continue;
@@ -9611,7 +9611,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const s = penStatusFor(kind);
       const statusEl = el(`pen-${kind}-status`), det = el(`pen-${kind}-detail`);
       statusEl.classList.toggle("pen-status--low", !!(s.tracking && s.reason));
-      drawPenPicture(kind, s);   // 2.117.0
+      drawPenPicture(kind, s);   // 2.93.0
       if (!s.tracking) { statusEl.textContent = "Tap New pen when you start one."; det.textContent = ""; continue; }
       statusEl.textContent = penSummary(s);
       const n = s.injections;
@@ -9645,7 +9645,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       if (Number.isFinite(ts) && ts <= Date.now() + 5 * 60000) savePen(kind, { startedAt: ts });
       renderPenSettings(e.target);   // the iPhone wheel fires change while open: leave this field alone until it is left
     });
-    // Leaving a box always shows what is saved (a cleared or invalid value is never kept, 2.62.2)
+    // Leaving a box always shows what is saved (a cleared or invalid value is never kept, 2.45.4)
     for (const f of ["other", "started", "discard"]) bind(`pen-${kind}-${f}`, "focusout", () => renderPenSettings());
     bind(`pen-${kind}-discard`, "change", e => {
       const raw = e.target.value.trim(), n = parseDecimalInput(raw);
@@ -9682,9 +9682,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const s = basalActivitySuggestion(base, rule, state.settings.rounding);
     status.textContent = `Example: after ${rule.minMinutes} min or more of moderate or hard activity in the ${rule.lookbackMin} min before a dose, ${s.fromUnits}u would be suggested as ${s.units}u (${rule.reducePct}% less, rounded to your ${state.settings.rounding}-unit step).`;
   }
-  // ---- Calories (2.78.0) ----
+  // ---- Calories (2.62.0) ----
   // Body details, everyday-moving factor and the daily extras (never logged, no carbs) for the Trends Calories card.
-  // js/calories.js cleans every value; fields are updated in place (never a list rebuild from a field's own handler, 2.62.1),
+  // js/calories.js cleans every value; fields are updated in place (never a list rebuild from a field's own handler, 2.45.3),
   // and a value that doesn't read as a valid one keeps what is saved.
   const calRule = () => calorieRule(state.settings.calories);
   function saveCalories(patch) {
@@ -9704,14 +9704,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       : `Resting about ${kcalText(rest)} kcal a day; with everyday moving (×${r.lifeFactor}) about ${kcalText(rest * r.lifeFactor)} kcal, before any logged activity. An estimate (Mifflin-St Jeor).`;
     const ex = extrasKcal(r);
     const mealPart = r.extras.filter(x => x.meals && x.meals.length).reduce((s, x) => s + x.kcalPerUnit * x.perDay, 0);
-    const dayPart = r.extras.filter(x => x.days && x.days.length && !(x.meals && x.meals.length)).reduce((s, x) => s + x.kcalPerUnit * x.perDay, 0);   // 2.98.0
+    const dayPart = r.extras.filter(x => x.days && x.days.length && !(x.meals && x.meals.length)).reduce((s, x) => s + x.kcalPerUnit * x.perDay, 0);   // 2.78.0
     if (tot) tot.textContent = r.extras.length ? `Extras: ${kcalText(ex.total)} kcal a day${mealPart > 0 ? `, ${kcalText(mealPart)} of it only with the meals you picked` : ""}${dayPart > 0 ? `${mealPart > 0 ? " and" : ","} ${kcalText(dayPart)} only on the days you picked` : ""}.` : "No extras.";
     r.extras.forEach(x => {
       const row = document.querySelector(`#cal-extras [data-xid="${CSS.escape(x.id)}"]`);
       if (!row) return;
       const out = row.querySelector(".cal-extra__kcal");
       if (out) out.textContent = `${kcalText(x.kcalPerUnit * x.perDay)} kcal`;
-      const effDays = x.days && x.days.length ? x.days : WEEK_ORDER;   // 2.101.0: no days saved = every day, shown as all seven lit
+      const effDays = x.days && x.days.length ? x.days : WEEK_ORDER;   // 2.80.2: no days saved = every day, shown as all seven lit
       row.querySelectorAll("[data-xday]").forEach(b => { const on = effDays.includes(Number(b.dataset.xday)); b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", String(on)); });
       const sn = row.querySelector(".cal-extra__sum-name"), sa = row.querySelector(".cal-extra__sum-amt"), sw = row.querySelector(".cal-extra__sum-when");
       if (sn) sn.textContent = x.name;
@@ -9743,18 +9743,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       box.textContent = `For example, 10u at ${ratioText(9)} = 90 g carbs \u00d7 ${KCAL_PER_G_CARB} kcal = 360 kcal, \u00d7 ${r.eatingOutMultiplier} = ${kcalText(k)} kcal.`;
     }
   }
-  // 2.95.0: "Every day", "Only with lunch", or "Split over breakfast and lunch: 1 cup each".
+  // 2.75.0: "Every day", "Only with lunch", or "Split over breakfast and lunch: 1 cup each".
   function extraWhenText(x) {
     const ms = x.meals || [], mn = m => MEAL_TYPES[m].label.toLowerCase();
     const days = x.days || [];
-    const on = days.length ? `${daysText(days)} only. ` : "";   // 2.98.0
+    const on = days.length ? `${daysText(days)} only. ` : "";   // 2.78.0
     if (!ms.length) return days.length ? `${on}Counted on those days when you log a meal.` : "Every day you log a meal. Pick meals or days to count it only with them.";
     if (ms.length === 1) return `${on}${days.length ? "On" : "Only on"} days you log ${mn(ms[0])}.`;
     const each = Math.round(x.perDay / ms.length * 100) / 100;
     const names = ms.map(mn), list = names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
     return `${on}Split over ${list}: ${each}${x.unit ? ` ${/^\d/.test(x.unit) ? "\u00d7 " + x.unit : unitPlural(x.unit, each)}` : ""} each. A day with only some of them counts their share.`;
   }
-  // 2.98.0: weekdays, Monday first. [1,2,3,4,5] -> "Weekdays", [0,6] -> "Weekends", else "Mon, Wed and Fri".
+  // 2.78.0: weekdays, Monday first. [1,2,3,4,5] -> "Weekdays", [0,6] -> "Weekends", else "Mon, Wed and Fri".
   const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
   const dayShort = n => new Date(2026, 10, 1 + n).toLocaleDateString(undefined, { weekday: "short" });   // 1 Nov 2026 is a Sunday
   const dayLong = n => new Date(2026, 10, 1 + n).toLocaleDateString(undefined, { weekday: "long" });
@@ -9765,7 +9765,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const names = k.map(dayShort);
     return names.length === 1 ? `${dayLong(k[0])}s` : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
   }
-  // 2.101.0: compact Daily extras. One summary line per extra; the editor opens on tap (one or more may be open).
+  // 2.80.2: compact Daily extras. One summary line per extra; the editor opens on tap (one or more may be open).
   const openExtras = new Set();
   // "2 tbsp", "1 cup", "1" (a generic unit like "Unit" or "each" says nothing), "1 × 120 g".
   function extraAmountText(x) {
@@ -9859,8 +9859,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   saveCalDetail("cal-birth-year", "birthYear", raw => Number(raw));
   saveCalDetail("cal-height", "heightCm", raw => parseDecimalInput(raw));
   saveCalDetail("cal-weight", "weightKg", raw => parseDecimalInput(raw));
-  saveCalDetail("cal-eating-out", "eatingOutKcal", raw => parseDecimalInput(raw));   // 2.78.3: empty = don't count eating out with no insulin
-  saveCalDetail("cal-eating-out-mult", "eatingOutMultiplier", raw => parseDecimalInput(raw));   // 2.82.0: empty = always the fixed figure
+  saveCalDetail("cal-eating-out", "eatingOutKcal", raw => parseDecimalInput(raw));   // 2.63.0: empty = don't count eating out with no insulin
+  saveCalDetail("cal-eating-out-mult", "eatingOutMultiplier", raw => parseDecimalInput(raw));   // 2.65.0: empty = always the fixed figure
   bind("cal-sex", "change", e => { saveCalories({ sex: e.target.value || null }); renderCalorieStatus(); });
   bind("cal-life", "change", e => { saveCalories({ lifeFactor: Number(e.target.value) }); renderCalorieStatus(); });
   bind("cal-extras", "change", e => {
@@ -9896,10 +9896,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   });
   bind("cal-extras", "click", e => {
     const dayChip = e.target.closest("[data-xday]");
-    if (dayChip) {   // 2.98.0: weekdays
+    if (dayChip) {   // 2.78.0: weekdays
       const row = e.target.closest("[data-xid]"), r = calRule(), x = row && r.extras.find(y => y.id === row.dataset.xid);
       if (!x) return;
-      const n = Number(dayChip.dataset.xday), cur = x.days && x.days.length ? x.days : WEEK_ORDER;   // 2.101.0: none saved = all seven
+      const n = Number(dayChip.dataset.xday), cur = x.days && x.days.length ? x.days : WEEK_ORDER;   // 2.80.2: none saved = all seven
       if (cur.includes(n) && cur.length === 1) return;   // at least one day stays on
       const days = cur.includes(n) ? cur.filter(d => d !== n) : [...cur, n];   // all seven is saved as [] (every day)
       saveCalories({ extras: r.extras.map(y => (y.id === x.id ? { ...y, days } : y)) });
@@ -9938,7 +9938,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (name) { name.focus(); name.setSelectionRange(name.value.length, name.value.length); }
   });
 
-  // ---- Daily extras from the library (2.89.0) ----
+  // ---- Daily extras from the library (2.71.0) ----
   // Pick a food or recipe, say how much one serving is (a food logged by quantity is one of its units), and it becomes a
   // daily extra with its calories filled in. A snapshot: later Library edits don't change it, and every field stays editable.
   function lastGramsFor(item) {
@@ -9949,7 +9949,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (item.dishWeight > 0 && item.slices > 0) return Math.round(item.dishWeight / item.slices);
     return null;
   }
-  // opts (2.91.0): { title, perText, trigger, onAdd(spec) } -- the Today's extras sheet uses it to add a one-off item for a
+  // opts (2.72.0): { title, perText, trigger, onAdd(spec) } -- the Today's extras sheet uses it to add a one-off item for a
   // single day; with no onAdd the item joins the usual list (Settings).
   function openExtraFromLibrarySheet(opts = {}) {
     const forDay = typeof opts.onAdd === "function";
@@ -10028,7 +10028,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const g = parseDecimalInput($("#xlib-grams").value);
       if (!(picked.unitBased && picked.gramsPerUnit > 0) && !(g > 0)) { $("#xlib-kcal").textContent = "Type how many grams one serving is."; return; }
       const { name, unit, kcalPerUnit, perDay, proteinPerUnit, carbsPerUnit, fatPerUnit, saltPerUnit } = extraFromFood(picked, g);
-      const figs = Object.fromEntries(Object.entries({ proteinPerUnit, carbsPerUnit, fatPerUnit, saltPerUnit }).filter(([, v]) => v != null));   // 2.102.0
+      const figs = Object.fromEntries(Object.entries({ proteinPerUnit, carbsPerUnit, fatPerUnit, saltPerUnit }).filter(([, v]) => v != null));   // 2.81.0
       if (forDay) { close(); opts.onAdd({ name, unit, kcalPerUnit, count: 1, ...figs }); return; }
       const r = calRule();
       const id = makeId("extra");
@@ -10131,7 +10131,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     `).join("");
     resetBtn.hidden = true;
     const pattern = backgroundPatternOf(state.settings);
-    // The 2.111.0 patterns draw their own little preview (in the theme's colours) with the same code as the full background.
+    // The 2.88.0 patterns draw their own little preview (in the theme's colours) with the same code as the full background.
     el("bg-pattern-grid").innerHTML = [["none", "Plain"], ["doodles", "Doodles"], ["abstract", "Abstract"], ...PATTERN_SETS.map(p => [p.id, p.label])].map(([id, label]) => `
       <button class="pattern-card${pattern === id ? " is-selected" : ""}" type="button" data-pattern="${escapeAttr(id)}" aria-pressed="${pattern === id}">
         <span class="pattern-card__preview${id === "none" ? "" : ` pattern-card__preview--${id}`}">${PATTERN_SET_IDS.includes(id) ? `<span class="pattern-set pattern-set--${id}">${patternSetSvg(id, 420, 202, "small")}</span>` : ""}</span>
@@ -10156,7 +10156,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       b.setAttribute("aria-pressed", String(on));
     });
   }
-  // ---- Layout: touch or mouse (2.104.0). Kept on this device only (localStorage), never in the synced settings. ----
+  // ---- Layout: touch or mouse (2.82.2). Kept on this device only (localStorage), never in the synced settings. ----
   function inputMode(pref) {
     if (typeof window.ibInputMode === "function") return window.ibInputMode(pref);
     return { pref: "auto", mode: document.documentElement.getAttribute("data-input") || "touch", auto: "touch" };
@@ -10324,7 +10324,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     }
   }
 
-  // ---- Sign-in security (2.70.0): two-step sign-in and signing out other devices ----
+  // ---- Sign-in security (2.54.0): two-step sign-in and signing out other devices ----
   const SHIELD_SVG = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
   let securityRenderSeq = 0;
   let securityNote = "";       // the result of the last action (turned on/off, others signed out), shown in the card
@@ -10549,7 +10549,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     return (1.05) / (L + 0.05) >= (L + 0.05) / 0.05 ? "#fff" : "#000";
   }
   function renderTimeline() {
-    // 2.125.0: a 24-hour dial instead of the old bar. Each range in force on the chosen day is an arc around the clock (midnight
+    // 2.100.0: a 24-hour dial instead of the old bar. Each range in force on the chosen day is an arc around the clock (midnight
     // at the top), the hand shows now, and the middle shows the ratio in use. Day chips under it preview another day, so a
     // Sunday-only range can be seen in place. Drawn from what is actually in force (ranges can overlap), in 15-minute steps.
     const box = el("timeline-bar");
@@ -10632,7 +10632,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
 
   // Panels that were open stay open when the list is redrawn (plus any ids passed in, e.g. a range just added).
-  // 2.125.0: each range a row with a time-of-day icon in its colour, its hours (a day-limited one names its days), Now on the
+  // 2.100.0: each range a row with a time-of-day icon in its colour, its hours (a day-limited one names its days), Now on the
   // one in use and its ratio; tap to edit. Delete lives in the edit panel (with a check and Undo), so a stray tap can't remove one.
   function ratioTimeIcon(start) {
     const h = Number(String(start || "0").split(":")[0]);
@@ -10738,7 +10738,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     top.querySelector(".ratio-row__name").textContent = r.name;
     top.querySelector(".ratio-row__time").textContent = `${r.start} – ${r.end}${daysLabel(r) ? ` · ${daysLabel(r)}` : ""}`;
     top.querySelector(".ratio-row__value").textContent = ratioText(r.ratio);
-    const ic = top.querySelector(".ratio-row__icon"), svg = ic.querySelector("svg");   // 2.125.0: the icon follows the start time
+    const ic = top.querySelector(".ratio-row__icon"), svg = ic.querySelector("svg");   // 2.100.0: the icon follows the start time
     if (svg) svg.outerHTML = ratioTimeIcon(r.start);
     refreshNowMark();
   }
@@ -10779,7 +10779,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     saveState(); renderTimeline(); renderTimeRatioList([id]);
   });
 
-  // 2.126.0: activity ratios look and work like the time ranges: a row with an activity icon in its colour, the name and the
+  // 2.100.1: activity ratios look and work like the time ranges: a row with an activity icon in its colour, the name and the
   // ratio; tap to edit (name, ratio) with Delete inside, which asks first and has an Undo.
   function renderActivityRatioList(alsoOpen = []) {
     const box = el("activity-ratio-list");
@@ -11193,7 +11193,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     return added.length;
   }
 
-  // 2.86.0: recipe ingredients saved without a working food link (older imports, the ready-made recipes) get the library
+  // 2.69.0: recipe ingredients saved without a working food link (older imports, the ready-made recipes) get the library
   // food of exactly the same name, so a later change to that food can be offered to the recipe. Only the link changes,
   // never a figure: the recipe's carbs stay exactly as saved until Francesco chooses to update them.
   function linkRecipeFoods() {
@@ -11302,7 +11302,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     // Keep the auto-selected ratio (and the settings timeline's "now" marker) accurate
     // as real time passes, not just at page load.
     nsOutbox.migrateLegacy();
-    flushNightscoutQueue();   // these three wait by themselves while start-up is still signing in (2.107.1, cloudSettled)
+    flushNightscoutQueue();   // these three wait by themselves while start-up is still signing in (2.84.2, cloudSettled)
     renderSyncChip();
     renderLiveGlucosePill();   // show the cached reading immediately, don't wait on the network
     refreshLiveGlucose();
@@ -11325,7 +11325,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     setInterval(everyThirtySeconds, 30000);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return;
-      expireOldGlucose();   // 2.105.2: the app left open in the background for hours kept the old glucose too
+      expireOldGlucose();   // 2.83.2: the app left open in the background for hours kept the old glucose too
       if (!draft.manualRatioId) recompute();   // the time of day may have moved into another ratio while the app was away
       if (!el("view-calculator").hidden) renderActivePanel();
       renderSyncChip();
@@ -11350,7 +11350,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     renderLibrary(); renderHistory(); renderSettings();
   }
 
-  // Two-step sign-in (2.70.0). Shown after the password, before the cloud copy is touched, when the account has an
+  // Two-step sign-in (2.54.0). Shown after the password, before the cloud copy is touched, when the account has an
   // authenticator app set up and this session hasn't given a code yet. The database enforces the same rule
   // (supabase/mfa.sql): until a code is accepted this session sees no rows, so loading first would look like "no data".
   // Resolves true once a code is accepted, false if they chose to sign out instead (the SIGNED_OUT event then loads
@@ -11458,7 +11458,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     });
   }
 
-  // ================= First-run welcome and setup (2.106.0) =================
+  // ================= First-run welcome and setup (2.84.0) =================
   // Only on a device that has never been set up (rules in js/welcome.js). `?welcome` in the address opens it anyway; on a
   // device already in use that is a PREVIEW: nothing typed is saved, nobody is signed in or out, and the look goes back.
   const WELCOME_PENDING_KEY = "insulinBuddy.welcomePending";   // an account was created here but dosing isn't set yet
@@ -11744,7 +11744,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   bind("welcome-look-auto", "click", () => welcomeSetLook({ darkModeAuto: true }));
   bind("welcome-palettes", "click", e => { const c = e.target.closest(".palette-card"); if (c) welcomeSetLook({ palette: c.dataset.id }); });
 
-  // 2.107.1: opening on the local copy before the cloud has answered (see boot). Until it has, Nightscout sends, the
+  // 2.84.2: opening on the local copy before the cloud has answered (see boot). Until it has, Nightscout sends, the
   // glucose refresh and the Apple Health import wait: signed out, they would skip the Supabase proxy.
   function canOpenFromLocal() {
     if (getLockConfig()) return false;
@@ -11772,8 +11772,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       loading.hidden = false;
       let resolved = false;
       let lockAttempted = false; // guards against onAuthStateChange firing more than once before the first attempt finishes (see below)
-      let mfaAsking = false;     // the two-step sign-in code screen is up (2.70.0)
-      // 2.107.1: open on this device's own copy at once, then merge the cloud copy in when it arrives (the same late path
+      let mfaAsking = false;     // the two-step sign-in code screen is up (2.54.0)
+      // 2.84.2: open on this device's own copy at once, then merge the cloud copy in when it arrives (the same late path
       // the 4 s offline net below has always used). Opening used to wait for the sign-in check, the cloud download and
       // sometimes an upload, one after another: 2-4 s on mobile data before anything showed. Only when there is a plain
       // local copy with meals in it; a passphrase-locked device or a brand-new one starts the old way.
@@ -11819,7 +11819,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           }
           // Signed in only from the merge on (below): until then a meal logged on the already-open local copy is just
           // saved here. Marked signed in earlier, such a save pushed this device's copy to the cloud before the cloud
-          // copy had been merged in, and a meal logged on another device was lost (2.107.1, tests/e2e/local-first.e2e.js).
+          // copy had been merged in, and a meal logged on another device was lost (2.84.2, tests/e2e/local-first.e2e.js).
           const user = session.user;
 
           // Does this ACCOUNT require a passphrase? Prefer the cloud's record of it (the
@@ -11915,7 +11915,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         state = loadStatePlain();
         stateFp = makeFingerprint(state);
         awaitingCloud = true;
-        setTimeout(cloudSettled, 4000);   // as before 2.107.1: after 8 s in all, Nightscout sending goes ahead without the cloud
+        setTimeout(cloudSettled, 4000);   // as before 2.84.2: after 8 s in all, Nightscout sending goes ahead without the cloud
         await finishInit();
       }, 4000);
       return;

@@ -1,7 +1,7 @@
-// Calories per day (2.78.0): what was eaten against an estimate of what the day needed. Pure functions only; never feeds a dose.
+// Calories per day (2.62.0): what was eaten against an estimate of what the day needed. Pure functions only; never feeds a dose.
 //
 // Eaten  = the kcal of every logged meal and treated low (their foods' own figures), an assumed figure per eating-out meal
-//          (2.78.3, if set), + the person's daily extras, the things
+//          (2.63.0, if set), + the person's daily extras, the things
 //          with no carbs that never get logged (olive oil, flat whites, ...), each "N a day" at a kcal they can change.
 // Needed = resting needs (Mifflin-St Jeor, from sex, age, height, weight) x a daily-life factor (everyday moving, NOT exercise)
 //          + the logged activities: the Watch's active calories for an Apple Health import, otherwise an estimate from
@@ -23,9 +23,9 @@ export const LIFE_FACTORS = [
 ];
 export const CALORIE_DEFAULTS = {
   sex: null, birthYear: null, heightCm: null, weightKg: null, lifeFactor: 1.3,
-  eatingOutKcal: 900,   // 2.78.3: assumed kcal for each eating-out meal (its foods aren't logged); null = don't count them.
-                        // 2.82.0: only used when the meal has no insulin (or no ratio) to work it out from
-  eatingOutMultiplier: 2,   // 2.82.0: eating out kcal = carbs from the insulin x 4 kcal/g x this; null = always the fixed figure
+  eatingOutKcal: 900,   // 2.63.0: assumed kcal for each eating-out meal (its foods aren't logged); null = don't count them.
+                        // 2.65.0: only used when the meal has no insulin (or no ratio) to work it out from
+  eatingOutMultiplier: 2,   // 2.65.0: eating out kcal = carbs from the insulin x 4 kcal/g x this; null = always the fixed figure
   extras: [
     { id: "olive-oil", name: "Olive oil", unit: "tbsp", kcalPerUnit: 119, perDay: 0 },
     { id: "flat-white", name: "Flat white", unit: "cup", kcalPerUnit: 110, perDay: 0 }
@@ -62,19 +62,19 @@ export function cleanExtra(x, i = 0) {
     name, unit: clean(x.unit, CALORIE_LIMITS.unitMax),
     kcalPerUnit: kcal == null ? 0 : Math.round(kcal * 10) / 10,
     perDay: per == null ? 0 : Math.round(per * 100) / 100,
-    meals: cleanMeals(x),   // 2.95.0: [] = every logged day; else the meals it goes with, its amount split evenly between them
-    days: cleanDays(x.days),   // 2.98.0: [] = every day of the week; else only those weekdays (0 = Sunday … 6 = Saturday)
-    ...cleanFigures(x)         // 2.102.0: per-unit protein / carbs / fat / salt when known (from the library)
+    meals: cleanMeals(x),   // 2.75.0: [] = every logged day; else the meals it goes with, its amount split evenly between them
+    days: cleanDays(x.days),   // 2.78.0: [] = every day of the week; else only those weekdays (0 = Sunday … 6 = Saturday)
+    ...cleanFigures(x)         // 2.81.0: per-unit protein / carbs / fat / salt when known (from the library)
   };
 }
-// Optional grams per unit of protein, carbs, fat and salt (2.102.0, for the nutrients panel). Only the ones known are kept.
+// Optional grams per unit of protein, carbs, fat and salt (2.81.0, for the nutrients panel). Only the ones known are kept.
 export const FIGURE_KEYS = ["proteinPerUnit", "carbsPerUnit", "fatPerUnit", "saltPerUnit"];
 function cleanFigures(x) {
   const out = {};
   for (const k of FIGURE_KEYS) { const v = inRange(x && x[k], [0, 1000]); if (v != null) out[k] = Math.round(v * 100) / 100; }
   return out;
 }
-// 2.94.0 had one `meal` ("any" or a meal type); 2.95.0 keeps a list, so a coffee can go with breakfast and lunch.
+// 2.74.0 had one `meal` ("any" or a meal type); 2.75.0 keeps a list, so a coffee can go with breakfast and lunch.
 export const MEAL_KINDS = ["breakfast", "lunch", "dinner", "snack"];
 // Weekdays as numbers 0 (Sunday) … 6 (Saturday), like the ratio brackets' days; all seven is the same as none (every day).
 function cleanDays(raw) {
@@ -93,8 +93,8 @@ function cleanMeals(x) {
   const raw = Array.isArray(x.meals) ? x.meals : x.meal && x.meal !== "any" ? [x.meal] : [];
   return MEAL_KINDS.filter(m => raw.includes(m));   // known ones, in the day's order, no repeats
 }
-// 2.94.0: an extra can belong to meals (mozzarella with lunch): it counts only when those meals are logged with their
-// foods (an eating-out meal doesn't count: its estimate already covers everything eaten). With several meals (2.95.0) each
+// 2.74.0: an extra can belong to meals (mozzarella with lunch): it counts only when those meals are logged with their
+// foods (an eating-out meal doesn't count: its estimate already covers everything eaten). With several meals (2.75.0) each
 // logged meal brings its share: 2 coffees with breakfast and lunch = 1 each, so a day with only breakfast counts 1.
 export const EXTRA_MEALS = ["any", "breakfast", "lunch", "dinner", "snack"];
 
@@ -132,7 +132,7 @@ export function calorieRule(c, now = Date.now()) {
   };
 }
 
-// ---- Daily extras adjusted per day (2.83.0) ----
+// ---- Daily extras adjusted per day (2.66.0) ----
 // Each day starts at the usual amounts (perDay); a day he changes keeps its own counts, stored by local date:
 // dayExtras = { "2026-11-05": { "flat-white": 2, ... } }. Only known extras, 0..50 each, the latest DAY_EXTRAS_KEEP days.
 export const DAY_EXTRAS_KEEP = 120;
@@ -159,7 +159,7 @@ function cleanDayExtras(raw, extras) {
   }
   return out;
 }
-// One-off items for a single day (2.91.0): something had just that day (from the library), not in the usual list.
+// One-off items for a single day (2.72.0): something had just that day (from the library), not in the usual list.
 // dayOneOffs = { "2026-11-06": [{ id, name, unit, kcalPerUnit, count }] }, at most ONE_OFFS_MAX a day, same 120 days.
 export const ONE_OFFS_MAX = 12;
 function cleanDayOneOffs(raw) {
@@ -183,13 +183,13 @@ function cleanDayOneOffs(raw) {
 }
 /** The extras for one day: [{ ...extra, count, usual, kcal, changed, oneOff }], total and whether the day was adjusted.
  * The usual list first (at that day's own counts), then that day's one-off items. */
-// mealsOnDay (2.94.0): the meal types logged that day with their foods (a Set). Each item gets meals ([] = every day),
+// mealsOnDay (2.74.0): the meal types logged that day with their foods (a Set). Each item gets meals ([] = every day),
 // logged (its meals logged that day), share (fraction that counts: logged / meals), counted (kcal x share), applies.
 // total = what counts that day; aside = every-day extras + one-offs; withMeals = the meal extras' counted kcal.
 export function extrasForDay(rule, dayKey, mealsOnDay = null) {
   const own = (rule.dayExtras || {})[dayKey] || {};
   const items = rule.extras.map(x => {
-    // 2.98.0: on a weekday it isn't used, its usual amount that day is 0 (a count set for the day still wins).
+    // 2.78.0: on a weekday it isn't used, its usual amount that day is 0 (a count set for the day still wins).
     const onDay = extraOnDay(x, dayKey), usual = onDay ? x.perDay : 0;
     const count = Object.prototype.hasOwnProperty.call(own, x.id) ? own[x.id] : usual;
     const meals = Array.isArray(x.meals) ? x.meals : [];
@@ -298,7 +298,7 @@ const foodKcal = e => (Number.isFinite(Number(e.totalKcal)) ? Math.max(0, Number
 /** Foods with carbs but no calorie figure (they count 0 kcal, so the day reads low). */
 const kcalMissing = e => (Array.isArray(e.items) ? e.items : []).filter(i => i && !(Number(i.kcal) > 0) && Number(i.carbs) > 0).length;
 
-// ---- Eating out from the insulin (2.82.0) ----
+// ---- Eating out from the insulin (2.65.0) ----
 // An eating-out meal has no foods logged, but its insulin says roughly how many carbs it had: units x the meal's ratio
 // (grams per unit). Corrections logged in the next few hours (until the next meal) were usually for carbs the first dose
 // missed, so they are added at the same meal's ratio. Those carbs give 4 kcal per gram; restaurant food carries fat and
@@ -335,7 +335,7 @@ export function eatingOutEstimates(history, rule) {
       continue;
     }
     if (isEatingOutMeal(e) && Number(e.knownKcal) > 0) {
-      // 2.96.0: calories typed when it was logged (a menu, an app) beat any estimate; later corrections aren't added to it.
+      // 2.76.0: calories typed when it was logged (a menu, an app) beat any estimate; later corrections aren't added to it.
       out.set(e.id, { kcal: Math.round(Number(e.knownKcal)), from: "logged", units: Math.max(0, Number(e.mealDose) || 0), corrUnits: 0, corrections: 0, ratio: Number(e.ratioValue) > 0 ? Number(e.ratioValue) : null, carbs: null });
       open = null;
       continue;
@@ -382,7 +382,7 @@ export function calorieSummary(history, settings, { days = 14, now = Date.now() 
     const ts = Number(e.ts);
     if (!Number.isFinite(ts)) continue;
     if (e.entryType === "activity") {
-      if (ts > now) continue;   // 2.99.0: a workout logged ahead counts once it has started
+      if (ts > now) continue;   // 2.78.2: a workout logged ahead counts once it has started
       const mins = Number(e.durationMin);
       if (!(mins > 0)) continue;
       const aEnd = ts + mins * 60000;
@@ -403,7 +403,7 @@ export function calorieSummary(history, settings, { days = 14, now = Date.now() 
     const d = dayOf(ts);
     if (!d) continue;
     if (ts > now) {
-      // 2.99.0: a meal logged for later (time set ahead) isn't counted until its time has passed, and doesn't bring in
+      // 2.78.2: a meal logged for later (time set ahead) isn't counted until its time has passed, and doesn't bring in
       // its meal's extras yet; it's listed so the day can say so.
       if (!isCorrectionOnly(e)) {
         const est = e.carbsUnknown ? eo.get(e.id) : null;
@@ -414,24 +414,24 @@ export function calorieSummary(history, settings, { days = 14, now = Date.now() 
       continue;
     }
     d.meals += 1;
-    if (isCorrectionOnly(e)) continue;   // no food (2.82.0: even one logged with Eating Out on, which used to add a whole meal)
+    if (isCorrectionOnly(e)) continue;   // no food (2.65.0: even one logged with Eating Out on, which used to add a whole meal)
     if (e.carbsUnknown) {
-      // Eating out: its foods aren't logged. Worked out from its insulin (2.82.0), else the fixed figure, else unknown.
+      // Eating out: its foods aren't logged. Worked out from its insulin (2.65.0), else the fixed figure, else unknown.
       d.eatingOut += 1;
       const est = eo.get(e.id);
       if (est && est.kcal != null) { d.food += est.kcal; d.assumedKcal += est.kcal; d.eatingOutMeals.push(est); } else d.unknownMeals += 1;
-      d.entries.push({ id: e.id, ts, mealType: e.mealType, kind: "eatout", kcal: est && est.kcal != null ? est.kcal : null, est: est || null });   // 2.100.0: for the day's breakdown
+      d.entries.push({ id: e.id, ts, mealType: e.mealType, kind: "eatout", kcal: est && est.kcal != null ? est.kcal : null, est: est || null });   // 2.79.0: for the day's breakdown
       continue;
     }
     d.food += foodKcal(e);
     d.entries.push({ id: e.id, ts, mealType: e.mealType, kind: e.noInsulin ? "low" : "food", kcal: foodKcal(e), items: (Array.isArray(e.items) ? e.items : []).map(i => ({ name: i && i.name, kcal: Number(i && i.kcal) > 0 ? Number(i.kcal) : 0 })), missing: kcalMissing(e) });
     d.missingKcal += kcalMissing(e);
-    if (EXTRA_MEALS.includes(e.mealType)) d.mealTypes.add(e.mealType);   // 2.94.0: meal extras follow the meals logged
+    if (EXTRA_MEALS.includes(e.mealType)) d.mealTypes.add(e.mealType);   // 2.74.0: meal extras follow the meals logged
   }
   for (const d of out) {
     const rest = restingKcal(rule, d.key);
     d.logged = d.meals > 0;
-    // Extras on a day you were logging, at that day's own amounts when you changed them (2.83.0). A day you adjusted
+    // Extras on a day you were logging, at that day's own amounts when you changed them (2.66.0). A day you adjusted
     // counts as logged even with no meal: you said what you had.
     const dx = extrasForDay(rule, dayKeyOf(d.key), d.mealTypes);
     d.extrasAdjusted = dx.adjusted;
@@ -458,14 +458,14 @@ export function calorieSummary(history, settings, { days = 14, now = Date.now() 
 }
 
 /**
- * Today so far, for the slim bar in the dose card (2.79.0; 2.79.1: extras set aside rather than added up front).
+ * Today so far, for the slim bar in the dose card (2.64.0; 2.64.1: extras set aside rather than added up front).
  * Returns { eaten, draft, target, needed, extras, activity, logged, fill, draftFill, over } or null without a target.
  * eaten = food logged today only. The daily extras are taken off the target instead (target = what is left for food:
  * resting x everyday moving + activity logged today - extras), because adding all of them at breakfast made the morning
  * read as if the whole day's oil and coffees had already been had. needed = the full day's figure. draftKcal = the meal
  * being put together.
  */
-// 2.94.0: every-day extras are set aside from the target as before; meal extras count as eaten once their meal is logged,
+// 2.74.0: every-day extras are set aside from the target as before; meal extras count as eaten once their meal is logged,
 // and the ones for the meal being built (draftMealType) join the draft.
 export function todayCalories(history, settings, now = Date.now(), draftKcal = 0, draftMealType = null) {
   const s = calorieSummary(history, settings, { days: 1, now });
@@ -475,7 +475,7 @@ export function todayCalories(history, settings, now = Date.now(), draftKcal = 0
   const dx = extrasForDay(s.rule, dayKey, d.mealTypes);
   const draftExtras = Number(draftKcal) > 0 ? mealExtrasKcal(s.rule, dayKey, draftMealType, d.mealTypes) : 0;
   const draft = Math.max(0, Number(draftKcal) || 0) + draftExtras;
-  const extras = dx.aside;   // 2.83.0: today's own amounts
+  const extras = dx.aside;   // 2.66.0: today's own amounts
   const target = Math.max(0, d.target - extras);
   const eaten = d.food + dx.withMeals;
   const fill = target > 0 ? Math.min(1, eaten / target) : (eaten > 0 ? 1 : 0);
@@ -483,7 +483,7 @@ export function todayCalories(history, settings, now = Date.now(), draftKcal = 0
   return { eaten, draft, draftExtras, mealExtras: dx.withMeals, target, needed: d.target, extras, activity: d.activity, logged: d.logged, later: d.later, laterKcal: d.laterKcal, fill, draftFill: withDraft - fill, over: eaten + draft > target };
 }
 
-// ---- Daily extras from the food library (2.89.0) ----
+// ---- Daily extras from the food library (2.71.0) ----
 /**
  * A daily extra made from a library food or recipe (as the Calculator's pick list describes it: kcalPer100g, unitBased,
  * unitLabel, gramsPerUnit). A food logged by quantity becomes "1 <its unit>" at its kcal per unit; anything else becomes a
@@ -498,7 +498,7 @@ export function extraFromFood(item, grams) {
   const g = byUnit ? Number(item.gramsPerUnit) : Math.max(1, Math.min(2000, Number(grams) || 100));
   const unit = byUnit ? clean(item.unitLabel || "unit", CALORIE_LIMITS.unitMax) : clean(`${Math.round(g * 10) / 10} g`, CALORIE_LIMITS.unitMax);
   const kcal = noKcal ? 0 : Math.round(per100 * g / 100 * 10) / 10;
-  // 2.102.0: the food's protein / carbs / fat / salt for one unit, when the library has them
+  // 2.81.0: the food's protein / carbs / fat / salt for one unit, when the library has them
   const figs = {};
   for (const [k, src] of [["proteinPerUnit", "proteinPer100g"], ["carbsPerUnit", "carbsPer100g"], ["fatPerUnit", "fatPer100g"], ["saltPerUnit", "saltPer100g"]]) {
     const v = item && item[src];
@@ -512,7 +512,7 @@ export function mealTypesForDay(history, dayKey, now = Date.now()) {
   const out = new Set();
   for (const e of history || []) {
     if (!e || !Number.isFinite(Number(e.ts)) || isNonMealEntry(e) || e.carbsUnknown || isCorrectionOnly(e)) continue;
-    if (Number(e.ts) > now) continue;   // 2.99.0: not yet
+    if (Number(e.ts) > now) continue;   // 2.78.2: not yet
     if (EXTRA_MEALS.includes(e.mealType) && dayKeyOf(Number(e.ts)) === dayKey) out.add(e.mealType);
   }
   return out;

@@ -1,4 +1,4 @@
-// 2.121.0: the sensor start found by itself: from a "Sensor Change" in Nightscout (applied, with Undo), else a warm-up gap in the
+// 2.96.0: the sensor start found by itself: from a "Sensor Change" in Nightscout (applied, with Undo), else a warm-up gap in the
 // stored readings (offered on the Calculator). Env: SA_WIDTH (default 390), SHOTS=<dir>.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";
 import { FOODS_JS, stateBlob } from "./helpers.js";

@@ -1,6 +1,6 @@
 // Nightscout (Gluroo) carries two copies of one sensor: live readings with a trend arrow (every few minutes) and a later,
 // arrow-less, smoother copy every 5 minutes. Mixed together they made the glucose line zig-zag and lifted real lows out
-// of the low band. Since 2.69.1 an arrow-less reading is used only where no live one is within 2.5 minutes (gaps).
+// of the low band. Since 2.53.1 an arrow-less reading is used only where no live one is within 2.5 minutes (gaps).
 // Env: LF_WIDTH (default 390), LF_DARK=1, SHOTS=<dir>.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";
 import { FOODS_JS, stateBlob } from "./helpers.js";

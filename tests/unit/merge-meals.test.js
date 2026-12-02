@@ -1,4 +1,4 @@
-// Merging meals (2.105.0): what a merged meal holds, what can't be merged, and the promise that merging never changes
+// Merging meals (2.83.0): what a merged meal holds, what can't be merged, and the promise that merging never changes
 // active insulin or carbs (they keep the real times of the meals it was made from).
 import test from "node:test";
 import assert from "node:assert/strict";

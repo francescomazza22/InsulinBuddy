@@ -65,7 +65,7 @@ export function createCloudSync({ target, getState, mergeRemote, onPending = () 
         }
       }
       clearTimeout(timer);
-      // A save that arrives while another is waiting replaces it. (Before 2.37.0 the replaced callers waited forever.)
+      // A save that arrives while another is waiting replaces it. (Before 2.28.1 the replaced callers waited forever.)
       await new Promise(resolve => {
         waiters.push(resolve);
         timer = setTimeout(async () => {

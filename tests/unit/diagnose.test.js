@@ -80,7 +80,7 @@ test("the page's own copy of that normaliser behaves exactly like the generator'
   for (const s of samples) assert.equal(pageFn(s), normalizeSvg(s));
 });
 
-// 2.77.2: the page's own export reader (exportsOf, inside diagnose.html) missed every name after the first in
+// 2.61.2: the page's own export reader (exportsOf, inside diagnose.html) missed every name after the first in
 // `export const A = 1, B = 2`, so it told a correct install that activity-stats.js couldn't start (HIGH_MGDL).
 // Every named import in the app must be found among the exports the page reads from its source file.
 test("diagnose.html's export reader finds every name the app's files import from each other", () => {

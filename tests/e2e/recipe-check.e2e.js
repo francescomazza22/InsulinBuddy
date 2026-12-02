@@ -1,4 +1,4 @@
-// Recipes vs the foods they are made of (2.86.0). Francesco's Banana Bread kept Farina at 90 g carbs per 100 g after the
+// Recipes vs the foods they are made of (2.69.0). Francesco's Banana Bread kept Farina at 90 g carbs per 100 g after the
 // Library food was corrected; nothing said so. Now: ingredients are linked by exact name at start-up (figures untouched),
 // the Recipes list and the recipe sheet say what changed, and editing a food offers to update its recipes, with Undo.
 // RC_WIDTH (default 390), RC_DARK=1, SHOTS=<dir>.

@@ -22,7 +22,7 @@ const history = [
 ];
 const dev = await openDevice(app, { width: 1100, height: 900, mobile: false, inject: `if (!localStorage.getItem("insulinBuddy.v2")) { ${seedLocal(stateBlob({ history, settings }))} }`, wait: 1800 });
 
-t.section("TRENDS: ratio by time of day (average used + ideal in one card, 2.105.7)");
+t.section("TRENDS: ratio by time of day (average used + ideal in one card, 2.83.7)");
 await dev.tab("history"); await dev.click('[data-seg="trends"]'); await sleep(500);
 const rows = await dev.eval(`[...document.querySelectorAll("#trend-ideal .rtrend")].map(r => ({ name: r.querySelector(".rtrend__name").textContent, value: r.querySelector(".rtrend__value").textContent, n: r.querySelector(".rtrend__n").textContent, bar: !!r.querySelector(".rtrend__bar"), mark: !!r.querySelector(".rtrend__mark") }))`);
 t.check("the old separate Average ratio card is gone", await dev.eval(`!document.getElementById("trend-card-ratios") && !document.getElementById("trend-ratios")`));
@@ -73,7 +73,7 @@ t.section("IDEAL RATIO: low-treatment carbs after an injection are counted into 
   d2.close();
 }
 
-t.section("IDEAL RATIO (2.68.2): corrections after a meal are counted too");
+t.section("IDEAL RATIO (2.52.1): corrections after a meal are counted too");
 {
   // Morning 50 g @1:10 (5 u), a 1.5 u correction 2 h later, then a 15 g low at 2.5 h: 6.5 u matched 65 g -> 1u:10g
   // Lunch 40 g @1:8, then 1 u of correction 1 h later: 6 u matched 40 g -> 1u:6.7g -> shown 1u:6.7g

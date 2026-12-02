@@ -1,4 +1,4 @@
-// 2.128.1 (his 2 Dec screenshot, 10:00): the dose card's glucose pill read "168 mg/dL ↑" while the glucose sheet it
+// 2.100.4 (his 2 Dec screenshot, 10:00): the dose card's glucose pill read "168 mg/dL ↑" while the glucose sheet it
 // opens read 76 from 2 minutes ago. The pill was drawn only by its own refresh (every 30 s, and that timer pauses or slows
 // while the phone has the app in the background); a newer reading fetched by the sheet, or by any other screen, never
 // redrew it. And an old reading looked current: full arrow, no age, only slightly faded.

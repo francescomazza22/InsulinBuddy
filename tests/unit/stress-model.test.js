@@ -1,4 +1,4 @@
-// Stress test of the insulin/carb model, projections and summaries (2.68.4). Seeded.
+// Stress test of the insulin/carb model, projections and summaries (2.52.3). Seeded.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { iobFraction, cobGrams, activeAt } from "../../js/calc.js";

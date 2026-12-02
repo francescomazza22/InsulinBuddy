@@ -650,7 +650,7 @@ await scenario("Keyboard focus is visible on the correction/eating-out inputs an
 
 // Dose card geometry. Spacing here has needed correcting repeatedly, so these assert the actual
 // measured gaps instead of relying on anyone's eye.
-// 2.81.0 moved Correction / Treating a low / Eating out behind the mode chip, which sits right above the Ratio pill, and hid
+// 2.64.5 moved Correction / Treating a low / Eating out behind the mode chip, which sits right above the Ratio pill, and hid
 // the carbs pill while the meal is empty; so the pills checked are the mode chip, the ratio and (when its row is open) Eating Out.
 const doseGeom = dev => dev.eval(`(() => {
   const R = e => e.getBoundingClientRect();
@@ -688,7 +688,7 @@ for (const showRecent of [false, true]) {
   await scenario(`Active Insulin banner sits close to the next section (Recently Logged ${showRecent ? "on" : "off"})`, { settings: { showRecentMeals: showRecent }, history: printSeed.history }, async (be, dev) => {
     const g = await dev.eval(`(() => {
       const R = e => e.getBoundingClientRect();
-      const panel = document.querySelector(".active-panel"), card = document.querySelector(".dose-card");   // inside the dose card since 2.81.0
+      const panel = document.querySelector(".active-panel"), card = document.querySelector(".dose-card");   // inside the dose card since 2.64.5
       const recent = document.getElementById("recent-meals-header");
       const add = Array.from(document.querySelectorAll("#cc-food-section .section-header")).find(e => e.textContent.trim().startsWith("Add food item"));   // the header also holds the Browse button
       const next = recent && !recent.hidden ? recent : add;

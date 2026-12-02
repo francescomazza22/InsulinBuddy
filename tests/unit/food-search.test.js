@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { foodNameMatches } from "../../js/food-search.js";
 
-test("English finds Italian names and the other way round (2.100.1)", () => {
+test("English finds Italian names and the other way round (2.80.0)", () => {
   assert.equal(foodNameMatches("Vino Bianco e Rosso", "Wine"), true);     // his screenshot, 9 Nov
   assert.equal(foodNameMatches("Vino Bianco e Rosso", "win"), true);      // while still typing
   assert.equal(foodNameMatches("Vino Bianco e Rosso", "white wine"), true);

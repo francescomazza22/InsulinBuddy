@@ -1,4 +1,4 @@
-// Recipes and the foods they are made of (2.86.0).
+// Recipes and the foods they are made of (2.69.0).
 // A recipe keeps its own copy of each ingredient's carbs and kcal per 100 g, so editing a recipe later never changes a
 // meal already logged and a deleted food doesn't break the recipe. The cost was silence: when a food's figures were
 // corrected in the Library, recipes made with it kept the old ones (Farina was 76 in the Library and 90 in Banana Bread).

@@ -1,4 +1,4 @@
-// Insulin pens (2.110.0): how many units are left in the pen in use, for the bolus (meal and correction) pen and the
+// Insulin pens (2.87.0): how many units are left in the pen in use, for the bolus (meal and correction) pen and the
 // basal pen. Nothing is stored per dose: units left are worked out from the log every time, so an edited, deleted,
 // undone or synced dose is counted correctly without any bookkeeping. A pen is only { size, when it was started and
 // how many units it had then, priming per injection }. This never changes a dose and is never sent anywhere.
@@ -24,11 +24,11 @@ export function penRule(p) {
   return {
     enabled: o.enabled === true,
     capacity,
-    prime: prime >= 0 && prime <= PEN_PRIME_MAX ? r2(prime) : PEN_DEFAULT.prime,   // 2.118.0: the app counts none (see penStatusFor)
+    prime: prime >= 0 && prime <= PEN_PRIME_MAX ? r2(prime) : PEN_DEFAULT.prime,   // 2.93.1: the app counts none (see penStatusFor)
     startedAt: started > 0 ? started : null,
     startUnits: su >= 0 && su <= capacity ? r2(su) : null,   // null means a full pen (the size)
     discardDays: dd >= 1 && dd <= 365 ? Math.round(dd) : null,
-    insulin: typeof o.insulin === "string" && /^[a-z-]{1,20}$/.test(o.insulin) ? o.insulin : null   // 2.112.0: the basal insulin in this pen
+    insulin: typeof o.insulin === "string" && /^[a-z-]{1,20}$/.test(o.insulin) ? o.insulin : null   // 2.89.1: the basal insulin in this pen
   };
 }
 /** Both pens cleaned up. */
@@ -87,7 +87,7 @@ export function penStatus(rule, history, { kind = "bolus", now = Date.now(), usu
   for (const e of history || []) {
     const u = penDoseOf(e, kind);
     if (!(u > 0) || e.ts > now) continue;
-    if (match && !match(e)) continue;   // 2.112.0: a dose of another basal insulin came out of another pen
+    if (match && !match(e)) continue;   // 2.89.1: a dose of another basal insulin came out of another pen
     if (inPen(e, r.startedAt)) { used += u; injections++; }
     if (e.ts >= now - 30 * DAY) recent.push([e.ts, u]);
   }

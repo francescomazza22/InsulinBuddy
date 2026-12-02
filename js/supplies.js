@@ -1,4 +1,4 @@
-// Supplies (2.114.0): needles and spare pens, kept in places (London, Bologna, the travel kit), every box with its own
+// Supplies (2.91.0): needles and spare pens, kept in places (London, Bologna, the travel kit), every box with its own
 // expiry date. Like the pens (js/pens.js), nothing is counted by hand: what is left is worked out every time by replaying
 // what happened in time order:
 //   - a box was added to a place (`boxes`),
@@ -12,7 +12,7 @@
 
 import { penDoseOf } from "./pens.js";
 
-export const SUPPLY_ITEMS = ["needles", "bolusPen", "basalPen", "sensors"];   // 2.120.0: CGM sensors
+export const SUPPLY_ITEMS = ["needles", "bolusPen", "basalPen", "sensors"];   // 2.95.0: CGM sensors
 export const ITEM_NAMES = { needles: "Needles", bolusPen: "Bolus pens", basalPen: "Basal pens", sensors: "Sensors" };
 export const TRAVEL_ID = "travel";
 export const MAX_BOX = 1000;
@@ -40,7 +40,7 @@ const SAFE = /^[A-Za-z0-9_.:-]{1,64}$/;
 const num = v => { const n = typeof v === "string" ? Number(v.trim().replace(",", ".")) : v; return typeof n === "number" && isFinite(n) ? n : NaN; };
 const str = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
 const isDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + "T00:00:00Z"));
-// A box's variant, kept in `insulin`: the basal insulin of basal pens (levemir), the type of sensors (libre3, 2.120.0)
+// A box's variant, kept in `insulin`: the basal insulin of basal pens (levemir), the type of sensors (libre3, 2.95.0)
 const insulinOk = v => typeof v === "string" && /^[a-z0-9-]{1,20}$/.test(v) ? v : null;
 export const hasVariant = item => item === "basalPen" || item === "sensors";
 const count = v => { const n = num(v); return n >= 0 && n <= MAX_BOX ? Math.round(n) : NaN; };
@@ -84,7 +84,7 @@ export function suppliesRule(s) {
     else if (e.type === "pen" && (e.item === "bolusPen" || e.item === "basalPen" || e.item === "sensors") && has(e.place))   // "pen": one taken to start using (a sensor too)
       events.push({ ...base, place: e.place, item: e.item, insulin: hasVariant(e.item) ? insulinOk(e.insulin) : null, ...(SAFE.test(String(e.lot)) ? { lot: String(e.lot) } : {}) });
   }
-  // countNeedles (2.122.0): false keeps needles as whole boxes; injections don't take one each
+  // countNeedles (2.97.0): false keeps needles as whole boxes; injections don't take one each
   // needlesFrom: when counting was last switched back on; injections before it aren't counted
   return { enabled: o.enabled === true, countNeedles: o.countNeedles !== false, needlesFrom: num(o.needlesFrom) > 0 ? num(o.needlesFrom) : null, places, active, usedFrom, holiday, boxes, events };
 }
@@ -168,7 +168,7 @@ export function replay(rule, history, now = Date.now()) {
         if (e.count != null) { l.left = e.count; l.count = Math.max(l.count, e.count); l.fixed = true; }
         if (e.expiry) l.expiry = e.expiry;
       } else if (e.type === "pen") {
-        // 2.115.0: the pen came from the box you picked (any place), if it still has one; else the box expiring first here
+        // 2.92.0: the pen came from the box you picked (any place), if it still has one; else the box expiring first here
         const picked = e.lot && lots.find(x => x.id === e.lot && x.item === e.item && x.left > 0);
         if (picked) { picked.left -= 1; continue; }
         if (!started.has(`${e.place}|${e.item}`)) continue;
@@ -228,7 +228,7 @@ export function placeStock(rule, place, rp, { perDay = null, now = Date.now() } 
     sensors: { left: sum(of("sensors")), uncovered: u.sensors, lots: of("sensors"), stocked: mine.some(l => l.item === "sensors") },
     basalPen: { left: sum(of("basalPen")), uncovered: u.basalPen, stocked: mine.some(l => l.item === "basalPen") },
     basalPens: Object.keys(basal).sort().map(k => ({ insulin: k || null, left: sum(basal[k]), lots: basal[k] })),
-    sensorTypes: groupVariant(of("sensors")).map(([k, ls]) => ({ type: k || null, left: sum(ls), lots: ls })),   // 2.120.0: Libre 2 / Libre 3 apart
+    sensorTypes: groupVariant(of("sensors")).map(([k, ls]) => ({ type: k || null, left: sum(ls), lots: ls })),   // 2.95.0: Libre 2 / Libre 3 apart
     expired: withDays.filter(l => l.daysToExpiry != null && l.daysToExpiry < 0),
     expiring: withDays.filter(l => l.daysToExpiry != null && l.daysToExpiry >= 0 && l.daysToExpiry <= EXPIRY_SOON_DAYS),
     empty: !live.length
@@ -257,12 +257,12 @@ export function supplyAlerts(rule, stock, { pens = {}, basalInsulin = null, insu
       head: `No spare ${what} in ${stock.name}`,
       text: pen.tracking && pen.daysLeft != null ? `The one in use has ${dayText(pen.daysLeft)} left.` : "Add a box when you get more." });
   }
-  // 2.120.0: no spare sensor while the one being worn has under 3 days left (or isn't tracked)
+  // 2.95.0: no spare sensor while the one being worn has under 3 days left (or isn't tracked)
   const sn = stock.sensors, cur = pens.sensors || {};
   // a sensor of the type worn (or a box with no type set) counts as spare
   const snLeft = sn && cur.type ? stock.sensorTypes.filter(x => x.type === cur.type || x.type == null).reduce((t, x) => t + x.left, 0) : sn ? sn.left : 0;
   if (sn && sn.stocked && snLeft <= 0 && !(cur.tracking && cur.daysLeft != null && cur.daysLeft >= 3)) {
-    const backups = cur.type ? stock.sensorTypes.filter(x => x.type && x.type !== cur.type).reduce((t, x) => t + x.left, 0) : 0;   // 2.123.0
+    const backups = cur.type ? stock.sensorTypes.filter(x => x.type && x.type !== cur.type).reduce((t, x) => t + x.left, 0) : 0;   // 2.98.0
     out.push({ key: `sensors:none:${cur.type || ""}`, level: backups ? "warn" : cur.tracking && cur.daysLeft != null && cur.daysLeft < 1 ? "bad" : "warn", item: "sensors",
       head: `No spare ${cur.typeName ? `${cur.typeName} ` : ""}sensor in ${stock.name}`,
       text: `${cur.tracking && cur.daysLeft != null ? `The one you're wearing has ${dayText(cur.daysLeft)} left.` : "Add a box when you get more."}${backups ? ` You have ${backups} backup ${backups === 1 ? "sensor" : "sensors"} of another type.` : ""}` });
@@ -309,7 +309,7 @@ export function fixLot(s, lot, { count: c = null, expiry = null } = {}, at = Dat
   if (c != null) { const n = count(c); if (!(n >= 0)) return null; ev.count = n; }
   if (expiry != null) { if (!isDate(expiry)) return null; ev.expiry = expiry; }
   if (ev.count == null && ev.expiry == null) return null;
-  // 2.119.0: tapping − / + several times in the same minute makes one correction, not one per tap
+  // 2.94.0: tapping − / + several times in the same minute makes one correction, not one per tap
   const last = r.events[r.events.length - 1];
   if (last && last.type === "fix" && last.lot === lot && last.at === at) {
     const merged = { ...last, ...(ev.count != null ? { count: ev.count } : {}), ...(ev.expiry ? { expiry: ev.expiry } : {}) };
@@ -326,7 +326,7 @@ export function usePen(s, item, insulin = null, at = Date.now(), lot = null) {
 }
 
 /**
- * 2.115.0: the boxes a new pen could come from, for the "Start a new pen" sheet: [{ lot, place, placeName, here, expired,
+ * 2.92.0: the boxes a new pen could come from, for the "Start a new pen" sheet: [{ lot, place, placeName, here, expired,
  * daysToExpiry, suggested }]. The place you're in first, then the others; within each, the box expiring first first. A basal
  * pen of a named insulin offers boxes of that insulin and boxes with no insulin set. `suggested` is the first box here that
  * isn't past its date (else the first anywhere).
@@ -342,7 +342,7 @@ export function penChoices(rule, rp, item, insulin = null, now = Date.now()) {
       out.push({ lot: l, place, placeName: (r.places.find(p => p.id === place) || {}).name || "", here: place === r.active, expired: d != null && d < 0, daysToExpiry: d, suggested: false });
     }
   }
-  // 2.123.0: sensors of another type are backups (Francesco keeps a Libre 2 in case): listed after, picked only when
+  // 2.98.0: sensors of another type are backups (Francesco keeps a Libre 2 in case): listed after, picked only when
   // there's nothing in date of the type worn
   if (item === "sensors" && insulin) {
     for (const place of order) {

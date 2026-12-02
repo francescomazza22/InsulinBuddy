@@ -1,10 +1,10 @@
-// CGM sensor (2.120.0): the sensor being worn now and how long it has left. A sensor is { type, wearDays, graceHours,
+// CGM sensor (2.95.0): the sensor being worn now and how long it has left. A sensor is { type, wearDays, graceHours,
 // startedAt }: it ends wearDays after it was started (plus a grace period for sensors that have one, e.g. Dexcom G7). Spare
 // sensors are kept with the other supplies (js/supplies.js, item "sensors"); starting a new one takes one from there.
 // Pure: nothing here talks to the sensor, Nightscout or Apple Health, and nothing here changes a dose.
 
 export const SENSOR_TYPES = [
-  // 2.123.0: Francesco's Libre 2s and 3s both last 15 days; 2.124.0: named 2s / 3s as he calls them
+  // 2.98.0: Francesco's Libre 2s and 3s both last 15 days; 2.99.0: named 2s / 3s as he calls them
   { id: "libre3", name: "FreeStyle Libre 3s", days: 15, grace: 0 },
   { id: "libre2", name: "FreeStyle Libre 2s", days: 15, grace: 0 },
   { id: "g7", name: "Dexcom G7", days: 10, grace: 12 },
@@ -72,7 +72,7 @@ export function newSensor(rule, at = Date.now()) {
   return { ...sensorRule(rule), enabled: true, startedAt: at };
 }
 
-// ---- Finding the sensor start by itself (2.121.0) ----
+// ---- Finding the sensor start by itself (2.96.0) ----
 
 /** The newest sensor change in Nightscout treatments ("Sensor Change" / "Sensor Start", as Nightscout's sensor age uses), as
  *  ms, or null. Entries of any other type are ignored (a site that ignores the filter returns other treatments). */

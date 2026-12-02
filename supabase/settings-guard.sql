@@ -1,7 +1,7 @@
--- Settings guard and settings history (2.88.0). Applied 6 Nov 2026 as migration `settings_guard_and_history` (live).
+-- Settings guard and settings history (2.70.0). Applied 6 Nov 2026 as migration `settings_guard_and_history` (live).
 --
 -- Why: on 6 Nov 2026 a device signing in for the first time uploaded factory settings over the account's real ones
--- (ratios, target, max dose, usual basal, Nightscout link). 2.87.0 fixed the app, but an older cached copy of the app on
+-- (ratios, target, max dose, usual basal, Nightscout link). 2.69.1 fixed the app, but an older cached copy of the app on
 -- any device could still do it. These triggers protect the cloud copy whatever app version writes to it:
 --
 -- 1. private.guard_settings (BEFORE UPDATE): if a write replaces non-factory dosing settings with the app's FACTORY

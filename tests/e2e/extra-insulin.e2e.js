@@ -1,4 +1,4 @@
-// Extra insulin on top of the calculated dose (2.84.0). Francesco: "enable the possibility of adding a discretionary amount
+// Extra insulin on top of the calculated dose (2.67.0). Francesco: "enable the possibility of adding a discretionary amount
 // of insulin to an amount calculated by the calculator". XI_WIDTH (default 390), XI_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, localState } from "./helpers.js";
@@ -24,7 +24,7 @@ async function addFood(idx, grams) {
   await dev.click("#cc-add-btn"); await sleep(200);
 }
 
-t.section("CALCULATOR: no Adjust button (2.105.4); − / + beside the dose set the extra");
+t.section("CALCULATOR: no Adjust button (2.83.4); − / + beside the dose set the extra");
 await addFood(0, 100);
 const base = await dose();
 t.check("a meal gives a calculated dose first", base > 0, String(base));
@@ -75,7 +75,7 @@ await dev.click("#em-save"); await sleep(500);
 e = (await localState(dev)).history[0];
 t.check("emptying it takes the extra off", Math.abs(e.mealDose - base) < 1e-9 && !("extraDose" in e), JSON.stringify({ m: e.mealDose, x: e.extraDose }));
 
-t.section("CALCULATOR: − and + beside the dose number (2.85.0)");
+t.section("CALCULATOR: − and + beside the dose number (2.68.0)");
 await dev.tab("calculator"); await sleep(300);
 t.check("no food: no − / + (nothing to change)", !(await vis("#cc-dose-adjust")));
 await addFood(0, 100);
@@ -84,7 +84,7 @@ t.check("with a dose, − and + sit beside the number", await vis("#cc-dose-minu
 const geo = await dev.eval(`(() => { const r = id => document.getElementById(id).getBoundingClientRect(); const v = document.querySelector(".dose-card__value").getBoundingClientRect(), p = document.querySelector(".dose-card__pills").getBoundingClientRect(), m = r("cc-dose-minus"), q = r("cc-dose-plus"); const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; return { between: m.left >= v.right - 1 && q.right <= p.left + 1 && Math.abs((m.top + m.bottom) / 2 - (v.top + v.bottom) / 2) < 40, below: m.top >= v.bottom - 2, clear: !overlap(m, v) && !overlap(q, v) && !overlap(m, p) && !overlap(q, p), w: Math.round(m.width) }; })()`);
 t.check("they sit between the number and the chips (or under the number when there's no room), never on top of either, 40px", (geo.between || geo.below) && geo.clear && geo.w >= 40, JSON.stringify(geo));
 if (W >= 390) t.check("at phone width and up they are on the number's row", geo.between, JSON.stringify(geo));
-// 2.105.5 (his 10:51 screenshot): a narrow moment used to leave − / + stuck under the number for good
+// 2.83.5 (his 10:51 screenshot): a narrow moment used to leave − / + stuck under the number for good
 const belowNow = () => dev.eval(`document.querySelector(".dose-card__value-row").classList.contains("is-adjust-below")`);
 await dev.eval(`document.querySelector(".dose-card").style.width = "250px"`); await sleep(100);
 await dev.click("#cc-dose-plus"); await dev.click("#cc-dose-minus"); await sleep(150);

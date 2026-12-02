@@ -35,10 +35,10 @@ export function normalizeState(parsed, defaults) {
   const settings = { ...d.settings, ...ps };
   // nested settings objects: merge key-by-key so a partial object can't lose keys
   for (const k of ["insulinModel", "carbAbsorptionMinutes", "basalActivity", "basalBaseline", "calories", "basalPlan"]) {
-    if (k === "basalPlan" && !(k in d.settings) && !(k in ps)) continue;   // 2.112.0: added late; stays absent when neither side has it (keeps older recorded results)
+    if (k === "basalPlan" && !(k in d.settings) && !(k in ps)) continue;   // 2.89.1: added late; stays absent when neither side has it (keeps older recorded results)
     settings[k] = { ...d.settings[k], ...(ps[k] && typeof ps[k] === "object" ? ps[k] : {}) };
   }
-  // 2.110.0: the two insulin pens, one level deeper (a saved copy with only the bolus pen keeps the default basal one)
+  // 2.87.0: the two insulin pens, one level deeper (a saved copy with only the bolus pen keeps the default basal one)
   if (d.settings.pens) {
     const pp = ps.pens && typeof ps.pens === "object" ? ps.pens : {};
     settings.pens = {};
@@ -65,7 +65,7 @@ const stripMeta = item => { const { updatedAt, ...rest } = item; return rest; };
 
 /** A snapshot of "what was saved last", used to notice what changed since. */
 // The settings part of a fingerprint. The record of ratio changes (ratioHistory) is left out: both devices' records are
-// always kept when merging, so adding one is not a settings edit. Before 2.87.0 a brand-new device recorded its factory
+// always kept when merging, so adding one is not a settings edit. Before 2.69.1 a brand-new device recorded its factory
 // ratios on its first save, which stamped its default settings as "just edited" and let them replace the account's real
 // settings at sign-in (6 Nov 2026).
 export function settingsFingerprint(settings) {
@@ -152,7 +152,7 @@ export function mergeStates(local, remote, defaults, { preferRemoteSettings = fa
     }
   }
   // preferRemoteSettings: this device has never synced with the account, so its settings are not the person's (factory
-  // values, or whatever was set signed out): the account's settings win whatever the stamps say (2.87.0).
+  // values, or whatever was set signed out): the account's settings win whatever the stamps say (2.69.1).
   const useLocalSettings = !preferRemoteSettings && L.settingsUpdatedAt > R.settingsUpdatedAt;
   const out = {
     schemaVersion: SCHEMA_VERSION,
@@ -164,7 +164,7 @@ export function mergeStates(local, remote, defaults, { preferRemoteSettings = fa
     deleted
   };
   out.history.sort((a, b) => b.ts - a.ts);
-  // The record of ratio changes (2.76.0) lives in settings, which sync keeps whole from the newer side: keep both sides' records.
+  // The record of ratio changes (2.60.0) lives in settings, which sync keeps whole from the newer side: keep both sides' records.
   const lh = !preferRemoteSettings && L.settings && L.settings.ratioHistory, rh = R.settings && R.settings.ratioHistory;
   if (Array.isArray(lh) || Array.isArray(rh)) out.settings = { ...out.settings, ratioHistory: mergeRatioHistory(lh, rh) };
   return out;
@@ -215,10 +215,10 @@ export function unexplainedEmptying(state, knownCloudIds) {
 }
 
 /**
- * True when this device has never synced with the signed-in account (2.87.0): it hasn't recorded this account as the
+ * True when this device has never synced with the signed-in account (2.69.1): it hasn't recorded this account as the
  * owner of its settings and holds none of the account's meals. Its settings are then factory values (or set signed out)
  * and must not replace the account's real ratios, targets, Nightscout link... at sign-in.
- * `ownerId` is the account this device last synced with (null if never); devices from before 2.87.0 have none, but
+ * `ownerId` is the account this device last synced with (null if never); devices from before 2.69.1 have none, but
  * already hold the account's meals, so they keep the ordinary newest-wins rule.
  */
 export function neverSyncedHere(local, remote, { ownerId = null, userId = null } = {}) {

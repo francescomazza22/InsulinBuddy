@@ -1,4 +1,4 @@
-// Swap foods (2.74.0): on a meal already injected for, change the foods and let one picked food make up the carbs, so the
+// Swap foods (2.58.0): on a meal already injected for, change the foods and let one picked food make up the carbs, so the
 // total still matches the bolus. Insulin, carbs and ratio never change; nothing new is sent to Nightscout.
 // SWAP_WIDTH (default 390), SWAP_DARK=1, SHOTS=<dir>.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";

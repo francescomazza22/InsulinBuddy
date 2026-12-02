@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
-<!-- The black icon (back in 2.77.3 after a day of the cream one, which is kept as assets/icons/apple-touch-icon-light.png).
+<!-- The black icon (back in 2.61.3 after a day of the cream one, which is kept as assets/icons/apple-touch-icon-light.png).
      iOS copies this once, when the app is added to the Home Screen, and cannot swap a web app's icon with dark mode. -->
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
@@ -47,7 +47,7 @@
 
   <div class="clinic-report-overlay" id="clinic-report-overlay" hidden>
     <div class="clinic-report-toolbar no-print">
-      <!-- same order as the doctor report's bar: Close, Save PDF, Print (2.77.2) -->
+      <!-- same order as the doctor report's bar: Close, Save PDF, Print (2.61.2) -->
       <button class="dashed-btn" id="clinic-report-close" type="button">Close</button>
       <button class="btn btn--primary" id="clinic-report-save" type="button">Save PDF</button>
       <button class="dashed-btn" id="clinic-report-print" type="button">Print</button>
@@ -71,7 +71,7 @@
     </div>
   </div>
 
-  <!-- Two-step sign-in (2.70.0): shown after the password when the account has an authenticator app set up. -->
+  <!-- Two-step sign-in (2.54.0): shown after the password when the account has an authenticator app set up. -->
   <div class="lock-screen" id="mfa-screen" hidden>
     <div class="lock-screen__card">
       <div class="lock-screen__icon">
@@ -88,7 +88,7 @@
     </div>
   </div>
 
-  <!-- First-run welcome and setup (2.106.0): only on a device that has never been set up (js/welcome.js). -->
+  <!-- First-run welcome and setup (2.84.0): only on a device that has never been set up (js/welcome.js). -->
   <div class="welcome" id="welcome-screen" role="dialog" aria-modal="true" aria-labelledby="welcome-heading" hidden>
     <aside class="welcome__side">
       <div class="welcome__brand">
@@ -249,12 +249,12 @@
             <div class="dose-card__value"><span id="cc-dose-number">0.0</span><span class="dose-card__unit">units</span></div>
             <p class="dose-card__empty-hint" id="cc-dose-hint" hidden>Add food to see a dose</p>
           </div>
-          <!-- 2.85.0: change the dose by hand, one rounding step a tap (same value as the Adjust row below) -->
+          <!-- 2.68.0: change the dose by hand, one rounding step a tap (same value as the Adjust row below) -->
           <div class="dose-adjust" id="cc-dose-adjust" role="group" aria-label="Change the dose by hand" hidden>
             <button type="button" class="dose-adjust__btn" data-extra-step="-1" id="cc-dose-minus" aria-label="Take 0.5 u off">&minus;</button>
             <button type="button" class="dose-adjust__btn" data-extra-step="1" id="cc-dose-plus" aria-label="Add 0.5 u">+</button>
           </div>
-          <!-- 2.81.0: Correction / Treating a low / Eating out sit behind one chip; it opens by itself while any of them is on -->
+          <!-- 2.64.5: Correction / Treating a low / Eating out sit behind one chip; it opens by itself while any of them is on -->
           <div class="dose-card__pills">
             <button class="carbs-pill carbs-pill--ratio mode-chip" id="cc-mode-btn" type="button" aria-expanded="false" aria-controls="cc-mode-controls"><span id="cc-mode-label">Meal</span>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -277,7 +277,7 @@
             <svg viewBox="0 0 24 24" fill="none"><path d="M7 3v7a2 2 0 002 2v9M7 3v9M9 3v9M17 3c-1.5 0-3 1.5-3 4v3h2v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Eating Out
           </button>
-          <!-- 2.105.4: no Adjust button any more (− / + beside the dose do it); kept hidden, with its row, as the store for − / + -->
+          <!-- 2.83.4: no Adjust button any more (− / + beside the dose do it); kept hidden, with its row, as the store for − / + -->
           <button class="pill-btn" id="cc-extra-toggle" type="button" aria-controls="cc-extra-row" hidden>
             <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M12 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             Adjust
@@ -323,7 +323,7 @@
               <input type="number" id="cc-glucose" inputmode="decimal" min="0" step="0.1" placeholder="0">
               <button type="button" id="cc-glucose-unit" class="correction-row__unit-toggle">mg/dL</button>
             </div>
-            <!-- 2.105.3: the two links share one line -->
+            <!-- 2.83.3: the two links share one line -->
             <div class="correction-row__links">
               <button type="button" id="cc-fetch-glucose" class="correction-row__fetch-btn" hidden>Fetch from Nightscout</button>
               <button type="button" id="cc-correction-manual-link" class="correction-mode-link">Enter dose manually</button>
@@ -347,7 +347,7 @@
             <button type="button" id="cc-correction-auto-link" class="correction-mode-link">Use glucose reading instead</button>
           </div>
         </div>
-        <!-- 2.84.0: insulin chosen on top of the calculated dose -->
+        <!-- 2.67.0: insulin chosen on top of the calculated dose -->
         <div class="correction-row extra-row" id="cc-extra-row" hidden>
           <label for="cc-extra-dose">Adjust by hand</label>
           <div class="extra-row__controls">
@@ -361,7 +361,7 @@
           <p class="correction-row__manual-error" id="cc-extra-error" role="alert" hidden>That isn't a number I can read. Try something like 1.5 or 1,5</p>
           <p class="correction-row__manual-note" id="cc-extra-note">Your choice: added to the calculated dose, or taken off it with − (never below 0). It is logged with this entry and shown apart.</p>
         </div>
-        <!-- 2.81.0: active insulin and carbs live inside the dose card as one line (opens the same sheet) -->
+        <!-- 2.64.5: active insulin and carbs live inside the dose card as one line (opens the same sheet) -->
         <button class="active-panel" id="active-panel" type="button" hidden>
           <div class="active-panel__stats">
             <div class="active-panel__stats-left">
@@ -412,7 +412,7 @@
           <span>Current meal</span>
           <span id="cc-gl-indicator" class="gl-indicator" hidden></span>
         </div>
-        <!-- 2.80.0: while the food search or amount box is in use (keyboard up), a long meal folds to this one line so the search stays in view -->
+        <!-- 2.64.4: while the food search or amount box is in use (keyboard up), a long meal folds to this one line so the search stays in view -->
         <button class="meal-fold" id="cc-meal-fold" type="button" hidden aria-controls="cc-meal-items" aria-expanded="false">
           <span class="meal-fold__text" id="cc-meal-fold-text"></span>
           <span class="meal-fold__show">Show
@@ -433,7 +433,7 @@
               <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             </button>
           </div>
-          <!-- 2.81.0: Browse sits beside the search until a food is picked; then Grams and + take its place -->
+          <!-- 2.64.5: Browse sits beside the search until a food is picked; then Grams and + take its place -->
           <button class="add-row__browse" id="cc-browse-btn" type="button" aria-haspopup="dialog" aria-label="Browse foods" title="Browse foods">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
@@ -453,7 +453,7 @@
         <div class="pick-extra" id="cc-pick-extra" hidden></div>
       </div>
       <p class="disclaimer">Doses come from your ratios in Settings. This isn't medical advice: go by your own judgement and your care team.</p>
-      <!-- the spacer comes last so the line above can scroll clear of the Log Meal bar (2.77.2: it sat behind it) -->
+      <!-- the spacer comes last so the line above can scroll clear of the Log Meal bar (2.61.2: it sat behind it) -->
       <div class="sticky-log-spacer"></div>
       </div>
     </section>
@@ -663,7 +663,7 @@
       </div>
       </div>
 
-      <!-- Calories (2.79.3: its own tab; it was at the bottom of Dosing) -->
+      <!-- Calories (2.64.3: its own tab; it was at the bottom of Dosing) -->
       <div class="settings-panel" id="panel-calories" hidden>
         <div class="panel-card" id="calories-card">
           <h2 class="panel-card__title">Your details</h2>
@@ -1128,7 +1128,7 @@
       </div>
 
       <!-- Sync -->
-      <!-- 2.79.3: Sync and Data are one "Data" tab (data-seg "sync" kept so saved places and tests still work); both panels show under it -->
+      <!-- 2.64.3: Sync and Data are one "Data" tab (data-seg "sync" kept so saved places and tests still work); both panels show under it -->
       <div class="settings-panel" id="panel-sync" hidden>
         <h2 class="settings-group">Sync and account</h2>
         <div class="panel-card">
@@ -1165,7 +1165,7 @@
               <option value="combined">One entry (carbs + insulin)</option>
               <option value="split">Two entries (carbs, then insulin)</option>
             </select>
-            <!-- 2.77.2: the long option names were cut off on a phone; the Nightscout entry types are named here instead -->
+            <!-- 2.61.2: the long option names were cut off on a phone; the Nightscout entry types are named here instead -->
             <p class="panel-card__hint" style="margin:6px 0 0;">One entry is a Meal Bolus; two entries are a Carb Correction and a Correction Bolus.</p>
           </div>
           <div class="toggle-row">

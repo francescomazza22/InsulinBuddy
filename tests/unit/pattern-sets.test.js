@@ -1,4 +1,4 @@
-// The 2.111.0 backgrounds (js/pattern-sets.js): each draws for the screen, the same way every time, in the theme's colours.
+// The 2.88.0 backgrounds (js/pattern-sets.js): each draws for the screen, the same way every time, in the theme's colours.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -9,7 +9,7 @@ const read = f => fs.readFileSync(root + f, "utf8");
 const noIds = s => s.replace(/pg\d+-/g, "pg-");
 
 test("six distinct patterns, each with a name", () => {
-  assert.deepEqual(PATTERN_SET_IDS, ["contours", "pebbles", "shapes", "glow", "terrazzo", "halftone"]);   // ids kept from 2.111 so saved choices still work
+  assert.deepEqual(PATTERN_SET_IDS, ["contours", "pebbles", "shapes", "glow", "terrazzo", "halftone"]);   // ids kept from 2.88.0 so saved choices still work
   assert.deepEqual(PATTERN_SETS.map(p => p.label), ["Contours", "Pebbles", "Mosaic", "Aurora", "Terrazzo", "Halftone"]);
   assert.equal(new Set(PATTERN_SETS.map(p => p.label)).size, 6);
 });

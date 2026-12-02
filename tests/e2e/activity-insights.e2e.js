@@ -1,4 +1,4 @@
-// The "Activity and glucose" card (2.65.0): logged activities with CGM readings around them show, per activity, the change
+// The "Activity and glucose" card (2.48.0): logged activities with CGM readings around them show, per activity, the change
 // during and the lowest reading afterwards, in the person's unit; and an opened activity row shows its own glucose line.
 // AI_WIDTH (default 390), AI_UNITS=mmol, AI_DARK=1, SHOTS=<dir>.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";

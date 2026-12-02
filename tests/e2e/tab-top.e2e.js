@@ -1,4 +1,4 @@
-// 2.72.2: switching screens (Calculator / Insights / Settings) or a sub-tab opens it at the top. Before, the page kept the
+// 2.56.2: switching screens (Calculator / Insights / Settings) or a sub-tab opens it at the top. Before, the page kept the
 // scroll of the screen you came from (Francesco, 28 Oct 2026: from halfway down Settings, Insights opened halfway down).
 // Reopening the app where you left off (reopen.e2e.js) is separate and unchanged.
 // Env: TT_WIDTH (default 390).

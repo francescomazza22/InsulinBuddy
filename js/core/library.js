@@ -121,7 +121,7 @@ export function parseLibraryFile(name, text) {
         unitBased: truthy(r.unit_based) || (!!r.unit_label && parseFloat(r.grams_per_unit) > 0), unitLabel: r.unit_label || null,
         gramsPerUnit: parseFloat(r.grams_per_unit) || null,
         gi: parseFloat(r.glycemic_index) || null,
-        // 2.86.0: only a file with a source column says where figures come from; an older file leaves it as it was
+        // 2.69.0: only a file with a source column says where figures come from; an older file leaves it as it was
         ...(r.source !== undefined ? { source: foodSource(r.source) } : {})
       }));
     }

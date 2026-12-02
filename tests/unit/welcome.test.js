@@ -1,4 +1,4 @@
-// First-run welcome (2.106.0): who sees it, the order of its steps, and the dosing step's checks.
+// First-run welcome (2.84.0): who sees it, the order of its steps, and the dosing step's checks.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "../../js/welcome.js";

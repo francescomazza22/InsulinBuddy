@@ -1,4 +1,4 @@
-// 2.77.0: usual morning / evening basal doses, set in Settings > Dosing. The basal sheet starts from them, says when the dose
+// 2.61.0: usual morning / evening basal doses, set in Settings > Dosing. The basal sheet starts from them, says when the dose
 // entered differs, offers to make a new dose the usual one, and checks big changes against it.
 // Env: BU_WIDTH (default 390), BU_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";

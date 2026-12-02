@@ -1,4 +1,4 @@
-// Readable versions of the theme colours (2.68.7). Pure colour maths, used by tools/make-tokens.mjs, so every theme in light
+// Readable versions of the theme colours (2.52.6). Pure colour maths, used by tools/make-tokens.mjs, so every theme in light
 // and dark mode gets colours that meet WCAG AA by construction, whatever its base colours are. Only the lightness changes
 // (in OKLCH), so each theme keeps its hue; chroma is reduced only when a shade would fall outside sRGB.
 

@@ -8,7 +8,7 @@ const MIN = 60000, HOUR = 3600000;
 export const LOW_MGDL = 70, HIGH_MGDL = 180;
 
 const isBasal = e => !e || e.entryType === "basal" || e.mealType === "basal";
-// Logged physical activity (2.65.0) is not a meal or a dose either: no carbs, no insulin, kept out of every meal figure.
+// Logged physical activity (2.48.0) is not a meal or a dose either: no carbs, no insulin, kept out of every meal figure.
 const notMeal = e => isBasal(e) || e.entryType === "activity";
 const insulinOf = e => (Number(e.mealDose) || 0) + (Number(e.correctionDose) || 0);
 const carbsOf = e => Number(e.totalCarbs) || 0;
@@ -55,7 +55,7 @@ export function readingsBetween(sorted, t0, t1) {
 const classify = g => (g < LOW_MGDL ? "low" : g > HIGH_MGDL ? "high" : "in");
 
 /** Meals that carried insulin and a usable baseline reading. Each gets its baseline glucose. */
-// `skip` (2.67.0): an optional (entry) => boolean for meals to leave out, e.g. ones eaten near a logged activity
+// `skip` (2.50.0): an optional (entry) => boolean for meals to leave out, e.g. ones eaten near a logged activity
 // (js/activity-stats.js). Only the meals being described are skipped; neighbouring entries still count as context.
 const NO_SKIP = () => false;
 function dosedMeals(entries, sorted, { needCarbs = true, skip = NO_SKIP } = {}) {
@@ -297,7 +297,7 @@ export function lastTimesFor(entries, readings, { refId = null, name = "" } = {}
     });
 }
 
-// ------------------------------------------------------------------ 8. logged physical activity (2.65.0)
+// ------------------------------------------------------------------ 8. logged physical activity (2.48.0)
 export const ACTIVITY_AFTER_HOURS = 6;
 /**
  * Glucose around one logged activity: the reading when it started and when it ended, the change in between, and the lowest

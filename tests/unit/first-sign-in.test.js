@@ -1,4 +1,4 @@
-// 2.87.0: a brand-new device signing in must take the account's settings (ratios, target, Nightscout link...), never
+// 2.69.1: a brand-new device signing in must take the account's settings (ratios, target, Nightscout link...), never
 // replace them with its factory values. On 6 Nov 2026 a new device did exactly that.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -31,7 +31,7 @@ test("recording the factory ratios on a fresh device does not count as a setting
   const now = Date.UTC(2026, 10, 6, 15, 40);
   const s = freshDevice(now);
   assert.equal(s.settings.ratioHistory.length, 1);
-  assert.equal(s.settingsUpdatedAt, 0, "settings were not stamped (before 2.87.0 they were, and beat the cloud)");
+  assert.equal(s.settingsUpdatedAt, 0, "settings were not stamped (before 2.69.1 they were, and beat the cloud)");
   assert.equal(settingsFingerprint({ a: 1, ratioHistory: [1] }), settingsFingerprint({ a: 1 }));
 });
 
@@ -77,7 +77,7 @@ test("a device that has synced with the account keeps the newest-wins rule", () 
   const remote = cloud(now);
   const local = { ...cloud(now), settings: { ...cloud(now).settings, target: 150 }, settingsUpdatedAt: now - 1000 };
   assert.equal(neverSyncedHere(local, remote, { ownerId: "u1", userId: "u1" }), false, "marked as this account's device");
-  assert.equal(neverSyncedHere(local, remote, { ownerId: null, userId: "u1" }), false, "pre-2.87.0 device: already holds the account's meals");
+  assert.equal(neverSyncedHere(local, remote, { ownerId: null, userId: "u1" }), false, "pre-2.69.1 device: already holds the account's meals");
   const merged = mergeStates(local, remote, defaults);
   assert.equal(merged.settings.target, 150, "its newer edit still wins");
 });

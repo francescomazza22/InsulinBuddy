@@ -1,6 +1,6 @@
 import { MGDL_PER_MMOL } from "./calc.js";
 
-// A usable reading has a real time and a real value (2.68.4): a reading whose value is NaN used to be counted as IN RANGE
+// A usable reading has a real time and a real value (2.52.3): a reading whose value is NaN used to be counted as IN RANGE
 // (NaN is neither below 70 nor above 180), lifting time in range and blanking the average.
 const usable = r => !!r && Number.isFinite(r.mgdl) && Number.isFinite(r.at);
 
@@ -70,7 +70,7 @@ export function estimatedA1c(meanMgdl) {
 // The standard ADA/ATTD consensus "time in ranges" bands (Battelino et al. 2019), the same
 // breakdown Dexcom Clarity and FreeStyle LibreLink reports use. Ordered high-to-low to match
 // how those reports are conventionally displayed (very high at the top).
-// `test` decides membership (2.68.4) so the bands meet with no gaps for readings with decimals (69.5, 180.4, 53.5 used to fall
+// `test` decides membership (2.52.3) so the bands meet with no gaps for readings with decimals (69.5, 180.4, 53.5 used to fall
 // in no band, so the percentages didn't add up to 100); for whole numbers it is exactly the low-high labels. The edges match
 // glucoseSummaryStats and extendedGlucoseStats: under 70 is low, over 180 is high.
 export const TIME_IN_RANGE_BANDS = [

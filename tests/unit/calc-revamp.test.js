@@ -1,4 +1,4 @@
-// 2.81.0 Calculator revamp: the mode chip's words, the Log button's words and the day bars' mark past the target.
+// 2.64.5 Calculator revamp: the mode chip's words, the Log button's words and the day bars' mark past the target.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { modeChipLabel, logButtonLabel, doseText } from "../../js/calc-labels.js";

@@ -1,4 +1,4 @@
-// Swap foods on a meal already dosed for (2.74.0). The insulin is taken, so the carbs it covered are fixed: the person
+// Swap foods on a meal already dosed for (2.58.0). The insulin is taken, so the carbs it covered are fixed: the person
 // changes the foods (more of one, less of another, a new one) and ONE food they pick takes up whatever carbs are left,
 // so the total still matches the bolus. No insulin is worked out here: the dose never changes.
 

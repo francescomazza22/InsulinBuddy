@@ -1,4 +1,4 @@
-// Recipes vs the foods they are made of (2.86.0): link by exact name, find changed figures, update only when asked.
+// Recipes vs the foods they are made of (2.69.0): link by exact name, find changed figures, update only when asked.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { linkIngredients, staleIngredients, refreshIngredients, refreshEffect, recipesUsingFood, staleText, ingredientFood } from "../../js/recipe-check.js";

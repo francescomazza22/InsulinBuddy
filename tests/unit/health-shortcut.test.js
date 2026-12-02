@@ -34,7 +34,7 @@ test("typed two-decimal doses are kept (1.25 stays 1.25)", () => {
   assert.equal(healthShortcutPayload({ ts: TS, mealDose: 1.25, correctionDose: 0, totalCarbs: 10 }).bolus, 1.25);
 });
 
-test("after every dose: the first Shortcut still gets ONE flat dictionary (the 2.108.0 format it was built for)", () => {
+test("after every dose: the first Shortcut still gets ONE flat dictionary (the 2.85.0 format it was built for)", () => {
   const u = new URL(healthShortcutUrl({ ts: TS, mealDose: 2.5, correctionDose: 0, totalCarbs: 27.3 }));
   assert.equal(u.searchParams.get("name"), "Insulin Buddy to Health");
   assert.equal(HEALTH_SHORTCUT_NAME, "Insulin Buddy to Health");
@@ -53,7 +53,7 @@ test("once a day: the Daily Shortcut gets every entry as items, in the order giv
     { bolus: 0, basal: 18, carbs: 0, date: "2026-11-29 23:00:00" }] });
 });
 
-test("mode: off by default, 2.108.0's '1' reads as after every dose", () => {
+test("mode: off by default, 2.85.0's '1' reads as after every dose", () => {
   assert.equal(readMode(null), "off"); assert.equal(readMode("1"), "each"); assert.equal(readMode("each"), "each");
   assert.equal(readMode("nightly"), "nightly"); assert.equal(readMode("junk"), "off");
 });

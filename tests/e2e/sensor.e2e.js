@@ -1,4 +1,4 @@
-// 2.120.0: the glucose sensor being worn (days left, dial, Calculator warning, New sensor from the supplies) and sensors as a
+// 2.95.0: the glucose sensor being worn (days left, dial, Calculator warning, New sensor from the supplies) and sensors as a
 // supply. Env: SEN_WIDTH (default 390), SEN_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, localState } from "./helpers.js";
@@ -11,7 +11,7 @@ const sfx = `${W}${DARK ? "-dark" : ""}`;
 const app = await startApp(DIR, null, { "foods_data.js": FOODS_JS, "manifest.json": "{}" });
 const now = Date.now(), H = 3600000, D = 24 * H;
 const iso = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const sensor = { enabled: true, type: "libre3", wearDays: 15, graceHours: 0, startedAt: now - 14 * D - 10 * H };   // 14 h left (a 15-day sensor, 2.123.0)
+const sensor = { enabled: true, type: "libre3", wearDays: 15, graceHours: 0, startedAt: now - 14 * D - 10 * H };   // 14 h left (a 15-day sensor, 2.98.0)
 const supplies = { enabled: true, places: [{ id: "london", name: "London" }, { id: "bologna", name: "Bologna" }, { id: "travel", name: "Travel kit" }], active: "london",
   usedFrom: [{ at: now - 20 * D, place: "london" }], holiday: null,
   boxes: [{ id: "sx-early", place: "london", item: "sensors", count: 2, expiry: iso(now + 100 * D), addedAt: now - 5 * D }, { id: "sx-late", place: "london", item: "sensors", count: 1, expiry: iso(now + 300 * D), addedAt: now - 5 * D }], events: [] };

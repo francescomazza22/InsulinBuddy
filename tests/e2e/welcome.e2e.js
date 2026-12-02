@@ -1,4 +1,4 @@
-// First-run welcome and setup (2.106.0). A new device opens on it; a device already in use never does; signing in to an
+// First-run welcome and setup (2.84.0). A new device opens on it; a device already in use never does; signing in to an
 // existing account takes that account's settings (no setup); the dosing step starts empty and refuses to go on until
 // every number is typed; `?welcome` on a device in use is a preview that saves nothing.
 // WE_WIDTH (default 390), WE_DARK=1, SHOTS=<dir>.

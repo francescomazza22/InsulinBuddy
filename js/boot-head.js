@@ -17,7 +17,7 @@
   } catch (e) {}
 })();
 
-/* 2.104.0: touch or mouse layout, per device. "Mouse" when the main pointer is precise and can hover and the screen has no
+/* 2.82.2: touch or mouse layout, per device. "Mouse" when the main pointer is precise and can hover and the screen has no
    touch at all (a PC or Mac with a mouse or trackpad); anything with a touchscreen (iPhone, iPad, even with a trackpad
    attached, or a touchscreen laptop) stays "touch", so the iPad layout never changes by itself. The choice in
    Settings > General > Layout (saved on this device only, never synced) wins over the automatic one. */

@@ -1,4 +1,4 @@
-// Settings text fields match the fields around them (2.77.2): the Nightscout URL box was narrower than the dropdown
+// Settings text fields match the fields around them (2.61.2): the Nightscout URL box was narrower than the dropdown
 // below it and had no inner padding (it only got the bare input style), on every screen size, light and dark.
 import { startApp, openDevice, makeChecker } from "./harness.js";
 import { FOODS_JS } from "./helpers.js";

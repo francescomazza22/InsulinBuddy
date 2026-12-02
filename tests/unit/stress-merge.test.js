@@ -1,4 +1,4 @@
-// Stress test for merging meals (2.105.0). Random histories built the way the Calculator builds them (buildMealEntry, with
+// Stress test for merging meals (2.83.0). Random histories built the way the Calculator builds them (buildMealEntry, with
 // corrections, extras, quantity foods, treated lows), merged in random groups, nested merges, and synced between devices.
 // Rules: active insulin and carbs never change at any moment; doses add up exactly; carbs within rounding; every merged
 // entry is valid; undo gives back exactly what was there; a merge on one device carries over to another. Seeded; STRESS_N

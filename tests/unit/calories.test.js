@@ -118,7 +118,7 @@ test("eating out: an assumed kcal per meal counts the day in full (default 900);
   assert.equal(calorieRule({ eatingOutKcal: "1,5e9" }, NOW).eatingOutKcal, null);
 });
 
-test("today's bar: food logged against what is left for food once the day's extras are set aside (2.79.1)", () => {
+test("today's bar: food logged against what is left for food once the day's extras are set aside (2.64.1)", () => {
   const needed = 1675 * 1.3 + 600;   // a 60 min moderate run today
   const h = [meal(at(0, 9), 500), act(at(0, 7), 60, "run", "moderate")];
   const t = todayCalories(h, { calories: me }, NOW, 400);
@@ -135,7 +135,7 @@ test("today's bar: food logged against what is left for food once the day's extr
   assert.equal(todayCalories(h, { calories: { extras: [] } }, NOW, 0), null);   // no details, no bar
 });
 
-// 2.82.0: eating out worked out from the insulin.
+// 2.65.0: eating out worked out from the insulin.
 const eatOut = (id, ts, units, ratio, extra = {}) => ({ id, ts, mealType: "lunch", carbsUnknown: true, items: [], totalCarbs: 0, totalKcal: 0, mealDose: units, correctionDose: 0, ratioValue: ratio, ...extra });
 const corr = (id, ts, units, extra = {}) => ({ id, ts, mealType: "correction", items: [], totalCarbs: 0, totalKcal: 0, mealDose: 0, correctionDose: units, ratioValue: 9, ...extra });
 
@@ -183,7 +183,7 @@ test("a correction logged with Eating Out still on (14 Oct 20:50) is a correctio
   assert.equal(est.has("odd"), false); assert.equal(est.get("d").corrUnits, 4); assert.equal(est.get("d").kcal, 13 * 15 * 8);
   const y = calorieSummary(h, { calories: me }, { days: 3, now: NOW }).days[1];
   assert.equal(y.eatingOut, 1); assert.equal(y.food, 13 * 15 * 8);
-  // Before 2.82.0 a lone correction like that added a whole fixed meal; now it adds nothing.
+  // Before 2.65.0 a lone correction like that added a whole fixed meal; now it adds nothing.
   assert.equal(calorieSummary([odd], { calories: me }, { days: 3, now: NOW }).days[1].food, 0);
 });
 
@@ -199,7 +199,7 @@ test("no insulin, no ratio or the multiplier switched off: the fixed figure (or 
   assert.equal(calorieRule({ eatingOutMultiplier: 9 }, NOW).eatingOutMultiplier, null);
 });
 
-test("daily extras per day (2.83.0): a day starts at the usual, a changed day keeps its own counts", () => {
+test("daily extras per day (2.66.0): a day starts at the usual, a changed day keeps its own counts", () => {
   const rule = calorieRule(me, NOW);   // olive oil 2 tbsp x 119, flat white 1 x 110 = 348 usual
   const today = dayKeyOf(NOW), yday = dayKeyOf(at(1, 12));
   assert.equal(today, "2026-11-03");
@@ -235,7 +235,7 @@ test("day extras are cleaned: unknown items, bad dates and bad counts dropped; o
   assert.equal(setDayExtra(r, "2026-11-04", "flat-white", 80)["2026-11-04"]["flat-white"], 50);
 });
 
-test("a daily extra from a library food (2.89.0): a serving in grams, or one unit for a quantity food", () => {
+test("a daily extra from a library food (2.71.0): a serving in grams, or one unit for a quantity food", () => {
   const oil = { name: "Olio extravergine", kcalPer100g: 884, unitBased: false };
   assert.deepEqual((({ name, unit, kcalPerUnit, perDay, noKcal }) => ({ name, unit, kcalPerUnit, perDay, noKcal }))(extraFromFood(oil, 13.5)),
     { name: "Olio extravergine", unit: "13.5 g", kcalPerUnit: 119.3, perDay: 1, noKcal: false });
@@ -251,7 +251,7 @@ test("a daily extra from a library food (2.89.0): a serving in grams, or one uni
   assert.deepEqual(r.extras[2], { id: "extra-x", name: "Olio extravergine", unit: "13.5 g", kcalPerUnit: 119.3, perDay: 1, meals: [], days: [] });
 });
 
-test("one-off items for a day (2.91.0): added for that day only, counted, removable, reset with the day", () => {
+test("one-off items for a day (2.72.0): added for that day only, counted, removable, reset with the day", () => {
   const rule = calorieRule(me, NOW);
   const day = "2026-11-02";
   let r = calorieRule({ ...me, ...addDayOneOff(rule, day, { name: "Biscotto", unit: "piece", kcalPerUnit: 45 }, "extra-b1") }, NOW);
@@ -281,10 +281,10 @@ test("one-off items for a day (2.91.0): added for that day only, counted, remova
     { [day]: [{ id: "once-extra-1", name: "Ok", unit: "", kcalPerUnit: 10, count: 1.5 }] });
 });
 
-test("meal extras (2.94.0): mozzarella with lunch counts only on a day lunch is logged with its foods", () => {
+test("meal extras (2.74.0): mozzarella with lunch counts only on a day lunch is logged with its foods", () => {
   const withMozz = { ...me, extras: [...me.extras, { id: "mozz", name: "Mozzarella", unit: "ball", kcalPerUnit: 250, perDay: 1, meal: "lunch" }] };
   const rule = calorieRule(withMozz, NOW);
-  assert.deepEqual(rule.extras[2].meals, ["lunch"]);   // a 2.94.0 save ({ meal: "lunch" }) reads as one meal
+  assert.deepEqual(rule.extras[2].meals, ["lunch"]);   // a 2.74.0 save ({ meal: "lunch" }) reads as one meal
   assert.deepEqual(calorieRule({ ...me, extras: [{ name: "x", meal: "brunch" }] }, NOW).extras[0].meals, []);
   const lunch = ts => meal(ts, 600, { mealType: "lunch" }), dinner = ts => meal(ts, 700, { mealType: "dinner" });
   const sum = calorieSummary([lunch(at(2, 13)), dinner(at(1, 20)), meal(at(0, 13), 0, { mealType: "lunch", carbsUnknown: true, items: [], mealDose: 10, ratioValue: 9 })], { calories: withMozz }, { days: 3, now: NOW });
@@ -304,7 +304,7 @@ test("meal extras (2.94.0): mozzarella with lunch counts only on a day lunch is 
   assert.equal(dx.total, 348); assert.equal(dx.aside, 348); assert.equal(dx.withMeals, 0);
 });
 
-test("an extra across several meals (2.95.0): its amount is split evenly, each logged meal brings its share", () => {
+test("an extra across several meals (2.75.0): its amount is split evenly, each logged meal brings its share", () => {
   const coffee = { id: "cof", name: "Coffee", unit: "cup", kcalPerUnit: 110, perDay: 2, meals: ["lunch", "breakfast", "lunch", "nope"] };
   const set = { ...me, extras: [coffee] };
   const rule = calorieRule(set, NOW);
@@ -324,7 +324,7 @@ test("an extra across several meals (2.95.0): its amount is split evenly, each l
   assert.equal(extrasForDay(r3, "2026-11-02", new Set(["lunch"])).withMeals, 165);
 });
 
-test("eating out with calories typed (2.96.0): the typed figure beats the estimate, and later corrections aren't added", () => {
+test("eating out with calories typed (2.76.0): the typed figure beats the estimate, and later corrections aren't added", () => {
   const rule = calorieRule({ ...me }, NOW);
   const h = [{ id: "l", ts: at(1, 12, 31), mealType: "lunch", carbsUnknown: true, items: [], totalCarbs: 0, totalKcal: 0, mealDose: 14, correctionDose: 0, ratioValue: 7.5, knownKcal: 850.4 },
     { id: "c", ts: at(1, 13, 52), mealType: "correction", items: [], totalCarbs: 0, totalKcal: 0, mealDose: 0, correctionDose: 3, ratioValue: 7.5 }];
@@ -337,7 +337,7 @@ test("eating out with calories typed (2.96.0): the typed figure beats the estima
   assert.equal(eatingOutEstimates([{ ...h[0], knownKcal: 0 }, h[1]], rule).get("l").kcal, 1020);
 });
 
-test("extras on some weekdays only (2.98.0): other days count 0, a count set for the day still wins", () => {
+test("extras on some weekdays only (2.78.0): other days count 0, a count set for the day still wins", () => {
   // NOW is Tue 3 Nov 2026. Mozzarella Mon–Fri; flat white weekends only.
   assert.equal(weekdayOf("2026-11-03"), 2); assert.equal(weekdayOf("2026-11-01"), 0);
   const set = { ...me, extras: [
@@ -361,7 +361,7 @@ test("extras on some weekdays only (2.98.0): other days count 0, a count set for
   assert.equal(todayCalories([meal(at(0, 9), 500)], { calories: set }, NOW, 0).extras, 488);
 });
 
-test("meals logged for later (2.99.0) count only once their time has passed, with their meal extras", () => {
+test("meals logged for later (2.78.2) count only once their time has passed, with their meal extras", () => {
   const set = { ...me, extras: [...me.extras, { id: "mozz", name: "Mozzarella", unit: "ball", kcalPerUnit: 250, perDay: 1, meals: ["dinner"] }] };
   const h = [meal(at(0, 9), 400, { mealType: "breakfast" }), meal(at(0, 20), 700, { mealType: "dinner" }),
     { id: "run", ts: at(0, 19), entryType: "activity", mealType: "activity", activityType: "run", intensity: "moderate", durationMin: 60, items: [], totalCarbs: 0, totalKcal: 0 }];
@@ -379,7 +379,7 @@ test("meals logged for later (2.99.0) count only once their time has passed, wit
   assert.equal(s.days[0].logged, false); assert.equal(s.days[0].laterKcal, 700);
 });
 
-test("the day's entries for the breakdown (2.100.0): food meals, lows and eating out, in time order with their kcal", () => {
+test("the day's entries for the breakdown (2.79.0): food meals, lows and eating out, in time order with their kcal", () => {
   const h = [meal(at(0, 9), 400, { mealType: "breakfast" }), meal(at(0, 11), 60, { mealType: "snack", noInsulin: true }),
     { id: "eo", ts: at(0, 13), mealType: "lunch", carbsUnknown: true, items: [], totalCarbs: 0, totalKcal: 0, mealDose: 10, correctionDose: 0, ratioValue: 8 },
     { id: "c", ts: at(0, 14), mealType: "correction", items: [], totalCarbs: 0, totalKcal: 0, mealDose: 0, correctionDose: 2 },

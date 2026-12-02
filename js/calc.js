@@ -73,7 +73,7 @@ export function absorptionMinutesForEntry(entry, carbAbsorptionMinutes) {
   return m[band];
 }
 
-// A merged meal (2.105.0, js/merge-meals.js) sits at the time of its first part, but its insulin and carbs went in at the
+// A merged meal (2.83.0, js/merge-meals.js) sits at the time of its first part, but its insulin and carbs went in at the
 // times of the meals it was made from. For active insulin and carbs those times are what count (counting a later dose as
 // given earlier would show LESS insulin on board than there really is), so it is read as its parts, as long as its dose
 // and carbs are still exactly theirs. Once edited, the merged meal is taken as it now stands, like any edited meal.
@@ -82,7 +82,7 @@ export function activeParts(entry) {
   if (!src || src.length < 2) return [entry];
   const dose = e => (Number(e.mealDose) || 0) + (Number(e.correctionDose) || 0);
   const sumDose = src.reduce((s, e) => s + dose(e), 0), sumCarbs = src.reduce((s, e) => s + (Number(e.totalCarbs) || 0), 0);
-  // Each original's total was rounded to 0.1 g and the merged one is too, so they can differ by up to 0.05 g per meal (2.105.2:
+  // Each original's total was rounded to 0.1 g and the merged one is too, so they can differ by up to 0.05 g per meal (2.83.2:
   // a fixed 0.15 g let a merge of 4+ meals fall back to the merged time, showing too little active insulin).
   if (Math.abs(sumDose - dose(entry)) > 0.011 || Math.abs(sumCarbs - (Number(entry.totalCarbs) || 0)) > 0.051 * (src.length + 1)) return [entry];
   return src;
@@ -95,7 +95,7 @@ export function activeAt(historyIn, settings, atTime) {
   const peak = settings.insulinModel.peakMinutes;
   const carbAbs = settings.carbAbsorptionMinutes;
   const maxAbsorption = Math.max(carbAbs.high, carbAbs.medium, carbAbs.low, carbAbs.unknown);
-  // Only what can still be active, in time order (2.105.2): the totals then don't depend on how the log is ordered, so a
+  // Only what can still be active, in time order (2.83.2): the totals then don't depend on how the log is ordered, so a
   // merged meal read as its parts gives exactly the same figures as the separate meals did (a sum in another order could
   // tip a rounding at .5).
   const reach = Math.max(dia, maxAbsorption) * 60000;
@@ -182,7 +182,7 @@ const round2d = v => Math.round(v * 100) / 100;
  *   correctionTyped       default true for "manual"; false = still subject to the maximum-dose cap
  *   iob                   insulin on board, only subtracted when settings.iobAwareCorrection is on
  *   noInsulin             treating a low: carbs logged, zero insulin
- *   extraUnits            (2.84.0; signed since 2.85.0) units the person chooses to add to, or (negative) take off, the
+ *   extraUnits            (2.67.0; signed since 2.68.0) units the person chooses to add to, or (negative) take off, the
  *                         calculated dose. A negative one goes into the correction dose (like a typed subtraction) and is
  *                         limited so the dose never goes below 0. A positive one is used exactly as typed (to
  *                         2 decimals), added AFTER the rounding, the cap and any low-glucose reduction, so it never changes
@@ -201,7 +201,7 @@ export function planDose({ carbs = 0, ratio = 0, mealUnits = null, mealTyped, co
     // Signed: positive adds to the meal dose, negative takes insulin off it. (The screen types the size and picks Add or Subtract.)
     if (Number.isFinite(correctionUnits) && correctionUnits !== 0) { correctionPart = correctionUnits; correctionIsManual = true; }
   } else if (correction === "auto") {
-    // Typed text is read like every dose box (2.68.4): "7,5" is 7.5, and anything that isn't a plain positive number
+    // Typed text is read like every dose box (2.52.3): "7,5" is 7.5, and anything that isn't a plain positive number
     // ("1e3", "7,5,1", "-5") is no reading at all. parseFloat used to read "7,5" as 7 and "1e3" as 1000.
     const bg = typeof glucose === "number" ? glucose : parseDecimalInput(glucose);
     if (!isNaN(bg) && bg > 0 && settings.isf > 0) {
@@ -240,7 +240,7 @@ export function planDose({ carbs = 0, ratio = 0, mealUnits = null, mealTyped, co
   let extraDose = !noInsulin ? cleanExtraUnits(extraUnits) : 0;
   let extraInMeal = false;
   if (extraDose < 0) {
-    // Taken off by hand (2.85.0): never more than the dose there is. It goes into the correction dose, which may then be
+    // Taken off by hand (2.68.0): never more than the dose there is. It goes into the correction dose, which may then be
     // negative: the same "taken off the meal" a low reading or a typed subtraction gives, so every total stays meal + correction.
     const amount = round2d(Math.min(-extraDose, finalDose));
     correctionDose = round2d(correctionDose - amount);
@@ -272,7 +272,7 @@ export function planDose({ carbs = 0, ratio = 0, mealUnits = null, mealTyped, co
  * ratio chosen the saved meal dose is kept.
  */
 export function planEditDose({ entry, totalCarbs, ratio, glucoseText, settings, extraUnits }) {
-  // The saved extra (2.84.0) sits inside mealDose (or correctionDose when there was no meal part): take it out to get the
+  // The saved extra (2.67.0) sits inside mealDose (or correctionDose when there was no meal part): take it out to get the
   // calculated part back, then add the extra again, as typed in the sheet (extraUnits) or as saved.
   const savedExtra = cleanExtraUnits(entry.extraDose);
   // planDose puts it in the meal dose whenever there is a meal part, so a meal dose smaller than the extra means it went
@@ -292,7 +292,7 @@ export function planEditDose({ entry, totalCarbs, ratio, glucoseText, settings, 
 /** Extra units as the dose maths takes them: a finite number above 0, to 2 decimals, at most EXTRA_MAX_UNITS; else 0. */
 export const EXTRA_MAX_UNITS = 50;
 export function cleanExtraUnits(v) {
-  // Signed since 2.85.0: "-0.5" / "−0.5" take insulin off. Otherwise read like every dose box ("0,5" is 0.5).
+  // Signed since 2.68.0: "-0.5" / "−0.5" take insulin off. Otherwise read like every dose box ("0,5" is 0.5).
   let n = typeof v === "number" ? v : NaN;
   if (typeof v === "string") {
     const t = v.trim(), neg = /^[-\u2212]/.test(t);
@@ -373,7 +373,7 @@ export function buildTrendBuckets(history, days, nowMs = Date.now()) {
   for (const entry of history) {
     // Basal (long-acting) doses aren't meals or boluses: counting one would make a day with only a basal
     // dose look like a day of eating nothing, and summarizeTrends would count it as a regular meal.
-    if (entry.entryType === "basal" || entry.entryType === "activity") continue;   // logged activity (2.65.0) isn't a meal either
+    if (entry.entryType === "basal" || entry.entryType === "activity") continue;   // logged activity (2.48.0) isn't a meal either
     const b = byKey.get(dayKeyFromTs(entry.ts));
     if (!b) continue;
     inRange.push(entry);
@@ -536,7 +536,7 @@ export function ratioByBracket(entries, settings) {
  * `windowHours` after it is counted in.
  *  - Lows treated afterwards (carbs with no insulin of their own) mean the meal's insulin covered MORE carbs: they are
  *    added to the meal's carbs.
- *  - Corrections afterwards (2.68.2) mean the meal needed MORE insulin: standalone correction doses, and the correction
+ *  - Corrections afterwards (2.52.1) mean the meal needed MORE insulin: standalone correction doses, and the correction
  *    part of the next meal if it comes within the window, are added to the meal's insulin.
  * Each is credited to the most recent meal before it that was dosed by the ratio, if that meal was within the window. A
  * standalone correction in between does not break the link (meal, correction, then a low: both belong to the meal); a
@@ -577,14 +577,14 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
       if (m) { extra.set(m, (extra.get(m) || 0) + u); correctionsCounted++; correctionUnits += u; } else correctionsUnattached++;
     }
   }
-  const groups = new Map(), skipped = new Map();   // skipped: meals `skip` left out, per bracket (2.105.8)
+  const groups = new Map(), skipped = new Map();   // skipped: meals `skip` left out, per bracket (2.83.8)
   for (const e of list) {
-    // `skip` (2.67.0) leaves a meal out of the figures (e.g. one eaten near a logged activity). Low treatments are still
+    // `skip` (2.50.0) leaves a meal out of the figures (e.g. one eaten near a logged activity). Low treatments are still
     // credited to the meal before them above, so leaving a meal out never moves its lows onto another one.
     if (!ratioWasApplied(e)) continue;
     if (skip(e)) { skipped.set(e.ratioLabel || "", (skipped.get(e.ratioLabel || "") || 0) + 1); continue; }
     const key = e.ratioLabel || "";
-    // An extra chosen at the meal (2.84.0) is insulin it got beyond C/R, so it counts like a correction credited to it.
+    // An extra chosen at the meal (2.67.0) is insulin it got beyond C/R, so it counts like a correction credited to it.
     const x = cleanExtraUnits(e.extraDose);
     const own = x < 0 || (Number(e.mealDose) || 0) >= x ? x : 0;   // taken off by hand: the meal got that much less
     const r = rescue.get(e) || 0, u = (extra.get(e) || 0) + own;
@@ -635,7 +635,7 @@ export function checkDoseConsistency({ mealDose, correctionDose, finalDose, show
   return null;
 }
 
-// ---------------------------------------------------------------- basal after activity (2.72.0)
+// ---------------------------------------------------------------- basal after activity (2.56.0)
 // At Francesco's request: when he logs basal, look back at the activity he did just before and, if any moderate or hard
 // activity lasted at least as long as his rule says, suggest taking his own percentage off the dose. The percentage,
 // the look-back and the minimum length are all his settings (Settings > Dosing); the app never picks a clinical figure.

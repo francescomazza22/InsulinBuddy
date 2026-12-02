@@ -12,7 +12,7 @@ export function buildTokens(t) {
   const def = t.palette.set[t.palette.default];
   // Each palette carries light accents (acc-1..3) and dark-mode twins (acc-1-dark, acc-2-dark): Apple's system colours
   // shift brighter on black, so a theme swaps to its own dark pair when dark mode is on.
-  // Day mode shows each theme's designed colours exactly (Francesco, 2.68.8: he preferred them to the deepened 2.68.7 set).
+  // Day mode shows each theme's designed colours exactly (Francesco, 2.52.7: he preferred them to the deepened 2.52.6 set).
   // Night mode starts from the SAME day colours (not Apple's brighter night variants, which made the dose card unreadable)
   // and only changes their lightness (tools/contrast-colours.mjs): darker for the dose card and filled controls so white text
   // reads (--card-1/--card-2, --acc-fill), lighter only where the accent is text on the black page (--acc-1).

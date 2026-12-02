@@ -1,4 +1,4 @@
-// Next 2 hours (2.71.0): the Now tab shows a likely range built from what glucose did next at similar past moments,
+// Next 2 hours (2.55.0): the Now tab shows a likely range built from what glucose did next at similar past moments,
 // with its middle line, a plain caption, the track record on the last 14 days, and an explanation.
 // Env: FC_WIDTH (default 390), FC_DARK=1, FC_UNITS=mmol, SHOTS=<dir>.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";

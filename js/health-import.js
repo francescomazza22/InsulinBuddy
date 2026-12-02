@@ -1,4 +1,4 @@
-// Apple Health workouts -> activity entries (2.66.0).
+// Apple Health workouts -> activity entries (2.49.0).
 //
 // The "Health Webhook" iPhone app posts Apple Health data to the Supabase function health-webhook, which keeps each
 // delivery untouched in the health_inbox table. The app reads only the workout part of new deliveries
@@ -21,7 +21,7 @@ export const HEALTH_NOTE = "From Apple Health";
 export const UNKNOWN_INTENSITY_NOTE = `${HEALTH_NOTE} (intensity not known)`;
 // Health Webhook sends new data in pieces, so a workout and the calories burned during it can arrive in different
 // deliveries, in either order. Deliveries are therefore kept this long, calories are looked for across all of them, and
-// an import still waiting for its calories is filled in when they turn up (2.66.1).
+// an import still waiting for its calories is filled in when they turn up (2.49.1).
 export const INBOX_KEEP_MS = 2 * 24 * 3600_000;
 // Active calories per minute that separate light / moderate / hard. A rough guide (about 3 and 6 METs for an adult);
 // the result is marked as estimated and can be changed on the entry.
@@ -65,7 +65,7 @@ export function caloriesDuring(startMs, endMs, samples) {
   let total = 0, any = false;
   // Health Webhook can send the same delivery twice (seen 30 Oct 2026: two identical deliveries one second apart), and
   // calories are gathered across deliveries, so the same sample can be here more than once. Count each sample once:
-  // by its id, or, without one, by its times and value (2.75.1).
+  // by its id, or, without one, by its times and value (2.59.1).
   const seen = new Set();
   for (const s of samples || []) {
     if (!s || typeof s.value !== "number" || !Number.isFinite(s.value) || s.value < 0) continue;
@@ -140,7 +140,7 @@ export function estimatedKcal(e) {
   const kcal = Number(m[1]);
   return estimateIntensity(e.durationMin, kcal).intensity === e.intensity ? kcal : null;
 }
-/** Imports whose estimate may have counted the same calories twice (2.75.1): untouched and recent enough to re-check. */
+/** Imports whose estimate may have counted the same calories twice (2.59.1): untouched and recent enough to re-check. */
 export function mayBeDoubleCounted(e, now = Date.now()) {
   return estimatedKcal(e) != null && Number.isFinite(e.ts) && now - e.ts <= INBOX_KEEP_MS;
 }

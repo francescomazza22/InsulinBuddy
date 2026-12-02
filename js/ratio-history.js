@@ -1,5 +1,5 @@
-// Ratios over time (2.76.0).
-// 1. What each bracket was SET to: every change to a ratio in Settings is recorded in settings.ratioHistory (from 2.76.0 on;
+// Ratios over time (2.60.0).
+// 1. What each bracket was SET to: every change to a ratio in Settings is recorded in settings.ratioHistory (from 2.60.0 on;
 //    nothing earlier was ever saved). Each record is the whole set of ratios at that moment.
 // 2. What was USED: every meal dosed by a ratio already saves the ratio and the bracket's name (ratioValue, ratioLabel), so
 //    that goes back through the whole log.

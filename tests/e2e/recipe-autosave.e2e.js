@@ -1,4 +1,4 @@
-// Recipe autosave (2.84.0): Francesco: "make sure recipes are autosaved when playing with the dosage even before pressing
+// Recipe autosave (2.67.0): Francesco: "make sure recipes are autosaved when playing with the dosage even before pressing
 // save recipe". Changes reach the library without pressing anything; an unfinished new recipe survives the app closing.
 // RA_WIDTH (default 390), RA_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { planDose, planEditDose, roundDose, capDoseParts, convertGlucose } from "../../js/calc.js";
 import { parseDecimalInput } from "../../js/util.js";
 
-// --- the old calculator screen maths (app.js recompute, before 2.34.0) ---
+// --- the old calculator screen maths (app.js recompute, before 2.27.10) ---
 function oracleCalculator(i) {
   const s = i.settings;
   const carbs = i.eatingOutOn ? 0 : i.carbs;
@@ -39,7 +39,7 @@ function oracleCalculator(i) {
   const hasSomethingToLog = i.noInsulinOn ? carbs > 0 : (carbs > 0 || correctionPart > 0 || mealPart > 0);
   return { meal, corr, finalDose, requested: cap.requested, capped: cap.capped && !i.noInsulinOn, overMax: !i.noInsulinOn && cap.overMax, hasSomethingToLog };
 }
-// --- the old edit sheet maths (app.js editDoseParts, before 2.34.0) ---
+// --- the old edit sheet maths (app.js editDoseParts, before 2.27.10) ---
 function oracleEdit({ entry, totalCarbs, ratio, glucoseText, settings }) {
   let correction, correctionTyped = false;
   if (entry.noInsulin) correction = 0;

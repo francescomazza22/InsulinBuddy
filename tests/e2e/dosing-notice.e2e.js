@@ -1,4 +1,4 @@
-// 2.88.0: dosing settings that arrive from another device are never changed silently. Two devices share one cloud;
+// 2.70.0: dosing settings that arrive from another device are never changed silently. Two devices share one cloud;
 // when A changes the target, B shows one notice listing the change. A setting that doesn't decide a dose (dark mode)
 // shows nothing, and the device that made the change isn't told about its own edit.
 // DN_WIDTH (default 390), DN_DARK=1, SHOTS=<dir>.

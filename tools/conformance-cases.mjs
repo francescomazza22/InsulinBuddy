@@ -45,7 +45,7 @@ for (const [name, input] of [
   ["IOB-aware setting is ignored when editing", { entry: entry(), totalCarbs: 0, ratio: 10, glucoseText: "200", settings: S({ iobAwareCorrection: true }) }]
 ]) add("dose", `planEditDose: ${name}`, "planEditDose", input);
 
-// A meal with a correction that can also take insulin OFF (a low reading, or a typed subtraction). Added in 2.44.0.
+// A meal with a correction that can also take insulin OFF (a low reading, or a typed subtraction). Added in 2.31.0.
 for (const [name, input] of [
   ["12 u meal at 300: correction added", { carbs: 120, ratio: 10, correction: "auto", glucose: "300", settings: S({ maxDose: 25 }) }],
   ["12 u meal at 55, lowering on: a unit comes off", { carbs: 120, ratio: 10, correction: "auto", glucose: "55", settings: S({ maxDose: 25, reduceBelowTarget: true }) }],
@@ -62,7 +62,7 @@ for (const [name, input] of [
   ["treating a low ignores a reduction", { carbs: 20, ratio: 10, correction: "auto", glucose: "55", noInsulin: true, settings: S({ reduceBelowTarget: true }) }]
 ]) add("dose", `planDose: ${name}`, "planDose", input);
 add("dose", "planEditDose: a typed reduction is kept", "planEditDose", { entry: entry({ mealDose: 12, correctionDose: -1 }), totalCarbs: 120, ratio: 10, glucoseText: null, settings: S({ maxDose: 25 }) });
-// Extra insulin chosen on top of the calculated dose (2.84.0): added after rounding, cap and reduction, never altered.
+// Extra insulin chosen on top of the calculated dose (2.67.0): added after rounding, cap and reduction, never altered.
 for (const [name, input] of [
   ["extra 1 u on a 3 u meal", { carbs: 30, ratio: 10, extraUnits: 1, settings: S() }],
   ["extra 0.25 u is kept exactly", { carbs: 30, ratio: 10, extraUnits: 0.25, settings: S() }],
@@ -74,7 +74,7 @@ for (const [name, input] of [
   ["extra alone, nothing calculated", { carbs: 0, ratio: 10, extraUnits: 1, settings: S() }],
   ["extra ignored when treating a low", { carbs: 20, ratio: 10, extraUnits: 1, noInsulin: true, settings: S() }],
   ["junk extra is none", { carbs: 30, ratio: 10, extraUnits: "abc", settings: S() }],
-  ["-1 takes 1 u off a 3 u meal (2.85.0)", { carbs: 30, ratio: 10, extraUnits: -1, settings: S() }],
+  ["-1 takes 1 u off a 3 u meal (2.68.0)", { carbs: 30, ratio: 10, extraUnits: -1, settings: S() }],
   ["taking off more than the dose stops at 0", { carbs: 30, ratio: 10, extraUnits: -5, settings: S() }],
   ["taking off with a correction", { carbs: 30, ratio: 10, correction: "auto", glucose: "200", extraUnits: -1, settings: S() }],
   ["taking off with nothing calculated is nothing", { carbs: 0, ratio: 10, extraUnits: -1, settings: S() }]
@@ -213,7 +213,7 @@ for (const [n, e] of [["no id", { ...goodEntry, id: "" }], ["no time", { ...good
   add("core", `validateEntry: ${n}`, "validateEntry", e);
 add("core", "validateFood: sound", "validateFood", { name: "Rice", carbs: 28, kcal: 130, gi: 70 });
 for (const [n, f] of [["blank name", { name: " ", carbs: 5 }], ["no carbs", { name: "x" }], ["unit food without grams", { name: "Biscuit", carbs: 50, unitBased: true }]]) add("core", `validateFood: ${n}`, "validateFood", f);
-for (const [n, f] of [["source from a label", { name: "Farina", carbs: 78, source: "label" }], ["unknown source", { name: "Farina", carbs: 78, source: "guess" }]]) add("core", `validateFood: ${n}`, "validateFood", f);   // 2.86.0
+for (const [n, f] of [["source from a label", { name: "Farina", carbs: 78, source: "label" }], ["unknown source", { name: "Farina", carbs: 78, source: "guess" }]]) add("core", `validateFood: ${n}`, "validateFood", f);   // 2.69.0
 add("core", "validateRecipe: sound", "validateRecipe", { name: "Bowl", finalWeight: 300, items: [{ grams: 100, carbsPer100g: 10 }] });
 add("core", "validateRecipe: bad grams and no list", "validateRecipe", { name: "Bowl", items: [{ grams: "x" }] });
 add("core", "validateRecipe: no items", "validateRecipe", { name: "Bowl" });

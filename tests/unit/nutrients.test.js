@@ -81,7 +81,7 @@ test("a day: meals + eating out + extras, later meals not yet, gaps reported; av
   close(y.guide.fat, 70 * y.needKcal / 2000); close(y.guide.protein, 56.25);
 });
 
-test("missing figures (2.103.0): foods eaten recently first, recipes with gaps, deleted foods, extras without a breakdown", () => {
+test("missing figures (2.82.0): foods eaten recently first, recipes with gaps, deleted foods, extras without a breakdown", () => {
   const lib = [
     { id: "ban", name: "Banana", kcal: 89, protein: 1.1, fat: 0.3, salt: null },
     { id: "flour", name: "Farina", kcal: null, protein: null, fat: null, salt: null },

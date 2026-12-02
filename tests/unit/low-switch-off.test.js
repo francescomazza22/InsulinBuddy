@@ -1,4 +1,4 @@
-// 2.105.2: Treating a low switched off by hand stays off for that low only (his 16 Nov 05:31 screenshot: 66 mg/dL, still off
+// 2.83.2: Treating a low switched off by hand stays off for that low only (his 16 Nov 05:31 screenshot: 66 mg/dL, still off
 // from a switch-off the night before, because the low ended while the app was closed).
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -15,10 +15,10 @@ export const PAGE_SIZE = 60;
 export const BASAL_MAX_UNITS = 200;
 
 export const isBasalEntry = e => !!e && e.entryType === "basal";
-/** Not a meal or a bolus: a basal dose or a logged activity (2.65.0). Everything that counts meals, carbs or bolus insulin skips these. */
+/** Not a meal or a bolus: a basal dose or a logged activity (2.48.0). Everything that counts meals, carbs or bolus insulin skips these. */
 export const isNonMealEntry = e => isBasalEntry(e) || isActivityEntry(e);
 
-/** "42 meals · 28 basal doses · 5 activities" for the whole log (2.77.2: the plain entry count was called "meals"). */
+/** "42 meals · 28 basal doses · 5 activities" for the whole log (2.61.2: the plain entry count was called "meals"). */
 export function entryCountText(history) {
   let meals = 0, basal = 0, acts = 0;
   for (const e of history || []) { if (isBasalEntry(e)) basal++; else if (isActivityEntry(e)) acts++; else if (e) meals++; }
@@ -36,7 +36,7 @@ export function basalSlotForTime(ts) {
 }
 export const basalSlotLabel = slot => slot === "am" ? "Morning" : slot === "pm" ? "Evening" : "";
 
-/** The most recent logged basal dose for a slot -> { units, ts }, or null. `match` (2.112.0, optional) keeps only doses of
+/** The most recent logged basal dose for a slot -> { units, ts }, or null. `match` (2.89.1, optional) keeps only doses of
  *  the same insulin and schedule (sameBasalKind in js/basal-insulin.js), so a new insulin isn't compared with the old one. */
 export function lastBasalDose(history, slot, match = null) {
   let best = null;
@@ -57,7 +57,7 @@ const fmtUnits = n => String(Math.round(n * 100) / 100);
 export function basalDoseCheck(units, last, usual = null) {
   if (typeof units !== "number" || !isFinite(units) || units <= 0) return { level: "block", message: "Enter a dose greater than 0." };
   if (units > BASAL_MAX_UNITS) return { level: "block", message: `That is over ${BASAL_MAX_UNITS} units, which doesn't look right. Check the number.` };
-  // 2.77.0: with a usual dose set, a big jump is measured against that rather than against the last dose logged.
+  // 2.61.0: with a usual dose set, a big jump is measured against that rather than against the last dose logged.
   const ref = usual > 0 ? { units: usual, usual: true } : last;
   if (ref && ref.units > 0) {
     const diff = Math.abs(units - ref.units);
@@ -68,7 +68,7 @@ export function basalDoseCheck(units, last, usual = null) {
   return { level: "ok", message: "" };
 }
 
-// ---- Usual basal doses (2.77.0) ----
+// ---- Usual basal doses (2.61.0) ----
 // The person's own baseline for each slot, set in Settings > Dosing. The basal sheet starts from it (else from the last dose
 // logged in that slot) and says how far a typed dose is from it. Insulin Buddy never works a basal dose out itself.
 export const BASAL_BASELINE_DEFAULTS = { am: null, pm: null };
@@ -253,7 +253,7 @@ export function doseBadge(entry) {
   let meal = Number(entry && entry.mealDose) || 0, corr = Number(entry && entry.correctionDose) || 0;
   if (entry && entry.noInsulin) return { kind: "low", main: "Low treated", sub: "no insulin" };
   const total = Math.max(0, meal + corr);
-  // 2.84.0/2.85.0: a dose changed by hand is shown apart. A positive extra sits in the meal dose (or the correction dose with no
+  // 2.67.0/2.68.0: a dose changed by hand is shown apart. A positive extra sits in the meal dose (or the correction dose with no
   // meal part); an amount taken off sits in the correction dose.
   const x = Number.isFinite(Number(entry && entry.extraDose)) ? Math.round(Number(entry.extraDose) * 100) / 100 : 0;
   const xInMeal = x > 0 && meal >= x - 1e-9;

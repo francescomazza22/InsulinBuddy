@@ -1,4 +1,4 @@
-// 2.110.0: insulin pens. Units left in the bolus and basal pens, from the log, in Settings > Dosing, the basal sheet,
+// 2.87.0: insulin pens. Units left in the bolus and basal pens, from the log, in Settings > Dosing, the basal sheet,
 // the toast after logging and a notice on the Calculator when a pen runs low.
 // Env: PEN_WIDTH (default 390), PEN_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
@@ -32,7 +32,7 @@ const val = id => dev.eval(`document.getElementById(${JSON.stringify(id)}).value
 
 t.section(`SETTINGS (${W}px${DARK ? ", dark" : ""}): bolus pen counted from the log`);
 await goSettings();
-// 5 + 5 + 6 = 16u in 3 injections (the treated low takes nothing); 2.118.0: no priming counted, even with an old saved 2u -> 284u
+// 5 + 5 + 6 = 16u in 3 injections (the treated low takes nothing); 2.93.1: no priming counted, even with an old saved 2u -> 284u
 t.check("bolus status: 284u left", /^284u left/.test(await dev.text("#pen-bolus-status")), await dev.text("#pen-bolus-status"));
 t.check("detail lists injections and insulin, no priming", /3 injections, 16u of insulin\./.test(await dev.text("#pen-bolus-detail")) && !/priming/i.test(await dev.text("#pen-bolus-detail")), await dev.text("#pen-bolus-detail"));
 t.check("basal pen off: its fields hidden", await dev.eval(`document.getElementById("pen-basal-fields").hidden`));

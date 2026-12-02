@@ -1,4 +1,4 @@
-// Merging logged meals into one (2.105.0). Pure: no DOM, no app state.
+// Merging logged meals into one (2.83.0). Pure: no DOM, no app state.
 //
 // What a merged meal is: the foods of every meal, at the time of the EARLIEST one, with the insulin that was actually
 // taken added up. Nothing is recalculated: each dose was already given, so the totals are simply what went in.

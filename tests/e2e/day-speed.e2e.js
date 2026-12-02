@@ -1,4 +1,4 @@
-// Glucose > Day loading (2.72.3). Before, opening the Day view (or coming back to it after a minute) waited for a Nightscout
+// Glucose > Day loading (2.56.3). Before, opening the Day view (or coming back to it after a minute) waited for a Nightscout
 // catch-up, a row count and a whole week of readings in pages of 1000 before drawing anything. Now today draws straight from
 // the last-24-hours store the app already keeps, and any other day asks only for that day's readings.
 // Every call to the fake backend is delayed (DS_DELAY ms, default 150) to stand in for a phone network.

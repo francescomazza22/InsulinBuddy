@@ -32,15 +32,15 @@ test("saved ratio ranges with the old preset colours move to the iOS ones; custo
   assert.equal(refreshRatioColours(null), false);
 });
 
-test("2.55.0's ratio colours (too alike) move to the new distinct ones, and the six are all different", () => {
+test("2.42.0's ratio colours (too alike) move to the new distinct ones, and the six are all different", () => {
   const s = { timeRatios: [{ color: "#0C817B" }, { color: "#B25000" }, { color: "#6155F5" }, { color: "#D70015" }] };
   assert.equal(refreshRatioColours(s), true);
   assert.deepEqual(s.timeRatios.map(r => r.color), RATIO_COLOURS.slice(0, 4));
   assert.equal(new Set(RATIO_COLOURS).size, 6);
 });
 
-// 2.92.0: the vibrant themes must read by day as well as by night (the six originals show their designed colours by day,
-// Francesco's choice in 2.68.8, so they are not held to this). Night colours are checked for every theme in tokens.test.js.
+// 2.73.0: the vibrant themes must read by day as well as by night (the six originals show their designed colours by day,
+// Francesco's choice in 2.52.7, so they are not held to this). Night colours are checked for every theme in tokens.test.js.
 import { contrast } from "../../tools/contrast-colours.mjs";
 test("vibrant themes: by day buttons and accent text 4.5:1, white on both dose-card colours 3:1, and two different hues", () => {
   const vibrant = PALETTES.filter(p => p.group === "vibrant");

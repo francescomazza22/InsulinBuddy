@@ -1,5 +1,5 @@
 // An opened meal lists each food with its amount and carbs. A long name must stay readable in a narrow card
-// (2.61.0 squeezed it to one letter per line), and a quantity below 1 is never plural ("0.1 Intera", not "Interas").
+// (2.45.0 squeezed it to one letter per line), and a quantity below 1 is never plural ("0.1 Intera", not "Interas").
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, meal } from "./helpers.js";
 const DIR = new URL("../..", import.meta.url).pathname;

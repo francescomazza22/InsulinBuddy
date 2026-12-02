@@ -28,7 +28,7 @@ export function createBackend() {
   const be = {
     row: null,                       // { user_id, data, updated_at } -- the app_state table (one row per user)
     glucose: [],                     // the glucose_readings table -- many rows: { user_id, at, mgdl, direction }
-    healthInbox: [],                 // the health_inbox table (2.66.0) -- { id, user_id, received_at, payload }
+    healthInbox: [],                 // the health_inbox table (2.49.0) -- { id, user_id, received_at, payload }
     ns: { treatments: [], entries: [], nextId: 1 },
     mode: { db: "ok", ns: "ok", nsNoUpdate: false, nsNoDelete: false },
     log: [],                         // every call, for assertions
@@ -144,7 +144,7 @@ export function createBackend() {
         if (i < 0) return { data: { ok: false, code: "UPSTREAM_HTTP", status: 404, error: "Nightscout responded with HTTP 404" } };
         ns.treatments.splice(i, 1); return { data: { ok: true, status: 200, body: {} } };
       }
-      case "sensor": {   // 2.121.0: latest treatments of one sensor eventType, newest first
+      case "sensor": {   // 2.96.0: latest treatments of one sensor eventType, newest first
         if (be.mode.nsNoSensor) return { data: { ok: false, code: "UPSTREAM_HTTP", status: 404, error: "Nightscout responded with HTTP 404" } };
         const rows = ns.treatments.filter(t => t.eventType === body.eventType).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, body.count || 3);
         return { data: { ok: true, status: 200, body: rows } };
@@ -176,7 +176,7 @@ export function createBackend() {
 }
 
 // Runs in the PAGE: a stand-in for supabase-js that talks to the fake backend.
-// `mfa` (2.70.0): { verified: true } gives the account an authenticator factor; { aal: "aal2" } says this session already
+// `mfa` (2.54.0): { verified: true } gives the account an authenticator factor; { aal: "aal2" } says this session already
 // passed the code check. The fake then plays the database rule from supabase/mfa.sql: a session owing a code sees no rows and
 // can't write. The correct code is window.__mfa.code ("123456"). Without `mfa` nothing changes for older tests.
 export function fakeSupabaseSource({ userId = "user-1", email = "test@example.com", signedIn = true, delayMs = 0, mfa = null } = {}) {
@@ -292,7 +292,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
  * One headless Chrome. Options: width/height/mobile/dark/tz, `inject` (JS run
  * before the app boots -- seed localStorage, install the fake Supabase, ...),
  * `path` (page to open), `profile` (reuse a user-data-dir to keep storage).
- * `input` (2.104.0): "touch" or "mouse". Default: touch when `mobile` (phone, iPad), mouse otherwise (a PC), or IB_INPUT
+ * `input` (2.82.2): "touch" or "mouse". Default: touch when `mobile` (phone, iPad), mouse otherwise (a PC), or IB_INPUT
  * for a whole run. Touch reports a touchscreen (navigator.maxTouchPoints 5) so the app picks its touch layout, as an iPad does.
  */
 // Ask Chrome to shut itself down properly via its browser-level DevTools endpoint, then wait for the
@@ -344,10 +344,10 @@ export async function openDevice(app, { width = 390, height = 900, mobile = true
   // Headless Chrome reports no pointer at all ("pointer: none"); a PC with a mouse reports a precise pointer that can hover.
   const mouseLike = `(() => { const mm = window.matchMedia.bind(window); window.matchMedia = q => /^\\((any-)?(pointer: fine|hover: hover)\\)$/.test(String(q).trim()) ? { matches: true, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false; } } : mm(q); })();\n`;
   const touchScreen = input === "touch" ? `try { Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => 5, configurable: true }); } catch (e) {}\n` : mouseLike;
-  // 2.106.0: a brand-new device opens on the first-run welcome. Suites that aren't about it start past it (welcome: true
+  // 2.84.0: a brand-new device opens on the first-run welcome. Suites that aren't about it start past it (welcome: true
   // to see it); a suite's own inject can still remove the key.
   const skipWelcome = welcome ? "" : `try { if (!localStorage.getItem("insulinBuddy.welcomeDone")) localStorage.setItem("insulinBuddy.welcomeDone", "e2e"); } catch (e) {}\n`;
-  // 2.116.0: Settings > Dosing opens with its sections closed. Suites that use its fields start with every section open
+  // 2.92.1: Settings > Dosing opens with its sections closed. Suites that use its fields start with every section open
   // (a suite's own inject can set its own choice).
   const openDosing = `try { if (!localStorage.getItem("insulinBuddy.dosingOpen")) localStorage.setItem("insulinBuddy.dosingOpen", '{"all":true}'); } catch (e) {}\n`;
   await send("Page.addScriptToEvaluateOnNewDocument", { source: touchScreen + base + skipWelcome + openDosing + inject });

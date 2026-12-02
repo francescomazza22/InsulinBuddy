@@ -50,7 +50,7 @@ dev = await launch(JSON.stringify({ view: "nowhere", scroll: {}, at: Date.now() 
 t.check("unknown screen: calculator", (await shown(dev)) === "view-calculator");
 dev.close();
 
-// 2.68.3: Francesco: "looking at graphs in the trends tab and leave the app, it reopens half way along the meal tab. Same on
+// 2.52.2: Francesco: "looking at graphs in the trends tab and leave the app, it reopens half way along the meal tab. Same on
 // the settings page." The sub-tab wasn't remembered, so it reopened on Meals (or Dosing) at the Trends (or other) scroll.
 const activeSeg = (dev, id) => dev.eval(`(document.querySelector("#${id} .segmented__btn.is-active") || {}).dataset?.seg || null`);
 const visible = (dev, id) => dev.eval(`!document.getElementById("${id}").hidden`);

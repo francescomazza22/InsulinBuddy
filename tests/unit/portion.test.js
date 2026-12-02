@@ -81,7 +81,7 @@ test("quantity foods: whole numbers, decimals and fractions of a unit", () => {
   assert.match(parseQuantity("-1").error, /how many|greater than 0/);
 });
 
-// ---- 2.68.4: limits found by the stress test ----
+// ---- 2.52.3: limits found by the stress test ----
 import { MAX_GRAMS, MAX_QUANTITY } from "../../js/portion.js";
 test("an amount that rounds to 0 g is refused like 0; a slip of the finger is caught", () => {
   for (const s of ["0,0001", "0.04", ",01"]) assert.equal(parsePortion(s).ok, false, s);

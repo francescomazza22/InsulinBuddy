@@ -1,4 +1,4 @@
-// Activity in the statistics (2.67.0). Pure functions: no DOM, no clock, everything passed in.
+// Activity in the statistics (2.50.0). Pure functions: no DOM, no clock, everything passed in.
 //
 // Exercise lowers glucose for hours afterwards. A meal eaten shortly before or after it ends lower than the same meal on a
 // quiet day, which makes the ratio used look stronger than it really is, and pulls averages and suggested ratios with it.
@@ -32,7 +32,7 @@ export function activitySpans(entries) {
  * (entry) => true when a logged activity overlaps the time from `beforeHours` before the entry to `afterHours` after it.
  * Activities themselves, basal and anything without a time are never "near activity".
  */
-/** Real workouts (2.105.8): moderate or hard activities, pieces starting within `joinGapMin` of the previous one's end joined
+/** Real workouts (2.83.8): moderate or hard activities, pieces starting within `joinGapMin` of the previous one's end joined
  * into one (Apple Health sends one session as several), kept when they covered at least `minMinutes` in all. A short easy
  * ride (a commute) is not one: on Francesco's data every Morning meal was "near activity" because of commute rides. Light
  * activity and short pieces never count. Same joining and 30-minute default as the basal-after-activity rule. */
@@ -168,7 +168,7 @@ export function activitySummary(entries, readings, { days = 14, now = Date.now()
 }
 
 /** A meal eaten at an activity ratio (Sport…) is near an activity by definition, so the "Without activity" filter would
- * always empty those rows (2.105.6). Wraps a skip-predicate so such meals are never left out; everything else is as before. */
+ * always empty those rows (2.83.6). Wraps a skip-predicate so such meals are never left out; everything else is as before. */
 export function keepActivityRatioMeals(skip, settings) {
   const names = new Set(((settings && settings.activityRatios) || []).map(r => r && r.name).filter(Boolean));
   return e => (e && names.has(e.ratioLabel) ? false : skip(e));

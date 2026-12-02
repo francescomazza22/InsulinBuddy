@@ -11,7 +11,7 @@ const MIN = 60000, STEP = 5 * MIN, HOUR = 3600000;
 export const MODEL_STEP_MS = STEP;
 
 const isBasal = e => !e || e.entryType === "basal" || e.mealType === "basal";
-// Logged physical activity (2.65.0) is not a meal or a dose either: no carbs, no insulin, kept out of every meal figure.
+// Logged physical activity (2.48.0) is not a meal or a dose either: no carbs, no insulin, kept out of every meal figure.
 const notMeal = e => isBasal(e) || e.entryType === "activity";
 const carbsOf = e => (notMeal(e) ? 0 : Number(e.totalCarbs) || 0);
 const insulinOf = e => (notMeal(e) ? 0 : (Number(e.mealDose) || 0) + (Number(e.correctionDose) || 0));
@@ -187,7 +187,7 @@ export function cobAt(obs, offsetMin) {
 }
 
 /**
- * What is still on board, in glucose terms (2.73.0): from `now`, how far the logged insulin will still pull glucose down and
+ * What is still on board, in glucose terms (2.57.0): from `now`, how far the logged insulin will still pull glucose down and
  * the carbs not yet absorbed will still push it up, and the two together. Same maths as the rest of this file (insulin:
  * dose x correction factor x share still to act; carbs: `obs` from observedCarbs, grams left x its carb effect per gram).
  * It is the push and pull of what's logged, NOT where glucose will end up: basal, the liver and everything unlogged are

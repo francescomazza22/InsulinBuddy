@@ -1,4 +1,4 @@
-// 2.72.0: logging basal after moderate/hard activity suggests his own percentage less, and only when he taps it.
+// 2.56.0: logging basal after moderate/hard activity suggests his own percentage less, and only when he taps it.
 // Env: BA_WIDTH (default 390), BA_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, localState } from "./helpers.js";
@@ -85,7 +85,7 @@ await dev.eval(`document.querySelector('[data-edit="b0"]') && document.querySele
 t.check("edit sheet has no suggestion", !(await cardShown()));
 await close();
 
-t.section("TWO PIECES (2.72.1): a hard 25 min then a moderate 26 min, 2 min apart, count as one 51-min workout");
+t.section("TWO PIECES (2.56.1): a hard 25 min then a moderate 26 min, 2 min apart, count as one 51-min workout");
 await dev.eval(`(() => {
   const k = "insulinBuddy.v2", st = JSON.parse(localStorage.getItem(k)), base = st.history.find(h => h.id === "a1"), t = Date.now(), M = 60000;
   st.history = st.history.filter(h => h.id !== "a1");

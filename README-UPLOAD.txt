@@ -1,4 +1,4 @@
-INSULIN BUDDY 2.10.3  --  what is in this zip, and where each file goes
+INSULIN BUDDY 2.11.3  --  what is in this zip, and where each file goes
 ===========================================================================
 
 THE ONE RULE
@@ -7,11 +7,11 @@ below. Not the zip itself, and not an extra wrapping folder.
 (If your uploader only takes loose files: open the target folder in GitHub FIRST --
 for example the js folder -- then Add file > Upload files.)
 
-UPDATING FROM 2.10.2 (typed doses fix): upload these six files:
+UPDATING FROM 2.11.2 (typed doses fix): upload these six files:
   into the main folder:   index.html   style.css   app.js   sw.js   diagnose.html
   into the js folder:     util.js
 Nothing in assets/ changed, and manifest.json is untouched.
-(Coming from 2.10.1 or earlier? Upload the whole zip's contents instead.)
+(Coming from 2.11.1 or earlier? Upload the whole zip's contents instead.)
 
 LAYOUT  (repo root = what GitHub Pages serves)
 
@@ -36,7 +36,7 @@ LAYOUT  (repo root = what GitHub Pages serves)
   tests/  tools/            optional, for development only
   package.json              optional, for development only
 
-NEW IN 2.10.1: THE PICTURES MOVED INTO assets/   (a one-time tidy-up, 4 steps)
+NEW IN 2.11.1: THE PICTURES MOVED INTO assets/   (a one-time tidy-up, 4 steps)
   1. Upload the whole assets folder from this zip (it has icons/ and patterns/ inside).
      On a computer, drag the folder onto GitHub's "Upload files" page. On an iPad or iPhone,
      where folders can't be dragged: Add file > Create new file, type  assets/icons/x.txt  as
@@ -61,7 +61,7 @@ SCREEN SIZES
 
 CHECK IT WORKED  -- the easy way
   Open  <your site>/diagnose.html  in Safari.
-  GREEN = every file is the right 2.10.3 version and they all match each other.
+  GREEN = every file is the right 2.11.3 version and they all match each other.
   AMBER = fine to use, with notes (a missing picture, an icon path to fix, leftover old files).
   RED   = it names the exact file that is old, missing or in the wrong folder, and says which
           folder to put it in. (It clears only the browser's saved copy of the app's files,
@@ -80,12 +80,12 @@ ABOUT "CONTENT CREDENTIALS"
 NOT IN THIS ZIP (yours; leave them in your repo untouched)
   manifest.json     foods_data.js
 Both sit in the repo ROOT next to index.html. I do not have your real copies.
-Since 2.86.0 foods_data.js is deliberately empty ("var SEED_FOODS = [];"): your food library
+Since 2.69.0 foods_data.js is deliberately empty ("var SEED_FOODS = [];"): your food library
 comes from your account when you sign in, so a new device starts with nothing to bring back.
 Uploading this zip does not touch either file.
 
 SUPABASE (separate from GitHub)
-  Only supabase/functions/health-export/index.ts has changed since 2.5 (in 2.6.0), and it
+  Only supabase/functions/health-export/index.ts has changed since 2.5.0 (in 2.6.0), and it
   only matters if you want basal insulin in Apple Health. Deploy it from the Supabase
   dashboard: Edge Functions > health-export > paste the file > Deploy.
   Each function file is called index.ts, so keep each in its own function.

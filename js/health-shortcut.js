@@ -1,8 +1,8 @@
-// Apple Health through a Shortcut, run on the phone (2.108.0; batches and the once-a-day mode 2.109.0).
+// Apple Health through a Shortcut, run on the phone (2.85.0; batches and the once-a-day mode 2.86.0).
 //
 // A web app can't write to Apple Health, and Gluroo only writes the doses typed into Gluroo itself (everything that arrives
 // through its Nightscout link is stored as "System" and never reaches Health). So, when this device has it switched on,
-// Insulin Buddy opens a Shortcut and hands it the entries as text. Two Shortcuts, so the first one keeps working (2.109.1):
+// Insulin Buddy opens a Shortcut and hands it the entries as text. Two Shortcuts, so the first one keeps working (2.86.1):
 //   "each"    -> HEALTH_SHORTCUT_NAME, one entry:  { "bolus": 2.5, "basal": 0, "carbs": 27.3, "date": "2026-11-28 08:07:18" }
 //   "nightly" -> HEALTH_DAILY_SHORTCUT_NAME, every entry not yet sent:  { "items": [ { ...same keys... }, ... ] }  oldest first
 // Every key is always present so the Shortcut never meets a missing value. bolus = meal + correction units actually
@@ -15,7 +15,7 @@
 
 import { isLastBasalOfDay } from "./basal-insulin.js";
 
-export const HEALTH_SHORTCUT_NAME = "Insulin Buddy to Health";              // one entry (2.108.0 format)
+export const HEALTH_SHORTCUT_NAME = "Insulin Buddy to Health";              // one entry (2.85.0 format)
 export const HEALTH_DAILY_SHORTCUT_NAME = "Insulin Buddy to Health Daily"; // a list of entries
 export const HEALTH_MODE_KEY = "insulinBuddy.healthShortcut";   // "each" | "nightly"; absent = off. Off on every device by default.
 export const HEALTH_SENT_KEY = "insulinBuddy.healthSent";        // { since, ids: { entryId: ts } }
@@ -34,7 +34,7 @@ export function localStamp(ts) {
 }
 export function startOfDay(ts) { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); }
 
-/** The mode stored on this device. 2.108.0 stored "1" for "after every dose". */
+/** The mode stored on this device. 2.85.0 stored "1" for "after every dose". */
 export function readMode(raw) { return raw === "nightly" ? "nightly" : raw === "each" || raw === "1" ? "each" : "off"; }
 
 /** What goes to Health for one logged entry, or null when there is nothing to send. */
@@ -82,7 +82,7 @@ export function markSent(sent, entries, now = Date.now()) {
 }
 
 /** In "nightly" mode the batch goes when the last basal of the day is logged: the evening one when basal is taken twice a
- *  day, any basal dose when it is taken once a day (2.112.0; `plan` is settings.basalPlan). */
+ *  day, any basal dose when it is taken once a day (2.89.1; `plan` is settings.basalPlan). */
 export function triggersSend(mode, entry, plan = null) {
   if (!entry) return false;
   if (mode === "each") return !!healthShortcutPayload(entry);

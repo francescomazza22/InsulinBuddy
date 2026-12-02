@@ -1,4 +1,4 @@
-// 2.68.5 (found by the second stress round): logging a meal in the Calculator and then opening it in Edit Meal and saving it
+// 2.52.4 (found by the second stress round): logging a meal in the Calculator and then opening it in Edit Meal and saving it
 // unchanged must keep the same dose. The Calculator worked the dose out from the exact carb total (22.49 g) while Edit Meal
 // used the total rounded to 0.1 g (22.5 g); on a rounding boundary that is 2.0 u vs 2.5 u.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";

@@ -1,4 +1,4 @@
-// Stress test of the statistics (2.68.4): random histories and CGM traces (gaps, duplicates, unsorted, fractional values,
+// Stress test of the statistics (2.52.3): random histories and CGM traces (gaps, duplicates, unsorted, fractional values,
 // junk readings, clock-change days) through every statistic, checked against rules that must always hold and against simple
 // reference implementations. Seeded: a failure names its seed.
 import test from "node:test";

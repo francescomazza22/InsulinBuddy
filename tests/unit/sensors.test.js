@@ -16,7 +16,7 @@ test("sensor settings: known types set their own wear length; Other keeps the da
 });
 
 test("days left, soon, ended, grace", () => {
-  const libre = newSensor({ type: "libre3" }, NOW - 9 * DAY - 4 * H);   // 15-day sensor (2.123.0)
+  const libre = newSensor({ type: "libre3" }, NOW - 9 * DAY - 4 * H);   // 15-day sensor (2.98.0)
   let s = sensorStatus(libre, NOW);
   assert.equal(s.tracking, true);
   assert.equal(sensorLeftText(s, NOW), "5 days 20 h left");

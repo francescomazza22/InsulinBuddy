@@ -1,4 +1,4 @@
-// What changed in the settings that decide a dose (2.88.0). When a sync brings in settings from another device, the
+// What changed in the settings that decide a dose (2.70.0). When a sync brings in settings from another device, the
 // app tells you what changed, so a bad change (6 Nov 2026: factory ratios replaced the real ones) can't go unnoticed
 // before the next dose. Pure: no DOM.
 

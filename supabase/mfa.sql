@@ -1,4 +1,4 @@
--- Two-step sign-in (TOTP) enforced by the database, not only by the app (2.70.0).
+-- Two-step sign-in (TOTP) enforced by the database, not only by the app (2.54.0).
 --
 -- Once the account has a VERIFIED authenticator factor, every table the app reads or writes is visible only to a session that
 -- passed the code check (JWT claim aal = 'aal2'). A stolen password alone then gives a session that sees nothing.

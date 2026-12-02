@@ -1,4 +1,4 @@
-// Glucose > Day (2.68.0): one day's glucose with meals, corrections, low treatments, basal and activities on top.
+// Glucose > Day (2.51.0): one day's glucose with meals, corrections, low treatments, basal and activities on top.
 // DV_WIDTH (default 390), DV_DARK=1, DV_UNITS=mmol, SHOTS=<dir>.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";
 import { FOODS_JS, stateBlob, meal } from "./helpers.js";

@@ -98,7 +98,7 @@ test("daily carbs are split into meal carbs and low-treatment carbs", () => {
   assert.equal(buckets[0].mealCarbs, 0); assert.equal(buckets[0].lowCarbs, 0);
 });
 
-// ---- 2.68.2: follow-up corrections count too (Francesco: "it should include all the treating lows and the correction") ----
+// ---- 2.52.1: follow-up corrections count too (Francesco: "it should include all the treating lows and the correction") ----
 const corrAt = (ts, units) => ({ ts, mealType: "correction", noInsulin: false, totalCarbs: 0, items: [], mealDose: 0, correctionDose: units });
 test("ideal ratio: a correction after a meal means the meal needed more insulin", () => {
   // 50 g at 1:10 (5 u), then 1.5 u to correct a high 2 h later: 6.5 u matched 50 g -> 1:7.7

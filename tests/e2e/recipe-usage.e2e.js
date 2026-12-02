@@ -1,4 +1,4 @@
-// 2.68.6: in the Calculator's food list a recipe shows how many times it was used (a small bowl + "34×"), in its own tint,
+// 2.52.5: in the Calculator's food list a recipe shows how many times it was used (a small bowl + "34×"), in its own tint,
 // and logging it adds one. Before, it only said "Recipe". RU_WIDTH (default 390), RU_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, localState } from "./helpers.js";

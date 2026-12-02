@@ -31,7 +31,7 @@ Hero numerals (the dose figure, insight totals: 1.5 to 2rem) are deliberately ou
 
 A "redesign" is mostly this: new colours, a rounder or tighter radius scale, a different type scale. Structure changes (which screens exist) are separate and live in `index.html` and `app.js`.
 
-## Touch and mouse layouts (2.104.0)
+## Touch and mouse layouts (2.82.2)
 
 `js/boot-head.js` sets `html[data-input="touch"|"mouse"]` before the first paint: mouse for a precise, hovering pointer on a
 device with no touchscreen (a PC or Mac), touch for everything else (iPhone, iPad, touchscreen laptops). Settings > General >
@@ -48,6 +48,6 @@ move the iPhone or iPad. Field text uses `--fs-input` (at least 16px on touch so
 
 `design/DesignTokens.swift` has the same colours, palettes, radii, spacing and point sizes (1rem = 16pt). Liquid Glass is **not** exported: SwiftUI gets the real system material, so the CSS glass recipe is a web-only stand-in.
 
-## Screens (since 2.43.0)
+## Screens (since 2.30.0)
 
 Three tabs: **Calculator**, **Insights** (Meals, Trends, Glucose), **Settings** (Dosing, Library, Sync, Data, General). The Calculator's **Browse** sheet picks from the library. Internally the Insights view is still `view-history` / `data-target="history"` so saved places, tests and links keep working.

@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-// Charts keep their text size on wide screens (2.77.2): the Daily pattern and Glucose-after-meals charts used to be drawn
+// Charts keep their text size on wide screens (2.61.2): the Daily pattern and Glucose-after-meals charts used to be drawn
 // at phone width and stretched, so on an iPad or desktop their labels came out about twice the size of everything else.
 // Was: Doctor report > Save PDF: a real PDF is made in the app and shared (printing does nothing in a home-screen app). Was: Glucose > Statistics: the figures a FreeStyle Libre report and Gluroo show, from stored readings and logged insulin.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";

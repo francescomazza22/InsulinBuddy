@@ -202,7 +202,7 @@ test("read: an ordinary count-only read has no date filter in the URL", async ()
   assert.ok(!r.f.calls[0].url.includes("find"), r.f.calls[0].url);
 });
 
-// 2.121.0: the sensor look-up
+// 2.96.0: the sensor look-up
 test("sensor: a GET of treatments for a fixed sensor eventType only", async () => {
   const { json, f } = await run({ ...good, action: "sensor", eventType: "Sensor Change" });
   assert.equal(json.ok, true);

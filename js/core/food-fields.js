@@ -1,4 +1,4 @@
-// Small rules for food fields (2.86.0). Pure: used by the food sheet, the library file import and the tests.
+// Small rules for food fields (2.69.0). Pure: used by the food sheet, the library file import and the tests.
 
 /** Where a food's figures come from. "" = not said (stored as null). */
 export const FOOD_SOURCES = [

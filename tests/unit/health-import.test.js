@@ -82,7 +82,7 @@ test("short, broken, future or unsafe-id sessions are skipped; several come back
   assert.equal(out[0].note, "From Apple Health (intensity not known)");
 });
 
-// ---- 2.66.1: a workout and its calories can arrive in different deliveries ----
+// ---- 2.49.1: a workout and its calories can arrive in different deliveries ----
 import { awaitingIntensity, intensityUpdates, UNKNOWN_INTENSITY_NOTE, INBOX_KEEP_MS } from "../../js/health-import.js";
 
 test("an import without calories waits for them; an edited or old one doesn't", () => {
@@ -108,7 +108,7 @@ test("calories from another delivery are used when the workout is first added", 
   assert.match(a.note, /55 kcal \(intensity estimated\)/);
 });
 
-// ---- 2.75.1: Health Webhook sent the same delivery twice (30 Oct 2026, ids 24 and 25, one second apart) ----
+// ---- 2.59.1: Health Webhook sent the same delivery twice (30 Oct 2026, ids 24 and 25, one second apart) ----
 {
   const { caloriesDuring: cal, workoutsToActivities: w2a, intensityUpdates: upd, mayBeDoubleCounted, estimatedKcal } = await import("../../js/health-import.js");
   // The 10:02:48-10:09:00 ride: Apple Watch says 39 active kcal, sent as 104 samples of 0.375 kcal.
@@ -120,21 +120,21 @@ test("calories from another delivery are used when the workout is first added", 
   const session = { id: "6F401C94-C3ED-46EB-9BF8-B05F7886A916", label: "cycling", start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString() };
   const delivery = () => ({ sessions: [session], calories: samples.map(s => ({ ...s })) });
 
-  test("2.75.1: the same delivery twice counts its calories once (39 kcal, not 78)", () => {
+  test("2.59.1: the same delivery twice counts its calories once (39 kcal, not 78)", () => {
     assert.equal(Math.round(cal(start, end, [...samples, ...samples])), 39);
     const [ride] = w2a([delivery(), delivery()], { now: end + 600000 });
     assert.equal(ride.note, "From Apple Health · 39 kcal (intensity estimated)");
     assert.equal(ride.intensity, "moderate");                     // 39 kcal in 6 min = 6.5 a minute; 78 read as hard
   });
 
-  test("2.75.1: samples without an id are matched on their times and value", () => {
+  test("2.59.1: samples without an id are matched on their times and value", () => {
     const noId = samples.map(({ id, ...s }) => s);
     assert.equal(Math.round(cal(start, end, [...noId, ...noId])), 39);
     // two different samples that happen to have the same value are both counted
     assert.equal(cal(0, 10, [{ unit: "kcal", value: 1, start_time: new Date(0).toISOString(), end_time: new Date(5).toISOString() }, { unit: "kcal", value: 1, start_time: new Date(5).toISOString(), end_time: new Date(10).toISOString() }]), 2);
   });
 
-  test("2.75.1: an untouched import that was doubled is corrected; an edited one is left alone", () => {
+  test("2.59.1: an untouched import that was doubled is corrected; an edited one is left alone", () => {
     const now = end + 3600000;
     const doubled = { id: "hk-" + session.id, entryType: "activity", source: "appleHealth", ts: start, durationMin: 6, intensity: "hard", note: "From Apple Health · 78 kcal (intensity estimated)" };
     assert.equal(estimatedKcal(doubled), 78);
@@ -148,7 +148,7 @@ test("calories from another delivery are used when the workout is first added", 
     assert.equal(mayBeDoubleCounted(renamed, now), false);
   });
 
-  test("2.75.1: a correct estimate is never raised (some samples may already be tidied away)", () => {
+  test("2.59.1: a correct estimate is never raised (some samples may already be tidied away)", () => {
     const right = { id: "hk-x", entryType: "activity", source: "appleHealth", ts: start, durationMin: 6, intensity: "moderate", note: "From Apple Health · 39 kcal (intensity estimated)" };
     assert.deepEqual(upd([right], samples), []);                         // same figure: nothing to do
     assert.deepEqual(upd([right], [...samples, ...samples.map(s => ({ ...s, id: s.id + "b" }))]), []);   // more calories found: left as it is

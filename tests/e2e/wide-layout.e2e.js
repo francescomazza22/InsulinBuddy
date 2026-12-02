@@ -1,4 +1,4 @@
-// Large-screen layout (2.93.0): Trends keeps "Daily carbs" and "Daily insulin dose" side by side even with the Calories card
+// Large-screen layout (2.73.2): Trends keeps "Daily carbs" and "Daily insulin dose" side by side even with the Calories card
 // between them, short glucose insight cards pair up two to a row, the Glucose tab's four figures sit in one row and its
 // chart grows taller as it widens; and a resize redraws the charts only when the width changes, without fetching the
 // glucose readings again. Usage: [WL_WIDTH=1440] [SHOTS=<dir>] node tests/e2e/wide-layout.e2e.js

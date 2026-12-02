@@ -30,7 +30,7 @@ const MAX_TREATMENT_BYTES = 8_192;
 const MAX_RESPONSE_BYTES = 2_000_000;
 const UPSTREAM_TIMEOUT_MS = 10_000;
 const ACTIONS = ["read", "create", "update", "delete", "sensor"];
-// 2.121.0: read-only look-up of the latest sensor changes (Nightscout's SAGE uses the same treatments)
+// 2.96.0: read-only look-up of the latest sensor changes (Nightscout's SAGE uses the same treatments)
 const SENSOR_EVENTS = ["Sensor Change", "Sensor Start"];
 const EVENT_TYPES = ["Meal Bolus", "Snack Bolus", "Correction Bolus", "Carb Correction", "Note", "BG Check"];
 

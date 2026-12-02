@@ -1,5 +1,5 @@
 /* Design tokens (colour, radius, spacing, type, motion, glass) live in tokens.css, generated from design/tokens.json. */
-:root { --fs-input: max(16px, var(--rem)); }   /* 2.104.0: text in fields; 16px at least on touch so iOS never zooms in (see MOUSE LAYOUT) */
+:root { --fs-input: max(16px, var(--rem)); }   /* 2.82.2: text in fields; 16px at least on touch so iOS never zooms in (see MOUSE LAYOUT) */
 
 [hidden] { display: none !important; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -146,12 +146,12 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 
 /* ================= CALCULATOR ================= */
 .dose-card {
-  background: linear-gradient(155deg, var(--card-1) 0%, var(--card-2) 100%);   /* readable per theme and mode (tokens, 2.68.7) */
+  background: linear-gradient(155deg, var(--card-1) 0%, var(--card-2) 100%);   /* readable per theme and mode (tokens, 2.52.6) */
   color: #fff; border-radius: var(--radius-l); padding: 13px 14px var(--space-m); margin-bottom: 14px;
 }
 .dose-card__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--dose-gap); }
 .dose-card__top-right { display: flex; align-items: center; gap: var(--space-2xs); flex-shrink: 1; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: var(--space-2xs); }   /* wraps only at very large text sizes */
-.dose-card__label { font-size: var(--fs-l); font-weight: 700; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 2.64.1: card heading, bigger than the pills beside it (was --fs-2xs, too small) */
+.dose-card__label { font-size: var(--fs-l); font-weight: 700; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 2.47.1: card heading, bigger than the pills beside it (was --fs-2xs, too small) */
 .carbs-pill { background: rgba(255,255,255,0.22); padding: 3px var(--space-s); border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: 600; border: none; color: #fff; font-family: var(--font-ui); cursor: default; white-space: nowrap; }
 .carbs-pill--ratio { background: rgba(0,0,0,0.24); cursor: pointer; appearance: none; flex-shrink: 0; white-space: nowrap; }
 .dose-card__top-left { display: flex; align-items: center; gap: var(--space-xs); min-width: 0; }
@@ -164,7 +164,7 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 .glucose-pill--high { background: rgba(255,196,60,0.95); color: #6b4a00; }
 .glucose-pill--stale { opacity: 0.55; }
 .glucose-pill { cursor: pointer; }
-/* On the dose card the glucose reading sits with the carbs on the right (2.59.0), away from the "Insulin dose" label it
+/* On the dose card the glucose reading sits with the carbs on the right (2.44.2), away from the "Insulin dose" label it
    used to look like the answer to, and matches the carbs pill's size. */
 .dose-card .glucose-pill { height: var(--dose-pill-h); padding: 0 var(--space-s); font-weight: 600; gap: 0.3em; line-height: 1; }
 
@@ -191,14 +191,14 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 .dose-card__value-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); margin-bottom: var(--dose-gap); }
 .dose-card__value { display: flex; align-items: baseline; gap: var(--space-2xs); font-family: var(--font-display); font-size: calc(1.55 * var(--rem)); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .dose-card__unit { font-family: var(--font-ui); font-size: var(--fs-s); font-weight: 500; color: rgba(255,255,255,0.82); }
-/* Today's carbs against the average day (2.75.0): one quiet line at the bottom of the dose card. */
+/* Today's carbs against the average day (2.59.0): one quiet line at the bottom of the dose card. */
 button.day-carbs {
   display: flex; align-items: center; gap: var(--space-xs); width: 100%; margin: var(--space-s) 0 0; padding: 4px 0 0;
   background: none; border: none; color: rgba(255,255,255,0.88); font-family: var(--font-ui); font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent;
 }
 button.day-carbs[hidden] { display: none; }
-button.day-carbs.day-carbs--kcal { margin-top: 2px; }   /* 2.79.0: the calories bar sits right under the carbs one */
+button.day-carbs.day-carbs--kcal { margin-top: 2px; }   /* 2.64.0: the calories bar sits right under the carbs one */
 button.day-carbs[hidden] + button.day-carbs--kcal { margin-top: var(--space-s); }
 .day-carbs__today, .day-carbs__avg { white-space: nowrap; flex-shrink: 0; }
 .day-carbs__avg { text-align: right; }
@@ -288,7 +288,7 @@ html[data-theme="dark"] .dose-card button.day-carbs { color: #fff; }
 .correction-row__input:focus-within { outline: 2px solid #fff; outline-offset: 2px; background: rgba(255,255,255,0.22); }
 .correction-row__input span { padding: 0 var(--space-m); font-size: var(--fs-s); color: rgba(255,255,255,0.85); }
 /* Shown when a typed dose can't be read as a number, so the Log button is never greyed out without a reason. */
-.log-why { margin: var(--space-xs) 2px 0; font-size: var(--fs-s); color: var(--ink-soft); text-align: center; }   /* 2.77.2: was a fixed grey, dim on black at night */
+.log-why { margin: var(--space-xs) 2px 0; font-size: var(--fs-s); color: var(--ink-soft); text-align: center; }   /* 2.61.2: was a fixed grey, dim on black at night */
 .correction-row__manual-error { margin: var(--space-2xs) 0 0; padding: var(--space-2xs) var(--space-s); border-radius: var(--radius-xs); background: rgba(150, 40, 30, 0.92); color: #fff; font-size: var(--fs-s); font-weight: 600; }
 .correction-row__unit-toggle {
   padding: 0 var(--space-m); align-self: stretch; font-size: var(--fs-s); font-weight: 700; color: #fff;
@@ -315,7 +315,7 @@ html[data-theme="dark"] .dose-card button.day-carbs { color: #fff; }
    margins don't collapse away), which silently added 12px between the Active Insulin banner and
    whatever came next. Nothing in it means nothing to space. */
 .meal-items:empty { display: none; }
-/* 2.80.0: a long meal folds to one line while the food search / amount box has the keyboard up, so the search stays above it */
+/* 2.64.4: a long meal folds to one line while the food search / amount box has the keyboard up, so the search stays above it */
 .meal-fold {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); width: 100%;
   min-height: 44px; margin-bottom: var(--space-m); padding: var(--space-xs) var(--space-m);
@@ -406,7 +406,7 @@ input.meal-item__grams-input:focus { outline: none; }
 .food-pick-item__meta .c-kcal { color: var(--amber); }
 .food-pick-item__note { font-size: var(--fs-xs); font-style: italic; color: var(--ink-soft); margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .food-pick-item__badge { font-size: var(--fs-2xs); color: var(--ink-soft); background: var(--paper); padding: 2px 7px; border-radius: var(--radius-pill); flex-shrink: 0; }
-/* A recipe's badge (2.68.6): its usage count in the theme's second colour, so recipes stand out from foods. Text stays ink for contrast. */
+/* A recipe's badge (2.52.5): its usage count in the theme's second colour, so recipes stand out from foods. Text stays ink for contrast. */
 .food-pick-item__badge.food-pick-item__badge--recipe { background: color-mix(in srgb, var(--acc-2) 22%, var(--paper)); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc-2) 45%, transparent); font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
 .food-pick-item__badge--recipe svg { width: 1.1em; height: 1.1em; flex-shrink: 0; }
 
@@ -459,7 +459,7 @@ input.meal-item__grams-input:focus { outline: none; }
 .cat-dairy { background: #E8F3F7; color: #29738D; }
 .cat-beverages { background: #DCF3F0; color: #077666; }
 .cat-snacks { background: #EFE1FB; color: #7132B2; }
-.cat-other { background: #ECEAE3; color: #596776; }   /* 2.68.7: tag text deepened to 4.7:1+ on its tint, same hues */
+.cat-other { background: #ECEAE3; color: #596776; }   /* 2.52.6: tag text deepened to 4.7:1+ on its tint, same hues */
 html[data-theme="dark"] .cat-fruits, html[data-theme="dark"] .cat-vegetables, html[data-theme="dark"] .cat-grains,
 html[data-theme="dark"] .cat-protein, html[data-theme="dark"] .cat-dairy, html[data-theme="dark"] .cat-beverages,
 html[data-theme="dark"] .cat-snacks, html[data-theme="dark"] .cat-other { filter: brightness(0.85) saturate(1.1); }
@@ -500,7 +500,7 @@ html[data-theme="dark"] .cat-snacks, html[data-theme="dark"] .cat-other { filter
   background: var(--surface); box-shadow: 0 -1px 0 var(--line);
 }
 .kb-open .sheet .sheet-actions { bottom: -16px; margin-bottom: -16px; padding-bottom: var(--space-m); }    /* the keyboard covers the home-indicator area, so no extra room is needed */
-/* 2.77.4: on a phone, iOS's keyboard bar floats a little above the keys, and the sheet (which ends where the visible area
+/* 2.61.4: on a phone, iOS's keyboard bar floats a little above the keys, and the sheet (which ends where the visible area
    ends) left a strip of the screen behind showing through. A flat copy of the sheet's background, drawn below it, fills
    that strip; the keyboard covers the rest. A shadow, so it never adds to what the sheet scrolls. */
 @media (max-width: 699px) {
@@ -569,7 +569,7 @@ html[data-theme="dark"] .dose-pill--warn { color: #FBBF24; border-color: #FBBF24
 .dose-pill svg { width: 11px; height: 11px; }
 .history-entry__detail { margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--line); font-size: var(--fs-s); color: var(--ink-soft); }
 /* A food in an opened meal: the name gets its own width (at least 6em); when the amount and carbs don't fit beside it they drop to the
-   next line, kept to the right. (2.61.0 let the name shrink to nothing: one letter per line in a narrow card.) */
+   next line, kept to the right. (2.45.0 let the name shrink to nothing: one letter per line in a narrow card.) */
 .history-entry__item { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-xs); margin-bottom: var(--space-3xs); }
 .history-entry__item-name { flex: 1 1 auto; min-width: 6em; overflow-wrap: break-word; }
 .history-entry__item-amt { margin-left: auto; display: inline-flex; align-items: baseline; gap: var(--space-xs); white-space: nowrap; }
@@ -671,7 +671,7 @@ button.history-entry__swap svg { width: 16px; height: 16px; color: var(--acc-1);
 .palette-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-s); }
 .palette-card { border: 1.5px solid var(--line); border-radius: var(--radius-s); padding: var(--space-m); cursor: pointer; background: var(--surface); display: flex; flex-direction: column; gap: var(--space-xs); position: relative; }
 .palette-card.is-selected { border-color: var(--acc-1); }
-.palette-grid__group { grid-column: 1 / -1; margin: var(--space-s) 0 0; font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); }   /* 2.92.0 */
+.palette-grid__group { grid-column: 1 / -1; margin: var(--space-s) 0 0; font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); }   /* 2.73.0 */
 .palette-card__dots { display: flex; gap: var(--space-2xs); }
 .palette-card__dots span { width: 18px; height: 18px; border-radius: 50%; display: block; }
 .palette-card__name { font-size: var(--fs-s); font-weight: 600; }
@@ -774,7 +774,7 @@ input[type="number"]::-webkit-inner-spin-button {
   font-weight: 600; cursor: pointer; text-align: center;
 }
 .insulin-preset-btn--wide { grid-column: 1 / -1; }
-.insulin-preset-btn.is-active { border-color: var(--acc-1); color: var(--ink); font-weight: 700; background: rgba(var(--acc-1-rgb), 0.08); }   /* ink text: the theme colour on its own tint fell just short of 4.5:1 (2.68.7) */
+.insulin-preset-btn.is-active { border-color: var(--acc-1); color: var(--ink); font-weight: 700; background: rgba(var(--acc-1-rgb), 0.08); }   /* ink text: the theme colour on its own tint fell just short of 4.5:1 (2.52.6) */
 
 .ingredient-box { border: 1.5px solid var(--line); border-radius: var(--radius-m); padding: var(--space-m); background: var(--paper); margin-bottom: var(--space-3xs); }
 .ingredient-search-wrap { position: relative; margin-bottom: var(--space-xs); }
@@ -855,7 +855,7 @@ input[type="number"]::-webkit-inner-spin-button {
 .clinic-report-overlay {
   position: fixed; inset: 0; z-index: 500; overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  /* On screen it follows the app theme, like the doctor report (2.77.1: it used to stay white in
+  /* On screen it follows the app theme, like the doctor report (2.61.1: it used to stay white in
      dark mode). Paper is still dark-on-white: the print block below forces the light palette, and
      Save PDF reads the report with the light theme on (withLightTheme in js/pdf-report.js). */
   background: var(--paper); color: var(--ink);
@@ -913,7 +913,7 @@ html[data-theme="dark"] #bg-doodles { color: #ECEAE3; opacity: 0.07; }
 html[data-theme="dark"] #bg-abstract { opacity: 0.18; --abs-line: #6E7070; }
 #bg-abstract .l { fill: var(--abs-line); }
 
-/* PATTERN-SETS (2.111.0, redesigned 2.112.0): Contours, Pebbles, Mosaic, Aurora, Terrazzo, Halftone (js/pattern-sets.js).
+/* PATTERN-SETS (2.88.0, redesigned 2.89.1): Contours, Pebbles, Mosaic, Aurora, Terrazzo, Halftone (js/pattern-sets.js).
    A five-step ramp from the theme's first colour (0) to its second (4), as fills (r), strokes (sr) and gradient stops (g), plus
    the ink (k, softened). Mono swaps the ramp for five strengths of the ink. The Settings previews use the same classes. */
 .pattern-set .r0 { fill: color-mix(in srgb, var(--acc-1) 100%, var(--acc-2)); }
@@ -934,7 +934,7 @@ html[data-theme="dark"] #bg-abstract { opacity: 0.18; --abs-line: #6E7070; }
 .pattern-set .k { fill: var(--ink); fill-opacity: 0.55; }
 .pattern-set .ct { stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; }
 .pattern-set .ct--index { stroke-width: 1.9; }
-/* Mono (2.111.1): the ramp becomes the ink at five strengths, so the pattern keeps its light and shade. */
+/* Mono (2.89.0): the ramp becomes the ink at five strengths, so the pattern keeps its light and shade. */
 html[data-bg-pattern-tone="mono"] .pattern-set .r0 { fill: color-mix(in srgb, var(--ink) 70%, transparent); }
 html[data-bg-pattern-tone="mono"] .pattern-set .sr0 { stroke: color-mix(in srgb, var(--ink) 70%, transparent); }
 html[data-bg-pattern-tone="mono"] .pattern-set .g0 { stop-color: color-mix(in srgb, var(--ink) 70%, transparent); }
@@ -972,7 +972,7 @@ html[data-bg-pattern="abstract"][data-theme="dark"] body { background-image: url
 .pattern-card__preview--abstract { background-image: url("assets/patterns/pattern-abstract-light.svg"); background-size: 130px; }
 html[data-theme="dark"] .pattern-card__preview--abstract { background-image: url("assets/patterns/pattern-abstract-dark.svg"); }
 
-/* ================= Swap foods sheet (2.74.0) ================= */
+/* ================= Swap foods sheet (2.58.0) ================= */
 .swap-sheet__target { margin: 0 0 var(--space-xs); font-size: var(--fs-m); color: var(--ink); }
 .swap-sheet__hint { margin: 0; line-height: 1.4; }
 .swap-list { display: flex; flex-direction: column; gap: var(--space-2xs); margin: var(--space-s) 0; }
@@ -1046,7 +1046,7 @@ button.swap-result:last-child { border-bottom: none; }
   /* Pop-ups are centred cards rather than bottom drawers. */
   .sheet-backdrop { align-items: center; padding: var(--space-xl); }
   .sheet { max-width: 540px; border-radius: var(--radius-l); padding: var(--space-xl); max-height: min(88vh, calc(var(--vv-height, 100vh) - 48px)); }
-  /* Meals log: one column, newest first, reading straight down (2.93.1). A grid of cards side by side zigzagged, and
+  /* Meals log: one column, newest first, reading straight down (2.73.3). A grid of cards side by side zigzagged, and
      cards of different heights left ragged rows and holes. */
   .history-group { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1072,7 +1072,7 @@ button.swap-result:last-child { border-bottom: none; }
   .dose-card .carbs-pill { font-size: var(--fs-s); padding-left: 14px; padding-right: 14px; }
   .dose-card .glucose-pill { font-size: var(--fs-s); padding: 0 14px; }
   .dose-card__top-right { gap: 9px; }
-  /* 2.116.1: switches span the width they sit in (they used to stop at 520px, short of the cards and the page on a PC) */
+  /* 2.92.2: switches span the width they sit in (they used to stop at 520px, short of the cards and the page on a PC) */
   /* Calculator: dose and Log button on the left, held in view while you scroll the meal on the right. */
   #view-calculator { display: grid; grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); column-gap: 36px; align-items: start; }
   .calc-side { display: block; position: sticky; top: 28px; max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); overflow-y: auto; padding: 2px; margin: -2px; }
@@ -1082,7 +1082,7 @@ button.swap-result:last-child { border-bottom: none; }
   .calc-side .sticky-log-bar .btn--ghost-full { flex: 1; }
   .sticky-log-spacer { display: none; }
   .food-pick-list { max-height: max(420px, calc(100vh - 380px)); max-height: max(420px, calc(100dvh - 380px)); }
-  /* Meals log (2.93.1): one tidy list instead of a grid of cards. Each entry is one row with the same columns all the way
+  /* Meals log (2.73.3): one tidy list instead of a grid of cards. Each entry is one row with the same columns all the way
      down -- icon | name, time and ratio | foods | dose | carbs and kcal -- so doses and carbs line up, nothing is cut short
      for lack of width, and an opened meal grows in place without leaving holes beside it. */
   .history-group { gap: 6px; margin-bottom: var(--space-l); }
@@ -1108,7 +1108,7 @@ button.swap-result:last-child { border-bottom: none; }
     .history-group .history-entry__foods { grid-column: 1; margin-top: var(--space-3xs); }
   }
   /* Trends: the two charts side by side. */
-  /* `dense` lets a half-width card move up into a gap a full-width card left (2.93.0): the Calories card sits between
+  /* `dense` lets a half-width card move up into a gap a full-width card left (2.73.2): the Calories card sits between
      "Daily carbs" and "Daily insulin dose" in the page, and used to push the dose chart down a row on its own. */
   #history-trends-panel { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; column-gap: var(--space-xl); align-items: stretch; }
   #history-trends-panel > * { grid-column: 1 / -1; }
@@ -1117,7 +1117,7 @@ button.swap-result:last-child { border-bottom: none; }
   /* With a basal card, the bottom row is basal | by meal; without one, "By meal" keeps the full width. */
   #history-trends-panel > #trend-card-basal { grid-column: 1; }
   #history-trends-panel.has-basal > #trend-card-meals { grid-column: 2; }
-  /* Glucose insight cards: the short ones pair up two to a row, the charts and long tables keep the full width (2.93.0). */
+  /* Glucose insight cards: the short ones pair up two to a row, the charts and long tables keep the full width (2.73.2). */
   #history-trends-panel > #trend-insights { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; column-gap: var(--space-xl); align-items: stretch; }
   #trend-insights > * { grid-column: 1 / -1; }
   #trend-insights > .ins-card:not(.ins-card--wide) { grid-column: auto; }
@@ -1189,7 +1189,7 @@ button.swap-result:last-child { border-bottom: none; }
 .lock-screen__error { color: var(--brick); font-size: var(--fs-m); margin: -4px 0 var(--space-m); }
 #mfa-form input.mfa-code { letter-spacing: 0.25em; font-variant-numeric: tabular-nums; }
 .lock-screen__card .mfa-screen__alt { margin: var(--space-m) auto 0; }
-/* Two-step sign-in set-up sheet (2.70.0) */
+/* Two-step sign-in set-up sheet (2.54.0) */
 .totp-sheet .totp-step { margin: 0 0 var(--space-s); font-size: var(--fs-m); }
 .totp-sheet .totp-open { display: flex; width: 100%; justify-content: center; text-decoration: none; margin-bottom: var(--space-s); }
 .totp-sheet .totp-or { margin: var(--space-s) 0 var(--space-xs); }
@@ -1275,7 +1275,7 @@ html[data-theme="dark"] .undo-toast { background: var(--surface); border: 1px so
 .glucose-legend__swatch--outer { background: #3B82F6; opacity: 0.22; }
 .glucose-legend__swatch--threshold { background: none; border-top: 1.5px dashed #F59E0B; height: 0; }
 
-/* ================= Glucose > Day (2.68.0) ================= */
+/* ================= Glucose > Day (2.51.0) ================= */
 .day-nav { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-s); }
 .day-nav__label { flex: 1; text-align: center; font-weight: 700; font-size: var(--fs-l); }
 .day-nav__btn { min-width: 44px; font-size: var(--fs-l); line-height: 1; }
@@ -1327,7 +1327,7 @@ html[data-theme="dark"] .undo-toast { background: var(--surface); border: 1px so
 .cal-target { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }   /* what the day needed */
 .cal-unknown { fill: var(--ink-soft); font-size: var(--fs-xs); font-weight: 700; }
 .trend-chart.has-selection .cal-target { opacity: 0.35; }
-/* Calories balance (2.78.2): neutral colours, the same in every theme, so a day under or over never reads as an error */
+/* Calories balance (2.62.2): neutral colours, the same in every theme, so a day under or over never reads as an error */
 .cal-chart .cal-bar--over { fill: #FF9F0A; }
 .cal-chart .cal-bar--under { fill: #30B0C7; }
 .cal-chart .cal-bar--eaten { fill: #8E8E93; }
@@ -1382,7 +1382,7 @@ details.cal-how[open] > summary::after { content: " \2039"; }
 .rtrend__track--double .rtrend__bar--ideal { top: 11px; }
 .trend-legend__tick { display: inline-block; width: 3px; height: 12px; border-radius: 2px; background: var(--ink); margin-right: var(--space-2xs); vertical-align: -2px; }
 .history-entry__ratio { margin: var(--space-2xs) 0 0; font-size: var(--fs-s); color: var(--ink-soft); }
-/* Ratio over time (2.76.0) */
+/* Ratio over time (2.60.0) */
 .ratio-time-chips { display: flex; flex-wrap: wrap; gap: var(--space-2xs); margin: var(--space-3xs) 0 var(--space-s); }
 .ratio-time-dash, .ratio-time__dash { display: inline-block; width: 16px; height: 0; border-top: 2px dashed var(--ink); margin-right: 5px; vertical-align: 3px; }
 #ratio-time-legend { flex-wrap: wrap; gap: var(--space-2xs) var(--space-m); }
@@ -1418,7 +1418,7 @@ details.cal-how[open] > summary::after { content: " \2039"; }
 }
 .basal-add-btn svg { width: 14px; height: 14px; color: var(--acc-1); }
 .basal-add-btn:active { background: var(--paper); }
-/* 2.65.0: two buttons (Basal, Activity). When the row is too narrow for both beside a usable search box (a small phone, large
+/* 2.48.0: two buttons (Basal, Activity). When the row is too narrow for both beside a usable search box (a small phone, large
    text), the buttons wrap onto their own line and share it, rather than squeezing the search to nothing. */
 .history-search--row { flex-wrap: wrap; row-gap: var(--space-xs); }
 .history-search--row input { flex: 1 1 110px; }
@@ -1429,7 +1429,7 @@ details.cal-how[open] > summary::after { content: " \2039"; }
 .history-entry--basal { border-left-color: #356E9C; }
 .dose-pill--basal { background: #356E9C; color: #fff; }
 
-/* ================= Physical activity (2.65.0) =================
+/* ================= Physical activity (2.48.0) =================
    #0E7C86: white text on it clears the 4.5:1 contrast minimum (about 5:1), like the basal blue. */
 .history-entry--activity { border-left-color: #0E7C86; }
 .dose-pill--activity { background: #0E7C86; color: #fff; }
@@ -1466,7 +1466,7 @@ details.cal-how[open] > summary::after { content: " \2039"; }
 }
 .basal-step:active { background: var(--paper); }
 .basal-hint { font-size: var(--fs-s); color: var(--ink-soft); margin: 5px 0 0; }
-/* Usual basal doses (2.77.0) */
+/* Usual basal doses (2.61.0) */
 .basal-hint--off b { color: var(--ink); font-weight: 700; }
 button.basal-usual-link { appearance: none; background: none; border: none; padding: 0; margin: 0; font: inherit; font-weight: 600; color: var(--acc-1); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .basal-usual-muted { color: var(--ink-soft); }
@@ -1475,7 +1475,7 @@ button.basal-usual-link { appearance: none; background: none; border: none; padd
 .basal-usual-grid .field { margin-bottom: 0; }
 .panel-card__hint.basal-usual-status { margin: var(--space-s) 0 0; }
 .basal-usual-grid input { min-width: 0; }
-/* Calories (2.78.0) */
+/* Calories (2.62.0) */
 .cal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-m); margin-top: var(--space-xs); min-width: 0; }
 .cal-grid > * { min-width: 0; }
 .cal-grid .field { margin-bottom: 0; }
@@ -1490,7 +1490,7 @@ button.basal-usual-link { appearance: none; background: none; border: none; padd
 input.cal-extra__name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
 button.cal-extra__remove { flex: none; width: 36px; height: 36px; border-radius: var(--radius-s); border: none; background: transparent; color: var(--ink-soft); font-size: var(--fs-l); line-height: 1; cursor: pointer; }
 .cal-extra__nums { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-s); margin-top: var(--space-xs); min-width: 0; }
-.cal-extra__cell { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3xs); min-width: 0; }   /* grid, not a flex column: the clear X sets an inline flex width, which a column would read as a height (2.78.1) */
+.cal-extra__cell { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3xs); min-width: 0; }   /* grid, not a flex column: the clear X sets an inline flex width, which a column would read as a height (2.62.1) */
 .cal-extra__cell span { color: var(--ink-soft); font-size: var(--fs-xs); }
 .panel-card .cal-extra__cell input[type="text"] { width: 100%; min-width: 0; box-sizing: border-box; padding: 0 14px; }
 .panel-card input.cal-extra__name[type="text"] { padding: 0 14px; }
@@ -1499,10 +1499,10 @@ button.cal-extra__remove { flex: none; width: 36px; height: 36px; border-radius:
 .trend-legend__dot--extras { background: var(--acc-1); opacity: 0.45; }
 .cal-legend-mark { display: inline-block; width: 12px; height: 2px; border-radius: 1px; background: var(--ink); vertical-align: middle; margin-right: 5px; }
 .basal-error { font-size: var(--fs-m); font-weight: 600; color: var(--brick); margin: var(--space-2xs) 0 0; }
-/* Basal insulin and schedule (2.112.0) */
+/* Basal insulin and schedule (2.89.1) */
 #basal-plan-perday .segmented__btn, #basal-plan-once .segmented__btn { white-space: normal; }
 .basal-insulin-row select { width: 100%; }
-/* Insulin pens (2.110.0): units left in the basal sheet, the Settings cards and the Calculator notice */
+/* Insulin pens (2.87.0): units left in the basal sheet, the Settings cards and the Calculator notice */
 .basal-pen { font-size: var(--fs-s); color: var(--ink-soft); margin: var(--space-2xs) 0 0; }
 .basal-pen--low { color: var(--brick); font-weight: 600; }
 .pen-status { font-size: var(--fs-l); font-weight: 600; color: var(--ink); margin: var(--space-s) 0 var(--space-2xs); }
@@ -1514,7 +1514,7 @@ button.cal-extra__remove { flex: none; width: 36px; height: 36px; border-radius:
 input.pen-started { font-family: var(--font-ui); font-size: var(--fs-input); color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius-s); padding: var(--space-s) 14px; }
 .pen-notice__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); flex-wrap: wrap; }
 .pen-notice__row + .pen-notice__row { border-top: 1px solid var(--line); padding-top: var(--space-s); }
-/* 2.114.0: Needles and spare pens (Settings > Dosing) and their sheets */
+/* 2.91.0: Needles and spare pens (Settings > Dosing) and their sheets */
 .supply-where { margin-bottom: var(--space-2xs); }
 .supply-where .segmented__btn:disabled { opacity: 0.5; cursor: default; }
 .supply-where-hint { margin-top: var(--space-2xs); }
@@ -1558,7 +1558,7 @@ input.supply-date { width: 100%; max-width: 16em; -webkit-appearance: none; appe
 .supply-card .supply-actions { flex-wrap: nowrap; margin-bottom: 0; }
 .supply-card .supply-actions .btn { flex: 1 1 0; min-width: 0; padding-left: var(--space-xs); padding-right: var(--space-xs); white-space: nowrap; }
 .supply-sheet .basal-hint { margin-bottom: var(--space-s); }
-/* 2.115.0: Start a new pen: pick the box */
+/* 2.92.0: Start a new pen: pick the box */
 .supply-picks { display: grid; gap: var(--space-xs); margin: var(--space-2xs) 0 var(--space-m); }
 .supply-picks__group { font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); margin-top: var(--space-xs); }
 button.supply-pick { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius-m); padding: var(--space-s) var(--space-m); cursor: pointer; }
@@ -1571,7 +1571,7 @@ button.supply-pick.is-active { border-color: var(--acc-1); }
    anyway) and this reminder, which is still there the moment the keyboard goes away. */
 .kb-open .sheet { padding-bottom: var(--space-l); }
 .kb-open .basal-note { display: none; }
-/* 2.72.0: "Active before this dose" suggestion in the basal sheet (his own rule in Settings > Dosing). */
+/* 2.56.0: "Active before this dose" suggestion in the basal sheet (his own rule in Settings > Dosing). */
 .basal-activity {
   margin-top: var(--space-s); padding: var(--space-s) var(--space-m); border: 1px solid var(--line); border-left: 4px solid #0E7C86;
   border-radius: var(--radius-s); background: var(--surface); font-size: var(--fs-s); color: var(--ink);
@@ -1580,7 +1580,7 @@ button.supply-pick.is-active { border-color: var(--acc-1); }
 .basal-activity .basal-activity__head { font-weight: 700; color: #0E7C86; }
 html[data-theme="dark"] .basal-activity .basal-activity__head { color: #5FC4CC; }
 .basal-activity .basal-activity__btn { width: 100%; margin-top: var(--space-2xs); }
-/* 2.77.4: compact card (it ran to five lines and a full-width button): a heading with what was done, then the suggestion
+/* 2.61.4: compact card (it ran to five lines and a full-width button): a heading with what was done, then the suggestion
    with a small button beside it. */
 .basal-activity { padding: var(--space-xs) var(--space-s); line-height: 1.35; }
 .basal-activity .basal-activity__head { margin: 0; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.04em; }
@@ -1670,10 +1670,10 @@ html[data-theme="dark"] .basal-activity .basal-activity__head { color: #5FC4CC; 
 #aiog-content > .panel-card__hint:first-child { margin-top: var(--space-s); }
 .aiog-head { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-3xs); }
 .aiog-head .aiog-h { margin: 0; }
-/* 2.77.2: the Learn-from-my-readings card heading, sized and spaced like every other card title (it was a bare h3) */
+/* 2.61.2: the Learn-from-my-readings card heading, sized and spaced like every other card title (it was a bare h3) */
 #learned-abs-card .aiog-head { margin-bottom: 14px; }
 .info-btn { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 1.5px solid var(--ink-soft); background: transparent; color: var(--ink-soft); font: italic 700 var(--fs-xs)/1 Georgia, serif; padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-.info-btn[aria-expanded="true"] { background: var(--ink-soft); color: var(--paper); }   /* 2.77.2: was white, unreadable on the light grey it gets at night */
+.info-btn[aria-expanded="true"] { background: var(--ink-soft); color: var(--paper); }   /* 2.61.2: was white, unreadable on the light grey it gets at night */
 .info-panel { font-size: var(--fs-s); color: var(--ink-soft); background: rgba(127,127,127,.1); border-radius: var(--radius-s); padding: var(--space-xs) var(--space-m); margin: var(--space-3xs) 0 var(--space-s); }
 .info-panel p { margin: 0 0 var(--space-2xs); }
 .info-panel p:last-child { margin-bottom: 0; }
@@ -1823,7 +1823,7 @@ html[data-theme="dark"] { --glass-sheet: rgba(30,36,43,0.90); }
 .lib-item__star:not(.is-fav) { color: var(--ink-soft); opacity: 0.5; }
 /* Text fields directly inside a form row fill the row (the Food Name box used to stop short). */
 .sheet .field > input[type="text"], .sheet .field > input[type="email"], .sheet .field > input[type="url"] { width: 100%; box-sizing: border-box; padding: var(--space-m); font-size: var(--fs-input); }
-/* 2.77.2: the same for a bare text field on a settings card (the Nightscout URL), which was narrower than the dropdown under it and unpadded. */
+/* 2.61.2: the same for a bare text field on a settings card (the Nightscout URL), which was narrower than the dropdown under it and unpadded. */
 .panel-card .field > input[type="text"], .panel-card .field > input[type="email"], .panel-card .field > input[type="url"] { width: 100%; box-sizing: border-box; padding: 0 14px; }
 
 /* ---- Soft scrollbars ----
@@ -1853,7 +1853,7 @@ html[data-theme="dark"] { --glass-sheet: rgba(30,36,43,0.90); }
 .meal-item__content { background: var(--surface); box-shadow: inset 0 1px 0 var(--glass-edge); }
 .meal-item { background: var(--surface); }
 
-/* 2.107.2: the current meal's rows and the Recently logged chips match the glass rows around them (same thin glass edge,
+/* 2.84.3: the current meal's rows and the Recently logged chips match the glass rows around them (same thin glass edge,
    corner and soft depth as the food list). Before, they kept the 1.5px solid border of the pre-glass look and read as a
    different kind of card. The meal row's face stays opaque (see above). */
 .meal-item { border: 1px solid var(--glass-line); border-radius: var(--radius-m); box-shadow: 0 4px 14px rgba(27,42,58,0.05); }
@@ -1977,7 +1977,7 @@ input.meal-item__grams-input { min-height: 0; }
 .meal-item__remove::after, .dashed-btn::after, .switch::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap)); height: max(100%, var(--tap)); transform: translate(-50%, -50%);
 }
-/* The background circles already use ::after for their ring, so their touch layer is ::before (2.57.0). */
+/* The background circles already use ::after for their ring, so their touch layer is ::before (2.44.0). */
 .bg-swatch::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap)); height: max(100%, var(--tap)); transform: translate(-50%, -50%); }
 .segmented__btn { min-height: 38px; }
 [data-restore] { min-height: 36px; padding-left: 14px; padding-right: 14px; }
@@ -2015,7 +2015,7 @@ html[data-theme="dark"] :is(.c-kcal) { color: #F0BE5E; }
 .history-entry { align-items: center; min-height: 76px; }
 .history-entry__foods .gl-indicator { margin-left: var(--space-2xs); vertical-align: 1px; }
 
-/* ================= TIDY: one rhythm on the Calculator and in the log (2.52.0) =================
+/* ================= TIDY: one rhythm on the Calculator and in the log (2.39.2) =================
    One gap between every row of the dose card, one compact scale inside it (28px pills, 38px Add/Subtract switch,
    44px number box), grams that hug their number, and a GI chip that never splits across two lines. */
 
@@ -2064,7 +2064,7 @@ input.meal-item__grams-input.is-editing { width: 64px; }
 /* On wide screens a general "inputs are body size" rule out-ranked the grams box, so its number looked bigger than the "g" beside it. */
 .app .meal-item input.meal-item__grams-input:not(.is-editing) { font-size: inherit; }
 
-/* ================= TIDY 2: the rest of the app (2.53.0) ================= */
+/* ================= TIDY 2: the rest of the app (2.40.0) ================= */
 
 /* Secondary switches (a date range, a sub-view, Foods/Recipes) are slimmer and quieter than the main tabs above
    them, so a screen never shows two or three identical heavy bars stacked on top of each other. */
@@ -2142,14 +2142,14 @@ input.has-clear--compact { padding-left: 28px !important; padding-right: 28px !i
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible, select:focus-visible, textarea:focus-visible {
   outline: none; border-color: var(--acc-1); box-shadow: 0 0 0 3px rgba(var(--acc-1-rgb), 0.2);
 }
-/* 2.77.4: written with the same :not() chain as the rule above so it actually outranks it; at (0,2,1) it lost, and the
+/* 2.61.4: written with the same :not() chain as the rule above so it actually outranks it; at (0,2,1) it lost, and the
    number inside a unit box (the basal dose, a correction, a meal's grams) drew a second ring inside the box's own. */
 .field__row input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
 .correction-row__input input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
 input.meal-item__grams-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible { box-shadow: none; }
 .field__row:focus-within { border-color: var(--acc-1); box-shadow: 0 0 0 3px rgba(var(--acc-1-rgb), 0.2); }
 
-/* Edit Meal (2.53.3): the "This entry is" switch fits four choices on one line, the time box is full width like every
+/* Edit Meal (2.40.3): the "This entry is" switch fits four choices on one line, the time box is full width like every
    other field, and secondary buttons (the meal types, Cancel, Create account) are styled everywhere -- outside the
    bottom action row they used to fall back to the browser's plain white button, glaring in dark mode. */
 #em-kind .segmented__btn { white-space: nowrap; font-size: var(--fs-s); padding-left: var(--space-3xs); padding-right: var(--space-3xs); }
@@ -2165,7 +2165,7 @@ input[type="datetime-local"], input[type="date"] {
 }
 input[type="datetime-local"]::-webkit-date-and-time-value, input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
-/* Ratio picker (2.53.5): every row on one line. The name stays whole; the time and days shrink with "…" when space runs
+/* Ratio picker (2.40.5): every row on one line. The name stays whole; the time and days shrink with "…" when space runs
    out (the full text is in the tooltip), and the ratio never wraps. */
 .ratio-picker__item { gap: var(--space-s); }
 .ratio-picker__name { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
@@ -2179,7 +2179,7 @@ input[type="datetime-local"]::-webkit-date-and-time-value, input[type="date"]::-
 /* The two colour dots sit centred above the theme name. */
 .palette-card__dots { justify-content: center; }
 
-/* ================= General tab, top (2.53.6) =================
+/* ================= General tab, top (2.40.6) =================
    Background: a row of even circles led by "Theme default", the picked one ringed in the accent colour.
    Pattern: a real sub-heading, the quieter size switch and a short note with room around it.
    Appearance switches: one even spacing, each note tucked under its own switch. */
@@ -2203,19 +2203,19 @@ input[type="datetime-local"]::-webkit-date-and-time-value, input[type="date"]::-
 #panel-general .toggle-hint { margin: calc(-1 * var(--space-2xs)) 0 0; padding-left: calc(17px + var(--space-xs)); padding-right: 60px; }
 .settings-divider { border-top: 1px solid var(--line); margin: var(--space-m) 0; }
 
-/* Recipe editor (2.53.8): a one-line hint under the ingredient search when + can't add yet, and a red edge on a gram
+/* Recipe editor (2.40.8): a one-line hint under the ingredient search when + can't add yet, and a red edge on a gram
    amount that isn't a number. */
 .ingredient-hint { flex: 0 0 100%; margin: var(--space-xs) 0 0; font-size: var(--fs-s); color: var(--amber); }
 input.ingredient-row__input.is-invalid { border-color: var(--brick); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brick) 20%, transparent); }
 
-/* Portions of a recipe (2.54.0): a row of quiet chips under the Grams box (1/2 ... 1/8, slices) and one line saying what
+/* Portions of a recipe (2.41.0): a row of quiet chips under the Grams box (1/2 ... 1/8, slices) and one line saying what
    the amount works out to, or why it can't be added. */
 .portion { margin: calc(-1 * var(--space-2xs)) 0 var(--space-s); }
 .portion__chips { display: flex; flex-wrap: nowrap; gap: var(--space-2xs); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 calc(-1 * var(--space-3xs)); padding: 2px var(--space-3xs); }
 .portion__chips::-webkit-scrollbar { display: none; }
 .portion__chip { flex: 0 0 auto; }
 .portion__chips:empty { display: none; }
-/* 2.77.2: the activity sheet has only five durations; they overflowed a phone by a few pixels and the last one looked cut off.
+/* 2.61.2: the activity sheet has only five durations; they overflowed a phone by a few pixels and the last one looked cut off.
    Let them share the row (and wrap on a very narrow screen) instead of scrolling. */
 .portion__chips.activity-chips { flex-wrap: wrap; overflow-x: visible; }
 .portion__chips.activity-chips .portion__chip.portion__chip { flex: 1 1 auto; padding: 0 var(--space-xs); }   /* tighter, so all five fit one row on a phone */
@@ -2229,7 +2229,7 @@ input.ingredient-row__input.is-invalid { border-color: var(--brick); box-shadow:
 .portion__note.is-error { color: var(--amber); }
 .meal-item__portion { font-weight: 600; color: var(--ink); }
 
-/* ================= READABLE DOSE CARD AT NIGHT (2.68.7, night only since 2.68.8) =================
+/* ================= READABLE DOSE CARD AT NIGHT (2.52.6, night only since 2.52.7) =================
    By day the card is exactly as designed. At night its colours are the day colours made darker (--card-1/--card-2 from the
    tokens), what sits on it is darker rather than a white wash, and its text is solid white, so every theme passes WCAG AA
    (tests/e2e/contrast.e2e.js). */
@@ -2237,7 +2237,7 @@ html[data-theme="dark"] .dose-card .carbs-pill:not(.carbs-pill--ratio), html[dat
 html[data-theme="dark"] .dose-card .pill-btn:not(.is-active), html[data-theme="dark"] .dose-card .glucose-guide-btn,
 html[data-theme="dark"] .dose-card .correction-row__unit-toggle, html[data-theme="dark"] .dose-card .correction-row__input { background: rgba(0,0,0,0.18); }
 html[data-theme="dark"] .dose-card .correction-row__input:focus-within { background: rgba(0,0,0,0.26); }
-/* 2.72.4: the live glucose pill keeps its warning look at night (the dark wash above hid it: dark brown on dark red). */
+/* 2.56.4: the live glucose pill keeps its warning look at night (the dark wash above hid it: dark brown on dark red). */
 html[data-theme="dark"] .dose-card .glucose-pill.glucose-pill--high { background: rgba(255,196,60,0.95); color: #5a3e00; }
 html[data-theme="dark"] .dose-card .glucose-pill.glucose-pill--low { background: rgba(255,255,255,0.95); color: #D70015; }
 html[data-theme="dark"] .dose-card .carbs-pill.carbs-pill--ratio { background: rgba(0,0,0,0.32); }
@@ -2247,7 +2247,7 @@ html[data-theme="dark"] .dose-card #cc-eating-out-row label, html[data-theme="da
 html[data-theme="dark"] .dose-card .correction-row__iob-note, html[data-theme="dark"] .dose-card .correction-row__input span,
 html[data-theme="dark"] .dose-card .dose-card__no-insulin-note { color: #fff; }
 
-/* Night-mode versions of colours that were made for a light background (2.68.7). */
+/* Night-mode versions of colours that were made for a light background (2.52.6). */
 html[data-theme="dark"] .gl-indicator--low { color: #7FD8A4; border-color: #2E5A43; background: #13261C; }
 html[data-theme="dark"] .gl-indicator--medium { color: #FFD27A; border-color: #5E4A1E; background: #2A2111; }
 html[data-theme="dark"] .gl-indicator--high { color: #FF9C93; border-color: #6B2C27; background: #2E1513; }
@@ -2255,11 +2255,11 @@ html[data-theme="dark"] .btn--danger-solid { background: #D70015; }   /* the nig
 html[data-theme="dark"] .hs-actions__use { color: #000; }             /* white on the bright night green was 2:1 */
 .timeline__seg--dark-text { text-shadow: none; }
 
-/* Settings > Dosing group headings (2.79.3): meal and correction, basal, reminders */
+/* Settings > Dosing group headings (2.64.3): meal and correction, basal, reminders */
 h2.settings-group { font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); margin: var(--space-l) var(--space-2xs) var(--space-xs); }
 .settings-panel > h2.settings-group:first-child { margin-top: var(--space-2xs); }
 
-/* ================= CALCULATOR REVAMP (2.81.0) =================
+/* ================= CALCULATOR REVAMP (2.64.5) =================
    One chip for the dose modes, active insulin inside the dose card, a mark at the average on the day bars (orange past it),
    and the food search full width until a food is picked. */
 .dose-card__value-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -2305,8 +2305,8 @@ html[data-theme="dark"] .dose-card .active-panel__sub, html[data-theme="dark"] .
   .add-row__browse { background: var(--glass-bg); border-width: 1px; border-color: var(--glass-line); box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 14px rgba(27,42,58,0.05); }
 }
 
-/* ================= CALMER DOSE CARD (2.81.1) =================
-   Francesco: the 2.81.0 card "looks very AI" (a stack of dark glassy pills, a box inside the box, orange on every theme).
+/* ================= CALMER DOSE CARD (2.64.6) =================
+   Francesco: the 2.64.5 card "looks very AI" (a stack of dark glassy pills, a box inside the box, orange on every theme).
    Now: one big dose number, outlined chips, active insulin as plain text under a hairline, and monochrome day bars
    (soft white up to the average, solid white past the mark). */
 .dose-card .dose-card__value { font-size: calc(2.7 * var(--rem)); letter-spacing: -0.02em; }
@@ -2327,7 +2327,7 @@ html[data-theme="dark"] .dose-card button.active-panel {
 .dose-card .day-carbs__draft { background: rgba(255,255,255,0.3); border-radius: 0 2px 2px 0; }
 .dose-card .day-carbs__tick { top: -4px; bottom: -4px; }
 
-/* ================= OPENED MEAL IN THE LOG (2.82.1) =================
+/* ================= OPENED MEAL IN THE LOG (2.65.1) =================
    Francesco: once a meal is opened, the dose, carbs and kcal go to the top right, beside the title, and the food lines use
    the full width underneath, with each food's kcal in its own column. The closed row is unchanged. */
 .history-entry.history-entry--meal.is-expanded {
@@ -2344,7 +2344,7 @@ html[data-theme="dark"] .dose-card button.active-panel {
 }
 .history-entry--meal.is-expanded .history-entry__item-carbs { min-width: 4.6em; }
 
-/* Today's extras sheet (2.83.0) */
+/* Today's extras sheet (2.66.0) */
 .day-extras-sheet .dx-hint { margin: 0 0 var(--space-s); }
 .dx-row { display: flex; align-items: center; gap: var(--space-s); padding: var(--space-s) 0; border-top: 1px solid var(--line); }
 .dx-row:first-child { border-top: none; }
@@ -2361,7 +2361,7 @@ button.dx-step__btn:disabled { opacity: 0.35; cursor: default; }
 .dx-actions > [hidden] + .btn { grid-column: 1 / -1; }
 .dx-links { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-s); margin-top: var(--space-s); }
 
-/* ================= EXTRA INSULIN AND RECIPE AUTOSAVE (2.84.0) ================= */
+/* ================= EXTRA INSULIN AND RECIPE AUTOSAVE (2.67.0) ================= */
 /* Extra insulin row in the dose card: − [ box units ] +, the steppers as 44px round buttons like the extras sheet. */
 .extra-row__controls { display: flex; align-items: center; gap: var(--space-xs); }
 .extra-row__controls .correction-row__input { flex: 1 1 auto; min-width: 0; }
@@ -2372,7 +2372,7 @@ button.dx-step__btn:disabled { opacity: 0.35; cursor: default; }
 }
 .extra-row__step:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 html[data-theme="dark"] .dose-card .extra-row__step { background: rgba(0,0,0,0.32); }
-/* Three mode buttons (2.105.4: Adjust went; − / + beside the dose do it) share one row. */
+/* Three mode buttons (2.83.4: Adjust went; − / + beside the dose do it) share one row. */
 .dose-card__controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dose-card__controls > [hidden] { display: none; }
 
@@ -2383,7 +2383,7 @@ html[data-theme="dark"] .dose-card .extra-row__step { background: rgba(0,0,0,0.3
 .sheet-actions .rs-autosave.is-pending { color: var(--ink); }
 .extra-row__controls .correction-row__input input { min-width: 0; width: 100%; }
 
-/* ================= − / + BESIDE THE DOSE (2.85.0) ================= */
+/* ================= − / + BESIDE THE DOSE (2.68.0) ================= */
 /* In the free space between the number and the chips: two calm outlined circles, like the Meal and Ratio chips. */
 .dose-adjust { flex: 1 1 auto; display: flex; justify-content: center; gap: var(--space-xs); min-width: 0; }
 .dose-adjust[hidden] { display: none; }
@@ -2406,7 +2406,7 @@ html[data-theme="dark"] .dose-card .extra-row__step { background: rgba(0,0,0,0.3
 .dose-card__value-row.is-adjust-below { flex-wrap: wrap; }
 .dose-card__value-row.is-adjust-below > .dose-adjust { order: 4; flex-basis: 100%; justify-content: flex-start; margin-top: var(--space-2xs); }
 
-/* Daily extras from the library (2.89.0) */
+/* Daily extras from the library (2.71.0) */
 .cal-add-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-s); }
 .xlib-list { display: flex; flex-direction: column; max-height: 52vh; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-top: var(--space-xs); }
 button.xlib-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); width: 100%; min-height: var(--tap); padding: var(--space-s) var(--space-2xs); border: none; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
@@ -2417,15 +2417,15 @@ button.xlib-row:first-child { border-top: none; }
 .xlib-sheet .dx-actions { margin-top: var(--space-s); }
 .cal-extra.is-new { background: color-mix(in srgb, var(--acc-1) 12%, transparent); transition: background 1s; border-radius: var(--radius-s); }
 
-/* Extras for any day and one-off items (2.91.0) */
+/* Extras for any day and one-off items (2.72.0) */
 .day-extras-sheet .dx-add { margin-top: var(--space-xs); }
 .dx-row.is-once .dx-row__sub { color: var(--acc-1); }
 .btn.cal-day-btn { margin-top: var(--space-s); }
 .btn.cal-day-btn[hidden] { display: none; }
 .dx-links > :only-child { grid-column: 1 / -1; }
 
-/* Extras that go with meals (2.94.0; several meals 2.95.0) */
-.cal-extra__when { display: flex; flex-direction: column; gap: var(--space-2xs); margin-top: var(--space-xs); min-width: 0; }   /* no text fields inside, so a column is safe (see 2.78.1) */
+/* Extras that go with meals (2.74.0; several meals 2.75.0) */
+.cal-extra__when { display: flex; flex-direction: column; gap: var(--space-2xs); margin-top: var(--space-xs); min-width: 0; }   /* no text fields inside, so a column is safe (see 2.62.1) */
 .cal-extra__when > span { color: var(--ink-soft); font-size: var(--fs-xs); }
 .cal-extra__meals { display: flex; flex-wrap: wrap; gap: var(--space-2xs); min-width: 0; }
 button.cal-meal-chip { position: relative; min-height: 36px; padding: 0 var(--space-s); border-radius: var(--radius-pill); border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-soft); font: inherit; font-size: var(--fs-s); font-weight: 600; cursor: pointer; }
@@ -2433,28 +2433,28 @@ button.cal-meal-chip.is-on { border-color: var(--acc-1); background: color-mix(i
 button.cal-meal-chip::after { content: ""; position: absolute; inset: -4px 0; }   /* 44pt touch target around the 36px chip */
 .cal-extra__when-text { margin: var(--space-2xs) 0 0; color: var(--ink-soft); font-size: var(--fs-xs); }
 .dx-row.is-waiting .dx-row__sub { color: var(--ink-soft); font-style: italic; }
-#cc-eating-out-row label.eatout-kcal-label { margin-top: var(--space-s); }   /* 2.96.0: calories under the dose */
+#cc-eating-out-row label.eatout-kcal-label { margin-top: var(--space-s); }   /* 2.76.0: calories under the dose */
 
-/* 2.97.0: the mode chip offering Treating a low (amber, like the low pill) or Correction (from a high reading). */
+/* 2.77.0: the mode chip offering Treating a low (amber, like the low pill) or Correction (from a high reading). */
 .dose-card .carbs-pill.carbs-pill--ratio.mode-chip.is-suggest-low,
 html[data-theme="dark"] .dose-card .carbs-pill.carbs-pill--ratio.mode-chip.is-suggest-low { background: #FBBF24; color: #5a3200; box-shadow: none; }
 .dose-card .carbs-pill.carbs-pill--ratio.mode-chip.is-suggest-high,
 html[data-theme="dark"] .dose-card .carbs-pill.carbs-pill--ratio.mode-chip.is-suggest-high { background: #fff; color: var(--card-1); box-shadow: none; }
 .dose-card .mode-chip.is-suggest-low svg, .dose-card .mode-chip.is-suggest-high svg { display: none; }
 
-/* Weekdays per extra (2.98.0) */
+/* Weekdays per extra (2.78.0) */
 .cal-extra__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2xs); min-width: 0; }
 button.cal-day-chip { padding: 0; min-width: 0; text-align: center; }
 .dx-row.is-off-day .dx-row__sub { color: var(--ink-soft); }
 
-/* 2.99.1: amber now means Treating a low is ON (it switches on by itself at a low). The high-glucose offer is an outline
+/* 2.78.3: amber now means Treating a low is ON (it switches on by itself at a low). The high-glucose offer is an outline
    reading "+ Correction", so an offer never looks like a mode that is on. */
 .dose-card .carbs-pill.carbs-pill--ratio.mode-chip.is-on.is-low,
 html[data-theme="dark"] .dose-card .carbs-pill.carbs-pill--ratio.mode-chip.is-on.is-low { background: #FBBF24; color: #5a3200; box-shadow: none; }
 .dose-card .carbs-pill.carbs-pill--ratio.mode-chip.is-suggest-high,
 html[data-theme="dark"] .dose-card .carbs-pill.carbs-pill--ratio.mode-chip.is-suggest-high { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px #fff; border: none; }
 
-/* Today's calories breakdown (2.100.0) */
+/* Today's calories breakdown (2.79.0) */
 .day-kcal-sheet .dc-head { margin: 0 0 var(--space-m); }
 .dc-head__big { font-size: var(--fs-l); }
 .dc-head__big b { font-size: calc(1.4 * var(--rem)); font-variant-numeric: tabular-nums; }
@@ -2470,9 +2470,9 @@ html[data-theme="dark"] .dose-card .carbs-pill.carbs-pill--ratio.mode-chip.is-su
 .dc-row.is-waiting .dc-row__sub { font-style: italic; }
 .dc-note { margin-top: var(--space-xs); }
 .day-kcal-sheet .dx-links { margin-top: var(--space-s); }
-.xlib-list > .panel-card__hint { margin: var(--space-s) var(--space-2xs); }   /* 2.100.1: the hint's -8px top margin clipped it inside the scrolling list */
+.xlib-list > .panel-card__hint { margin: var(--space-s) var(--space-2xs); }   /* 2.80.0: the hint's -8px top margin clipped it inside the scrolling list */
 
-/* ===== COMPACT DAILY EXTRAS (2.101.0) =====
+/* ===== COMPACT DAILY EXTRAS (2.80.2) =====
    Each extra is one summary line (name · amount, when it counts, kcal); tapping it opens the editor underneath.
    On wide screens the summary lines up in columns under a small header. */
 .cal-extra { padding: 0; }
@@ -2510,7 +2510,7 @@ button.cal-extra__remove { flex: none; width: auto; height: auto; min-height: 32
   .cal-extra__sum:hover .cal-extra__sum-name { color: var(--acc-1); }
 }
 
-/* Protein, carbs, fat and salt (2.102.0): neutral colours, the same in every theme */
+/* Protein, carbs, fat and salt (2.81.0): neutral colours, the same in every theme */
 .nut-rows { display: flex; flex-direction: column; gap: var(--space-s); margin: var(--space-xs) 0; }
 .nut-row__top { display: flex; justify-content: space-between; gap: var(--space-s); align-items: baseline; }
 .nut-row__name { font-weight: 600; }
@@ -2523,7 +2523,7 @@ button.cal-extra__remove { flex: none; width: auto; height: auto; min-height: 32
 .nut-row__mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
 .nut-row__word { font-size: var(--fs-xs); color: var(--ink-soft); margin-top: var(--space-3xs); }
 
-/* Missing figures (2.103.0) */
+/* Missing figures (2.82.0) */
 .miss-intro { margin: 0 0 var(--space-s); }
 .miss-hint { margin: 0 0 var(--space-xs); }
 .miss-none { color: var(--ink-soft); margin: var(--space-m) 0; }
@@ -2540,7 +2540,7 @@ details.miss-more > summary { cursor: pointer; color: var(--acc-1); font-weight:
 #nut-missing-btn { margin-top: var(--space-s); }
 .miss-saved { margin: 0 0 var(--space-s); padding: var(--space-xs) var(--space-s); border-radius: var(--radius-s, 10px); background: color-mix(in srgb, var(--acc-1) 12%, transparent); color: var(--ink); font-size: var(--fs-s); }
 
-/* ===== MOUSE LAYOUT (2.104.0) =====
+/* ===== MOUSE LAYOUT (2.82.2) =====
    On a computer with a mouse (js/boot-head.js sets html[data-input="mouse"]; iPhone and iPad are always "touch", so none of
    this reaches them): text one notch smaller (14px base instead of 16px), tighter spacing, controls sized for a pointer
    instead of a finger, hover feedback everywhere, and the swipe-only actions reachable by pointing. */
@@ -2608,7 +2608,7 @@ html[data-input="mouse"] .hs-actions button:hover { filter: brightness(1.1); }
 /* Day view: no swipe with a mouse, so say how to move between days. */
 html[data-input="mouse"] .day-swipe-hint { display: block; }
 
-/* ================= Merging meals (2.105.0) ================= */
+/* ================= Merging meals (2.83.0) ================= */
 /* "Select" sits at the right end of a day's date line; picking shows a tick on each chosen meal and a bar with Cancel / Merge. */
 .history-group__date { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); }
 .history-group__select {
@@ -2649,27 +2649,27 @@ html:not([data-view="history"]) .merge-bar { display: none; }
 @media (min-width: 700px) { .merge-bar { bottom: 28px; left: calc(50% + var(--rail-w) / 2); } }
 html[data-input="mouse"] .merge-bar button { min-height: 34px; }
 
-/* 2.105.1: at a low with Treating a low on, the low note says "carbs only, no insulin", so the second line saying the same goes */
+/* 2.83.1: at a low with Treating a low on, the low note says "carbs only, no insulin", so the second line saying the same goes */
 #cc-low-hint.is-low-on:not([hidden]) ~ #cc-no-insulin-note { display: none; }
 
-/* 2.105.3: "Fetch from Nightscout" and "Enter dose manually" share one line (the manual link goes right when both show) */
+/* 2.83.3: "Fetch from Nightscout" and "Enter dose manually" share one line (the manual link goes right when both show) */
 .correction-row__links { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2xs) var(--space-m); }
 .correction-row__links .correction-mode-link { display: inline; margin-left: auto; }
 /* With the mode row folded, the Correction box sits straight under the dose breakdown: one gap, not two (7px, not 12px) */
 .dose-card__breakdown:not([hidden]) ~ .dose-card__controls[hidden] ~ #cc-correction-row { margin-top: 0; }
-/* 2.105.4: three across on a phone leaves no room for the icons ("Treating a Low" lost its arrow at 375px): words only there.
+/* 2.83.4: three across on a phone leaves no room for the icons ("Treating a Low" lost its arrow at 375px): words only there.
    A larger iPhone text size wraps a label onto two lines rather than cutting it. */
 @media (max-width: 459px) { .dose-card__controls .pill-btn svg { display: none; } }
 .dose-card__controls .pill-btn { white-space: normal; text-align: center; line-height: 1.15; }
 
-/* 2.105.7: "Meals near activity" is a chip row under the period switch, not a card of its own. */
+/* 2.83.7: "Meals near activity" is a chip row under the period switch, not a card of its own. */
 .trend-filter { margin: 0 0 var(--space-m); }
 .trend-filter .ideal-window { margin: 0; gap: var(--space-3xs); flex-wrap: wrap; justify-content: center; }
 .trend-filter .glucose-range-btn { padding-left: var(--space-s); padding-right: var(--space-s); font-size: var(--fs-xs); white-space: nowrap; }
 .trend-filter .glucose-range-btn small { font-size: var(--fs-2xs); opacity: 0.8; }
 .trend-filter .trend-caption { margin-bottom: 0; }
 
-/* ===== FIRST-RUN WELCOME (2.106.0): shown once on a device that has never been set up (js/welcome.js). Below the sheets
+/* ===== FIRST-RUN WELCOME (2.84.0): shown once on a device that has never been set up (js/welcome.js). Below the sheets
    (40) so the two-step set-up sheet and dialogs open over it; above the tab bar and the Log bar. ===== */
 .welcome { position: fixed; inset: 0; z-index: 38; background: var(--paper); color: var(--ink); display: flex; font-family: var(--font-ui); }
 .welcome[hidden] { display: none; }
@@ -2766,13 +2766,13 @@ html[data-input="mouse"] .merge-bar button { min-height: 34px; }
   .welcome__actions > .welcome__local { flex: 0 0 100%; }
 }
 
-/* ================= Settings > Dosing sections (2.116.0) =================
+/* ================= Settings > Dosing sections (2.92.1) =================
    Five sections, each a coloured icon tile (like iOS Settings), a title and a one-line summary; tap to open or close.
    Card titles inside carry a small badge in the section's colour. Plain colours only: nothing moves or blurs more. */
 .dose-sec--meal { --sec: #FF9500; --sec-ink: #C93400; }
 .dose-sec--basal { --sec: #5856D6; --sec-ink: #5856D6; }
 .dose-sec--pens { --sec: #32ADE6; --sec-ink: #0071A4; }
-.dose-sec--sensor { --sec: #FFD100; --sec-ink: #8A6500; --sec-on: #3D2E00; }   /* 2.128.0: FreeStyle Libre yellow; dark icons on it */
+.dose-sec--sensor { --sec: #FFD100; --sec-ink: #8A6500; --sec-on: #3D2E00; }   /* 2.100.3: FreeStyle Libre yellow; dark icons on it */
 .dose-sec--supplies { --sec: #34C759; --sec-ink: #248A3D; }
 .dose-sec--reminders { --sec: #FF3B30; --sec-ink: #D70015; }
 html[data-theme="dark"] .dose-sec--meal { --sec: #FF9F0A; --sec-ink: #FF9F0A; }
@@ -2794,7 +2794,7 @@ button.dose-sec__head:active { transform: scale(0.99); }
 .dose-sec__sum--warn::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brick); margin-right: 6px; vertical-align: 1px; }
 .dose-sec__chev { flex: none; width: 20px; height: 20px; color: var(--ink-soft); transition: transform 0.15s ease; }
 .dose-sec.is-open .dose-sec__chev { transform: rotate(180deg); }
-/* 2.126.0: no side line or indent (it took width from every card): the open header is tinted in the section's colour and
+/* 2.100.1: no side line or indent (it took width from every card): the open header is tinted in the section's colour and
    each card in the section carries a thin coloured edge along its top */
 .dose-sec__body { margin: 0 0 var(--space-l); }
 .dose-sec.is-open button.dose-sec__head { background: color-mix(in srgb, var(--sec) 12%, var(--surface)); }
@@ -2815,7 +2815,7 @@ button.dose-sec__head:active { transform: scale(0.99); }
   #view-settings #panel-ratios .dose-sec__body:not([hidden]) { display: contents; }
 }
 
-/* ================= Pen picture (2.117.0) =================
+/* ================= Pen picture (2.93.0) =================
    An insulin pen drawn in SVG; its window holds what is left. Colours from the Dosing pens section (blue), amber when
    low, red when empty. The level glides once per change; nothing loops. */
 .pen-graphic { --pen-liquid: #32ADE6; --pen-liquid-2: #0A84FF; margin: var(--space-xs) 0 var(--space-2xs); max-width: 420px; }
@@ -2834,7 +2834,7 @@ html[data-theme="dark"] .pen-svg__shine { opacity: 0.12; }
 .pen-svg__dial { fill: var(--pen-liquid-2); transition: fill 0.4s ease; }
 .pen-svg__groove { stroke: #fff; stroke-opacity: 0.35; stroke-width: 1.5; }
 .pen-svg__button { fill: color-mix(in srgb, var(--pen-liquid-2) 70%, var(--ink)); }
-/* 2.127.0: the makers' colours, from their leaflets. NovoRapid FlexPen: Novo blue (Pantone 280C) with orange (151C);
+/* 2.100.2: the makers' colours, from their leaflets. NovoRapid FlexPen: Novo blue (Pantone 280C) with orange (151C);
    Levemir FlexPen: Novo blue with green (Pantone Green C); Lantus SoloStar: grey with a purple button. The window stays
    light so the level reads; an empty pen still turns red. In these colours a low pen keeps its own colour (the words
    say it's low), since NovoRapid orange and the low amber would look the same. */
@@ -2846,7 +2846,7 @@ html[data-theme="dark"] :is(.pen-graphic--novorapid, .pen-graphic--levemir) { --
 .pen-graphic--mini { width: 120px; margin: 0 0 var(--space-2xs); }
 .pen-graphic--sheet { max-width: 300px; margin: 0 0 var(--space-2xs); }
 
-/* Movement (2.117.0): an opened Dosing section's cards slide in; switches and chevrons ease. Once per tap, never looping. */
+/* Movement (2.93.0): an opened Dosing section's cards slide in; switches and chevrons ease. Once per tap, never looping. */
 @keyframes dose-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .dose-sec.is-open .dose-sec__body > * { animation: dose-in 0.28s ease-out both; }
 .dose-sec.is-open .dose-sec__body > *:nth-child(2) { animation-delay: 0.04s; }
@@ -2861,17 +2861,17 @@ html[data-theme="dark"] :is(.pen-graphic--novorapid, .pen-graphic--levemir) { --
   .dose-sec.is-open .dose-sec__icon { transform: none; }
 }
 
-/* ================= A place's boxes as a visual tally (2.119.0) =================
+/* ================= A place's boxes as a visual tally (2.94.0) =================
    Grouped by type, each in its own colour: needles green, bolus pens blue, basal pens purple (a second basal insulin
    pink). Pens are drawn one per pen (filled = still in the box); needles as a bar. */
 .lot-tone--needles { --t: #34C759; --t-ink: #248A3D; }
-.lot-tone--bolus { --t: #FF8200; --t-ink: #B85C00; }   /* 2.127.0: NovoRapid orange */
+.lot-tone--bolus { --t: #FF8200; --t-ink: #B85C00; }   /* 2.100.2: NovoRapid orange */
 .lot-tone--levemir { --t: #00AB84; --t-ink: #00785C; }
 .lot-tone--lantus { --t: #9B6BC9; --t-ink: #6A3399; }
 .lot-tone--basal { --t: #7D7AFF; --t-ink: #5856D6; }
 .lot-tone--basal2 { --t: #FF6FB5; --t-ink: #C2185B; }
-.lot-tone--sensors { --t: #FFD100; --t-ink: #8A6500; --t-on: #3D2E00; }   /* 2.128.0: FreeStyle Libre yellow */
-.lot-tone--sensors2 { --t: #8E8E93; --t-ink: #5E5E63; }   /* 2.127.0: backup sensors grey (orange is now NovoRapid) */
+.lot-tone--sensors { --t: #FFD100; --t-ink: #8A6500; --t-on: #3D2E00; }   /* 2.100.3: FreeStyle Libre yellow */
+.lot-tone--sensors2 { --t: #8E8E93; --t-ink: #5E5E63; }   /* 2.100.2: backup sensors grey (orange is now NovoRapid) */
 html[data-theme="dark"] .lot-tone--needles { --t: #30D158; --t-ink: #30D158; }
 html[data-theme="dark"] .lot-tone--bolus { --t: #FF9A33; --t-ink: #FFB366; }
 html[data-theme="dark"] .lot-tone--levemir { --t: #1FC79E; --t-ink: #4FD8B5; }
@@ -2925,8 +2925,8 @@ html[data-theme="dark"] .lot-tone--sensors2 { --t: #A1A1A6; --t-ink: #C7C7CC; }
 .lot-icon-btn--danger { color: var(--brick); }
 @media (prefers-reduced-motion: reduce) { .needle-bar > span { transition: none; } }
 
-/* ================= Glucose sensor (2.120.0) =================
-   The sensor being worn as a dial: the arc is the time left of its wear, one tick per day; Libre yellow (2.128.0), orange in its last day or
+/* ================= Glucose sensor (2.95.0) =================
+   The sensor being worn as a dial: the arc is the time left of its wear, one tick per day; Libre yellow (2.100.3), orange in its last day or
    grace period, red when ended. Spare sensors are drawn as discs in a place's boxes. */
 .sensor-now { display: flex; align-items: center; gap: var(--space-m); margin: var(--space-xs) 0 var(--space-s); }
 .sensor-now__text { flex: 1; min-width: 0; }
@@ -2950,7 +2950,7 @@ html[data-theme="dark"] .lot-tone--sensors2 { --t: #A1A1A6; --t-ink: #C7C7CC; }
 .sensor-auto__text { flex: 999 1 14em; margin: 0; }
 .sensor-auto .sensor-auto__btn { width: auto; flex: 1 0 auto; }
 
-/* ================= Supplies as a shelf (2.124.0) =================
+/* ================= Supplies as a shelf (2.99.0) =================
    Each type keeps one colour and one icon everywhere: needles green, bolus pens blue, basal pens purple (pink for a second
    insulin), sensors Libre yellow (grey for a backup type). Place cards show a tile per type; a place's sheet shows big totals, then
    each type's boxes in batches with a calendar chip for the expiry. */
@@ -3030,7 +3030,7 @@ button.batch-action small { display: block; font-size: var(--fs-s); color: var(-
 .batch-action--danger b { color: var(--brick); }
 @media (prefers-reduced-motion: reduce) { button.shelf-row { transition: none; } }
 
-/* ================= Time-based ratios (2.125.0) =================
+/* ================= Time-based ratios (2.100.0) =================
    A 24-hour dial: each range an arc in its colour around the clock (midnight at the top), the hand at now, the ratio in use
    in the middle; beside it what's in use, until when, and what comes next; day chips preview another day. Rows: a time-of-day
    icon in the range's colour, hours, Now on the one in use, the ratio. */

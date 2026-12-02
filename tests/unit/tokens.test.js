@@ -44,7 +44,7 @@ test("style.css keeps radius, type size and spacing on the scale (no stray raw v
   assert.deepEqual([...new Set(sizes)], [], "use var(--fs-*) for text sizes");
 });
 
-// 2.68.8: by day each theme shows its designed colours exactly; at night the same colours are only made darker (card, filled
+// 2.52.7: by day each theme shows its designed colours exactly; at night the same colours are only made darker (card, filled
 // controls) or lighter (text on black), and everything passes WCAG AA.
 import { contrast, over } from "../../tools/contrast-colours.mjs";
 test("themes: day colours exactly as designed; night colours readable (accent text, filled controls, dose card)", () => {

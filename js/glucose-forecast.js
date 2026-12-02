@@ -1,7 +1,7 @@
 // Where glucose is likely to be in the next 2 hours, from what YOUR glucose did next at similar moments in the past.
 // Pure functions: readings ({ at: epoch-ms, mgdl }) and logged entries go in, numbers come out. No DOM, network or clock.
 //
-// Why not insulin-and-carbs maths (projectGlucose, before 2.71.0): backtested on 30 days of real readings (28 Oct 2026), it
+// Why not insulin-and-carbs maths (projectGlucose, before 2.55.0): backtested on 30 days of real readings (28 Oct 2026), it
 // did worse than simply assuming "no change" at every horizon (2 h: off by 45 mg/dL on average vs 31), whatever timing
 // settings were tried. This method beat "no change" at every horizon (2 h: 24), and its 80% range held the real value
 // about 78% of the time. See claude/projection.md in the project docs.

@@ -1,4 +1,4 @@
-// Logging physical activity (2.65.0): the sheet, the log row, editing, deleting with undo, and that an activity is never
+// Logging physical activity (2.48.0): the sheet, the log row, editing, deleting with undo, and that an activity is never
 // counted as a meal. ACT_WIDTH (default 390), ACT_DARK=1, SHOTS=<dir> for screenshots.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, localState, meal } from "./helpers.js";

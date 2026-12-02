@@ -1,4 +1,4 @@
-// The 2.111.0 backgrounds: picked in Settings, drawn for the screen in the theme's colours, redrawn on resize, swapped cleanly.
+// The 2.88.0 backgrounds: picked in Settings, drawn for the screen in the theme's colours, redrawn on resize, swapped cleanly.
 // SHOTS=<dir> saves the calculator with each one (phone and wide, light and dark).
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, localState } from "./helpers.js";

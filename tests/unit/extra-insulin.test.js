@@ -1,4 +1,4 @@
-// Extra insulin chosen on top of the calculated dose (2.84.0).
+// Extra insulin chosen on top of the calculated dose (2.67.0).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { planDose, planEditDose, cleanExtraUnits, activeAt, idealRatioByBracket, checkDoseConsistency, EXTRA_MAX_UNITS } from "../../js/calc.js";
@@ -33,7 +33,7 @@ test("planDose: decimal comma, junk, zero and negatives", () => {
   assert.equal(cleanExtraUnits("-0,5"), -0.5); assert.equal(cleanExtraUnits("\u22121"), -1);
 });
 
-test("planDose (2.85.0): a negative adjustment takes insulin off, never below 0, inside the correction dose", () => {
+test("planDose (2.68.0): a negative adjustment takes insulin off, never below 0, inside the correction dose", () => {
   const p = planDose({ carbs: 37.5, ratio: 15, extraUnits: -0.5, settings: S() });   // 2.5 u meal
   assert.deepEqual([p.mealDose, p.correctionDose, p.finalDose, p.extraDose, p.extraInMeal], [2.5, -0.5, 2, -0.5, false]);
   assert.equal(p.mealDose + p.correctionDose, p.finalDose);

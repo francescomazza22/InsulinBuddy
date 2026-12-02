@@ -1,4 +1,4 @@
-// Now tab (2.73.0): when the readings say more carbs are left than the timers do, the carbs push shown is the readings' amount,
+// Now tab (2.57.0): when the readings say more carbs are left than the timers do, the carbs push shown is the readings' amount,
 // and the carbs line (glucose terms, from now) only ever rises.
 import { createBackend, startApp, openDevice, fakeSupabaseSource, makeChecker } from "./harness.js";
 import { FOODS_JS, stateBlob, meal } from "./helpers.js";

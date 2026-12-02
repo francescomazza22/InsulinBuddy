@@ -1,4 +1,4 @@
-// More abstract backgrounds (2.111.0; redesigned in 2.112.0), drawn in code for the actual screen, like Doodles and Abstract
+// More abstract backgrounds (2.88.0; redesigned in 2.89.1), drawn in code for the actual screen, like Doodles and Abstract
 // (js/doodle-field.js, js/abstract-field.js): nothing tiles or repeats, and the same screen size always gets the same picture.
 //
 // Colours come only from classes, which style.css (PATTERN-SETS) maps onto the chosen theme:
@@ -20,7 +20,7 @@ export const PATTERN_SET_IDS = PATTERN_SETS.map(p => p.id);
 
 const fmt = n => Math.round(n * 10) / 10;
 const clamp = (lo, v, hi) => Math.min(hi, Math.max(lo, v));
-// 2.111.1 made everything about a third smaller (Francesco found 2.111.0's Small too big); the redesign keeps that scale.
+// 2.89.0 made everything about a third smaller (Francesco found 2.88.0's Small too big); the redesign keeps that scale.
 const SIZE_K = { small: 0.7, medium: 1, large: 1.45 };
 /** How big a pattern is drawn: grows gently with the screen, like the other two, then by the Small / Medium / Large choice. */
 export function setScale(width, size) {

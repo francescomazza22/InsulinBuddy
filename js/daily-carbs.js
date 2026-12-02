@@ -1,4 +1,4 @@
-// Today's carbs against the usual day (2.75.0), for the slim bar at the bottom of the dose card.
+// Today's carbs against the usual day (2.59.0), for the slim bar at the bottom of the dose card.
 // The average follows Trends: complete days that have something logged, today left out (it is still going).
 import { dayBounds, shiftDay } from "./day-timeline.js";
 import { isNonMealEntry } from "./history.js";
@@ -41,7 +41,7 @@ export function dailyCarbsBar({ today, draft = 0, avg }) {
 function round1(x) { return Math.round(x * 10) / 10; }
 
 /**
- * 2.81.0: the same bar with a mark at the target (average day, or the food allowance) once today goes past it.
+ * 2.64.5: the same bar with a mark at the target (average day, or the food allowance) once today goes past it.
  * logged/draft/target in the same unit. Under the target the bar is 0 → target, as before. Past it the bar grows to fit
  * (up to maxScale × target), the mark moves in from the end, and the part past it is coloured.
  * Returns fractions of the bar: fill (logged), draft (meal being built, after fill), tick (null when not past),
