@@ -261,3 +261,11 @@ const hasDirection = d => typeof d === "string" && d.trim() !== "" && d !== "NON
 export const preferLiveReadings = (rows, nearMs) => dropShadowReadings(rows, r => r.at, r => hasDirection(r.direction), nearMs);
 /** Nightscout entries ({ date: ms, sgv, direction }). */
 export const preferLiveEntries = (entries, nearMs) => dropShadowReadings(entries, e => e.date, e => hasDirection(e.direction), nearMs);
+
+/** How old a reading is, short enough for the dose card's pill: "4m ago", "1h ago", "1h 40m ago", "1d ago". */
+export function readingAgeShort(ms) {
+  const min = Math.max(0, Math.floor((Number(ms) || 0) / 60000));
+  if (min < 60) return `${min}m ago`;
+  if (min < 24 * 60) { const h = Math.floor(min / 60), m = min % 60; return m ? `${h}h ${m}m ago` : `${h}h ago`; }
+  return `${Math.floor(min / 1440)}d ago`;
+}

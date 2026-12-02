@@ -21,7 +21,7 @@ import { mergeMeals, mergeBlockReason, mergeSources } from "./js/merge-meals.js"
 import { dailyCarbsSummary, overBar } from "./js/daily-carbs.js";
 import { modeChipLabel, glucoseSuggestion, logButtonLabel, doseBreakdownText, lowSwitchOffApplies } from "./js/calc-labels.js";
 import { solveSwap, carbsForGrams, canAdjust, setGrams } from "./js/swap.js";
-import { glucoseAxisTicks, percentile, dailyPatternBuckets, daysSpanned, estimatedA1c, extendedGlucoseStats, dailyStats, glucoseSummaryStats, timeInRangeBreakdown, glucoseGuideRows, TIME_IN_RANGE_BANDS, preferLiveReadings, preferLiveEntries } from "./js/glucose-stats.js";
+import { glucoseAxisTicks, percentile, dailyPatternBuckets, daysSpanned, estimatedA1c, extendedGlucoseStats, dailyStats, glucoseSummaryStats, timeInRangeBreakdown, glucoseGuideRows, TIME_IN_RANGE_BANDS, preferLiveReadings, preferLiveEntries, readingAgeShort } from "./js/glucose-stats.js";
 import { randomBytes, toB64, fromB64, deriveKey, encryptString, decryptString, isEncryptedPayload, exportKeyRaw, importKeyRaw } from "./js/crypto.js";
 import { LocalBackups, shouldAutoSnapshot } from "./js/backup.js";
 import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matchesQuery, recentDistinctMeals, mealLabel, dosingSummary, insulinStats, isBasalEntry, basalSlotForTime, basalSlotLabel, lastBasalDose, basalDoseCheck, makeBasalEntry, basalBaseline, basalStartDose, basalVsUsual, BASAL_BASELINE_DEFAULTS, isNonMealEntry, entryCountText, PAGE_SIZE } from "./js/history.js";
@@ -5923,6 +5923,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         persistGlucoseStore();
         const changed = before !== (glucoseStore.entries.length ? `${glucoseStore.entries[0].date}:${glucoseStore.entries.length}` : "");
         if (changed) for (const fn of [...glucoseStore.listeners]) { try { fn(); } catch (e) { /* a listener must never break the refresh */ } }
+        // 2.128.1: the dose card's pill follows every new reading, whoever fetched it (the glucose sheet showed 76 over a pill still reading 168)
+        try { renderLiveGlucosePill(); } catch (e) { diag.log("warn", "glucose", `pill redraw: ${e && e.message}`); }
         return { ok: true, changed };
       } catch (e) {
         return { ok: false, changed: false, reason: friendlyNsError(e) };   // keep showing what we have
@@ -5946,13 +5948,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (!nightscoutConfigured() || !liveGlucose || typeof liveGlucose.mgdl !== "number") { pill.hidden = true; return; }
     const stale = Date.now() - liveGlucose.at > LIVE_GLUCOSE_STALE_MS;
     const value = round1(convertGlucose(liveGlucose.mgdl, "mgdl", state.settings.units));
-    const arrow = glucoseTrendArrow(liveGlucose.direction);
+    const arrow = stale ? "" : glucoseTrendArrow(liveGlucose.direction);   // 2.128.1: an old arrow says nothing about now
     const rangeClass = glucoseRangeClass(liveGlucose.mgdl); // "low" | "high" | "in-range" | null
     const classes = ["glucose-pill"];
     if (rangeClass === "low" || rangeClass === "high") classes.push(`glucose-pill--${rangeClass}`);
     if (stale) classes.push("glucose-pill--stale");
     pill.className = classes.join(" ");
-    pill.textContent = `${value} ${gluUnitShort()}${arrow ? " " + arrow : ""}`;   // the unit makes it read as glucose, not as the dose beside it
+    // 2.128.1: an old reading says how old it is ("168 mg/dL · 1h 40m ago"), so it can't pass for the current one
+    pill.textContent = `${value} ${gluUnitShort()}${stale ? " · " + readingAgeShort(Date.now() - liveGlucose.at) : arrow ? " " + arrow : ""}`;   // the unit makes it read as glucose, not as the dose beside it
     pill.title = stale
       ? "Last reading is more than 15 minutes old"
       : "Latest glucose from Nightscout — always double-check before dosing";
@@ -6256,7 +6259,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
 
 
   window.addEventListener("online", () => { flushNightscoutQueue(true); refreshLiveGlucose(true); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { flushNightscoutQueue(true); refreshLiveGlucose(true); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderLiveGlucosePill(); flushNightscoutQueue(true); refreshLiveGlucose(true); } });   // 2.128.1: mark an old reading at once, before the network answers
 
 
   // ================= Undo toast =================

@@ -2,6 +2,15 @@
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 export const CHANGELOG = [
   {
+    version: "2.128.1",
+    summary: "The glucose pill always matches the glucose screen.",
+    changes: [
+      "The glucose pill on the Calculator now updates as soon as any screen gets a new reading. Before, it could still show an old reading (168 ↑) while the glucose screen it opens showed the current one (76)",
+      "A reading more than 15 minutes old now says how old it is, e.g. \"168 mg/dL · 1h 40m ago\", with no trend arrow, so it can't pass for the current glucose",
+      "Coming back to the app marks an old reading straight away, before the new one arrives"
+    ]
+  },
+  {
     version: "2.128.0",
     summary: "Sensors in FreeStyle Libre yellow.",
     changes: [
