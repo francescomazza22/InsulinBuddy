@@ -1,6 +1,16 @@
 // What changed in each release, newest first. The Settings version card is always drawn from CHANGELOG[0], so the badge and the
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
+// Numbering: docs/VERSIONING.md (MAJOR.MINOR.PATCH). Released numbers are never changed or reused; tests/unit/versioning.test.js
+// checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
+  {
+    version: "2.128.2",
+    summary: "Version numbers checked.",
+    changes: [
+      "The list of changes had lost the note for 2.90.0 (the release 2.90.1 undid). It's back, so every version from 1.0.0 to now is listed",
+      "Version numbers now follow one written rule (major for changes older versions can't read, minor for something new, patch for fixes), and a check stops a version being skipped, repeated or out of order"
+    ]
+  },
   {
     version: "2.128.1",
     summary: "The glucose pill always matches the glucose screen.",
@@ -604,6 +614,16 @@ export const CHANGELOG = [
     changes: [
       "2.90.0 removed the per-day extras by mistake. They're restored as they were: tap the calories bar to change today's amounts",
       "Per-day changes you made before are counted again"
+    ]
+  },
+  {
+    version: "2.90.0",
+    summary: "Daily extras are simple again: one usual list, added every day. (Undone by 2.90.1.)",
+    changes: [
+      "The per-day Today's extras sheet is gone: your usual amounts in Settings > Calories are added to every day you log a meal",
+      "Tapping the calories bar opens the Calories card in Trends again",
+      "Any per-day changes made since 2.83.0 no longer count. \u201c+ From your library\u201d stays",
+      "This entry was missing from the list until 2.128.2: 2.90.1 undid this release and removed its note with it"
     ]
   },
   {
