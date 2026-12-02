@@ -488,10 +488,10 @@
         <div id="history-groups"></div>
         <button class="dashed-btn" id="history-more" type="button" hidden style="margin-top:8px;">Show older meals</button>
         <div class="empty-state" id="history-nomatch" hidden>
-          <p>No meals match that search.</p>
+          <span class="empty-state__icon tint--grey" data-ci="search" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></span><p>No meals match that search.</p>
         </div>
         <div class="empty-state" id="history-empty">
-          <p>No meals logged yet.</p>
+          <span class="empty-state__icon tint--orange" data-ci="meals" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7M5 3v4.5a2 2 0 0 0 4 0V3M7 10v11M17 21v-8h-2.5V8.5C14.5 5 16 3.5 17 3v18"/></svg></span><p>No meals logged yet.</p>
           <p class="empty-state__sub">Log one from the Calculator tab and it'll show up here.</p>
         </div>
       </div>
@@ -515,34 +515,34 @@
         <p class="trend-caption" id="trend-caption"></p>
 
         <div class="panel-card" id="trend-card-carbs">
-          <h2 class="panel-card__title">Daily carbs</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--green" data-ci="carbs" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V8M12 8c-2-1-3-2.6-3-4.6 2 0 3 1.4 3 3 0-1.6 1-3 3-3 0 2-1 3.6-3 4.6zM12 13.5c-2.2-.8-3.2-2.3-3.2-4.2 2 0 3.2 1.4 3.2 3M12 13.5c2.2-.8 3.2-2.3 3.2-4.2-2 0-3.2 1.4-3.2 3M12 18.5c-2.2-.8-3.2-2.3-3.2-4.2 2 0 3.2 1.4 3.2 3M12 18.5c2.2-.8 3.2-2.3 3.2-4.2-2 0-3.2 1.4-3.2 3"/></svg></span>Daily carbs</h2>
           <div id="trend-chart-carbs"></div>
         </div>
         <div class="panel-card" id="trend-card-calories" hidden>
-          <h2 class="panel-card__title">Calories</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--orange" data-ci="calories" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-1.5-2-1.5-3C7.5 10 6 12.5 6 15a6 6 0 0 0 6 6z"/></svg></span>Calories</h2>
           <div id="trend-chart-calories"></div>
           <button class="btn btn--secondary cal-day-btn" id="cal-day-extras-btn" type="button" hidden>Change extras for this day</button>
           <button class="dashed-btn cal-settings-btn" id="cal-open-settings" type="button">Change details and extras</button>
         </div>
         <div class="panel-card" id="trend-card-nutrients" hidden>
-          <h2 class="panel-card__title">Protein, carbs, fat and salt</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--teal" data-ci="nutrients" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4a8.5 8.5 0 1 0 9 9h-9V4zM14 3a7.5 7.5 0 0 1 7 7h-7V3z"/></svg></span>Protein, carbs, fat and salt</h2>
           <div id="trend-nutrients"></div>
           <button class="dashed-btn" id="nut-missing-btn" type="button" hidden>Check missing figures</button>
         </div>
         <div class="panel-card" id="trend-card-dose">
-          <h2 class="panel-card__title">Daily insulin dose</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--blue" data-ci="dose" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/></svg></span>Daily insulin dose</h2>
           <div id="trend-chart-dose"></div>
         </div>
         <div class="panel-card" id="trend-card-basal" hidden>
-          <h2 class="panel-card__title">Daily basal insulin</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--indigo" data-ci="basal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg></span>Daily basal insulin</h2>
           <div id="trend-chart-basal"></div>
         </div>
         <div class="panel-card" id="trend-card-meals">
-          <h2 class="panel-card__title">By meal</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--orange" data-ci="byMeal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7M5 3v4.5a2 2 0 0 0 4 0V3M7 10v11M17 21v-8h-2.5V8.5C14.5 5 16 3.5 17 3v18"/></svg></span>By meal</h2>
           <div id="trend-meal-breakdown"></div>
         </div>
         <div class="panel-card" id="trend-card-ideal" hidden>
-          <h2 class="panel-card__title">Ratio by time of day</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--orange" data-ci="ratioTime" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2"/></svg></span>Ratio by time of day</h2>
           <p class="trend-caption trend-caption--tight" style="margin-top:-4px;">What you used, and the ratio that would have matched each meal once what followed it is counted in: carbs eaten to treat a low are added to the meal's carbs, and correction insulin to its insulin. Count what followed within:</p>
           <div class="ideal-window" id="trend-ideal-window" role="group" aria-label="How long after a meal to count low treatments and corrections">
             <button type="button" class="glucose-range-btn" data-hours="2">2 h</button>
@@ -552,7 +552,7 @@
           <div id="trend-ideal"></div>
         </div>
         <div class="panel-card" id="trend-card-ratio-time" hidden>
-          <h2 class="panel-card__title">Ratio over time</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--purple" data-ci="ratioTrend" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span>Ratio over time</h2>
           <div class="ratio-time-chips" id="ratio-time-chips" role="group" aria-label="Which time range to show"></div>
           <p class="trend-readout" id="ratio-time-readout"></p>
           <div id="ratio-time-chart"></div>
@@ -561,7 +561,7 @@
         </div>
         <div id="trend-insights"></div>
         <div class="empty-state" id="trends-empty" hidden>
-          <p>Not enough history yet.</p>
+          <span class="empty-state__icon tint--purple" data-ci="ratioTrend" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span><p>Not enough history yet.</p>
           <p class="empty-state__sub">Log a few meals and trends will show up here.</p>
         </div>
       </div>
@@ -658,7 +658,7 @@
       <div id="lib-foods-list" class="lib-list"></div>
       <div id="lib-recipes-list" class="lib-list" hidden></div>
       <div class="empty-state" id="lib-empty" hidden>
-        <p>Nothing here yet.</p>
+          <span class="empty-state__icon tint--orange" data-ci="library" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5v-15zM5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7h6"/></svg></span><p>Nothing here yet.</p>
         <p class="empty-state__sub">Tap the + button to add one.</p>
       </div>
       </div>
@@ -666,7 +666,7 @@
       <!-- Calories (2.64.3: its own tab; it was at the bottom of Dosing) -->
       <div class="settings-panel" id="panel-calories" hidden>
         <div class="panel-card" id="calories-card">
-          <h2 class="panel-card__title">Your details</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--green" data-ci="details" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></span>Your details</h2>
           <p class="panel-card__hint">Used for the calories bar in the Calculator and the Calories card in Insights &gt; Trends: what you ate each day against an estimate of what you needed. Never used for a dose.</p>
           <div class="field-grid cal-grid">
             <div class="field">
@@ -691,7 +691,7 @@
             <select id="cal-life"></select>
           </div>
           <p class="panel-card__hint cal-status" id="cal-status" role="status"></p>
-          <h3 class="cal-subtitle">Eating out</h3>
+          <h3 class="cal-subtitle"><span class="panel-card__icon-badge tint--orange" data-ci="eatingOut" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7M5 3v4.5a2 2 0 0 0 4 0V3M7 10v11M17 21v-8h-2.5V8.5C14.5 5 16 3.5 17 3v18"/></svg></span>Eating out</h3>
           <p class="panel-card__hint">Eating-out meals have no foods logged, so their calories are worked out from the insulin: units × that meal's ratio gives the carbs, adding any corrections logged in the next 4 hours (until your next meal). Each gram of carbs is 4 kcal, and restaurant food also has fat and protein, so the carb calories are multiplied.</p>
           <div class="field-grid cal-grid">
             <div class="field">
@@ -707,7 +707,7 @@
         </div>
 
         <div class="panel-card" id="calories-extras-card">
-          <h2 class="panel-card__title">Daily extras</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--brown" data-ci="extras" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.5h11v4.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V8.5zM16 9.5h1.5a2.3 2.3 0 0 1 0 4.6H16M8 3.5v2M11 3.5v2"/></svg></span>Daily extras</h2>
           <p class="panel-card__hint">Usual amounts you don't log, like cooking oil or a milky coffee. Tap one to change it; to change a single day, tap the calories bar in the Calculator.</p>
           <div class="cal-extras__head" aria-hidden="true"><span>Extra</span><span>A day</span><span>When</span><span>kcal</span></div>
           <div id="cal-extras"></div>
@@ -1145,7 +1145,7 @@
         <h2 class="settings-group">Sync and account</h2>
         <div class="panel-card">
           <div style="display:flex; align-items:center; justify-content:space-between;">
-            <h2 class="panel-card__title">System status</h2>
+            <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--grey" data-ci="status" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 1 1 16 0M12 17l3.5-5M8 17h.01M16 17h.01"/></svg></span>System status</h2>
             <button class="dashed-btn" id="btn-status-refresh" type="button" style="width:auto; padding:6px 12px;">Refresh</button>
           </div>
           <div id="status-panel-list"></div>
@@ -1153,19 +1153,19 @@
 
 
         <div class="panel-card">
-          <h2 class="panel-card__title"><span class="panel-card__icon-badge panel-card__icon-badge--account"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.2" stroke="currentColor" stroke-width="1.6"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span> Account &amp; sync</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--blue" data-ci="account" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></span>Account &amp; sync</h2>
           <div id="account-section"></div>
         </div>
 
 
         <div class="panel-card" id="security-card" hidden>
-          <h2 class="panel-card__title"><span class="panel-card__icon-badge panel-card__icon-badge--account"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span> Sign-in security</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--indigo" data-ci="security" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3zM9 12l2 2 4-4"/></svg></span>Sign-in security</h2>
           <div id="security-section"></div>
         </div>
 
 
         <div class="panel-card">
-          <h2 class="panel-card__title"><span class="panel-card__icon-badge panel-card__icon-badge--nightscout"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2-7 4 14 2-7h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Nightscout sync</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--green" data-ci="nightscout" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-7 4 14 2-7h6"/></svg></span>Nightscout sync</h2>
           <p class="panel-card__hint">When you log a meal, its carbs and insulin dose (and glucose, if you used a correction) are sent to your Nightscout site automatically. This lives in your own browser only — it's never included in the app's code or the GitHub repo.</p>
           <div class="field">
             <label>Nightscout URL</label>
@@ -1197,7 +1197,7 @@
         </div>
 
         <div class="panel-card">
-          <h2 class="panel-card__title">Apple Health</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--pink" data-ci="health" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg></span>Apple Health</h2>
           <p class="panel-card__hint">This iPhone opens a Shortcut that adds your insulin and carbs to Apple Health with their own times. Tap the back link at the top left to return. Edits, deletes and undo aren't sent: change those in the Health app.</p>
           <div class="field">
             <label for="health-shortcut-mode">Send to Apple Health (this device)</label>
@@ -1218,9 +1218,9 @@
       <div class="settings-panel" id="panel-data" hidden>
         <h2 class="settings-group">Backups and files</h2>
         <div class="panel-card">
-          <h2 class="panel-card__title">Import / export library</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--orange" data-ci="library" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5v-15zM5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7h6"/></svg></span>Import / export library</h2>
           <button class="data-row" id="btn-export-library" type="button">
-            <span class="data-row__icon data-row__icon--down">
+            <span class="data-row__icon data-row__icon--down tint--blue">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v13m0 0l-4-4m4 4l4-4M4 20h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
             <span class="data-row__text">
@@ -1229,7 +1229,7 @@
             </span>
           </button>
           <button class="data-row" id="btn-export-recipes" type="button">
-            <span class="data-row__icon data-row__icon--down">
+            <span class="data-row__icon data-row__icon--down tint--blue">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v13m0 0l-4-4m4 4l4-4M4 20h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
             <span class="data-row__text">
@@ -1238,7 +1238,7 @@
             </span>
           </button>
           <button class="data-row" id="btn-fill-foods" type="button">
-            <span class="data-row__icon data-row__icon--up">
+            <span class="data-row__icon data-row__icon--up tint--purple">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4L12 3zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9L18 15z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
             </span>
             <span class="data-row__text">
@@ -1247,7 +1247,7 @@
             </span>
           </button>
           <button class="data-row" id="btn-import-library" type="button">
-            <span class="data-row__icon data-row__icon--up">
+            <span class="data-row__icon data-row__icon--up tint--orange">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 21V8m0 0l-4 4m4-4l4 4M4 4h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
             <span class="data-row__text">
@@ -1259,9 +1259,9 @@
         </div>
 
         <div class="panel-card">
-          <h2 class="panel-card__title">Backup everything</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--blue" data-ci="backup" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4h17v4h-17zM5 8v11.5h14V8M10 12h4"/></svg></span>Backup everything</h2>
           <button class="data-row" id="btn-export-all" type="button">
-            <span class="data-row__icon data-row__icon--down">
+            <span class="data-row__icon data-row__icon--down tint--blue">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v13m0 0l-4-4m4 4l4-4M4 20h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
             <span class="data-row__text">
@@ -1270,7 +1270,7 @@
             </span>
           </button>
           <button class="data-row" id="btn-import-all" type="button">
-            <span class="data-row__icon data-row__icon--up">
+            <span class="data-row__icon data-row__icon--up tint--orange">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 21V8m0 0l-4 4m4-4l4 4M4 4h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
             <span class="data-row__text">
@@ -1282,14 +1282,14 @@
         </div>
 
         <div class="panel-card" id="card-local-backups">
-          <h2 class="panel-card__title">Automatic local backups</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--teal" data-ci="localBackups" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4.5V8H7M12 8v4l3 2"/></svg></span>Automatic local backups</h2>
           <p class="panel-card__hint">This device keeps its last 10 snapshots, taken automatically and before any sync merge, import or delete. If something ever goes wrong, restore one here.</p>
           <div id="backups-list"></div>
           <button class="dashed-btn" id="btn-backup-now" type="button">Back up now</button>
         </div>
 
         <div class="panel-card" id="card-diagnostics">
-          <h2 class="panel-card__title">Diagnostics</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--grey" data-ci="diagnostics" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10M4 6l1.2 1.2L7.5 5M4 12l1.2 1.2L7.5 11M4 18l1.2 1.2L7.5 17"/></svg></span>Diagnostics</h2>
           <p class="panel-card__hint" id="diag-summary"></p>
           <div style="display:flex; gap:8px; margin-top:10px;">
             <button class="dashed-btn" id="btn-diag-view" type="button" style="flex:1;">View log</button>
@@ -1302,13 +1302,13 @@
       <!-- General -->
       <div class="settings-panel" id="panel-general" hidden>
         <div class="panel-card">
-          <h2 class="panel-card__title">Color theme</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--purple" data-ci="theme" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.7 1.6-1.5 0-1-.9-1.3-.9-2.2 0-.8.7-1.3 1.5-1.3H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8zM7.5 11.5h.01M9.5 7.5h.01M14.5 7.5h.01"/></svg></span>Color theme</h2>
           <p class="panel-card__hint">Buttons, switches and charts use the first color; the dose card fades into the second.</p>
           <div class="palette-grid" id="palette-grid"></div>
         </div>
 
         <div class="panel-card">
-          <h2 class="panel-card__title">Background</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--blue" data-ci="background" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9h.01"/></svg></span>Background</h2>
           <p class="panel-card__hint">The color behind every screen, separate from your theme.</p>
           <p class="panel-card__hint" id="bg-dark-mode-note" style="color:var(--amber);" hidden>Applies in light mode only — dark mode keeps its own dark background so text stays readable.</p>
           <div class="bg-swatch-grid" id="bg-swatch-grid"></div>
@@ -1328,7 +1328,7 @@
         </div>
 
         <div class="panel-card" id="layout-card">
-          <h2 class="panel-card__title">Layout</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--teal" data-ci="layout" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12V5.5a1.5 1.5 0 0 1 3 0V11M12 10.5V4.5a1.5 1.5 0 0 1 3 0V11M15 10.5V6.5a1.5 1.5 0 0 1 3 0v7A7 7 0 0 1 11 20.5h-.5a6 6 0 0 1-5-2.7l-2.2-3.4a1.6 1.6 0 0 1 2.6-1.8L9 15.5"/></svg></span>Layout</h2>
           <p class="panel-card__hint">Touch is made for fingers (iPhone, iPad). Mouse has smaller text and buttons and shows actions when you point at them, for a computer. This device only.</p>
           <div class="segmented segmented--sub" id="input-mode" role="group" aria-label="Layout">
             <button class="segmented__btn" data-input-mode="auto" type="button">Automatic</button>
@@ -1340,7 +1340,7 @@
 
         <div class="panel-card">
           <div class="toggle-row">
-            <span><svg viewBox="0 0 24 24" fill="none" class="icon-inline"><rect x="3" y="4" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Match system appearance</span>
+            <span class="toggle-row__title"><span class="panel-card__icon-badge tint--grey" data-ci="system" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h18v12H3zM8 20.5h8M12 16.5v4"/></svg></span> <span>Match system appearance</span></span>
             <label class="switch">
               <input type="checkbox" id="dark-mode-auto-toggle">
               <span class="switch__track"></span>
@@ -1349,7 +1349,7 @@
           <p class="panel-card__hint toggle-hint">Automatically follow your device's light/dark setting.</p>
           <div class="settings-divider"></div>
           <div class="toggle-row">
-            <span><svg viewBox="0 0 24 24" fill="none" class="icon-inline"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2M12 19.5v2M4 12H2M22 12h-2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Dark mode</span>
+            <span class="toggle-row__title"><span class="panel-card__icon-badge tint--indigo" data-ci="dark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg></span> <span>Dark mode</span></span>
             <label class="switch">
               <input type="checkbox" id="dark-mode-toggle">
               <span class="switch__track"></span>
@@ -1357,7 +1357,7 @@
           </div>
           <div class="settings-divider"></div>
           <div class="toggle-row">
-            <span><svg viewBox="0 0 24 24" fill="none" class="icon-inline"><path d="M12 8v4l3 3M21 12a9 9 0 11-9-9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Show "Recently logged" row</span>
+            <span class="toggle-row__title"><span class="panel-card__icon-badge tint--orange" data-ci="recent" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2"/></svg></span> <span>Show "Recently logged" row</span></span>
             <label class="switch">
               <input type="checkbox" id="show-recent-meals-toggle">
               <span class="switch__track"></span>
@@ -1367,12 +1367,12 @@
         </div>
 
         <div class="panel-card" id="privacy-panel-card">
-          <h2 class="panel-card__title"><span class="panel-card__icon-badge panel-card__icon-badge--privacy"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 11V7a4 4 0 018 0v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span> Privacy</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--purple" data-ci="privacy" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 11h13v9.5h-13zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/></svg></span>Privacy</h2>
           <div id="privacy-lock-section"></div>
         </div>
 
         <button class="data-row" id="btn-refresh-app" type="button">
-          <span class="data-row__icon">
+          <span class="data-row__icon tint--green">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
           </span>
           <span class="data-row__text"><span class="data-row__title">Refresh app</span></span>

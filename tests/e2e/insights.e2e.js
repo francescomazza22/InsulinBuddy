@@ -41,14 +41,14 @@ t.check("outcome card", titles.some(x => /3 hours after a meal/.test(x)));
 t.check("correction card", titles.includes("How well corrections work"));
 t.check("weekday/weekend card", titles.includes("Weekdays vs weekends"));
 t.check("activity card", titles.includes("Activity ratios vs everyday"));
-const curve = await dev.eval(`(() => { const s = document.querySelector("#trend-insights svg"); return s ? s.querySelectorAll("path").length : 0; })()`);
+const curve = await dev.eval(`(() => { const s = document.querySelector("#trend-insights svg[aria-label]"); return s ? s.querySelectorAll("path").length : 0; })()`);
 t.check("the curve is drawn (median line and band)", curve >= 2, String(curve));
 const corr = await dev.eval(`(document.querySelector(".ins-big__num") || {}).textContent`);
 t.check("the correction works out near 100 mg/dL for 2 u = 50 per unit", Math.abs(Number(corr) - 50) <= 8, String(corr));
 const groups = await dev.eval(`[...document.querySelectorAll("[data-insgroup]")].map(b => b.dataset.insgroup)`);
 t.check("a button per bracket plus All meals", groups.includes("All meals") && groups.includes("Lunch") && groups.includes("Evening"), JSON.stringify(groups));
 await dev.eval(`document.querySelector('[data-insgroup="Evening"]').click()`); await sleep(300);
-t.check("choosing a bracket redraws for it", /Evening/.test(await dev.eval(`document.querySelector("#trend-insights svg").getAttribute("aria-label")`)));
+t.check("choosing a bracket redraws for it", /Evening/.test(await dev.eval(`document.querySelector("#trend-insights svg[aria-label]").getAttribute("aria-label")`)));
 t.check("the care-team caveat is shown", /not dosing instructions/.test(await dev.text("#trend-insights")));
 await dev.eval(`document.getElementById("trend-insights").scrollIntoView()`); await sleep(300); await dev.shot("/tmp/shots/insights.png");
 

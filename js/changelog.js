@@ -4,6 +4,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.102.0",
+    summary: "Icons and colours across the app.",
+    changes: [
+      "Every card in Insights and in Settings > Data, Calories and General now has a small coloured icon, like the Dosing sections. The colours mean the same everywhere: carbs green, insulin blue, basal indigo, meals and ratios orange, glucose purple, activity teal, Apple Health pink",
+      "The summary tiles in Trends, Glucose and Day have an icon in their colour. A zero (no corrections, no lows) is shown soft grey, and ordinary figures like your average glucose or A1c are never shown in red",
+      "System status shows an icon for each service (cloud, Nightscout read and write, offline) coloured by how it's doing, instead of a small dot. Red is kept for something that actually failed",
+      "Backup and import rows lost their side stripe (it took width, as in Dosing); their round icon carries the colour instead",
+      "Long explanations in Data, Calories and General are shortened to their first sentence with More, as in Dosing",
+      "Empty screens (no meals yet, no glucose history) show a soft icon above the message"
+    ]
+  },
+  {
     version: "2.101.0",
     summary: "Next prescription: when to ask for more, to keep 3 months.",
     changes: [

@@ -12,6 +12,7 @@ import { buildForecastLibrary, glucoseForecast, forecastSummary, forecastTrackRe
 import { summarizeSync } from "./js/sync-status.js";
 import { SEED_RECIPES } from "./js/seed-recipes.js";
 import { CHANGELOG } from "./js/changelog.js";
+import { titleBadge, statusIcon, iconSvg, emptyIcon, CARD_ICONS } from "./js/card-icons.js";
 import { fillMissingFoodDetails, stillBlank, applyPublishedGi } from "./js/food-reference.js";
 import { fieldSvg } from "./js/doodle-field.js";
 import { abstractSvg } from "./js/abstract-field.js";
@@ -1516,7 +1517,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const ins = insulinStats(state.history, Date.now() - days * 86400_000);
     let html = "";
     if (!s.count) {
-      html += `<div class="empty-state"><p>No glucose readings in these ${days} days.</p><p class="empty-state__sub">Connect Nightscout / Gluroo in Settings, or import history, and the glucose figures fill in here. Insulin and food figures are below.</p></div>`;
+      html += `<div class="empty-state">${emptyIcon("pattern")}<p>No glucose readings in these ${days} days.</p><p class="empty-state__sub">Connect Nightscout / Gluroo in Settings, or import history, and the glucose figures fill in here. Insulin and food figures are below.</p></div>`;
     } else {
       html += `<div class="panel-card"><h2 class="panel-card__title">Glucose</h2>
         ${statRow("Average glucose", g(s.avgMgdl))}
@@ -1583,7 +1584,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     box.innerHTML = `<p class="panel-card__hint">Loading…</p>`;
     const result = await fetchStoredGlucoseReadings(days);
     if (!box.isConnected) return; // left the tab while this was loading
-    if (!result.ok && result.signIn) { box.innerHTML = `<div class="empty-state"><p>No glucose history yet</p><p class="empty-state__sub">${escapeHtml(result.reason)} Your readings then build up here.</p></div>`; return; }
+    if (!result.ok && result.signIn) { box.innerHTML = `<div class="empty-state">${emptyIcon("pattern")}<p>No glucose history yet</p><p class="empty-state__sub">${escapeHtml(result.reason)} Your readings then build up here.</p></div>`; return; }
     if (!result.ok) { box.innerHTML = `<p class="panel-card__hint" style="color:#B91C1C;">${escapeHtml(result.reason)}</p>`; return; }
 
     const readings = result.readings;
@@ -1592,6 +1593,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (readings.length === 0 || spanDays < MIN_PATTERN_DAYS) {
       box.innerHTML = `
         <div class="empty-state">
+          ${emptyIcon("pattern")}
           <p>Not enough data yet for a daily pattern.</p>
           <p class="empty-state__sub">This needs at least ${MIN_PATTERN_DAYS} days of glucose history — you have ${spanDays}. It'll fill in automatically as you use the app, or use "Import history from Nightscout" in Settings → Nightscout Sync to backfill it right away.</p>
         </div>
@@ -1604,18 +1606,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const stats = glucoseSummaryStats(readings);
     const unit = state.settings.units;
     const fmtG = v => unit === "mmol" ? round1(convertGlucose(v, "mgdl", "mmol")) : Math.round(v);
-    const statCard = (value, unitLabel, label, warn) => `
-      <div class="trend-stat-card${warn ? " trend-stat-card--warn" : ""}">
-        <div class="trend-stat-card__value">${value}<span class="trend-stat-card__unit">${unitLabel}</span></div>
-        <div class="trend-stat-card__label">${label}</div>
-      </div>
-    `;
+    const statCard = (value, unitLabel, label, warn, icon) => statTile(value, unitLabel, label, warn, icon);
     const statsHtml = `
       <div class="trend-stats glucose-stats">
-        ${statCard(fmtG(stats.avgMgdl), unit === "mmol" ? "mmol/L" : "mg/dL", "Average glucose")}
-        ${statCard(stats.gmi.toFixed(1), "%", "Est. A1c (GMI)")}
-        ${statCard(Math.round(stats.timeInRangePct), "%", `Time in range (${rangeText()})`)}
-        ${statCard(Math.round(stats.timeLowPct + stats.timeHighPct), "%", "Time low or high", stats.timeLowPct + stats.timeHighPct > 30)}
+        ${statCard(fmtG(stats.avgMgdl), unit === "mmol" ? "mmol/L" : "mg/dL", "Average glucose", false, "avgGlucose")}
+        ${statCard(stats.gmi.toFixed(1), "%", "Est. A1c (GMI)", false, "a1c")}
+        ${statCard(Math.round(stats.timeInRangePct), "%", `Time in range (${rangeText()})`, false, "tir")}
+        ${statCard(Math.round(stats.timeLowPct + stats.timeHighPct), "%", "Time low or high", stats.timeLowPct + stats.timeHighPct > 30, "lowHigh")}
       </div>
     `;
     const footerHtml = `
@@ -1646,7 +1643,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     box.innerHTML = `
       ${statsHtml}
       <div class="panel-card">
-        <h2 class="panel-card__title">Daily pattern</h2>
+        <h2 class="panel-card__title">${titleBadge("Daily pattern")}Daily pattern</h2>
         <p class="panel-card__hint" style="margin-top:-4px;">Every day over the last ${days} days folded into one.</p>
         ${bandPicker}
         <div class="glu-pattern-chart">${svg}</div>
@@ -1761,7 +1758,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       </div>
     `).join("");
     return `
-      <h2 class="panel-card__title">Time in range</h2>
+      <h2 class="panel-card__title">${titleBadge("Time in range")}Time in range</h2>
       <p class="panel-card__hint" style="margin-top:-4px;">${unit === "mmol" ? "mmol/L" : "mg/dL"}</p>
       <div class="tir-bars">${rows}</div>
       <p class="panel-card__hint" style="margin-top:10px;">Target range: ${fmtB(70)}&ndash;${fmtB(180)} ${unit === "mmol" ? "mmol/L" : "mg/dL"}</p>
@@ -2040,12 +2037,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const now = Date.now();
     const d = dayTimeline(state.history, readings, glucoseDay);
     const st = d.stats, u = unitLabel();
-    const statCard = (value, unit, lbl, warn) => `<div class="trend-stat-card${warn ? " trend-stat-card--warn" : ""}"><div class="trend-stat-card__value">${value}<span class="trend-stat-card__unit">${unit}</span></div><div class="trend-stat-card__label">${lbl}</div></div>`;
+    const statCard = (value, unit, lbl, warn, icon) => statTile(value, unit, lbl, warn, icon);
     const stats = `<div class="trend-stats glucose-stats">
-        ${statCard(st.tir == null ? "—" : Math.round(st.tir), st.tir == null ? "" : "%", `In range (${rangeText()})`, st.tir != null && st.tir < 70)}
-        ${statCard(st.avg == null ? "—" : glucoseDisp(st.avg), st.avg == null ? "" : u, st.min == null ? "Average glucose" : `Average · ${glucoseDisp(st.min)}–${glucoseDisp(st.max)} ${escapeHtml(u)}`)}
-        ${statCard(Math.round(st.carbs), "g", `Carbs · ${round1(st.bolus)} u bolus`)}
-        ${statCard(Math.round(st.activityMinutes), "min", `Activity · ${round1(st.basal)} u basal`)}
+        ${statCard(st.tir == null ? "—" : Math.round(st.tir), st.tir == null ? "" : "%", `In range (${rangeText()})`, st.tir != null && st.tir < 70, "tir")}
+        ${statCard(st.avg == null ? "—" : glucoseDisp(st.avg), st.avg == null ? "" : u, st.min == null ? "Average glucose" : `Average · ${glucoseDisp(st.min)}–${glucoseDisp(st.max)} ${escapeHtml(u)}`, false, "avgGlucose")}
+        ${statCard(Math.round(st.carbs), "g", `Carbs · ${round1(st.bolus)} u bolus`, false, "carbs")}
+        ${statCard(Math.round(st.activityMinutes), "min", `Activity · ${round1(st.basal)} u basal`, false, "activity")}
       </div>`;
     const sorted = d.readings;
     const list = d.events.length ? `<ul class="day-events">${d.events.map((ev, i) => {
@@ -2060,7 +2057,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         <p class="panel-card__hint day-swipe-hint">${isMouse() ? "Use \u2039 \u203a or the \u2190 \u2192 keys to move between days." : "Swipe sideways to move between days."}</p>
         ${result.ok ? "" : `<p class="panel-card__hint">${escapeHtml(result.reason || "Couldn't load glucose readings.")}</p>`}
       </div>
-      <div class="panel-card"><h2 class="panel-card__title">Logged this day</h2>${list}</div></div>`;
+      <div class="panel-card"><h2 class="panel-card__title">${titleBadge("Logged this day")}Logged this day</h2>${list}</div></div>`;
     // Slide the new day in from the side the finger was heading (skipped when the phone asks for less motion).
     const sw = box.querySelector(".day-swipe");
     if (enterFrom && sw && !reduceMotion()) {
@@ -7842,9 +7839,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         return t;
       }
     };
-    const stat = (value, label) => `<div class="trend-stat-card"><div class="trend-stat-card__value">${value}</div><div class="trend-stat-card__label">${label}</div></div>`;
+    const stat = (value, label, icon) => statTile(value, "", label, false, icon);
     const stats = a.daysUsed
-      ? `<div class="trend-stats cal-stats">${stat(kcalText(a.eaten), "Avg eaten")}${hasTarget ? stat(kcalText(a.target), "Avg needed") + stat((a.diff >= 0 ? "+" : "−") + kcalText(Math.abs(a.diff)), "Avg balance") : ""}</div>`
+      ? `<div class="trend-stats cal-stats">${stat(kcalText(a.eaten), "Avg eaten", "eaten")}${hasTarget ? stat(kcalText(a.target), "Avg needed", "needed") + stat((a.diff >= 0 ? "+" : "−") + kcalText(Math.abs(a.diff)), "Avg balance", "balance") : ""}</div>`
       : "";
     const ex = sum.extras.items.filter(x => x.perDay > 0);
     const notes = [];
@@ -7994,15 +7991,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const gUnits = dosed.reduce((s, e) => s + e.mealDose, 0);
     const gPerU = gUnits > 0 ? round1(dosed.reduce((s, e) => s + e.totalCarbs, 0) / gUnits) : null;
 
-    const card = (value, unit, label, warn) =>
-      `<div class="trend-stat-card${warn ? " trend-stat-card--warn" : ""}"><div class="trend-stat-card__value">${value}${unit ? `<span class="trend-stat-card__unit">${unit}</span>` : ""}</div><div class="trend-stat-card__label">${label}</div></div>`;
+    const card = (value, unit, label, warn, icon) => statTile(value, unit, label, warn, icon);
     statsBox.innerHTML =
-      card(regularMeals, "", "Meals logged") +
-      card(round1(avgCarbs), "g", "Avg carbs / day") +
-      card(round1(avgDose), "u", "Avg dose / day") +
-      card(gPerU == null ? "&mdash;" : gPerU, gPerU == null ? "" : "g/u", "Carbs per unit") +
-      card(corrections, "", "Corrections") +
-      card(lows, "", "Lows treated", lows > 0);
+      card(regularMeals, "", "Meals logged", false, "meals") +
+      card(round1(avgCarbs), "g", "Avg carbs / day", false, "carbs") +
+      card(round1(avgDose), "u", "Avg dose / day", false, "dose") +
+      card(gPerU == null ? "&mdash;" : gPerU, gPerU == null ? "" : "g/u", "Carbs per unit", false, "perUnit") +
+      card(corrections, "", "Corrections", false, "corrections") +
+      card(lows, "", "Lows treated", lows > 0, "lows");
 
     const fmtShort = ts => new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     if (captionBox) {
@@ -8275,7 +8271,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   const gluUnit = () => (state.settings.units === "mmol" ? "mmol/L" : "mg/dL");
   const pctTxt = v => (v == null ? "—" : Math.round(v) + "%");
   const INS_WIDE = new Set(["Glucose after meals", "Where glucose is 3 hours after a meal", "Activity summary"]);   // full width in the two-column wide layout (2.73.2)
-  const insCard = (title, hint, body) => `<div class="panel-card ins-card${INS_WIDE.has(title) ? " ins-card--wide" : ""}"><h2 class="panel-card__title">${title}</h2>${hint ? `<p class="trend-caption trend-caption--tight" style="margin-top:-4px;">${hint}</p>` : ""}${body}</div>`;
+  const insCard = (title, hint, body) => `<div class="panel-card ins-card${INS_WIDE.has(title) ? " ins-card--wide" : ""}"><h2 class="panel-card__title">${titleBadge(title)}${title}</h2>${hint ? `<p class="trend-caption trend-caption--tight" style="margin-top:-4px;">${hint}</p>` : ""}${body}</div>`;
 
   async function renderInsights(inRange, days) {
     const box = el("trend-insights");
@@ -9228,7 +9224,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
   // Long explanations: the first sentence, then More
   function shortenDosingHints() {
-    document.querySelectorAll("#panel-ratios .panel-card__hint:not([id])").forEach(p => {
+    document.querySelectorAll("#view-settings .settings-panel .panel-card__hint:not([id])").forEach(p => {
       if (p.dataset.short || [...p.childNodes].some(n => n.nodeType !== 3)) return;
       const text = p.textContent.trim();
       if (text.length < 150) return;
@@ -9284,8 +9280,15 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   const BG_PRESETS = ["#F4F5F7", "#E1EDF7", "#EDE5F5", "#E5EFE7", "#F7E8E6", "#E7E9EC"];
 
 
+  // 2.102.0: a summary tile with a small coloured icon (Trends, Glucose, Day, Calories). The value takes the icon's colour,
+  // except a warning, which stays amber.
+  function statTile(value, unit, label, warn, icon) {
+    const spec = icon && CARD_ICONS[icon];
+    const zero = value === 0 || value === "0";   // nothing to flag: shown soft, never in an alarm colour
+    return `<div class="trend-stat-card${warn ? " trend-stat-card--warn" : ""}${spec ? ` trend-stat-card--tinted tint--${spec[1]}` : ""}${zero && !warn ? " trend-stat-card--zero" : ""}">${spec ? `<span class="trend-stat-card__icon" aria-hidden="true">${iconSvg(spec[0])}</span>` : ""}<div class="trend-stat-card__value">${value}${unit ? `<span class="trend-stat-card__unit">${unit}</span>` : ""}</div><div class="trend-stat-card__label">${label}</div></div>`;
+  }
   function statusRow(label, dotClass, detail) {
-    return `<div class="status-row"><span class="status-dot status-dot--${dotClass}"></span><div><p class="status-row__title">${label}</p><p class="status-row__detail">${detail}</p></div></div>`;
+    return `<div class="status-row">${statusIcon(label, dotClass)}<div><p class="status-row__title">${label}</p><p class="status-row__detail">${detail}</p></div></div>`;
   }
 
   // ---- Automatic local backups ----
@@ -9429,7 +9432,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     } else if (!currentUser) {
       rows.push(statusRow("Cloud sync", "off", "Not signed in — everything stays only on this device."));
     } else if (cloud.blocked) {
-      rows.push(`<div class="status-row"><span class="status-dot status-dot--error"></span><div><p class="status-row__title">Cloud Sync</p><p class="status-row__detail">Paused — your history would have dropped from ${cloud.blocked.fromCount} to ${cloud.blocked.toCount} entries, which looks like a bug rather than something you did on purpose. Nothing has been synced to protect your data. If you genuinely meant to clear your history, you can override this below.</p><button class="dashed-btn" id="btn-force-sync" type="button" style="margin-top:8px;">Sync anyway</button></div></div>`);
+      rows.push(`<div class="status-row">${statusIcon("Cloud sync", "error")}<div><p class="status-row__title">Cloud Sync</p><p class="status-row__detail">Paused — your history would have dropped from ${cloud.blocked.fromCount} to ${cloud.blocked.toCount} entries, which looks like a bug rather than something you did on purpose. Nothing has been synced to protect your data. If you genuinely meant to clear your history, you can override this below.</p><button class="dashed-btn" id="btn-force-sync" type="button" style="margin-top:8px;">Sync anyway</button></div></div>`);
     } else if (!cloudLoadStatus.ok) {
       rows.push(statusRow("Cloud sync", "error", cloudLoadStatus.message));
     } else if (cloudSyncPending) {
