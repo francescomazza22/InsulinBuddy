@@ -4,6 +4,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.101.0",
+    summary: "Next prescription: when to ask for more, to keep 3 months.",
+    changes: [
+      "Settings > Dosing > Needles, pens and sensors now has Next prescription: the date to ask for more of each thing so you always have at least 3 months, and how much to ask for (needles in whole boxes of 100)",
+      "Each row has a bar of how long what you hold lasts, with a line at 3 months. Everything you have counts: every place and the travel kit, the pen or sensor in use, and boxes that would expire before you got to them are left out. Backup sensors of another type are shown but not counted",
+      "It goes by your use over the last 4 weeks of doses: one needle an injection, pens by units (or the days a pen may be kept open, if that's sooner), sensors by how long each lasts",
+      "When it's time, the Calculator says what to ask for; \"I've asked\" hides it until you add the new boxes. You can change the months to keep and how many days a prescription takes to arrive (7 to start with)"
+    ]
+  },
+  {
     version: "2.100.6",
     summary: "Every version renumbered to one rule.",
     changes: [

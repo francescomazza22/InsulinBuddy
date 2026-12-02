@@ -3097,3 +3097,36 @@ button.ratio-row__delete svg { width: 15px; height: 15px; }
 .ratio-row--activity .ratio-row__time { font-size: var(--fs-xs); }
 .ratio-row--time .ratio-x input { width: 72px; }
 .ratio-row--activity input.ratio-row__name-input { background: var(--surface); border-color: var(--line); font-weight: 500; }
+
+/* ================= Next prescription (2.101.0) =================
+   Below the places: a calendar chip with the date to ask by, then one row per thing with a bar of how long it lasts (the
+   line is the stash to keep), what to ask for, and the date. Due rows turn amber. Two small fields set the months to
+   keep and the days a prescription takes. Nothing moves. */
+.stash { margin-top: var(--space-l); padding-top: var(--space-m); border-top: 1px solid var(--line); }
+.stash__head { display: flex; align-items: center; gap: var(--space-m); margin-bottom: var(--space-s); }
+.stash__head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stash__title { font-size: var(--fs-l); font-weight: 700; }
+.stash__when { color: var(--ink-soft); }
+.stash__when b { color: var(--ink); }
+.stash__items { display: flex; flex-direction: column; gap: var(--space-xs); }
+.stash-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px var(--space-s); align-items: center; padding: var(--space-s) var(--space-m); border-radius: var(--radius-m); background: color-mix(in srgb, var(--t) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--t) 22%, var(--line)); }
+.stash-item__icon { width: 30px; height: 30px; border-radius: 50%; background: var(--t); color: var(--t-on, #fff); display: flex; align-items: center; justify-content: center; }
+.stash-item__icon svg { width: 17px; height: 17px; }
+.stash-item__main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.stash-item__name { font-weight: 700; }
+.stash-item__sub, .stash-item__ask { font-size: var(--fs-s); color: var(--ink-soft); }
+.stash-item__ask { color: var(--t-ink); font-weight: 600; }
+.stash-item__warn { font-size: var(--fs-s); color: var(--brick); }
+.stash-item__when { font-weight: 700; font-size: var(--fs-s); color: var(--t-ink); white-space: nowrap; align-self: start; padding-top: 2px; }
+.stash-gauge, .stash-item__ask, .stash-item__warn { grid-column: 2 / -1; }
+.stash-gauge { position: relative; display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--t) 14%, var(--surface)); margin: 3px 0 2px; overflow: visible; }
+.stash-gauge__fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--t); }
+.stash-gauge__mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); opacity: 0.55; }
+.stash-item.is-due { border-color: var(--amber); }
+.stash-item.is-due .stash-item__when { color: var(--amber); }
+.stash__set { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-s); margin-top: var(--space-m); }
+.stash__field { display: flex; flex-direction: column; gap: 4px; padding: var(--space-s) var(--space-m); border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--line); }
+.stash__label { font-size: var(--fs-s); color: var(--ink-soft); }
+.stash__input { display: flex; align-items: center; gap: var(--space-xs); font-weight: 600; }
+.stash__field input.stash__num { width: 64px; min-height: 40px; padding: 4px 6px; text-align: center; font-weight: 700; }
+#supply-stash #stash-hint { margin-top: var(--space-s); }

@@ -1101,6 +1101,18 @@
               <button type="button" class="btn btn--ghost" id="supply-move">Move</button>
               <button type="button" class="btn btn--ghost" id="supply-places-btn">Places</button>
             </div>
+            <div class="stash" id="supply-stash">
+              <div class="stash__head">
+                <span id="stash-chip"></span>
+                <div class="stash__head-text"><span class="stash__title">Next prescription</span><span class="stash__when" id="stash-when"></span></div>
+              </div>
+              <div class="stash__items" id="stash-items"></div>
+              <div class="stash__set">
+                <label class="stash__field"><span class="stash__label">Always keep</span><span class="stash__input"><input type="number" class="stash__num" id="stash-months" min="1" max="12" step="1" inputmode="numeric" aria-label="Months of supplies to always keep"><span>months</span></span></label>
+                <label class="stash__field"><span class="stash__label">A prescription takes</span><span class="stash__input"><input type="number" class="stash__num" id="stash-lead" min="0" max="60" step="1" inputmode="numeric" aria-label="Days a prescription takes to arrive"><span>days</span></span></label>
+              </div>
+              <p class="panel-card__hint" id="stash-hint"></p>
+            </div>
           </div>
         </div>
 

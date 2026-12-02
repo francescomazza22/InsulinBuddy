@@ -27,7 +27,7 @@ import { LocalBackups, shouldAutoSnapshot } from "./js/backup.js";
 import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matchesQuery, recentDistinctMeals, mealLabel, dosingSummary, insulinStats, isBasalEntry, basalSlotForTime, basalSlotLabel, lastBasalDose, basalDoseCheck, makeBasalEntry, basalBaseline, basalStartDose, basalVsUsual, BASAL_BASELINE_DEFAULTS, isNonMealEntry, entryCountText, PAGE_SIZE } from "./js/history.js";
 import { PENS_DEFAULTS, PEN_SIZES, penRule, pensRule, newPen, setUnitsLeft, penStatus, penSummary, afterDose, leftText } from "./js/pens.js";
 import { SENSOR_TYPES, SENSOR_DEFAULTS, sensorRule, sensorStatus, sensorLeftText, newSensor, sensorTypeName, sensorShortName, latestSensorChange, sensorGaps, sensorStartAdvice } from "./js/sensors.js";
-import { SUPPLIES_DEFAULTS, SUPPLY_ITEMS, TRAVEL_ID, MAX_PLACES, NEEDLE_LOW_DAYS, suppliesRule, homePlaces, shownPlaces, placeName, replay, placeStock, supplyAlerts, needlesPerDay, dayText, lotName, fmtDate, addBox, moveStock, fixLot, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday, addPlace, renamePlace, removePlace, penChoices, EXPIRY_SOON_DAYS, hasVariant } from "./js/supplies.js";
+import { SUPPLIES_DEFAULTS, SUPPLY_ITEMS, TRAVEL_ID, MAX_PLACES, NEEDLE_LOW_DAYS, suppliesRule, homePlaces, shownPlaces, placeName, replay, placeStock, supplyAlerts, needlesPerDay, dayText, lotName, fmtDate, addBox, moveStock, fixLot, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday, addPlace, renamePlace, removePlace, penChoices, EXPIRY_SOON_DAYS, hasVariant, usageRates, stashPlan, MONTH_DAYS } from "./js/supplies.js";
 import { BASAL_INSULINS, BASAL_PLAN_DEFAULTS, basalPlan, updatePlan, insulinName, insulinInfo, planName, planSlots, entryBasalKind, sameBasalKind, planEntryFields } from "./js/basal-insulin.js";
 import { ACTIVITY_TYPES, INTENSITIES, DURATION_CHIPS, ACTIVITY_MAX_MINUTES, ACTIVITY_NAME_MAX, ACTIVITY_NOTE_MAX, isActivityEntry, isIntensity, activityLabel, intensityLabel, formatDuration as formatMinutes, activityCheck, makeActivityEntry, applyActivityEdit, lastActivity, describeActivity } from "./js/activity.js";
 import { createDialogs } from "./js/dialogs.js";
@@ -4624,12 +4624,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   function readSupplyDismissed() { try { return JSON.parse(store.getItem(SUPPLY_DISMISS_KEY) || "{}") || {}; } catch (e) { return {}; } }
   function supplyNoticeRows() {
     const d = readSupplyDismissed();
-    return supplyAlertsNow().filter(a => !d[a.dkey]).map(a => {
+    const stash = stashNoticeRow();
+    return (stash ? [stash] : []).concat(supplyAlertsNow().filter(a => !d[a.dkey]).map(a => {
       const act = a.key.startsWith("exp:") ? `<button type="button" class="reminder-btn" data-supply-throw="${escapeAttr(a.lot)}">Throw away</button>`
         : a.key.startsWith("soon:") ? "" : `<button type="button" class="reminder-btn" data-supply-addbox="${escapeAttr(a.item)}">Add a box</button>`;
       return `<div class="pen-notice__row"><div class="reminder-card__text"><b>${escapeHtml(a.head)}</b><span>${escapeHtml(a.text)}</span></div>
         <div class="reminder-card__btns">${act}<button type="button" class="reminder-btn" data-supply-dismiss="${escapeAttr(a.dkey)}">Dismiss</button></div></div>`;
-    });
+    }));
   }
   // " · 12 needles left" after logging, only when they're running low (it'd be noise otherwise)
   function supplyToastText() {
@@ -4694,6 +4695,86 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     el("supply-holiday").classList.toggle("is-away", away);
     const places = shownPlaces(r).filter(p => p.id !== TRAVEL_ID || away || !byPlace[p.id].empty);
     el("supply-places").innerHTML = places.map(p => supplyPlaceHtml(byPlace[p.id], p.id === r.active)).join("");
+    renderStash();
+  }
+
+  // ===== Next prescription (2.101.0): when to ask for more so there are always `months` of everything =====
+  function supStashPlan(now = Date.now()) {
+    const r = supRule();
+    const pr = pensRule(state.settings.pens), sr = sensorRule(state.settings.sensor), info = supPensInfo();
+    const rates = usageRates(state.history, { now, pens: { bolus: pr.bolus, basal: pr.basal }, sensorDays: sr.wearDays });
+    const plan = stashPlan(r, replay(r, state.history, now), rates, { now, basalInsulin: basalPlan(state.settings.basalPlan).insulin,
+      sensorType: curSensorType() || sr.type, inUse: { bolusPen: info.bolusPen.daysLeft || 0, basalPen: info.basalPen.daysLeft || 0, sensors: info.sensors.daysLeft || 0 } });
+    return { r, rates, plan };
+  }
+  function stashName(i) {
+    return i.item === "needles" ? "Needles" : i.item === "bolusPen" ? "Bolus pens" : i.item === "basalPen" ? `${i.insulin ? supInsulin(i.insulin) : "Basal"} pens` : `${i.insulin ? supInsulin(i.insulin) : ""} sensors`.trim().replace(/^s/, "S");
+  }
+  function stashAskText(i) {
+    return i.item === "needles" ? `${i.askBoxes} ${i.askBoxes === 1 ? "box" : "boxes"} of needles (${i.ask})` : supCount(i.item, i.ask, i.insulin);
+  }
+  function stashTone(i) { return i.item === "needles" ? "needles" : i.item === "bolusPen" ? "bolus" : i.item === "basalPen" ? basalTone(i.insulin, 0) : "sensors"; }
+  function stashIcon(i) { return supIcon(i.item === "needles" ? "needle" : i.item === "sensors" ? "sensor" : "pen"); }
+  function isoToDate(iso) { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); }
+  function stashDay(iso, long = false) {
+    const d = isoToDate(iso), yr = d.getFullYear() !== new Date().getFullYear();
+    return d.toLocaleDateString(undefined, { ...(long ? { weekday: "short" } : {}), day: "numeric", month: "short", ...(yr ? { year: "numeric" } : {}) });
+  }
+  function stashIn(days) { return days <= 0 ? "now" : days === 1 ? "tomorrow" : days < 60 ? `in ${days} days` : `in about ${Math.round(days / MONTH_DAYS)} months`; }
+  function stashList(names) { return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`; }
+  function stashChip(iso, due) {
+    const d = isoToDate(iso);
+    return `<span class="cal-chip cal-chip--big stash__chip${due ? " cal-chip--soon" : ""}" aria-hidden="true"><span class="cal-chip__m">${escapeHtml(d.toLocaleDateString(undefined, { month: "short" }))}</span><span class="cal-chip__y">${d.getDate()}</span></span>`;
+  }
+  function renderStash() {
+    const box = el("supply-stash");
+    if (!box) return;
+    const { r, plan, rates: rt } = supStashPlan();
+    const mi = el("stash-months"), li = el("stash-lead");
+    if (document.activeElement !== mi) mi.value = r.stash.months;   // never under the field being typed in
+    if (document.activeElement !== li) li.value = r.stash.leadDays;
+    if (!plan.items.length) {
+      el("stash-chip").innerHTML = ""; el("stash-when").textContent = "Add your boxes above to see when to ask for more.";
+      el("stash-items").innerHTML = ""; return;
+    }
+    const known = plan.items.filter(i => i.cover != null);
+    const soonest = known.filter(i => i.askOn === plan.next);
+    el("stash-chip").innerHTML = plan.next ? stashChip(plan.next, plan.due.length > 0) : "";
+    el("stash-when").innerHTML = !plan.next ? "Log a few days of doses to work out when."
+      : plan.due.length ? `<b>Ask now</b> for ${escapeHtml(stashList(plan.due.map(i => stashName(i).toLowerCase())))}`
+      : `Ask for ${escapeHtml(stashList(soonest.map(i => stashName(i).toLowerCase())))} by <b>${escapeHtml(stashDay(plan.next, true))}</b> (${escapeHtml(stashIn(soonest[0].askIn))})`;
+    const scale = Math.max(plan.keepDays * 2, ...known.map(i => i.cover));
+    el("stash-items").innerHTML = plan.items.map(i => {
+      const tone = stashTone(i);
+      if (i.cover == null) return `<div class="stash-item lot-tone--${tone}"><span class="stash-item__icon" aria-hidden="true">${stashIcon(i)}</span><div class="stash-item__main"><span class="stash-item__name">${escapeHtml(stashName(i))}</span><span class="stash-item__sub">${escapeHtml(supCount(i.item, i.have, i.insulin))} · not enough doses logged yet to tell how long they last</span></div></div>`;
+      const pct = v => Math.min(100, (v / scale) * 100).toFixed(1);
+      const held = i.cover >= 2 * MONTH_DAYS ? `${i.months} months` : `${Math.floor(i.cover)} ${Math.floor(i.cover) === 1 ? "day" : "days"}`;
+      const waste = i.wasted ? `<span class="stash-item__warn">${escapeHtml(supCount(i.item, i.wasted, i.insulin))} will expire before you get to ${i.wasted === 1 ? "it" : "them"}</span>` : "";
+      const backup = i.backups ? ` · plus ${i.backups} backup` : "";
+      return `<div class="stash-item lot-tone--${tone}${i.due ? " is-due" : ""}">
+        <span class="stash-item__icon" aria-hidden="true">${stashIcon(i)}</span>
+        <div class="stash-item__main">
+          <span class="stash-item__name">${escapeHtml(stashName(i))}</span>
+          <span class="stash-item__sub">${escapeHtml(supCount(i.item, i.have, i.insulin))} last ${escapeHtml(held)}${escapeHtml(backup)}</span>
+        </div>
+        <span class="stash-item__when">${i.due ? "Ask now" : escapeHtml(stashDay(i.askOn))}</span>
+        <span class="stash-gauge" role="img" aria-label="${escapeAttr(`${held} held; keep at least ${plan.months} months`)}"><span class="stash-gauge__fill" style="width:${pct(i.cover)}%"></span><span class="stash-gauge__mark" style="left:${pct(plan.keepDays)}%"></span></span>
+        <span class="stash-item__ask">Ask for ${escapeHtml(stashAskText(i))}</span>
+        ${waste}
+      </div>`;
+    }).join("");
+    el("stash-hint").textContent = `Every place and the travel kit counted, at your use over the last ${rt.days ? `${Math.round(rt.days)} days` : "few days"}. Boxes that would expire first aren't counted. The line on each bar is ${plan.months} ${plan.months === 1 ? "month" : "months"}.`;
+  }
+  // The Calculator says when it's time to ask ("I've asked" hides it until you add new boxes)
+  function stashNoticeRow() {
+    const r = supRule();
+    if (!r.enabled) return null;
+    const { plan } = supStashPlan();
+    if (!plan.due.length) return null;
+    const dkey = `stash:${plan.due.map(i => `${i.item}${i.insulin || ""}`).join(",")}:${r.boxes.length}`;
+    if (readSupplyDismissed()[dkey]) return null;
+    return `<div class="pen-notice__row"><div class="reminder-card__text"><b>Time to ask for a prescription</b><span>${escapeHtml(`Ask for ${stashList(plan.due.map(stashAskText))}. You're down to ${plan.months} ${plan.months === 1 ? "month" : "months"} or less, allowing ${plan.leadDays} ${plan.leadDays === 1 ? "day" : "days"} for it to arrive.`)}</span></div>
+        <div class="reminder-card__btns"><button type="button" class="reminder-btn" data-supply-dismiss="${escapeAttr(dkey)}">I've asked</button></div></div>`;
   }
   function supplyPlaceHtml(st, inUse) {
     // 2.99.0: one tile per type, each with its icon in the type's colour, the number big and what it is under it
@@ -5450,6 +5531,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (b.dataset.supplyWhere === r.active) return;
     changeSupplies(switchPlace(r, b.dataset.supplyWhere), `Using supplies in ${placeName(r, b.dataset.supplyWhere)}`);
   });
+    // 2.101.0: the stash setting, saved as you type a valid number; the field is never rebuilt while you're in it
+  for (const [id, key, lo, hi] of [["stash-months", "months", 1, 12], ["stash-lead", "leadDays", 0, 60]]) {
+    bind(id, "input", e => {
+      const v = parseDecimalInput(e.target.value);
+      if (!(v >= lo && v <= hi)) return;
+      const r = supRule();
+      if (r.stash[key] === Math.round(v)) return;
+      state.settings.supplies = { ...state.settings.supplies, stash: { ...r.stash, [key]: Math.round(v) } };
+      saveState(); renderStash(); renderPenNotice(); queueDosingSummaries();
+    });
+    bind(id, "blur", () => renderStash());   // an empty or odd value goes back to the saved one
+  }
   bind("supply-count-needles", "change", e => {
     const r = supRule();
     // Switching counting back on starts from the boxes as they are now: earlier injections aren't taken off afterwards
@@ -9096,7 +9189,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     else {
       const sp = supStock().byPlace[r.active];
       const spare = sp ? sp.bolusPen.left + sp.basalPen.left : 0;
-      out.supplies = { text: `${r.holiday ? "On holiday: travel kit" : `In ${placeName(r, r.active)}`}${sp && sp.needles.stocked ? ` · ${supCount("needles", sp.needles.left)}` : ""} ${sp && (sp.bolusPen.stocked || sp.basalPen.stocked) ? ` · ${spare} spare ${spare === 1 ? "pen" : "pens"}` : ""}${sp && sp.sensors.stocked ? ` · ${supCount("sensors", sp.sensors.left)}` : ""}`, warn: supplyAlertsNow().some(a => a.level === "bad" || a.key.startsWith("needles")) };
+      const stashSum = supStashPlan().plan;   // 2.101.0
+      out.supplies = { text: `${r.holiday ? "On holiday: travel kit" : `In ${placeName(r, r.active)}`}${sp && sp.needles.stocked ? ` · ${supCount("needles", sp.needles.left)}` : ""} ${sp && (sp.bolusPen.stocked || sp.basalPen.stocked) ? ` · ${spare} spare ${spare === 1 ? "pen" : "pens"}` : ""}${sp && sp.sensors.stocked ? ` · ${supCount("sensors", sp.sensors.left)}` : ""}${stashSum.next ? stashSum.due.length ? " · time to ask for more" : ` · ask for more by ${stashDay(stashSum.next)}` : ""}`, warn: stashSum.due.length > 0 || supplyAlertsNow().some(a => a.level === "bad" || a.key.startsWith("needles")) };
     }
     const sn = sensorStatus(st.sensor);   // 2.95.0
     out.sensor = sn.tracking ? { text: `${sensorTypeName(sn.rule.type).replace(/^FreeStyle /, "")} · ${sensorLeftText(sn)}`, warn: !!(sn.soon || sn.inGrace || sn.ended) } : { text: "Not tracked" };

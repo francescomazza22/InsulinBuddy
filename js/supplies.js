@@ -20,6 +20,9 @@ export const MAX_PLACES = 6;
 export const NEEDLE_LOW_DAYS = 7;       // needles for under a week: warn
 export const EXPIRY_SOON_DAYS = 30;     // a box expiring within a month: warn
 export const TRAVEL_FACTOR = 2;         // packing suggests twice what the trip needs (the usual advice for travel)
+export const STASH_DEFAULTS = { months: 3, leadDays: 7 };   // 2.101.0: keep 3 months; a prescription takes about a week
+export const MONTH_DAYS = 30.44;
+export const NEEDLE_BOX = 100;
 export const SUPPLIES_DEFAULTS = {
   enabled: false,
   countNeedles: true,
@@ -29,7 +32,8 @@ export const SUPPLIES_DEFAULTS = {
   usedFrom: [],      // [{ at, place }]: from `at`, injections take from `place`
   holiday: null,     // { since, home }: on holiday, using the travel kit; `home` is where you go back to
   boxes: [],         // [{ id, place, item, insulin, count, expiry, addedAt }]
-  events: []         // [{ id, at, type: "move" | "fix" | "pen", ... }]
+  events: [],        // [{ id, at, type: "move" | "fix" | "pen", ... }]
+  stash: { ...STASH_DEFAULTS }
 };
 
 const DAY = 86400000;
@@ -86,7 +90,11 @@ export function suppliesRule(s) {
   }
   // countNeedles (2.97.0): false keeps needles as whole boxes; injections don't take one each
   // needlesFrom: when counting was last switched back on; injections before it aren't counted
-  return { enabled: o.enabled === true, countNeedles: o.countNeedles !== false, needlesFrom: num(o.needlesFrom) > 0 ? num(o.needlesFrom) : null, places, active, usedFrom, holiday, boxes, events };
+  // stash (2.101.0): how many months of everything to keep, and how many days a prescription takes to arrive
+  const st = o.stash && typeof o.stash === "object" ? o.stash : {};
+  const months = num(st.months), lead = num(st.leadDays);
+  const stash = { months: months >= 1 && months <= 12 ? Math.round(months) : STASH_DEFAULTS.months, leadDays: lead >= 0 && lead <= 60 ? Math.round(lead) : STASH_DEFAULTS.leadDays };
+  return { enabled: o.enabled === true, countNeedles: o.countNeedles !== false, needlesFrom: num(o.needlesFrom) > 0 ? num(o.needlesFrom) : null, places, active, usedFrom, holiday, boxes, events, stash };
 }
 
 /** Home places (everything but the travel kit). */
@@ -428,4 +436,89 @@ export function removePlace(s, id, history = [], at = Date.now()) {
   if (rp.lots.some(l => l.place === id && l.left > 0)) return null;
   // Its past (boxes, moves) stays in the record so counts elsewhere don't change; it is only hidden from the list.
   return suppliesRule({ ...r, places: r.places.map(p => p.id === id ? { ...p, hidden: true } : p) });
+}
+
+// ================= Next prescription (2.101.0) =================
+// When to ask for more of each thing so you never hold less than `months` of it. What you hold is everything in every place
+// (the travel kit too), counted in days at your recent use, with boxes that would expire before you got to them left out.
+// You should ask once that drops to `months` plus the days a prescription takes to arrive; then ask for `months` of use
+// (plus anything already short). Needles go by injections, pens by units (or the days a pen may be used, if that is
+// sooner), sensors by their wear length. Nothing here changes a dose.
+
+/** Use a day of each item: { needles, bolusPen, basalPen, sensors, bolusUnits, basalUnits, days } (null where the log can't
+ *  tell yet). `days` is the stretch of log used: the last `window` days, or since the first injection if that is sooner;
+ *  under 3 days of log is too little to go on. `pens` = { bolus: { capacity, discardDays }, basal: { ... } }. */
+export function usageRates(history, { now = Date.now(), window = 28, pens = {}, sensorDays = null } = {}) {
+  const inj = (history || []).filter(e => isInjection(e) && e.ts <= now);
+  const first = inj.length ? Math.min(...inj.map(e => e.ts)) : null;
+  const span = first == null ? 0 : Math.min(window, (now - first) / DAY);
+  const recent = inj.filter(e => e.ts > now - span * DAY - 1);
+  const enough = span >= 3 && recent.length > 0;
+  const per = n => enough ? n / span : null;
+  const units = kind => per(recent.reduce((t, e) => t + penDoseOf(e, kind), 0));
+  const penRate = (u, p) => {
+    const byUnits = u > 0 && p && p.capacity > 0 ? u / p.capacity : 0;
+    const byDays = p && p.discardDays > 0 ? 1 / p.discardDays : 0;   // an open pen is thrown away after this, however full
+    const r = Math.max(byUnits, enough || byDays ? byDays : 0);
+    return r > 0 ? r : null;
+  };
+  const bolusUnits = units("bolus"), basalUnits = units("basal");
+  return {
+    needles: per(recent.length), bolusUnits, basalUnits,
+    bolusPen: penRate(bolusUnits, pens.bolus), basalPen: penRate(basalUnits, pens.basal),
+    sensors: sensorDays > 0 ? 1 / sensorDays : null,
+    days: Math.round(span * 10) / 10
+  };
+}
+
+/** How many days `lots` ([{ left, expiry }]) last at `perDay`, starting `start` days from now (the pen or sensor in use goes
+ *  first), each used before its expiry date (the one expiring first first). What would expire before its turn is `wasted`. */
+export function coverDays(lots, perDay, now = Date.now(), start = 0) {
+  if (!(perDay > 0)) return null;
+  const live = lots.filter(l => l.left > 0).map(l => ({ ...l, end: l.expiry ? daysTo(l.expiry, now) + 1 : Infinity }))
+    .filter(l => l.end > 0).sort((a, b) => a.end - b.end || a.addedAt - b.addedAt);
+  let t = Math.max(0, start) || 0, wasted = 0;
+  const waste = [];
+  for (const l of live) {
+    const usable = Math.min(l.left, Math.max(0, (l.end - t) * perDay));
+    const lost = Math.floor(l.left - usable + 1e-9);
+    if (lost > 0) { wasted += lost; waste.push({ id: l.id, place: l.place, expiry: l.expiry, lost }); }
+    t += usable / perDay;
+  }
+  return { days: Math.round(t * 10) / 10, wasted, waste };
+}
+
+const isoDay = (now, add) => { const t = new Date(now); const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + add); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+/**
+ * The plan: { months, keepDays, leadDays, items: [{ item, insulin, perDay, have, cover, months, askIn, askOn, due, ask,
+ * askBoxes, wasted, waste, backups }], next: the earliest askOn, due: items to ask for now }. Only items you keep boxes of.
+ * `inUse` = days left on the pen / sensor in use ({ bolusPen, basalPen, sensors }); `basalInsulin` / `sensorType` say
+ * which basal pens and sensors count (others are backups, untyped boxes count).
+ */
+export function stashPlan(rule, rp, rates, { now = Date.now(), basalInsulin = null, sensorType = null, inUse = {} } = {}) {
+  const r = rule, keepDays = Math.round(r.stash.months * MONTH_DAYS), lead = r.stash.leadDays;
+  const items = [];
+  for (const item of SUPPLY_ITEMS) {
+    if (!r.boxes.some(b => b.item === item)) continue;   // not something you keep boxes of
+    const want = item === "basalPen" ? basalInsulin : item === "sensors" ? sensorType : null;
+    const all = rp.lots.filter(l => l.item === item && l.left > 0);
+    const lots = want ? all.filter(l => l.insulin === want || l.insulin == null) : all;
+    const backups = want ? all.filter(l => l.insulin && l.insulin !== want).reduce((t, l) => t + l.left, 0) : 0;
+    const have = lots.reduce((t, l) => t + l.left, 0);
+    const perDay = rates[item] > 0 ? rates[item] : null;
+    const base = { item, insulin: want, perDay, have, backups };
+    if (!perDay) { items.push({ ...base, cover: null }); continue; }
+    const c = coverDays(lots, perDay, now, item === "needles" ? 0 : inUse[item] || 0);
+    const askIn = Math.floor(c.days - keepDays - lead);
+    const due = askIn <= 0;
+    const need = perDay * (keepDays + Math.max(0, keepDays + lead - c.days));
+    const ask = Math.max(1, Math.ceil(need - 1e-9));
+    items.push({ ...base, cover: c.days, months: Math.round((c.days / MONTH_DAYS) * 10) / 10, askIn: Math.max(0, askIn),
+      askOn: isoDay(now, Math.max(0, askIn)), due, ask: item === "needles" ? Math.ceil(ask / NEEDLE_BOX) * NEEDLE_BOX : ask,
+      askBoxes: item === "needles" ? Math.ceil(ask / NEEDLE_BOX) : null, wasted: c.wasted, waste: c.waste });
+  }
+  const known = items.filter(i => i.cover != null);
+  const next = known.length ? known.map(i => i.askOn).sort()[0] : null;
+  return { months: r.stash.months, keepDays, leadDays: lead, items, next, due: known.filter(i => i.due) };
 }
