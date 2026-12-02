@@ -3181,3 +3181,38 @@ html[data-theme="dark"] .tint--grey { --sec: #98989D; --sec-ink: #AEAEB2; }
 .cal-subtitle { display: flex; align-items: center; gap: var(--space-xs); }
 .cal-subtitle .panel-card__icon-badge { width: 22px; height: 22px; }
 .cal-subtitle .panel-card__icon-badge svg { width: 13px; height: 13px; }
+
+/* ================= 2.103.0: Ratio by time of day, readable =================
+   One block per range: name and hours, a word verdict, "Set now → Ideal" side by side, one sentence why, and buttons to
+   change the ratio. The verdict chip: orange when a change is suggested, green when about right, grey otherwise. */
+.idr { padding: var(--space-m) 0; display: flex; flex-direction: column; gap: var(--space-xs); }
+.idr + .idr { border-top: 1px solid var(--line); }
+.idr__top { display: flex; align-items: center; gap: var(--space-s); }
+.idr__dot { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.idr__name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.idr .rtrend__name { white-space: normal; overflow: visible; }
+.idr__sub { font-size: var(--fs-s); color: var(--ink-soft); }
+.idr__verdict { flex: none; font-size: var(--fs-xs); font-weight: 600; padding: 3px var(--space-s); border-radius: var(--radius-pill, 999px); background: color-mix(in srgb, var(--ink-soft) 13%, transparent); color: var(--ink-soft); white-space: nowrap; }
+.idr--less .idr__verdict, .idr--more .idr__verdict { background: color-mix(in srgb, #FF9500 16%, transparent); color: #C93400; }
+.idr--close .idr__verdict { background: color-mix(in srgb, #34C759 16%, transparent); color: #248A3D; }
+html[data-theme="dark"] .idr--less .idr__verdict, html[data-theme="dark"] .idr--more .idr__verdict { color: #FFB340; }
+html[data-theme="dark"] .idr--close .idr__verdict { color: #30DB5B; }
+.idr__compare { display: flex; align-items: stretch; gap: var(--space-s); margin-top: var(--space-3xs); }
+.idr__fig { flex: 1; display: flex; flex-direction: column; padding: var(--space-xs) var(--space-s); border-radius: var(--radius-s); background: color-mix(in srgb, var(--ink-soft) 8%, transparent); }
+.idr__fig--ideal { background: color-mix(in srgb, var(--acc-1) 10%, transparent); }
+.idr--close .idr__fig--ideal { background: color-mix(in srgb, #34C759 12%, transparent); }
+.idr__lbl { font-size: var(--fs-xs); color: var(--ink-soft); }
+.idr__num { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-h3); font-variant-numeric: tabular-nums; color: var(--ink); }
+.idr__arrow { flex: none; width: 20px; height: 20px; align-self: center; color: var(--ink-soft); }
+.idr__why { margin: 0; font-size: var(--fs-m); color: var(--ink); line-height: 1.4; }
+.idr__used { margin: 0; font-size: var(--fs-xs); color: var(--ink-soft); }
+.idr--none { gap: var(--space-3xs); }
+.idr--none .idr__why { color: var(--ink-soft); font-size: var(--fs-xs); }
+.idr__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); margin-top: var(--space-3xs); }
+button.idr__btn { width: auto; flex: none; min-height: 36px; padding: 0 var(--space-m); border-radius: var(--radius-pill, 999px); border: none; background: var(--acc-1); color: #fff; font: inherit; font-size: var(--fs-s); font-weight: 600; cursor: pointer; }
+button.idr__btn--soft { background: color-mix(in srgb, var(--acc-1) 12%, transparent); color: var(--acc-1); }
+html[data-theme="dark"] button.idr__btn--soft { color: var(--ink); }
+.idr__note { margin-top: var(--space-s); }
+.idr__how summary { cursor: pointer; font-size: var(--fs-s); font-weight: 600; color: var(--acc-1); padding: var(--space-xs) 0; }
+.idr__how p { margin-top: 0; }
+@media (min-width: 700px) { .idr > * { max-width: 560px; } }

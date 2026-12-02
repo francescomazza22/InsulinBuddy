@@ -4,6 +4,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.103.0",
+    summary: "Ratio by time of day, easier to read, and a ratio can be changed from it.",
+    changes: [
+      "Each time range now shows what's set now next to the ideal ratio, in two boxes with an arrow, and says in words what it means: Less insulin needed, More insulin needed, About right, Too few meals or No meals",
+      "One plain sentence says why, e.g. \"About 25% less insulin for the same carbs would have suited these meals. 8 of 12 meals were followed by a low.\" How the meals were actually dosed shows only when it differs from what's set",
+      "Change the ratio from the card: \"Change to 1u:16g\" (rounded to a half gram), and for a big step also \"Halfway\". It asks first, showing the range, from and to, and how much more or less insulin that means, then saves with Undo. Offered only for ranges still in Settings with at least 3 meals and a difference of 5% or more",
+      "The long explanation is folded under How it's worked out; range names no longer get cut off"
+    ]
+  },
+  {
     version: "2.102.0",
     summary: "Icons and colours across the app.",
     changes: [

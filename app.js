@@ -13,6 +13,7 @@ import { summarizeSync } from "./js/sync-status.js";
 import { SEED_RECIPES } from "./js/seed-recipes.js";
 import { CHANGELOG } from "./js/changelog.js";
 import { titleBadge, statusIcon, iconSvg, emptyIcon, CARD_ICONS } from "./js/card-icons.js";
+import { ratioAdvice, adviceReason } from "./js/ratio-advice.js";
 import { fillMissingFoodDetails, stillBlank, applyPublishedGi } from "./js/food-reference.js";
 import { fieldSvg } from "./js/doodle-field.js";
 import { abstractSvg } from "./js/abstract-field.js";
@@ -8234,32 +8235,84 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     card.hidden = res.total === 0 && effectiveActivityFilter() === "all";
     if (idealPicker) idealPicker.querySelectorAll("[data-hours]").forEach(b => { const on = Number(b.dataset.hours) === idealWindowHours; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
     if (res.total === 0) { box.innerHTML = card.hidden ? "" : `<p class="trend-caption trend-caption--tight">No ratio-dosed meals with this choice. ${escapeHtml(activityFilterNote())}</p>`; return; }
+    // 2.103.0 (Francesco: "not easy to read and hard to understand"): one block per range, full width. It says in words
+    // whether the meals needed less or more insulin, shows "Set now → Ideal" side by side, and, for a range still in
+    // Settings with enough meals, offers to change the ratio (ideal, or halfway for a big step), asked first, with Undo.
     const fmt = n => String(round1(n));
-    const scale = Math.max(1, ...res.rows.map(r => Math.max(r.used || 0, r.ideal || 0, r.current || 0))) * 1.08;
-    const pct = v => Math.max(0, Math.min(100, (v / scale) * 100));
+    const VERDICT = { less: "Less insulin needed", more: "More insulin needed", close: "About right", few: "Too few meals", none: "No meals" };
+    const arrow = `<svg class="idr__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
     box.innerHTML = res.rows.map(r => {
-      const hours = r.start ? `${escapeHtml(r.start)}\u2013${escapeHtml(r.end)}${daysLabel(r) ? " \u00b7 " + escapeHtml(daysLabel(r)) : ""}` : (r.kind === "activity" ? "activity" : "");
+      const a = ratioAdvice(r);
+      const hours = r.start ? `${escapeHtml(r.start)}\u2013${escapeHtml(r.end)}${daysLabel(r) ? " \u00b7 " + escapeHtml(daysLabel(r)) : ""}` : (r.kind === "activity" ? "Activity ratio" : "No longer in Settings");
       const colour = r.color && /^#[0-9a-fA-F]{3,8}$/.test(r.color) ? r.color : "var(--acc-1)";
-      const range = r.count > 1 && r.minUsed !== r.maxUsed ? ` \u00b7 range ${ratioText(fmt(r.minUsed))}\u2013${ratioText(fmt(r.maxUsed))}` : "";
-      const figures = r.count === 0
-        ? `<span class="rtrend__value rtrend__value--none">\u2014</span><span class="rtrend__n">${r.skipped ? `no meals shown \u00b7 ${plural(r.skipped, "meal", "meals")} hidden near an activity (choose All meals above)` : "no meals"}</span>`
-        : `<span class="rtrend__value">${ratioText(fmt(r.ideal))}</span><span class="rtrend__n">used ${ratioText(fmt(r.used))} on average${range} \u00b7 ${r.affected > 0 ? idealAffectedText(r) : `${plural(r.count, "meal", "meals")}, no lows or corrections after`}</span>`;
-      return `<div class="rtrend">
-        <div class="rtrend__head"><span class="rtrend__name">${escapeHtml(r.label)}</span><span class="rtrend__hours">${hours}</span></div>
-        <div class="rtrend__track rtrend__track--double" role="img" aria-label="${escapeAttr(r.label)}: ${r.count > 0 ? "ideal " + ratioText(fmt(r.ideal)) + ", used " + ratioText(fmt(r.used)) : "no meals"}">
-          ${r.count > 0 ? `<div class="rtrend__bar rtrend__bar--used" style="width:${pct(r.used)}%;background:${colour};"></div><div class="rtrend__bar rtrend__bar--ideal" style="width:${pct(r.ideal)}%;background:${colour};"></div>` : ""}
-          ${r.current ? `<div class="rtrend__mark" style="left:${pct(r.current)}%;" title="Currently set to ${ratioText(fmt(r.current))}"></div>` : ""}
-        </div>
-        <div class="rtrend__figures">${figures}</div>
-      </div>`;
+      const meals = r.count > 0 ? ` \u00b7 ${plural(r.count, "meal", "meals")}` : "";
+      const head = `<div class="idr__top"><span class="idr__dot" style="background:${colour};" aria-hidden="true"></span>
+          <div class="idr__name"><span class="rtrend__name">${escapeHtml(r.label)}</span><span class="idr__sub">${hours}${meals}</span></div>
+          <span class="idr__verdict">${VERDICT[a.state]}</span></div>`;
+      if (r.count === 0) {
+        const why = r.skipped ? `<p class="idr__why">${plural(r.skipped, "meal", "meals")} hidden near an activity (choose All meals above).</p>` : "";
+        return `<div class="idr idr--none">${head}${why}</div>`;
+      }
+      const baseLbl = a.baseIsSetting ? "Set now" : "Used";
+      const compare = `<div class="idr__compare">
+          <div class="idr__fig"><span class="idr__lbl">${baseLbl}</span><span class="idr__num">${a.base != null ? ratioText(fmt(a.base)) : "\u2014"}</span></div>
+          ${arrow}
+          <div class="idr__fig idr__fig--ideal"><span class="idr__lbl">Ideal</span><span class="rtrend__value idr__num">${ratioText(fmt(r.ideal))}</span></div></div>`;
+      const pctText = a.pct == null ? "" : `${Math.abs(a.pct)}% ${a.pct < 0 ? "less" : "more"} insulin`;
+      const lead = a.state === "less" || a.state === "more" ? `About ${pctText} for the same carbs would have suited these meals. `
+        : a.state === "close" ? (a.pct ? `Within ${Math.abs(a.pct)}% of what suited these meals. ` : "Matches what suited these meals. ")
+        : "Too few meals to suggest a change yet. ";
+      // How the meals were actually dosed, only when it tells something new: a different average than the setting, or a spread
+      const range = r.count > 1 && r.minUsed !== r.maxUsed ? `, between ${ratioText(fmt(r.minUsed))} and ${ratioText(fmt(r.maxUsed))}` : "";
+      const usedDiffers = a.baseIsSetting && Math.abs(insulinPct(a.base, r.used)) >= 5;
+      const usedLine = usedDiffers || range ? `<p class="idr__used">Meals were dosed at ${ratioText(fmt(r.used))} on average${range}.</p>` : "";
+      const btn = (v, cls, text) => `<button type="button" class="idr__btn${cls}" data-idr-label="${escapeAttr(r.label)}" data-idr-kind="${r.kind}" data-idr-to="${v}" data-idr-pct="${insulinPct(a.base, v)}" data-idr-meals="${r.count}">${text}</button>`;
+      const actions = a.suggest ? `<div class="idr__actions">${a.halfway ? btn(a.halfway, " idr__btn--soft", `Halfway \u00b7 ${ratioText(fmt(a.halfway))}`) : ""}${btn(a.suggest, "", `Change to ${ratioText(fmt(a.suggest))}`)}</div>` : "";
+      return `<div class="idr idr--${a.state}" role="group" aria-label="${escapeAttr(r.label)}">${head}${compare}
+        <p class="idr__why">${lead}${escapeHtml(adviceReason(r))}</p>${usedLine}${actions}</div>`;
     }).join("") +
-      `<div class="trend-legend"><span><span class="trend-legend__dot" style="background:var(--ink-soft);opacity:.45;"></span>Used</span><span><span class="trend-legend__dot" style="background:var(--ink-soft);"></span>Ideal</span><span><span class="trend-legend__tick"></span>Set now</span></div>` +
-      `<p class="trend-caption trend-caption--tight">${idealCaption(res)}` +
+      `<p class="trend-caption trend-caption--tight idr__note">A guide from your own logs, not a dosing instruction. A bigger number after "1u:" means less insulin for the same carbs. Make big changes a step at a time, and talk them through with your care team.</p>` +
+      `<details class="idr__how"><summary>How it's worked out</summary><p class="trend-caption trend-caption--tight">The ideal ratio is the one that would have matched each meal once what followed it is counted in: carbs eaten to treat a low are added to the meal's carbs, and correction insulin to its insulin. ${idealCaption(res)}` +
       (res.unrecorded > 0 ? ` ${res.unrecorded} older meal${res.unrecorded === 1 ? " has" : "s have"} no ratio saved, so ${res.unrecorded === 1 ? "isn't" : "aren't"} counted.` : "") +
       (activityFilterNote() ? ` ${activityFilterNote()} Exercise lowers glucose for hours, so those meals can make a ratio look stronger than it is.${effectiveActivityFilter() === "without" && res.rows.some(r => r.kind === "activity") ? " Meals eaten at an activity ratio (such as Sport) are always included." : ""}` : "") +
-      ` A longer ratio number means less insulin per gram of carbs. This is a pattern to talk through with your care team, not a dosing instruction.</p>`;
+      `</p></details>`;
   }
 
+
+  // 2.103.0: change a range's ratio from the card. Asked first (with the size of the change), then Undo.
+  function insulinPct(from, to) { const a = Number(from), b = Number(to); return a > 0 && b > 0 ? Math.round((a / b - 1) * 100) : 0; }
+  function refreshAfterRatioChange() {
+    recompute(); renderActivePanel(); renderRatioPicker(); renderTimeline(); renderTimeRatioList(); renderActivityRatioList(); queueDosingSummaries();
+    renderIdealRatioTrend(lastIdealEntries);
+  }
+  const idealBox = el("trend-ideal");
+  if (idealBox) idealBox.addEventListener("click", async ev => {
+    const b = ev.target.closest("[data-idr-to]"); if (!b) return;
+    const kind = b.dataset.idrKind, label = b.dataset.idrLabel, to = Number(b.dataset.idrTo), pct = Number(b.dataset.idrPct), n = Number(b.dataset.idrMeals);
+    const list = kind === "activity" ? state.settings.activityRatios : kind === "time" ? state.settings.timeRatios : null;
+    const r = list && list.find(x => x.name === label);
+    if (!r || !(to >= 0.1)) { await dialogs.alert(`${label} isn't in Settings any more, so its ratio can't be changed from here.`, { title: "Ratio not found" }); return; }
+    const from = r.ratio;
+    if (from === to) return;
+    const where = kind === "time" ? `${r.start}\u2013${r.end}${daysLabel(r) ? ", " + daysLabel(r) : ""}` : "when this activity ratio is chosen";
+    const size = `${Math.abs(pct)}% ${pct < 0 ? "less" : "more"} insulin`;
+    const step = Math.abs(pct) >= 25 ? "\n\nThis is a big step. A smaller change first, then checking again after a week or two, is the safer way." : "";
+    const ok = await dialogs.confirm(`${label} (${where}): from ${ratioText(from)} to ${ratioText(to)}.\n\nMeals in this range will get about ${size} for the same carbs. Based on ${plural(n, "meal", "meals")} in this period, counting what followed within ${idealWindowHours} h.${step}`,
+      { title: `Change the ${label} ratio?`, confirmText: `Change to ${ratioText(to)}` });
+    if (!ok) return;
+    const before = from;
+    r.ratio = to;
+    try { await saveState(); }
+    catch (err) {
+      r.ratio = before;
+      diag.log("error", "ratio", "saving a ratio change from Trends failed: " + (err && err.message));
+      await dialogs.alert(`The change couldn't be saved, so ${label} stays at ${ratioText(before)}. ${err && err.message ? err.message : ""}`, { title: "Not saved" });
+      refreshAfterRatioChange();
+      return;
+    }
+    refreshAfterRatioChange();
+    showUndoToast(`${label} ratio set to ${ratioText(to)}`, async () => { r.ratio = before; await saveState(); refreshAfterRatioChange(); });
+  });
 
   // ---- Glucose insights (Trends): patterns from stored CGM readings around the logged meals ----
   // All of these read the same data the Glucose tab does (stored Nightscout readings) and never change anything.
