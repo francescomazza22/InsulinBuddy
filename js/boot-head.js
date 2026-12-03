@@ -17,17 +17,19 @@
   } catch (e) {}
 })();
 
-/* 2.82.2: touch or mouse layout, per device. "Mouse" when the main pointer is precise and can hover and the screen has no
-   touch at all (a PC or Mac with a mouse or trackpad); anything with a touchscreen (iPhone, iPad, even with a trackpad
-   attached, or a touchscreen laptop) stays "touch", so the iPad layout never changes by itself. The choice in
-   Settings > General > Layout (saved on this device only, never synced) wins over the automatic one. */
+/* 2.82.2: touch or mouse layout, per device. "Mouse" when the main pointer is precise and can hover (a PC or Mac with a
+   mouse or trackpad). 2.103.1: a computer that also has a touchscreen (a Windows touchscreen laptop) is used with its
+   mouse or touchpad, so it gets the mouse layout too; it used to get the large touch one. iPhone, iPad (even with a
+   trackpad attached; iPadOS says "Macintosh" but has touch points) and Android always stay "touch", so the iPad layout
+   never changes by itself. The choice in Settings > General > Layout (saved on this device only, never synced) wins. */
 window.ibInputMode = function (pref) {
   var root = document.documentElement, mm = window.matchMedia, auto = "touch";
   try {
     if (pref === undefined) { try { pref = localStorage.getItem("insulinBuddy.input"); } catch (e) { pref = null; } }
     var fine = !!(mm && mm("(pointer: fine)").matches && mm("(hover: hover)").matches);
-    var touch = (navigator.maxTouchPoints || 0) > 0;
-    auto = fine && !touch ? "mouse" : "touch";
+    var ua = navigator.userAgent || "", points = navigator.maxTouchPoints || 0;
+    var phoneOrTablet = /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && points > 1);
+    auto = fine && !phoneOrTablet ? "mouse" : "touch";
   } catch (e) {}
   var chosen = pref === "mouse" || pref === "touch" ? pref : "auto";
   var mode = chosen === "auto" ? auto : chosen;

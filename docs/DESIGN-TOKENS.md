@@ -34,7 +34,8 @@ A "redesign" is mostly this: new colours, a rounder or tighter radius scale, a d
 ## Touch and mouse layouts (2.82.2)
 
 `js/boot-head.js` sets `html[data-input="touch"|"mouse"]` before the first paint: mouse for a precise, hovering pointer on a
-device with no touchscreen (a PC or Mac), touch for everything else (iPhone, iPad, touchscreen laptops). Settings > General >
+computer (a PC or Mac, including a touchscreen laptop since 2.103.1), touch for iPhone, iPad (even with a trackpad), Android and
+anything without a precise pointer. Settings > General >
 Layout can force either on one device. Everything the mouse layout changes lives in the MOUSE LAYOUT block at the end of
 `style.css`, scoped to `html[data-input="mouse"]`: it remaps `--rem` (14px), the spacing scale, `--field-h` (38px) and
 `--tap` (34px), floors `--fs-xs`/`--fs-2xs`, and adds hover states. Touch never reads any of it, so a change there can't

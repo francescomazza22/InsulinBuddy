@@ -4,6 +4,15 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.103.1",
+    summary: "A computer with a touchscreen now gets the smaller computer layout.",
+    changes: [
+      "On a Windows laptop with a touchscreen the app used the large iPad-size layout, so everything looked too big on the screen. It now picks the computer layout (smaller text, tighter rows, hover actions) whenever the main pointer is a mouse or touchpad",
+      "iPhone and iPad are unchanged and always keep the touch layout, even with a trackpad attached",
+      "Settings > General > Layout still lets you force Touch or Mouse on any one device",
+    ],
+  },
+  {
     version: "2.103.0",
     summary: "Ratio by time of day, easier to read, and a ratio can be changed from it.",
     changes: [
