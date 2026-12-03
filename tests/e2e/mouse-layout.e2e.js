@@ -92,6 +92,39 @@ t.check("no sideways scroll", await dev.eval(`document.documentElement.scrollWid
 t.check("no JS errors (PC)", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close();
 
+t.section("WIDE SCREEN TIDY (2.103.2)");
+// Text with no size of its own followed the wide layout's 112.5% / 125% root on a PC, so it came out 18-20px next to 14px labels.
+dev = await boot({ mobile: false, width: Math.max(W, 1600) });
+const base = await dev.eval(`({ html: getComputedStyle(document.documentElement).fontSize, body: getComputedStyle(document.body).fontSize })`);
+t.check("plain text is 14px on a wide PC screen too", base.html === "14px" && base.body === "14px", JSON.stringify(base));
+// Settings > Dosing: each section stays in one piece (its header above all its cards, its Close link below them, the next
+// header below that). The cards used to flow through two page columns, splitting a section across them.
+await dev.tab("settings"); await sleep(400); await dev.click('#settings-segmented [data-seg="ratios"]'); await sleep(600);
+const secs = await dev.eval(`[...document.querySelectorAll("#panel-ratios .dose-sec")].map(sec => {
+  const r = e => e.getBoundingClientRect(); const head = r(sec.querySelector(".dose-sec__head"));
+  const body = sec.querySelector(".dose-sec__body"); if (!body || body.hidden) return { key: sec.dataset.sec, closed: true, headTop: Math.round(head.top) };
+  const cards = [...body.children].filter(c => !c.matches(".dose-sec__close") && r(c).height > 0); const close = body.querySelector(".dose-sec__close");
+  return { key: sec.dataset.sec, headTop: Math.round(head.top), headBottom: Math.round(head.bottom), cardTop: Math.round(Math.min(...cards.map(c => r(c).top))),
+    cardBottom: Math.round(Math.max(...cards.map(c => r(c).bottom))), closeTop: close ? Math.round(r(close).top) : null, closeBottom: close ? Math.round(r(close).bottom) : null, headW: Math.round(head.width), panelW: Math.round(r(document.getElementById("panel-ratios")).width) };
+})`);
+const open = secs.filter(x => !x.closed);
+t.check("every open section's cards sit below its own header", open.length > 0 && open.every(x => x.cardTop >= x.headBottom), JSON.stringify(open));
+t.check("its Close link sits below all its cards", open.every(x => x.closeTop === null || x.closeTop >= x.cardBottom - 1), JSON.stringify(open));
+t.check("each section starts below the one before it", secs.every((x, i) => i === 0 || x.headTop >= (secs[i - 1].closeBottom ?? secs[i - 1].cardBottom ?? secs[i - 1].headTop)), JSON.stringify(secs.map(x => [x.key, x.headTop])));
+t.check("section headers span the page", open.every(x => x.headW >= x.panelW - 2), JSON.stringify(open.map(x => [x.headW, x.panelW])));
+// Calculator: on a screen this wide the food list goes two to a row.
+await dev.tab("calculator"); await sleep(400);
+await dev.waitFor(`document.getElementById("cc-food-list").children.length > 1`);
+const cols = await dev.eval(`(() => { const k = [...document.getElementById("cc-food-list").children].slice(0, 2).map(e => e.getBoundingClientRect()); return { sameRow: Math.abs(k[0].top - k[1].top) < 2, side: k[1].left > k[0].right }; })()`);
+t.check("the Calculator's food list is two to a row", cols.sameRow && cols.side, JSON.stringify(cols));
+// Meals log: a reading column, not the full width of the screen.
+await dev.tab("history"); await sleep(500);
+const logW = await dev.eval(`Math.round(document.getElementById("history-log-panel").getBoundingClientRect().width)`);
+t.check("the Meals log is at most 1100px wide", logW <= 1100, String(logW));
+if (SHOTS) { await dev.tab("settings"); await sleep(300); await dev.shot(`${SHOTS}/mouse-dosing-wide.png`); }
+t.check("no JS errors (wide)", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
+dev.close();
+
 t.section("iPAD (TOUCHSCREEN, SAME WIDTH)");
 dev = await boot({ mobile: true });
 L = await look(dev);

@@ -4,6 +4,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.103.2",
+    summary: "A tidier layout on a big computer screen.",
+    changes: [
+      "Plain text on a big computer screen was still at iPad size (up to 20px) next to the smaller 14px labels; it now matches them everywhere",
+      "Settings > Dosing: each section stays in one piece. Its header spans the page and its cards sit in two columns underneath, with Close at the bottom; before, a section could start in one column and carry on in the other",
+      "Calculator: on a wide screen the food list shows two foods to a row instead of very wide rows with the name at one end and the count at the other",
+      "Insights > Meals: the log is a narrower reading column with slightly tighter rows, so the foods, dose and carbs sit closer together",
+      "Insights > Trends: protein, carbs, fat and salt are shown two by two",
+      "iPhone and iPad look exactly as before",
+    ],
+  },
+  {
     version: "2.103.1",
     summary: "A computer with a touchscreen now gets the smaller computer layout.",
     changes: [

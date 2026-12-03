@@ -2537,6 +2537,9 @@ details.miss-more > summary { cursor: pointer; color: var(--acc-1); font-weight:
    this reaches them): text one notch smaller (14px base instead of 16px), tighter spacing, controls sized for a pointer
    instead of a finger, hover feedback everywhere, and the swipe-only actions reachable by pointing. */
 html[data-input="mouse"] {
+  /* 2.103.2: the page's own base size too. Text that sets no size of its own (and every `em`) follows the root, which the
+     wide layout raises to 112.5% / 125% for touch screens: on a PC that left plain text at 18-20px beside 14px labels. */
+  font-size: 14px;
   --rem: 14px;
   --fs-input: var(--rem);
   --fs-2xs: 10.5px; --fs-xs: 11px;   /* small print stays readable: 0.69 / 0.74 of 14px would be under 10.5px */
@@ -3216,3 +3219,27 @@ html[data-theme="dark"] button.idr__btn--soft { color: var(--ink); }
 .idr__how summary { cursor: pointer; font-size: var(--fs-s); font-weight: 600; color: var(--acc-1); padding: var(--space-xs) 0; }
 .idr__how p { margin-top: 0; }
 @media (min-width: 700px) { .idr > * { max-width: 560px; } }
+
+/* ===== WIDE MOUSE TIDY (2.103.2) =====
+   A computer screen 1000px and wider, in the mouse layout only (iPhone and iPad never get html[data-input="mouse"], so
+   their layout is untouched). Francesco on a ~1900px Windows screen: "please do a whole tidy up". */
+@media (min-width: 1000px) {
+  /* Settings > Dosing: each section stays in one piece. The cards used to flow through two page columns, so a section's
+     header sat at the bottom of one column, its cards carried on at the top of the other and its "Close" link floated in
+     between. Now each header spans the page and an open section lays its own cards out in two columns underneath. */
+  html[data-input="mouse"] #view-settings #panel-ratios { column-count: auto; }
+  html[data-input="mouse"] #view-settings #panel-ratios .dose-sec { display: block; }
+  html[data-input="mouse"] #view-settings #panel-ratios .dose-sec__body:not([hidden]) { display: block; column-count: 2; column-gap: var(--space-xl); }
+  html[data-input="mouse"] #view-settings #panel-ratios .dose-sec__body > * { break-inside: avoid; }
+  html[data-input="mouse"] #view-settings #panel-ratios .dose-sec__close { column-span: all; }
+  /* Trends: protein, carbs, fat and salt two by two instead of four bars the width of the page. */
+  html[data-input="mouse"] #trend-nutrients .nut-rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-xl); row-gap: var(--space-m); }
+  /* Meals log: a reading column instead of rows the width of the screen, where the foods floated in the middle and the
+     dose and carbs sat far off on the right. The search row above keeps the same edges. */
+  html[data-input="mouse"] #history-log-panel { max-width: 1100px; margin-inline: auto; }
+  html[data-input="mouse"] .history-group .history-entry { padding-top: var(--space-xs); padding-bottom: var(--space-xs); }
+}
+@media (min-width: 1400px) {
+  /* Calculator: the food list two to a row. One row ~900px wide left a name at one end and its count at the other. */
+  html[data-input="mouse"] #cc-food-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+}
