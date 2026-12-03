@@ -29,13 +29,16 @@ t.check("no tick on an empty calculator", !(await vis("#cc-guess-row")));
 await addFood(0, 100);
 const base = await dose(), carbsText = await txt("#cc-carbs-pill");
 t.check("with food the tick shows, unticked", (await vis("#cc-guess-row")) && !(await dev.eval(`document.getElementById("cc-guess-toggle").checked`)));
-const tap = await dev.eval(`(() => { const r = document.getElementById("cc-guess-row").getBoundingClientRect(); return { h: Math.round(r.height), min: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tap")) || 44 }; })()`);
+const tap = await dev.eval(`(() => { const row = document.getElementById("cc-guess-row"), a = getComputedStyle(row, "::after"); const extra = a.content !== "none" ? -(parseFloat(a.top) || 0) - (parseFloat(a.bottom) || 0) : 0; return { h: Math.round(row.getBoundingClientRect().height + extra), min: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tap")) || 44 }; })()`);
 t.check("the tick is at least one tap target tall (44px on touch, 34px with a mouse)", tap.h >= tap.min, `${tap.h}px vs ${tap.min}px`);
+if (SHOTS) await dev.shot(`${SHOTS}/guess-calc-off-${tag}.png`);
 await dev.click("#cc-guess-row"); await sleep(200);
 t.check("tapping the row ticks it", await dev.eval(`document.getElementById("cc-guess-toggle").checked`));
 t.check("the dose is unchanged", (await dose()) === base, `${base} -> ${await dose()}`);
 t.check("the carbs pill shows ≈", (await txt("#cc-carbs-pill")) === "≈" + carbsText, await txt("#cc-carbs-pill"));
-t.check("the line under it says how it will be logged", /best guess/.test(await txt("#cc-guess-sub")));
+t.check("the line under it says how it will be logged (read by screen readers)", /best guess/.test(await txt("#cc-guess-sub")));
+const quiet = await dev.eval(`(() => { const r = document.getElementById("cc-guess-row"); const b = r.getBoundingClientRect(), card = r.closest(".dose-card").getBoundingClientRect(); return { h: Math.round(b.height), w: Math.round(b.width), card: Math.round(card.width), bg: getComputedStyle(r).backgroundColor }; })()`);
+t.check("in the dose card it's a small single line, no panel (2.104.1)", quiet.h <= 24 && quiet.w < quiet.card * 0.75 && /rgba\(0, 0, 0, 0\)|transparent/.test(quiet.bg), JSON.stringify(quiet));
 if (SHOTS) { await dev.eval(`document.getElementById("cc-guess-row").scrollIntoView({ block: "center" })`); await dev.shot(`${SHOTS}/guess-calc-${tag}.png`); }
 
 t.section("CALCULATOR: survives the app closing; Eating Out hides it");

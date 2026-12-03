@@ -4,6 +4,13 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.104.1",
+    summary: "A quieter \"Not sure of the carbs\" tick.",
+    changes: [
+      "Calculator: the tick is now a small single line under the dose, a thin circle and soft text, with no panel behind it. It brightens when ticked, and the carbs pill still shows \u2248. It is just as easy to tap",
+    ],
+  },
+  {
     version: "2.104.0",
     summary: "Log a meal with its carbs marked as a best guess.",
     changes: [

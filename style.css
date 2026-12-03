@@ -299,13 +299,17 @@ html[data-theme="dark"] .dose-card button.day-carbs { color: #fff; }
 .guess-tick input:checked + .guess-tick__box { background: var(--acc-1); border-color: var(--acc-1); color: #fff; transform: scale(1.05); }
 .guess-tick.is-on { background: color-mix(in srgb, var(--acc-1) 10%, transparent); }
 .guess-tick input:focus-visible + .guess-tick__box { outline: 2px solid var(--acc-1); outline-offset: 2px; }
-/* inside the coloured dose card: white on the gradient, like its other notes */
-.dose-card .guess-tick { margin-top: var(--dose-gap); background: rgba(0,0,0,0.12); }
-.dose-card .guess-tick.is-on { background: rgba(0,0,0,0.2); }
-.dose-card .guess-tick__text { color: #fff; }
-.dose-card .guess-tick__sub { color: rgba(255,255,255,0.88); }
-.dose-card .guess-tick__box { border-color: rgba(255,255,255,0.9); }
-.dose-card .guess-tick input:checked + .guess-tick__box { background: #fff; border-color: #fff; color: var(--card-2, var(--acc-1)); }
+/* Inside the coloured dose card (2.104.1, Francesco: "too prominent"): a small quiet line, no panel and no second line. The circle
+   and words sit at low contrast until ticked; an invisible layer keeps the full tap target. The ≈ on the carbs pill shows it's on. */
+.dose-card .guess-tick { align-self: flex-start; width: fit-content; min-height: 0; margin: var(--dose-gap) 0 0; padding: 2px var(--space-3xs) 2px 0; gap: var(--space-2xs); background: none; border-radius: var(--radius-pill); }
+.dose-card .guess-tick::after { content: ""; position: absolute; top: -13px; bottom: -13px; left: -6px; right: -10px; }
+.dose-card .guess-tick.is-on { background: none; }
+.dose-card .guess-tick__text { font-size: var(--fs-xs); font-weight: 500; color: rgba(255,255,255,0.72); transition: color 0.15s; }
+.dose-card .guess-tick.is-on .guess-tick__text { color: #fff; }
+.dose-card .guess-tick__sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* still read out by VoiceOver */
+.dose-card .guess-tick__box { width: 15px; height: 15px; border-radius: 50%; border: 1.25px solid rgba(255,255,255,0.6); }
+.dose-card .guess-tick__box svg { width: 11px; height: 11px; }
+.dose-card .guess-tick input:checked + .guess-tick__box { background: #fff; border-color: #fff; color: var(--card-2, var(--acc-1)); transform: none; }
 .dose-card .guess-tick input:focus-visible + .guess-tick__box { outline-color: #fff; }
 @media (prefers-reduced-motion: reduce) { .guess-tick, .guess-tick__box { transition: none; } .guess-tick input:checked + .guess-tick__box { transform: none; } }
 /* A best-guess meal in the log: "≈" before its carbs, and a small chip */
