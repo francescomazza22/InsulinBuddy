@@ -70,6 +70,7 @@ export function mergeMeals(entries, { id }) {
     totalKcal: Math.round(items.reduce((s, i) => s + (Number(i.kcal) || 0), 0)),
     glycemicLoad: items.length ? compoundGiInfo(items) : null,
     carbsUnknown: false,
+    ...(list.some(e => e.carbsEstimated === true) && items.length ? { carbsEstimated: true } : {}),   // 2.104.0: one guessed part makes the whole a guess
     mealDose: sum("mealDose"),
     correctionDose: sum("correctionDose"),
     ...(extra ? { extraDose: extra } : {}),

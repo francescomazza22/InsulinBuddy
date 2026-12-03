@@ -284,6 +284,13 @@
           </button>
         </div>
 
+        <!-- 2.104.0: carbs logged as a best guess (unknown food, a shared dish). The dose is worked out as usual; the meal is marked
+             so the ratio and glucose statistics can leave it out. -->
+        <label class="guess-tick" id="cc-guess-row" hidden>
+          <input type="checkbox" id="cc-guess-toggle">
+          <span class="guess-tick__box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 12.5l4 4 8-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="guess-tick__text">Not sure of the carbs<span class="guess-tick__sub" id="cc-guess-sub">Log the carbs as a best guess</span></span>
+        </label>
         <p class="low-hint dose-card__no-insulin-note" id="cc-low-hint" role="status" hidden></p>
         <p class="dose-card__no-insulin-note dose-card__cap-note" id="cc-cap-note" role="status" hidden></p>
         <p class="dose-card__no-insulin-note" id="cc-no-insulin-note" hidden>Logging carbs only — no insulin will be recorded for this entry.</p>
@@ -510,6 +517,14 @@
             <button type="button" class="glucose-range-btn" data-actfilter="all">All meals</button>
           </div>
           <p class="trend-caption trend-caption--tight" id="trend-activity-filter-hint"></p>
+        </div>
+        <!-- 2.104.0: meals logged with carbs as a best guess -->
+        <div class="trend-filter" id="trend-card-guess-filter" hidden>
+          <div class="ideal-window" id="trend-guess-filter" role="group" aria-label="Whether the ratio and glucose cards use meals with guessed carbs">
+            <button type="button" class="glucose-range-btn" data-guessfilter="counted">Counted carbs</button>
+            <button type="button" class="glucose-range-btn" data-guessfilter="all">With guesses</button>
+          </div>
+          <p class="trend-caption trend-caption--tight" id="trend-guess-filter-hint"></p>
         </div>
         <div class="trend-stats" id="trend-stats"></div>
         <p class="trend-caption" id="trend-caption"></p>

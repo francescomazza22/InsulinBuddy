@@ -1,9 +1,11 @@
 // Builds the history record for a logged meal, and keeps food/recipe usage counts in step. No DOM, no app state.
 import { round1, } from "../util.js";
 import { compoundGiInfo } from "../calc.js";
+import { keepGuessFlag } from "../carb-guess.js";
 
-// input: { now:Date, mealType, periodEntry, ratioEntry, items, eatingOut, noInsulin, computed, glucoseVal }
-export function buildMealEntry({ now, mealType, periodEntry, ratioEntry, items, eatingOut, noInsulin, computed, glucoseVal }) {
+// input: { now:Date, mealType, periodEntry, ratioEntry, items, eatingOut, noInsulin, computed, glucoseVal, carbsEstimated }
+// carbsEstimated (2.104.0): the carbs are a best guess. Kept only with counted food (never for Eating Out), see js/carb-guess.js.
+export function buildMealEntry({ now, mealType, periodEntry, ratioEntry, items, eatingOut, noInsulin, computed, glucoseVal, carbsEstimated = false }) {
   const kept = eatingOut ? [] : items;   // Eating Out saves no item list: its carbs were never counted
   return {
     id: "h-" + now.getTime(),
@@ -22,6 +24,7 @@ export function buildMealEntry({ now, mealType, periodEntry, ratioEntry, items, 
     totalKcal: eatingOut ? 0 : Math.round(items.reduce((s, i) => s + (i.kcal || 0), 0)),
     glycemicLoad: eatingOut ? null : compoundGiInfo(items),
     carbsUnknown: !!eatingOut,
+    ...(keepGuessFlag({ ticked: carbsEstimated, eatingOut, totalCarbs: items.reduce((t, i) => t + (Number(i.carbs) || 0), 0) }) ? { carbsEstimated: true } : {}),
     mealDose: computed.mealDose,
     correctionDose: computed.correctionDose,
     // 2.67.0: units chosen on top of the calculated dose. Already INSIDE mealDose (or correctionDose when there was no meal

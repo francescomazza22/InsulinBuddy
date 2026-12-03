@@ -30,6 +30,7 @@ only changes how glucose is shown and typed.
 | `items` | list | Empty for Eating Out. Each: `refType` (`food`, `recipe`, or `quick` for the Fast carbs chips, whose `refId` is null), `refId`, `name`, `grams`, `carbs`, `kcal`, `carbsPer100g`, `kcalPer100g`, optional `quantity`, `unitLabel`, `gramsPerUnit`, `gi`. |
 | `totalCarbs`, `totalKcal` | number | 0 when carbs were not counted. |
 | `carbsUnknown` | boolean | True for Eating Out. |
+| `carbsEstimated` | boolean, optional | 2.104.0: the carbs are a best guess (unknown food, or a shared dish). The dose was worked out as usual. Present (true) only on an entry with counted food; never on Eating Out. Ratio and glucose statistics leave these meals out unless "All meals" is chosen; carb and calorie totals keep them. |
 | `knownKcal` | number ≥ 0, optional | 2.76.0: calories typed for an Eating Out meal; used instead of the estimate from its insulin. Absent = not known. |
 | `glycemicLoad` | object or null | From the items' GI. |
 | `mealDose` | number ≥ 0 | Units. The saved dose is exactly what the calculator showed. |

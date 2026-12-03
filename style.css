@@ -288,6 +288,28 @@ html[data-theme="dark"] .dose-card button.day-carbs { color: #fff; }
 .correction-row__input:focus-within { outline: 2px solid #fff; outline-offset: 2px; background: rgba(255,255,255,0.22); }
 .correction-row__input span { padding: 0 var(--space-m); font-size: var(--fs-s); color: rgba(255,255,255,0.85); }
 /* Shown when a typed dose can't be read as a number, so the Log button is never greyed out without a reason. */
+/* 2.104.0: "Not sure of the carbs" tick in the dose card */
+.guess-tick { position: relative; display: flex; align-items: center; gap: var(--space-s); min-height: var(--tap, 44px); margin: var(--space-2xs) 0 0; padding: var(--space-2xs) var(--space-s); border-radius: var(--radius-s); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.15s; }
+.guess-tick[hidden] { display: none; }
+.guess-tick input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.guess-tick__box { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-xs); border: 1.5px solid var(--ink-soft); color: transparent; transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s; }
+.guess-tick__box svg { width: 16px; height: 16px; }
+.guess-tick__text { display: flex; flex-direction: column; font-size: var(--fs-m); font-weight: 600; color: var(--ink); line-height: 1.25; }
+.guess-tick__sub { font-size: var(--fs-xs); font-weight: 500; color: var(--ink-soft); }
+.guess-tick input:checked + .guess-tick__box { background: var(--acc-1); border-color: var(--acc-1); color: #fff; transform: scale(1.05); }
+.guess-tick.is-on { background: color-mix(in srgb, var(--acc-1) 10%, transparent); }
+.guess-tick input:focus-visible + .guess-tick__box { outline: 2px solid var(--acc-1); outline-offset: 2px; }
+/* inside the coloured dose card: white on the gradient, like its other notes */
+.dose-card .guess-tick { margin-top: var(--dose-gap); background: rgba(0,0,0,0.12); }
+.dose-card .guess-tick.is-on { background: rgba(0,0,0,0.2); }
+.dose-card .guess-tick__text { color: #fff; }
+.dose-card .guess-tick__sub { color: rgba(255,255,255,0.88); }
+.dose-card .guess-tick__box { border-color: rgba(255,255,255,0.9); }
+.dose-card .guess-tick input:checked + .guess-tick__box { background: #fff; border-color: #fff; color: var(--card-2, var(--acc-1)); }
+.dose-card .guess-tick input:focus-visible + .guess-tick__box { outline-color: #fff; }
+@media (prefers-reduced-motion: reduce) { .guess-tick, .guess-tick__box { transition: none; } .guess-tick input:checked + .guess-tick__box { transform: none; } }
+/* A best-guess meal in the log: "≈" before its carbs, and a small chip */
+.guess-chip { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 var(--space-2xs); margin-left: var(--space-3xs); border-radius: var(--radius-pill); font-size: var(--fs-2xs); font-weight: 600; color: var(--acc-1); background: color-mix(in srgb, var(--acc-1) 12%, transparent); white-space: nowrap; }
 .log-why { margin: var(--space-xs) 2px 0; font-size: var(--fs-s); color: var(--ink-soft); text-align: center; }   /* 2.61.2: was a fixed grey, dim on black at night */
 .correction-row__manual-error { margin: var(--space-2xs) 0 0; padding: var(--space-2xs) var(--space-s); border-radius: var(--radius-xs); background: rgba(150, 40, 30, 0.92); color: #fff; font-size: var(--fs-s); font-weight: 600; }
 .correction-row__unit-toggle {

@@ -138,6 +138,7 @@ export function matchesQuery(entry, query, dateText = () => "") {
     ...(entry.items || []).map(i => i.name),
     entry.mealType, entry.periodName, dateText(entry.ts),
     entry.noInsulin ? "low treating hypo no insulin" : "",
+    entry.carbsEstimated === true ? "guess guessed estimate estimated best-guess" : "",
     (entry.correctionDose || 0) > 0 ? "correction" : "",
     (entry.correctionDose || 0) < 0 ? "reduced lowered low" : "",
     isBasalEntry(entry) ? `basal long-acting long acting ${entry.basalDose}u` : "",
@@ -187,6 +188,7 @@ export function dosingSummary(history, sinceMs) {
   // carb count, so it wouldn't pass a totalCarbs > 0 filter the way a normal meal would.
   const meals = inRange.filter(e => e.mealType !== "correction" && !e.noInsulin && ((e.totalCarbs || 0) > 0 || e.carbsUnknown));
   const eatingOutCount = inRange.filter(e => e.carbsUnknown).length;
+  const guessedCount = inRange.filter(e => e.carbsEstimated === true && !e.carbsUnknown && (e.totalCarbs || 0) > 0).length;   // 2.104.0
   const lowsTreated = inRange.filter(e => e.noInsulin).length;
   const correctionsOnly = inRange.filter(e => e.mealType === "correction").length;
   const totalCarbs = inRange.reduce((s, e) => s + (e.totalCarbs || 0), 0);
@@ -204,7 +206,7 @@ export function dosingSummary(history, sinceMs) {
   const totalBasal = basal.reduce((s, e) => s + e.basalDose, 0);
   const avgDailyBasal = basalDays ? totalBasal / basalDays : 0;
   return {
-    days, mealsLogged: meals.length, lowsTreated, correctionsOnly, eatingOutCount,
+    days, mealsLogged: meals.length, lowsTreated, correctionsOnly, eatingOutCount, guessedCount,
     avgDailyCarbs: totalCarbs / days, avgDailyInsulin: totalInsulin / days,
     totalCarbs, totalInsulin, topFoods,
     basalDoses: basal.length, totalBasal, avgDailyBasal, avgDailyTotalInsulin: totalInsulin / days + avgDailyBasal

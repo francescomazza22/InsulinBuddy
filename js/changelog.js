@@ -4,6 +4,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.104.0",
+    summary: "Log a meal with its carbs marked as a best guess.",
+    changes: [
+      "Calculator: a new \"Not sure of the carbs\" tick under the dose, once there is food. Tick it when you don't really know the carbs or how much you ate (a shared dish, food you can't look up). The dose is worked out exactly as before; the meal is just marked, and the carbs show as \u224852g",
+      "Insights > Meals: guessed meals show a \"Guess\" chip and \u2248 before their carbs. Edit can tick or untick it later, and searching \"guess\" finds them",
+      "Insights > Trends: when the period has guessed meals, a new choice at the top, Counted carbs (the default) or With guesses, decides whether carbs per unit, the ideal ratio and the glucose insights use them. A guessed meal says little about how much insulin the carbs needed",
+      "Daily carbs and calories still count guesses (a best guess is nearer than nothing); the carbs card says how much of the total was guessed",
+      "The reports leave guessed meals out of the ideal ratio and glucose patterns and count them in Dosing & food",
+      "Nothing changes in what is sent to Nightscout or Apple Health",
+    ],
+  },
+  {
     version: "2.103.2",
     summary: "A tidier layout on a big computer screen.",
     changes: [
