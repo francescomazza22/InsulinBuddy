@@ -23,14 +23,14 @@ const dev = await openDevice(app, { width: W, height: 900, mobile: W < 1000, dar
 await dev.tab("calculator");
 await dev.waitFor(`document.getElementById("cc-food-list").children.length >= 4`, 8000);
 
-const badges = () => dev.eval(`[...document.querySelectorAll("#cc-food-list > *")].map(r => ({ name: (r.querySelector(".food-pick-item__name") || {}).textContent, badge: (r.querySelector(".food-pick-item__badge") || {}).textContent || "", recipe: !!r.querySelector(".food-pick-item__badge--recipe"), bg: r.querySelector(".food-pick-item__badge") ? getComputedStyle(r.querySelector(".food-pick-item__badge")).backgroundColor : "" }))`);
+const badges = () => dev.eval(`[...document.querySelectorAll("#cc-food-list > *")].map(r => ({ name: (r.querySelector(".food-pick-item__name") || {}).textContent, badge: (r.querySelector(".food-pick-item__badge") || {}).textContent || "", recipe: !!r.querySelector(".food-pick-item__badge--recipe"), recipeRow: r.classList.contains("food-pick-item--recipe"), bg: r.querySelector(".food-pick-item__badge") ? getComputedStyle(r.querySelector(".food-pick-item__badge")).backgroundColor : "" }))`);
 t.section(`FOOD LIST (${W}px${dark ? ", dark" : ""})`);
 let rows = await badges();
 console.log("  ", JSON.stringify(rows.map(r => [r.name, r.badge])));
 const bread = rows.find(r => r.name === "Banana Bread"), pane = rows.find(r => r.name === "Pane comune"), fresh = rows.find(r => r.name === "Torta nuova");
 t.check("the recipe shows how many times it was used", bread && bread.badge === "34×", bread && bread.badge);
 t.check("in its own tint, different from the foods' badges", bread && bread.recipe && pane && !pane.recipe && bread.bg !== pane.bg, `${bread && bread.bg} vs ${pane && pane.bg}`);
-t.check("a recipe never used shows just the recipe badge (no count)", !fresh || (fresh.badge === "" && fresh.recipe), fresh && fresh.badge);
+t.check("a recipe never used shows no count, and its bowl tile still marks it as a recipe (2.105.0)", !fresh || (fresh.badge === "" && fresh.recipeRow), fresh && fresh.badge);
 t.check("foods keep their plain count", pane && pane.badge === "136×");
 t.check("the badge is announced as a recipe with its count", await dev.eval(`document.querySelector(".food-pick-item__badge--recipe").getAttribute("aria-label")`) === "Recipe, used 34 times");
 t.check("the badge fits on one line", await dev.eval(`(() => { const b = document.querySelector(".food-pick-item__badge--recipe"); return b.getBoundingClientRect().height < 30; })()`));

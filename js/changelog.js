@@ -4,6 +4,15 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.105.0",
+    summary: "A fresh look for the Calculator's food search and list.",
+    changes: [
+      "Calculator: the search bar is a rounded glass bar with a magnifier, and Browse a round button beside it. Grams and + take the same rounded shape once a food is picked",
+      "The foods under it are one tidy glass list with thin dividers instead of a stack of separate boxes. Each food has a round tile with its first letter (recipes a bowl), its full name on its own line (no more names cut short by the figures) and its carbs and kcal underneath",
+      "What you type is picked out in blue in the names, and when nothing matches the list says so",
+    ],
+  },
+  {
     version: "2.104.1",
     summary: "A quieter \"Not sure of the carbs\" tick.",
     changes: [

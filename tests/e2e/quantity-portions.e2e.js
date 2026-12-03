@@ -28,7 +28,7 @@ t.section("QUANTITY: the food offers one-tap parts of a unit");
 await pick("Pizza Margherita");
 t.check("picking a quantity food shows 1, 1/2, 1/3, 1/4, 1/6 and 1/8 under the box", (await dev.eval(`[...document.querySelectorAll(".portion__chip")].map(b => b.textContent).join(" ")`)) === "1 1/2 1/3 1/4 1/6 1/8");
 const listRow = await dev.eval(`[...document.querySelectorAll("#cc-food-list > *")].find(e => e.textContent.includes("Pizza")).textContent.replace(/\\s+/g, " ")`);
-t.check("the food row shows carbs per slice (30 g), not the per-100 g figure next to /slice", /30g carbs.*\/slice/.test(listRow) && !/25g carbs/.test(listRow), listRow);
+t.check("the food row shows carbs per slice (30 g), not the per-100 g figure next to /slice", /30g carbs.*(\/|per )slice/.test(listRow) && !/25g carbs/.test(listRow), listRow);
 t.check("the box asks for a quantity", (await dev.eval(`document.getElementById("cc-grams").placeholder`)) === "Qty or 1/2");
 t.check("and says what one unit weighs", /1 slice = 120 g/.test(await note()), await note());
 await chip("1/2");

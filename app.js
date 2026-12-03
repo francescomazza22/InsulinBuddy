@@ -860,32 +860,69 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       hint.textContent = show ? `Most eaten in ${slot.name} (${slot.start}–${slot.end}) first` : "";
     }
 
+    // 2.105.0: one grouped glass list instead of a stack of separate bubbles. Each row: a round tile (the food's initial,
+    // or a bowl for a recipe), the name on its own line so it's no longer cut short by the figures, the carbs and kcal
+    // under it, and the times used on the right. What was typed is picked out in the name.
     foodListBox.innerHTML = "";
+    const rawQ = searchInput.value.trim();
     items.forEach(item => {
       const row = document.createElement("div");
-      row.className = "food-pick-item" + (selectedPickId === item.id ? " is-selected" : "");
+      const isRecipe = item.refType === "recipe";
+      row.className = "food-pick-item" + (isRecipe ? " food-pick-item--recipe" : "") + (selectedPickId === item.id ? " is-selected" : "");
       row.dataset.id = item.id;
       // A quantity food shows what one unit holds (it used to put the per-100 g figure next to "/slice").
       const per = perUnitFigures(item);
       const unitSuffix = item.unitBased ? `per ${escapeHtml(item.unitLabel)}` : "per 100g";
-      const meta = `<span class="c-carbs">${per.carbs ?? "?"}g carbs</span>${per.kcal ? `, <span class="c-kcal">${per.kcal} kcal</span>` : ""} ${unitSuffix}`;
+      const meta = `<span class="c-carbs">${per.carbs ?? "?"}g carbs</span>${per.kcal ? `<span class="food-pick-item__dot" aria-hidden="true">·</span><span class="c-kcal">${per.kcal} kcal</span>` : ""} <span class="food-pick-item__per">${unitSuffix}</span>`;
+      const initial = (item.name.trim().match(/\p{L}|\p{N}/u) || ["•"])[0].toUpperCase();
+      const tile = isRecipe
+        ? `<span class="food-pick-item__tile" role="img" aria-label="Recipe" title="Recipe"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 11h18a9 9 0 01-18 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`
+        : `<span class="food-pick-item__tile" aria-hidden="true">${escapeHtml(initial)}</span>`;
       row.innerHTML = `
+        ${tile}
         <div class="food-pick-item__main">
-          <p class="food-pick-item__row">
-            <span class="food-pick-item__name">${escapeHtml(item.name)}</span>
-            <span class="food-pick-item__meta">${meta}</span>
-          </p>
+          <p class="food-pick-item__name">${highlightMatch(item.name, rawQ)}</p>
+          <p class="food-pick-item__meta">${meta}</p>
           ${item.notes ? `<p class="food-pick-item__note">${escapeHtml(item.notes)}</p>` : ""}
         </div>
-        ${item.refType === "recipe"
-          // A recipe shows how often it was used too (2.52.5; it only said "Recipe"), in its own tint so it still stands out.
-          // A small bowl stands for "recipe" so the badge is no wider than a food's and the name keeps its room.
-          ? `<span class="food-pick-item__badge food-pick-item__badge--recipe" role="img" aria-label="Recipe${item.usageCount ? `, used ${item.usageCount} times` : ""}" title="Recipe"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 11h18a9 9 0 01-18 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${item.usageCount ? `${item.usageCount}\u00d7` : ""}</span>`
-          : (item.usageCount ? `<span class="food-pick-item__badge">${item.usageCount}×</span>` : "")}
+        ${item.usageCount
+          // A recipe's count keeps its own tint (2.52.5) so recipes still stand out from foods.
+          ? (isRecipe
+            ? `<span class="food-pick-item__badge food-pick-item__badge--recipe" aria-label="Recipe, used ${item.usageCount} times">${item.usageCount}×</span>`
+            : `<span class="food-pick-item__badge" aria-label="Used ${item.usageCount} times">${item.usageCount}×</span>`)
+          : ""}
       `;
       foodListBox.appendChild(row);
     });
+    if (!items.length && rawQ) {
+      const none = document.createElement("p");
+      none.className = "food-pick-empty";
+      none.textContent = `Nothing matches “${rawQ}”. Try its English or Italian name, or tap Browse.`;
+      foodListBox.appendChild(none);
+    }
     syncPickState();
+  }
+  // The typed text, picked out in a name (case and accents ignored). A match found only through a translation
+  // (Wine finds Vino) has nothing to pick out, so the name shows as it is. Everything is escaped.
+  function highlightMatch(name, q) {
+    if (!q) return escapeHtml(name);
+    const fold = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const chars = [...name];
+    const folded = chars.map(fold);
+    const target = fold(q);
+    const at = target ? folded.join("").indexOf(target) : -1;
+    if (at < 0) return escapeHtml(name);
+    // Map the match in the folded name back to characters of the real name.
+    let pos = 0, startIdx = -1, endIdx = -1;
+    for (let i = 0; i < chars.length; i++) {
+      if (startIdx < 0 && pos + folded[i].length > at) startIdx = i;
+      pos += folded[i].length;
+      if (startIdx >= 0 && pos >= at + target.length) { endIdx = i + 1; break; }
+    }
+    if (startIdx < 0 || endIdx < 0) return escapeHtml(name);
+    return escapeHtml(chars.slice(0, startIdx).join("")) +
+      `<mark class="food-pick-item__hit">${escapeHtml(chars.slice(startIdx, endIdx).join(""))}</mark>` +
+      escapeHtml(chars.slice(endIdx).join(""));
   }
   // 2.64.5: until a food is picked the search runs full width with Browse beside it; once one is picked, Grams and +
   // take Browse's place and the list makes way for the amount (and the portion chips / last times under it).
