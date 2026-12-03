@@ -12,7 +12,7 @@
 // update quickly (network-first, see below) — only the offline fallback copy
 // stays old until the version changes.
 
-const CACHE_VERSION = "2.105.0";
+const CACHE_VERSION = "2.106.0";
 const CACHE_NAME = `insulin-buddy-${CACHE_VERSION}`;
 
 // Everything needed to open the app with no network. A missing file here just
@@ -76,6 +76,7 @@ const PRECACHE_URLS = [
   "js/calc-labels.js",
   "js/calories.js",
   "js/food-search.js",
+  "js/food-icons.js",
   "js/nutrients.js",
   "js/ratio-history.js",
   "js/merge-meals.js",

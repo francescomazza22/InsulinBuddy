@@ -55,6 +55,7 @@ import { isCarbGuess, keepGuessFlag, guessSkip, anySkip, guessSummary, GUESS_FIL
 import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
 import { nutrientSummary, per100Index, compareToGuide, NUTRIENTS, missingReport, CHECKED_FIELDS } from "./js/nutrients.js";
 import { foodNameMatches } from "./js/food-search.js";
+import { foodTileHtml } from "./js/food-icons.js";
 import { healthShortcutUrl, healthBatchUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
 import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
 import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
@@ -799,7 +800,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
 
   function pickableItems() {
     const foods = state.library.map(f => ({
-      id: "food:" + f.id, refType: "food", refId: f.id, name: f.name,
+      id: "food:" + f.id, refType: "food", refId: f.id, name: f.name, category: f.category || "other",
       carbsPer100g: f.carbs, kcalPer100g: f.kcal, notes: f.notes, gi: f.gi || null,
       usageCount: f.usageCount || 0, favorite: f.favorite,
       unitBased: !!f.unitBased, unitLabel: f.unitLabel || null, gramsPerUnit: f.gramsPerUnit || null,
@@ -810,7 +811,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const t = recipeTotals(r);
       const n = nIdx.get(`recipe:${r.id}`) || {};
       return {
-        id: "recipe:" + r.id, refType: "recipe", refId: r.id, name: r.name,
+        id: "recipe:" + r.id, refType: "recipe", refId: r.id, name: r.name, category: r.category || "other",
         carbsPer100g: t.carbsPer100g, kcalPer100g: t.kcalPer100g, notes: r.notes,
         dishWeight: r.finalWeight, slices: r.slices > 0 ? r.slices : null,
         usageCount: r.usageCount || 0, favorite: r.favorite,
@@ -874,15 +875,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const per = perUnitFigures(item);
       const unitSuffix = item.unitBased ? `per ${escapeHtml(item.unitLabel)}` : "per 100g";
       const meta = `<span class="c-carbs">${per.carbs ?? "?"}g carbs</span>${per.kcal ? `<span class="food-pick-item__dot" aria-hidden="true">·</span><span class="c-kcal">${per.kcal} kcal</span>` : ""} <span class="food-pick-item__per">${unitSuffix}</span>`;
-      const initial = (item.name.trim().match(/\p{L}|\p{N}/u) || ["•"])[0].toUpperCase();
-      const tile = isRecipe
-        ? `<span class="food-pick-item__tile" role="img" aria-label="Recipe" title="Recipe"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 11h18a9 9 0 01-18 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`
-        : `<span class="food-pick-item__tile" aria-hidden="true">${escapeHtml(initial)}</span>`;
+      // 2.106.0: an icon for the food itself (or its category) instead of its first letter.
+      const tile = foodTileHtml(item.name, item.category, isRecipe);
       row.innerHTML = `
         ${tile}
         <div class="food-pick-item__main">
           <p class="food-pick-item__name">${highlightMatch(item.name, rawQ)}</p>
-          <p class="food-pick-item__meta">${meta}</p>
+          <p class="food-pick-item__meta">${isRecipe ? `<span class="food-pick-item__kind">Recipe</span><span class="food-pick-item__dot" aria-hidden="true">·</span>` : ""}${meta}</p>
           ${item.notes ? `<p class="food-pick-item__note">${escapeHtml(item.notes)}</p>` : ""}
         </div>
         ${item.usageCount
@@ -1090,9 +1089,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       list.innerHTML = shown.map(i => {
         const unit = i.unitBased ? `/${escapeHtml(i.unitLabel)}` : "/100g";
         const tag = i.refType === "recipe" ? "Recipe" : escapeHtml(catLabel((food(i.refId) || {}).category));
+        // 2.106.0: the same row as the Calculator's list: food icon, name, figures, times used.
         return `<button type="button" class="browse-item" data-id="${escapeHtml(i.id)}">
-          <span class="browse-item__main"><span class="browse-item__name">${i.favorite ? '<span class="browse-item__star" aria-label="Favourite">\u2605</span> ' : ""}${escapeHtml(i.name)}</span>
-          <span class="browse-item__meta"><span class="c-carbs">${perUnitFigures(i).carbs ?? "?"}g</span> carbs ${unit} \u00B7 ${tag}</span></span>
+          ${foodTileHtml(i.name, i.category, i.refType === "recipe")}
+          <span class="browse-item__main"><span class="browse-item__name">${escapeHtml(i.name)}${i.favorite ? ' <span class="browse-item__star" aria-label="Favourite">\u2605</span>' : ""}</span>
+          <span class="browse-item__meta"><span class="c-carbs">${perUnitFigures(i).carbs ?? "?"}g carbs</span> ${unit === "/100g" ? "per 100g" : "per " + escapeHtml(i.unitLabel)}<span class="food-pick-item__dot" aria-hidden="true">\u00B7</span>${tag}</span></span>
           ${i.usageCount ? `<span class="browse-item__uses">${i.usageCount}\u00D7</span>` : ""}
         </button>`;
       }).join("") + (r.length > MAX ? `<p class="browse-empty">Showing ${MAX} of ${r.length}. Search to narrow it down.</p>` : "");
@@ -6484,10 +6485,16 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   });
   [libSearch, libFavOnly, libCatFilter, libSort].forEach(elx => elx.addEventListener("input", renderLibrary));
 
+  // 2.106.0: Library rows match the Calculator's list: a food icon tile, the name, the figures, then quiet tags (category,
+  // GI, times used; Estimate stays a coloured pill so it can't be missed), with the favourite star at the end of the name line.
   function categoryBadge(cat) {
     const c = CATEGORIES.find(x => x.id === cat) || CATEGORIES[CATEGORIES.length - 1];
     return `<span class="lib-item__badge cat-${c.id}">${c.label}</span>`;
   }
+  const usageTag = n => n ? `<span class="lib-item__badge lib-item__usage" aria-label="Used ${n} times">Used ${n}×</span>` : "";
+  const libStar = (id, fav) => `<button class="lib-item__star${fav ? " is-fav" : ""}" data-id="${escapeAttr(id)}" aria-label="${fav ? "Remove from favourites" : "Add to favourites"}" aria-pressed="${fav ? "true" : "false"}">
+          <svg viewBox="0 0 24 24" fill="${fav ? "currentColor" : "none"}"><path d="M12 3.5l2.6 5.6 6 .7-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6-4.4-4.2 6-.7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>`;
 
   function renderLibrary() {
     libFoodsList.hidden = libSeg !== "foods";
@@ -6516,21 +6523,20 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const row = document.createElement("div");
       row.className = "lib-item";
       row.innerHTML = `
-        <button class="lib-item__star${f.favorite ? " is-fav" : ""}" data-id="${escapeAttr(f.id)}" aria-label="Toggle favorite">
-          <svg viewBox="0 0 24 24" fill="${f.favorite ? "currentColor" : "none"}"><path d="M12 3.5l2.6 5.6 6 .7-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6-4.4-4.2 6-.7z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
-        </button>
+        ${foodTileHtml(f.name, f.category)}
+        ${libStar(f.id, f.favorite)}
         <div class="lib-item__main">
           <p class="lib-item__name">${escapeHtml(f.name)}</p>
+          <p class="lib-item__meta"><span class="c-carbs">${f.carbs}g carbs</span>${f.kcal ? `<span class="lib-item__dot" aria-hidden="true">·</span><span class="c-kcal">${f.kcal} kcal</span>` : ""} per 100g</p>
           <div class="lib-item__badges">
             ${categoryBadge(f.category)}
-            ${f.source === "estimate" ? `<span class="lib-item__badge cat-other" title="Figures are an estimate, not from a label">Estimate</span>` : ""}
-            ${f.gi != null ? `<span class="lib-item__badge cat-other"${(f.estimated || []).includes("gi") ? ` title="Filled from a typical value"` : ""}>GI ${(f.estimated || []).includes("gi") ? "~" : ""}${f.gi}</span>` : ""}
+            ${f.gi != null ? `<span class="lib-item__badge"${(f.estimated || []).includes("gi") ? ` title="Filled from a typical value"` : ""}>GI ${(f.estimated || []).includes("gi") ? "~" : ""}${f.gi}</span>` : ""}
+            ${usageTag(f.usageCount)}
+            ${f.source === "estimate" ? `<span class="lib-item__badge lib-item__badge--est" title="Figures are an estimate, not from a label">Estimate</span>` : ""}
           </div>
-          <p class="lib-item__meta"><span class="c-carbs">${f.carbs}g carbs</span>${f.kcal ? `, <span class="c-kcal">${f.kcal} kcal</span>` : ""} per 100g</p>
           ${f.unitBased ? `<p class="lib-item__note">1 ${escapeHtml(f.unitLabel)} = ${f.gramsPerUnit}g → ${round1(f.carbs * f.gramsPerUnit / 100)}g carbs</p>` : ""}
           ${f.notes ? `<p class="lib-item__note">${escapeHtml(f.notes)}</p>` : ""}
         </div>
-        <span class="lib-item__usage" title="Times used" aria-label="Used ${f.usageCount || 0} times"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>${f.usageCount || 0}</span>
         <div class="lib-item__actions">
           <button data-act="edit" data-id="${escapeAttr(f.id)}" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20l4-1 11-11-3-3L5 16z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
           <button data-act="copy" data-id="${escapeAttr(f.id)}" aria-label="Duplicate"><svg viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M5 15V6a2 2 0 012-2h9" stroke="currentColor" stroke-width="1.6"/></svg></button>
@@ -6775,23 +6781,21 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const row = document.createElement("div");
       row.className = "lib-item";
       const perG = t.carbsPer100g != null
-        ? `<span class="c-carbs">${t.totalCarbs}g carbs</span>${t.totalKcal ? `, <span class="c-kcal">${t.totalKcal} kcal</span>` : ""} whole dish; ${t.carbsPer100g}g carbs per 100g`
+        ? `<span class="c-carbs">${t.totalCarbs}g carbs</span>${t.totalKcal ? `<span class="lib-item__dot" aria-hidden="true">·</span><span class="c-kcal">${t.totalKcal} kcal</span>` : ""} whole dish<span class="lib-item__dot" aria-hidden="true">·</span>${t.carbsPer100g}g carbs per 100g`
         : `<span style="color:var(--brick);">Set a final weight to use this in the Calculator</span>`;
       row.innerHTML = `
-        <button class="lib-item__star${r.favorite ? " is-fav" : ""}" data-id="${escapeAttr(r.id)}" aria-label="Toggle favorite">
-          <svg viewBox="0 0 24 24" fill="${r.favorite ? "currentColor" : "none"}"><path d="M12 3.5l2.6 5.6 6 .7-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6-4.4-4.2 6-.7z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
-        </button>
+        ${foodTileHtml(r.name, r.category || "other", true)}
+        ${libStar(r.id, r.favorite)}
         <div class="lib-item__main">
           <p class="lib-item__name">${escapeHtml(r.name)}</p>
-          <div class="lib-item__badges">${categoryBadge(r.category || "other")}</div>
           <p class="lib-item__meta">${perG}</p>
+          <div class="lib-item__badges">${categoryBadge(r.category || "other")}${usageTag(r.usageCount)}</div>
           ${stale.length ? `<p class="lib-item__stale" data-stale-recipe="${escapeAttr(r.id)}">Changed in your Library since saved: ${escapeHtml(stale.map(s => s.foodName).join(", "))}. Edit to update.</p>` : ""}
           <p class="lib-item__note">${r.items.map(it => {
             const name = it.name || (state.library.find(x => x.id === it.foodId) || {}).name;
             return name ? `${escapeHtml(name)} (${escapeHtml(it.grams)}g)` : "";
           }).filter(Boolean).join(", ")}${r.finalWeight ? ` — final weight ${r.finalWeight}g` : ""}</p>
         </div>
-        <span class="lib-item__usage" title="Times used" aria-label="Used ${r.usageCount || 0} times"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>${r.usageCount || 0}</span>
         <div class="lib-item__actions">
           <button data-act="edit" data-id="${escapeAttr(r.id)}" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20l4-1 11-11-3-3L5 16z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
           <button class="danger" data-act="delete" data-id="${escapeAttr(r.id)}" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-9 0l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>

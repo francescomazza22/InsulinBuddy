@@ -4,6 +4,15 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.106.0",
+    summary: "Food icons, and the same tidy look for every food list.",
+    changes: [
+      "Every food and recipe now has a small icon for what it is instead of its first letter: bread, pasta, rice, fruit, cheese, fish, wine, cake and so on, picked from the name in English or Italian (or from its category when the name gives no clue)",
+      "Settings > Library and the Calculator's Browse sheet now look like the Calculator's list: one glass panel with thin dividers, the icon, the full name and the figures underneath",
+      "In the Library, category, GI and times used sit on one quiet line, the favourite star sits beside the name, and Edit, Duplicate and Delete stay on the right. Estimated figures still show a clear Estimate tag",
+    ],
+  },
+  {
     version: "2.105.0",
     summary: "A fresh look for the Calculator's food search and list.",
     changes: [

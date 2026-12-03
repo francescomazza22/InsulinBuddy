@@ -3327,14 +3327,7 @@ html .add-row > .add-row__btn { width: var(--field-h); border-radius: var(--radi
 }
 .food-pick-list > .food-pick-item:active { opacity: 1; background-color: color-mix(in srgb, var(--acc-1) 10%, transparent); }
 .food-pick-list > .food-pick-item.is-selected { background-color: color-mix(in srgb, var(--acc-1) 12%, transparent); }
-.food-pick-item__tile {
-  width: 36px; height: 36px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  font-size: var(--fs-m); font-weight: 700; line-height: 1;
-  color: var(--acc-1); background: color-mix(in srgb, var(--acc-1) 13%, transparent);
-}
-.food-pick-item--recipe .food-pick-item__tile { color: var(--acc-2); background: color-mix(in srgb, var(--acc-2) 15%, transparent); }
-html[data-theme="dark"] .food-pick-item--recipe .food-pick-item__tile { color: color-mix(in srgb, var(--acc-2) 55%, #fff); background: color-mix(in srgb, var(--acc-2) 30%, transparent); }
-.food-pick-item__tile svg { width: 19px; height: 19px; }
+/* (2.106.0: the letter tile became .food-tile, a food icon; see FOOD ICONS below.) */
 .food-pick-list .food-pick-item__name {
   display: block; margin: 0; font-weight: 600; font-size: var(--fs-m); line-height: 1.3;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -3363,3 +3356,89 @@ html[data-input="mouse"] .food-pick-list > .food-pick-item:hover { background-co
   html[data-input="mouse"] #cc-food-list > .food-pick-empty { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .search-input-icon, .food-pick-list > .food-pick-item { transition: none; } }
+
+/* ===== FOOD ICONS AND LISTS (2.106.0) =====
+   Francesco: drop the initial, use an icon for the food or its category, and give the other food lists the same look.
+   .food-tile (js/food-icons.js) is the round tinted icon at the start of a row in the Calculator list, the Browse sheet
+   and Settings > Library. Its colour comes from the shared .tint--x (--sec / --sec-ink). The Library and Browse lists
+   become one grouped glass card each, with thin dividers that start after the icon (a divider sits at each row's top
+   edge, one pixel up, so the card's own edge hides the first one, whatever the number of columns). */
+.food-tile {
+  width: 36px; height: 36px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--sec-ink); background: color-mix(in srgb, var(--sec) 15%, transparent);
+}
+html[data-theme="dark"] .food-tile { background: color-mix(in srgb, var(--sec) 24%, transparent); }
+.food-tile svg { width: 20px; height: 20px; display: block; }
+.food-pick-item__kind { color: var(--acc-2); font-weight: 600; }
+html[data-theme="dark"] .food-pick-item__kind { color: color-mix(in srgb, var(--acc-2) 55%, #fff); }
+
+/* Settings > Library */
+.lib-list {
+  gap: 0; column-gap: var(--space-l); padding: 0; overflow: hidden; border-radius: var(--radius-l);
+  background: var(--surface); border: 1px solid var(--line);
+}
+.lib-list:empty { display: none; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  @media all {
+    .lib-list {
+      background: var(--glass-bg-strong); border-color: var(--glass-line);
+      box-shadow: inset 0 1px 0 var(--glass-edge), 0 6px 20px rgba(27,42,58,0.06);
+    }
+    html[data-theme="dark"] .lib-list { box-shadow: inset 0 1px 0 var(--glass-edge), 0 6px 20px rgba(0,0,0,0.35); }
+  }
+}
+.lib-list > .lib-item {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: var(--space-m); row-gap: 1px; align-items: start;
+  background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: var(--space-s) var(--space-s) var(--space-s) var(--space-m);
+}
+.lib-list > .lib-item::before, .browse-list > .browse-item::before {
+  content: ""; position: absolute; top: -1px; right: 0; left: calc(var(--space-m) + 36px + var(--space-m));
+  border-top: 1px solid color-mix(in srgb, var(--ink-soft) 22%, transparent); pointer-events: none;
+}
+.lib-item > .food-tile { grid-column: 1; grid-row: 1 / span 2; margin-top: 2px; }
+.lib-item > .lib-item__main { display: contents; }
+.lib-item__main > * { grid-column: 2 / -1; min-width: 0; }
+.lib-list .lib-item__name { grid-column: 2; grid-row: 1; align-self: center; font-size: var(--fs-m); line-height: 1.3; overflow-wrap: anywhere; }
+.lib-item > .lib-item__star { grid-column: 3; grid-row: 1; justify-self: end; margin: -6px 0 -6px; padding: 0; }
+.lib-list .lib-item__meta { grid-row: 2; margin: 0; font-size: var(--fs-xs); color: var(--ink-soft); line-height: 1.35; }
+.lib-item__dot { margin: 0 var(--space-3xs); opacity: 0.6; }
+.lib-list .lib-item__badges { grid-column: 2; grid-row: 3; align-self: center; margin-top: var(--space-3xs); gap: var(--space-3xs) 0; }
+.lib-list .lib-item__badge {
+  padding: 0; border-radius: 0; background: none !important; color: var(--ink-soft) !important; filter: none;
+  font-size: var(--fs-xs); font-weight: 500; letter-spacing: 0; text-transform: none;
+}
+.lib-list .lib-item__badge + .lib-item__badge::before { content: "·"; margin: 0 var(--space-2xs); opacity: 0.6; }
+/* Estimate stays a coloured pill: estimated figures must be clearly marked. */
+.lib-list .lib-item__badge.lib-item__badge--est {
+  margin-left: var(--space-2xs); padding: 1px var(--space-2xs); border-radius: var(--radius-pill); font-weight: 600;
+  color: var(--amber) !important; background: color-mix(in srgb, var(--amber) 13%, transparent) !important;
+}
+.lib-list .lib-item__badge.lib-item__badge--est::before { content: none; }
+.lib-list .lib-item__usage { position: static; display: inline; font-variant-numeric: tabular-nums; }
+.lib-item > .lib-item__actions { grid-column: 3; grid-row: 3; justify-self: end; align-self: center; margin: 0 0 -4px; }
+.lib-list .lib-item__note { margin-top: var(--space-3xs); line-height: 1.35; }
+.lib-list .lib-item__stale { margin-top: var(--space-3xs); }
+.lib-list > .lib-item:active { opacity: 1; background-color: color-mix(in srgb, var(--acc-1) 8%, transparent); }
+html[data-input="mouse"] .lib-list > .lib-item:hover { background-color: color-mix(in srgb, var(--acc-1) 6%, transparent); }
+
+/* The Calculator's Browse sheet */
+.browse-list {
+  gap: 0; padding: 0; border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--line);
+}
+.browse-list > .browse-item {
+  position: relative; justify-content: flex-start; gap: var(--space-m); min-height: 56px;
+  padding: var(--space-xs) var(--space-m); border: 0; border-radius: 0; background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+.browse-list > .browse-item:active { background: color-mix(in srgb, var(--acc-1) 10%, transparent); }
+html[data-input="mouse"] .browse-list > .browse-item:hover { background: color-mix(in srgb, var(--acc-1) 6%, transparent); }
+.browse-list .browse-item__main { flex: 1; gap: 1px; }
+.browse-list .browse-item__name { font-size: var(--fs-m); line-height: 1.3; }
+.browse-list .browse-item__meta { font-size: var(--fs-xs); line-height: 1.3; }
+.browse-list .browse-item__uses {
+  min-width: 34px; text-align: center; padding: 3px var(--space-xs); font-size: var(--fs-2xs); font-weight: 600;
+  background: color-mix(in srgb, var(--ink-soft) 12%, transparent); border-radius: var(--radius-pill);
+}
+.browse-list > .browse-empty { padding: var(--space-l); text-align: center; }
+/* A recipe's figures carry "Recipe" first, so they may take a second line rather than lose "per 100g". */
+.food-pick-list .food-pick-item--recipe .food-pick-item__meta { white-space: normal; }

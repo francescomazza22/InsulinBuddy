@@ -27,7 +27,7 @@ for (const [w, dark] of [[390, false], [390, true], [820, false], [1280, true]])
   if (SHOTS) await dev.shot(`${SHOTS}/${TAG}-${w}${dark ? "-dark" : ""}-typed.png`);
   const hits = await dev.eval(`[...document.querySelectorAll("#cc-food-list .food-pick-item__hit")].map(m => m.textContent)`);
   t.check(`${w}px: the typed letters are picked out in the names`, hits.length >= 2 && hits.every(h => h.toLowerCase() === "pa"), hits.join(","));
-  t.check(`${w}px: a recipe row has the bowl tile`, await dev.eval(`!!document.querySelector("#cc-food-list .food-pick-item--recipe .food-pick-item__tile svg")`));
+  t.check(`${w}px: a recipe row has a food icon tile (2.106.0)`, await dev.eval(`!!document.querySelector("#cc-food-list .food-pick-item--recipe .food-tile svg")`));
   await dev.eval(`(() => { const s = document.getElementById("cc-search"); s.value = "zzqx"; s.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(200);
   const none = await dev.eval(`(() => { const e = document.querySelector("#cc-food-list .food-pick-empty"); return e ? e.textContent : ""; })()`);
   t.check(`${w}px: nothing matching says so`, /Nothing matches “zzqx”/.test(none), none);
