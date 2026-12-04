@@ -2314,22 +2314,21 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const backdrop = document.createElement("div");
     backdrop.className = "sheet-backdrop";
     backdrop.innerHTML = `
-      <div class="sheet basal-sheet" role="dialog" aria-modal="true" aria-labelledby="basal-title">
+      <div class="sheet basal-sheet" role="dialog" aria-modal="true" aria-labelledby="basal-title" tabindex="-1">
         <div class="sheet-head">
           <h2 id="basal-title">${editing ? "Edit basal dose" : "Log basal insulin"}</h2>
           <button class="sheet-close" id="basal-close" type="button" aria-label="Close">
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
         </div>
-        ${showInsulin ? `<div class="field basal-insulin-row">
-          <label for="basal-insulin">Insulin</label>
-          <select id="basal-insulin">${BASAL_INSULINS.filter(i => i.id !== "other" || sheetInsulin === "other" || plan.insulin === "other").map(i => `<option value="${i.id}"${i.id === sheetInsulin ? " selected" : ""}>${escapeHtml(i.id === "other" ? insulinName("other", sheetOtherName) : i.name)}</option>`).join("")}</select>
-        </div>` : ""}
-        ${onceNew ? `<p class="basal-once" id="basal-once">Once a day, ${basalSlotLabel(plan.onceSlot).toLowerCase()} dose. Change it in Settings &gt; Dosing.</p>` : ""}
-        <div class="field-grid basal-slots" role="group" aria-label="Which dose"${onceNew ? " hidden" : ""}>
-          <button class="btn btn--secondary" data-slot="am" type="button">Morning</button>
-          <button class="btn btn--secondary" data-slot="pm" type="button">Evening</button>
+        <div class="basal-top${showInsulin ? " basal-top--insulin" : ""}">
+          ${showInsulin ? `<select id="basal-insulin" class="basal-insulin" aria-label="Insulin">${BASAL_INSULINS.filter(i => i.id !== "other" || sheetInsulin === "other" || plan.insulin === "other").map(i => `<option value="${i.id}"${i.id === sheetInsulin ? " selected" : ""}>${escapeHtml(i.id === "other" ? insulinName("other", sheetOtherName) : i.name)}</option>`).join("")}</select>` : ""}
+          <div class="basal-slots" role="group" aria-label="Which dose"${onceNew ? " hidden" : ""}>
+            <button class="btn btn--secondary" data-slot="am" type="button">Morning</button>
+            <button class="btn btn--secondary" data-slot="pm" type="button">Evening</button>
+          </div>
         </div>
+        ${onceNew ? `<p class="basal-once" id="basal-once">Once a day, ${basalSlotLabel(plan.onceSlot).toLowerCase()} dose. Change it in Settings &gt; Dosing.</p>` : ""}
         <div class="field">
           <label for="basal-units">Dose</label>
           <div class="basal-dose-row">
@@ -2337,18 +2336,21 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
             <div class="field__row"><input type="number" id="basal-units" inputmode="decimal" step="any" min="0" placeholder="0" value="${editing ? existing.basalDose : ""}"><span>units</span></div>
             <button class="basal-step" data-step="1" type="button" aria-label="One unit more">+</button>
           </div>
-          <p class="basal-hint" id="basal-hint"></p>
-          <p class="basal-pen" id="basal-pen" hidden></p>
+          <div class="basal-meta"><p class="basal-hint" id="basal-hint"></p><p class="basal-pen" id="basal-pen" hidden></p></div>
           <p class="basal-error" id="basal-error" role="alert" hidden></p>
           <div class="basal-activity" id="basal-activity" aria-live="polite" hidden></div>
         </div>
-        <div class="field">
+        <div class="basal-when" id="basal-when">
+          <span class="basal-when__label">Taken</span>
+          <button type="button" class="basal-when__chip" id="basal-when-chip" aria-controls="basal-time-field" aria-expanded="false"></button>
+        </div>
+        <div class="field" id="basal-time-field" hidden>
           <label for="basal-time">Taken at</label>
           <input type="datetime-local" id="basal-time" value="${toDatetimeLocalValue(startTs)}" style="${fieldStyle}">
         </div>
         <p class="basal-note">${activityRule.enabled && activityRule.reducePct != null
-          ? `Logged only, and not counted in active insulin. It starts from your usual dose, and a lower one is suggested only after activity, from your own rule in Settings &gt; Dosing (${activityRule.reducePct}% less).`
-          : "Logged only, and not counted in active insulin. It starts from your usual dose in Settings &gt; Dosing (or your last one); Insulin Buddy never works a basal dose out itself."}</p>
+          ? `Logged only, not counted in active insulin. Starts from your usual dose; less only after activity, from your own rule in Settings &gt; Dosing (${activityRule.reducePct}% less).`
+          : "Logged only, not counted in active insulin. Starts from your usual or last dose; Insulin Buddy never works a basal dose out itself."}</p>
         <div class="sheet-actions">
           <button class="btn btn--secondary" id="basal-cancel" type="button">Cancel</button>
           <button class="btn btn--primary" id="basal-save" type="button">${editing ? "Save Changes" : "Log dose"}</button>
@@ -2358,6 +2360,28 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const $ = sel => backdrop.querySelector(sel);
     const unitsInput = $("#basal-units"), timeInput = $("#basal-time"), hintEl = $("#basal-hint"), errEl = $("#basal-error"), saveBtn = $("#basal-save");
     const activityEl = $("#basal-activity");
+    // 2.107.0: insulin and Morning/Evening share one row, and "Taken" is a one-line chip ("Now · 22:27"), so the whole
+    // sheet fits a phone screen. The full date and time field opens only when the chip is tapped.
+    const whenRow = $("#basal-when"), whenChip = $("#basal-when-chip"), timeField = $("#basal-time-field");
+    const refreshWhen = () => {
+      const t = new Date(timeInput.value).getTime();
+      if (isNaN(t)) { whenChip.textContent = "Choose a time"; return; }
+      const day = d => new Date(d).toDateString();
+      const label = !editing && t === new Date(toDatetimeLocalValue(startTs)).getTime() ? "Now"
+        : day(t) === day(Date.now()) ? "Today"
+        : day(t) === day(Date.now() - 86400000) ? "Yesterday"
+        : new Date(t).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+      whenChip.textContent = `${label} \u00b7 ${formatTime(t)}`;
+      whenChip.setAttribute("aria-label", `Taken ${label.toLowerCase() === "now" ? "now" : label}, ${formatTime(t)}. Change`);
+    };
+    const showTimeField = (focus = true) => {
+      whenRow.hidden = true; timeField.hidden = false;
+      whenChip.setAttribute("aria-expanded", "true");
+      if (!focus) return;
+      try { timeInput.focus({ preventScroll: true }); } catch { timeInput.focus(); }
+      try { if (typeof timeInput.showPicker === "function") timeInput.showPicker(); } catch { /* not allowed here: the focused field is enough */ }
+    };
+    whenChip.addEventListener("click", () => showTimeField());
 
     const refreshActivity = () => {
       if (!suggestActivity) { activityEl.hidden = true; return; }
@@ -2402,7 +2426,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const a = editing ? null : afterDose(penStatusFor("basal", others()), parseDecimalInput(unitsInput.value));
       penEl.hidden = !a;
       if (!a) return;
-      penEl.textContent = a.text;
+      penEl.textContent = a.short || a.text;   // the short form fits beside the hint; a warning stays in full
+      penEl.title = a.text;
       penEl.classList.toggle("basal-pen--low", !a.ok);
     };
     // What the hint under the dose says: the usual dose (or the last one) and how today's compares (2.61.0).
@@ -2413,7 +2438,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const last = lastBasalDose(others(), slot, kindMatch());
       // 2.89.1: with an insulin chosen, "No Lantus evening dose logged yet" (the old insulin's doses don't count)
       const kindName = showInsulin && sheetInsulin ? `${insulinName(sheetInsulin, sheetOtherName)} ${sheetPerDay === 1 ? "once-a-day" : name}` : name;
-      const lastText = last ? `Last: ${last.units}u, ${when(last.ts)}.` : `No ${kindName} dose logged yet.`;
+      // 2.107.0: short, so the hint and the pen fit one line on a phone ("Usual 17u · last Fri 22:27")
+      const lastText = last ? `Last ${last.units}u, ${when(last.ts)}.` : `No ${kindName} dose logged yet.`;
+      const usualText = u => last ? `Usual ${u}u \u00b7 last ${last.units === u ? "" : `${last.units}u `}${when(last.ts)}` : `Usual ${u}u \u00b7 no ${kindName} dose logged yet`;
       const typed = parseDecimalInput(unitsInput.value);
       if (usual == null) {
         hintEl.innerHTML = escapeHtml(last ? `Last ${kindName} dose: ${last.units}u, ${when(last.ts)}. Change it if today's differs.` : `No ${kindName} dose logged yet.`) +
@@ -2427,8 +2454,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       hintEl.innerHTML = vs
         ? (off ? `<b>${escapeHtml(vs.text)}</b> ${escapeHtml(lastText)}` +
             (!editing && !applied ? ` <button type="button" class="basal-usual-link" data-usual="set">Make ${escapeHtml(String(typed))}u my usual</button>` : "")
-          : `Your usual ${name} dose: ${usual}u. ${escapeHtml(lastText)}`)
-        : `Your usual ${name} dose: ${usual}u. ${escapeHtml(lastText)}`;
+          : escapeHtml(usualText(usual)))
+        : escapeHtml(usualText(usual));
     };
     const refreshSlot = () => {
       backdrop.querySelectorAll("[data-slot]").forEach(b => {
@@ -2465,8 +2492,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         const fail = msg => { errEl.textContent = msg; errEl.hidden = false; };
         const units = parseDecimalInput(unitsInput.value);   // "12,5" is 12.5 (2.52.3)
         const ts = new Date(timeInput.value).getTime();
-        if (isNaN(ts)) return fail("Choose when you took it.");
-        if (ts > Date.now() + 5 * 60000) return fail("That time is in the future.");
+        if (isNaN(ts)) { showTimeField(false); return fail("Choose when you took it."); }
+        if (ts > Date.now() + 5 * 60000) { showTimeField(false); return fail("That time is in the future."); }
         // A morning-looking time labelled Evening (or the reverse) is the easy slip that puts a dose in the wrong bar of the chart.
         const looksLike = basalSlotForTime(ts);
         if (!onceNew && looksLike !== slot && !(await dialogs.confirm(`${formatTime(ts)} looks like a ${basalSlotLabel(looksLike).toLowerCase()} dose, but it is set to ${basalSlotLabel(slot)}. Save it as ${basalSlotLabel(slot)} anyway?`, { title: "Check the time of day", confirmText: `Save as ${basalSlotLabel(slot)}` }))) return;
@@ -2551,6 +2578,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     // The field is now only as wide as its digits, so the space around it is part of the box and should still focus it.
     $(".basal-dose-row .field__row").addEventListener("click", e => { if (e.target !== unitsInput) unitsInput.focus(); });
     const followTime = () => {
+      refreshWhen();
       const t = new Date(timeInput.value).getTime();
       if (!slotChosenByHand && !isNaN(t)) { slot = basalSlotForTime(t); refreshSlot(); }
       else refreshActivity();
@@ -2561,11 +2589,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     document.addEventListener("keydown", onKey);
 
     refreshSlot();
+    refreshWhen();
     openSheet(backdrop);
     // A workout from Apple Health may not be imported yet: fetch it (rate-limited by the import itself) and look again.
     if (suggestActivity) importHealthWorkouts().then(() => { if (backdrop.isConnected) refreshActivity(); }).catch(() => {});
-    unitsInput.focus({ preventScroll: true });   // caret after the prefilled dose, nothing pre-selected; the X or backspace clears it
-    try { const n = unitsInput.value.length; unitsInput.setSelectionRange(n, n); } catch { /* number inputs have no selection API */ }
+    // 2.107.0: with a dose already filled in (his usual or last one, or the dose being edited) the keyboard stays down,
+    // so the whole sheet shows and − / + or Log dose is one tap. Only an empty dose box takes the cursor straight away.
+    if (unitsInput.value === "") {
+      unitsInput.focus({ preventScroll: true });
+    } else {
+      const sheetEl = $(".basal-sheet");
+      try { sheetEl.focus({ preventScroll: true }); } catch { sheetEl.focus(); }   // focus still moves into the dialog, for screen readers and Escape
+    }
   }
 
   // ---- Physical activity (Insights > Meals log), 2.48.0 ----

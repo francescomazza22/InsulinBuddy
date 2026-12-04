@@ -105,7 +105,7 @@ test("past the throw-away limit is flagged", () => {
 
 test("what a dose about to be taken does to the pen", () => {
   const s = penStatus(setUnitsLeft({ capacity: 300, prime: 2 }, 20, NOW - 1000), [], { kind: "basal", now: NOW });
-  assert.deepEqual(afterDose(s, 14), { ok: true, text: "Pen: 20u left, about 4u after this dose and 2u priming." });
+  assert.deepEqual(afterDose(s, 14), { ok: true, text: "Pen: 20u left, about 4u after this dose and 2u priming.", short: "Pen 20u \u2192 4u with priming" });
   assert.equal(afterDose(s, 19).ok, false);
   assert.equal(afterDose(s, 0), null);
   assert.equal(afterDose({ tracking: false }, 5), null);

@@ -67,7 +67,7 @@ t.check("about 2.8 days at 7u a day: marked low", /^20u left, about 2\.8 days/.t
 t.section("BASAL SHEET: what this dose leaves");
 await dev.tab("history"); await dev.click('[data-seg="log"]'); await sleep(250); await dev.click("#btn-log-basal"); await sleep(500);
 const penLine = () => dev.text("#basal-pen");
-t.check("says what is left after the dose", /^Pen: 20u left, about 6u after this dose\.$/.test(await penLine()), await penLine());
+t.check("says what is left after the dose", /^Pen 20u \u2192 6u$/.test(await penLine()), await penLine());
 if (SHOTS) await dev.shot(`${SHOTS}/pens-basal-sheet-${sfx}.png`);
 await dev.eval(`(() => { const i = document.getElementById("basal-units"); i.value = "21"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(150);
 t.check("a dose bigger than what's left warns", /less than this dose\.$/.test(await penLine()) && await dev.eval(`document.getElementById("basal-pen").classList.contains("basal-pen--low")`), await penLine());

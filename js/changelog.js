@@ -4,6 +4,15 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.107.0",
+    summary: "Log basal fits a phone screen, with no keyboard in the way.",
+    changes: [
+      "Log basal no longer opens the keyboard when your usual or last dose is already filled in, so the whole sheet shows and − / + or Log dose is one tap. Tap the number to type a different dose. An empty dose box still gets the cursor",
+      "The insulin and Morning/Evening share one row, and your usual dose and the pen sit on one short line (\"Usual 17u · last Fri 22:27 · Pen 175u → 158u\"). A pen warning still shows in full",
+      "\"Taken at\" is now a small chip (\"Now · 22:27\"); tap it to pick another date or time. It opens by itself if the time needs fixing",
+    ],
+  },
+  {
     version: "2.106.0",
     summary: "Food icons, and the same tidy look for every food list.",
     changes: [

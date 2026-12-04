@@ -1475,6 +1475,25 @@ details.cal-how[open] > summary::after { content: " \2039"; }
    one picked up the app colour. */
 .basal-sheet .basal-slots .btn { padding: var(--space-m) var(--space-s); background: var(--surface); color: var(--ink); border: 2px solid var(--line); }
 .basal-sheet .basal-slots .btn.is-active { border-color: var(--acc-1); color: var(--acc-1); }
+/* 2.107.0: insulin and Morning/Evening on one row, the hint and pen on one line, "Taken" as a chip: the sheet fits a phone */
+.basal-top { display: flex; gap: var(--space-xs); align-items: stretch; margin-bottom: var(--space-m); min-width: 0; }
+.basal-top select.basal-insulin { flex: 1 1 0; min-width: 0; width: auto; text-overflow: ellipsis; padding-left: 12px; padding-right: 30px; background-position: right 10px center; }
+.basal-sheet .basal-top .basal-slots { flex: 1 1 0; display: flex; gap: var(--space-xs); margin: 0; min-width: 0; }
+.basal-top--insulin .basal-slots { flex-grow: 1.7; }
+.basal-sheet .basal-top .basal-slots[hidden] { display: none; }
+.basal-sheet .basal-top .basal-slots .btn { flex: 1 1 0; min-width: 0; padding: var(--space-s) var(--space-2xs); font-size: var(--fs-m); }
+.basal-sheet .basal-once { margin: calc(-1 * var(--space-xs)) 0 var(--space-m); }
+.basal-meta { display: flex; flex-wrap: wrap; column-gap: var(--space-xs); align-items: baseline; }
+.basal-meta .basal-hint, .basal-meta .basal-pen { margin: 5px 0 0; }
+.basal-meta .basal-hint:not(:empty) + .basal-pen:not(.basal-pen--low)::before { content: "\00b7"; margin-right: var(--space-xs); color: var(--ink-soft); font-weight: 400; }
+.basal-meta .basal-pen--low { flex-basis: 100%; }
+.basal-when { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); margin-bottom: var(--space-m); }
+.basal-when[hidden] { display: none; }
+.basal-when__label { font-size: var(--fs-m); font-weight: 600; color: var(--ink); }
+button.basal-when__chip { appearance: none; min-height: 44px; padding: 0 var(--space-m); border: 1.5px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-m) var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2xs); }
+button.basal-when__chip::after { content: ""; width: 7px; height: 7px; margin-left: 2px; border-right: 1.75px solid var(--ink-soft); border-bottom: 1.75px solid var(--ink-soft); transform: rotate(45deg) translateY(-2px); }
+button.basal-when__chip:active { background: var(--paper); }
+.basal-sheet:focus { outline: none; }
 .basal-dose-row { display: flex; gap: var(--space-xs); align-items: stretch; }
 .basal-dose-row .field__row { flex: 1; min-width: 0; justify-content: center; cursor: text; }
 /* The generic input[type="number"] rule is as specific as .field__row input but comes later, so it hands the

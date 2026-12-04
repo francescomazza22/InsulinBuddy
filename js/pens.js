@@ -144,5 +144,7 @@ export function afterDose(s, units) {
   const after = s.left - need;
   if (s.empty) return { ok: false, text: "Your pen is probably empty." };
   if (after < 0) return { ok: false, text: `Your pen has about ${fu(Math.max(0, Math.floor(s.left)))}u left, less than this dose${s.rule.prime ? ` plus ${fd(s.rule.prime)}u priming` : ""}.` };
-  return { ok: true, text: `Pen: ${fu(Math.floor(s.left))}u left, about ${fu(Math.floor(after))}u after this dose${s.rule.prime ? ` and ${fd(s.rule.prime)}u priming` : ""}.` };
+  // `short` (2.107.0) fits beside the usual-dose hint on a phone: "Pen 175u → 158u"
+  return { ok: true, text: `Pen: ${fu(Math.floor(s.left))}u left, about ${fu(Math.floor(after))}u after this dose${s.rule.prime ? ` and ${fd(s.rule.prime)}u priming` : ""}.`,
+    short: `Pen ${fu(Math.floor(s.left))}u \u2192 ${fu(Math.floor(after))}u${s.rule.prime ? " with priming" : ""}` };
 }
