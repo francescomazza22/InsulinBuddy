@@ -4,6 +4,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.113.2",
+    summary: "Trends checked end to end: every tile, chip and card now follows the same rules.",
+    changes: [
+      "Tapping a day on the Daily carbs chart now says how much of it was a best guess (\u2248 X g a guess). It never did: the Trends screen added up the days with its own copy of the maths, which had fallen behind",
+      "The Average per meal card's carbs per unit now follows the Without activity / Near activity / All meals and best-guess chips, like the Carbs per unit tile above it, so the two always agree. Its averages still count every meal",
+      "Switching to a period with no meals no longer leaves the chips from the period before on screen",
+      "Behind the scenes: a stress test runs thousands of random histories (every kind of entry, clock changes, midnight edges) through all three periods and every chip, and a second one taps through the real screen and checks each number. Your own last 30 days give the same figures as your screenshot (43 meals, 271.5 g, 21.4 u, 10.6 g/u with All meals)"
+    ]
+  },
+  {
     version: "2.113.1",
     summary: "Trends: the Without activity / Near activity / All meals chips now change Carbs per unit.",
     changes: [

@@ -7800,25 +7800,17 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     });
   });
 
-  function renderTrendMealBreakdown(entries) {
+  function renderTrendMealBreakdown(entries, skip = () => false) {
     const box = el("trend-meal-breakdown");
     if (!box) return;
-    const rows = ["breakfast", "lunch", "dinner", "snack"].map(type => {
-      const list = entries.filter(e => e.mealType === type && !e.noInsulin && (e.totalCarbs || 0) > 0);
-      if (!list.length) return null;
-      const carbs = list.reduce((s, e) => s + (e.totalCarbs || 0), 0);
-      const dose = list.reduce((s, e) => s + (e.mealDose || 0) + (e.correctionDose || 0), 0);
-      const dosed = list.filter(e => (e.mealDose || 0) > 0);
-      const gCarbs = dosed.reduce((s, e) => s + (e.totalCarbs || 0), 0);
-      const gUnits = dosed.reduce((s, e) => s + (e.mealDose || 0), 0);
-      return { type, count: list.length, avgCarbs: carbs / list.length, avgDose: dose / list.length, gPerU: gUnits > 0 ? gCarbs / gUnits : null };
-    }).filter(Boolean);
+    const rows = mealTypeBreakdown(entries, ["breakfast", "lunch", "dinner", "snack"], { skip });   // js/calc.js (2.113.1)
     if (!rows.length) {
       box.innerHTML = `<p class="panel-card__hint">No regular meals logged in this period.</p>`;
       return;
     }
     const maxCarbs = Math.max(...rows.map(r => r.avgCarbs));
-    box.innerHTML = `<p class="panel-card__hint">Average per meal over this period.</p>` + rows.map(r => {
+    const notes = [activityFilterNote(), guessFilterNote()].filter(Boolean).join(" ");
+    box.innerHTML = `<p class="panel-card__hint">Average per meal over this period.${notes ? ` Carbs per unit follows the choice at the top: ${escapeHtml(notes)}` : ""}</p>` + rows.map(r => {
       const m = MEAL_TYPES[r.type];
       const pct = Math.max(4, Math.round((r.avgCarbs / maxCarbs) * 100));
       return `
@@ -8205,32 +8197,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const cards = ["trend-card-carbs", "trend-card-dose", "trend-card-meals"].map(id => el(id));
     const captionBox = el("trend-caption");
 
-    // Day buckets, oldest first. Built with setDate() rather than "now minus
-    // N x 24h" so they stay on true local midnights across clock changes.
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const buckets = [];
-    for (let i = days - 1; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      d.setHours(0, 0, 0, 0);
-      buckets.push({ key: d.getTime(), carbs: 0, mealCarbs: 0, lowCarbs: 0, meal: 0, corr: 0, dose: 0, entries: 0 });
-    }
-    const byKey = new Map(buckets.map(b => [b.key, b]));
-    const inRange = [];
-    state.history.forEach(entry => {
-      if (isNonMealEntry(entry)) return;   // not a meal or a bolus (same rule as buildTrendBuckets)
-      const b = byKey.get(dayKeyFromTs(entry.ts));
-      if (!b) return;
-      inRange.push(entry);
-      b.entries += 1;
-      b.carbs += entry.totalCarbs || 0;
-      if (entry.noInsulin) b.lowCarbs += entry.totalCarbs || 0; else b.mealCarbs += entry.totalCarbs || 0;
-      const c = entry.correctionDose || 0;
-      b.meal += (entry.mealDose || 0) + Math.min(0, c);   // a reduction is meal insulin not taken
-      b.corr += Math.max(0, c);
-    });
-    buckets.forEach(b => { b.dose = b.meal + b.corr; });
+    // Day buckets and the tile figures come from js/calc.js (2.113.1: this screen had its own copy, which had drifted:
+    // a tapped day never said how much was a best guess). Same rule for what counts as a meal: basal and activity don't.
+    const { buckets, inRange } = buildTrendBuckets(state.history, days);
     // Basal (long-acting) insulin per day, over these same day buckets.
     const bucketKeys = buckets.map(b => b.key);
     const basalMap = basalByDay(state.history, bucketKeys);
@@ -8251,28 +8220,20 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       renderCalorieTrend(days, false, 320);
       renderNutrientTrend(days, false);
       if (el("trend-card-ideal")) el("trend-card-ideal").hidden = true;
+      renderGuessFilter([]); renderActivityFilter([]);   // 2.113.1: hide the chips, not leave the last period's counts showing
       renderRatioTime(days);   // a ratio changed in Settings in this period is still worth showing
       return;
     }
     emptyBox.hidden = true;
     cards.forEach(c => { if (c) c.hidden = false; });
 
-    // Averages use complete days with logs: today is still in progress, so
-    // it would drag the average down until the day is over. (If today is the
-    // only day with data, use it so the numbers aren't blank.)
+    // Averages use complete days with logs (today is still in progress); carbs per unit follows the chips (2.113.1).
     const todayKey = buckets[buckets.length - 1].key;
-    let avgBuckets = buckets.filter(b => b.entries > 0 && b.key !== todayKey);
-    const usingToday = avgBuckets.length === 0;
-    if (usingToday) avgBuckets = buckets.filter(b => b.entries > 0);
-    const avgCarbs = avgBuckets.reduce((s, b) => s + b.carbs, 0) / avgBuckets.length;
-    const avgDose = avgBuckets.reduce((s, b) => s + b.dose, 0) / avgBuckets.length;
-
-    const regularMeals = tileMeals(inRange).length;
-    const corrections = inRange.filter(e => (e.correctionDose || 0) > 0).length;
-    const lows = inRange.filter(e => e.noInsulin).length;
     renderGuessFilter(inRange);   // 2.104.0: carbs per unit, like the ratio cards, leaves best-guess meals out unless asked
     renderActivityFilter(inRange);   // 2.113.1: before the tiles, so carbs per unit follows the activity chips too
-    const gPerU = carbsPerUnit(inRange, anySkip(guessSkip(effectiveGuessFilter()), mealSkip()));
+    const tileSkip = anySkip(guessSkip(effectiveGuessFilter()), mealSkip());
+    const sum = summarizeTrends(buckets, inRange, todayKey, { skip: tileSkip });
+    const { avgCarbs, avgDose, usingToday, regularMeals, corrections, lows, gPerU } = sum;
 
     const card = (value, unit, label, warn, icon) => statTile(value, unit, label, warn, icon);
     statsBox.innerHTML =
@@ -8286,7 +8247,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const fmtShort = ts => new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     if (captionBox) {
       captionBox.textContent = `${fmtShort(buckets[0].key)} \u2013 ${fmtShort(todayKey)} \u00b7 ` +
-        (usingToday ? "averages include today so far" : `averages use ${avgBuckets.length} full day${avgBuckets.length === 1 ? "" : "s"} with logs`) +
+        (usingToday ? "averages include today so far" : `averages use ${sum.avgDays} full day${sum.avgDays === 1 ? "" : "s"} with logs`) +
         (activityFilterNote() ? ` \u00b7 carbs per unit: ${effectiveActivityFilter() === "without" ? "without" : "only"} meals near a workout` : "");
     }
 
@@ -8314,10 +8275,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     };
 
     const totalCarbsAll = buckets.reduce((s, b) => s + b.carbs, 0), totalLowCarbs = buckets.reduce((s, b) => s + b.lowCarbs, 0);
-    const totalMealIns = inRange.reduce((s, e) => s + (e.mealDose || 0) + Math.min(0, e.correctionDose || 0), 0);
-    const totalCorrIns = inRange.reduce((s, e) => s + Math.max(0, e.correctionDose || 0), 0);
-    const totalIns = totalMealIns + totalCorrIns;
-    const corrPct = totalIns > 0 ? Math.round((totalCorrIns / totalIns) * 100) : 0;
+    const { totalCorrIns, totalIns, corrPct } = sum;
 
     chartCarbsBox.innerHTML =
       `<p class="trend-readout">${trendChartCtx["trend-chart-carbs"].defaultText}</p>` +
@@ -8333,7 +8291,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     renderBasalTrend(buckets, basalSummary, width);
     renderCalorieTrend(days, true, width);
     renderNutrientTrend(days, true);
-    renderTrendMealBreakdown(inRange);
+    renderTrendMealBreakdown(inRange, tileSkip);
     renderRatioTime(days);
     renderIdealRatioTrend(inRange);
     if (opts.keepInsights && lastInsights && lastInsights.days === days) drawInsights(); else renderInsights(inRange, days);

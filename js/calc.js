@@ -432,7 +432,24 @@ export function summarizeBasal(byDay, bucketKeys, todayKey) {
   };
 }
 
-export function summarizeTrends(buckets, inRange, todayKey) {
+/** The meals the "Meals logged" tile counts (2.113.1): not low treatments, not correction-only entries, not basal or
+ * activity. The activity chips count these same meals, so "All meals" matches "Meals logged". */
+export function tileMeals(entries) {
+  return (entries || []).filter(e => e && e.entryType !== "basal" && e.entryType !== "activity" && e.mealType !== "correction" && !e.noInsulin);
+}
+
+/** Carbs per unit (2.113.1): carbs over meal insulin, across the dosed meals with carbs that `skip` keeps, to 1 decimal.
+ * Meal insulin is the C/R dose; a correction (or a reduction for low glucose) isn't insulin for the carbs. null when none. */
+export function carbsPerUnit(entries, skip = () => false) {
+  const dosed = (entries || []).filter(e => e && e.entryType !== "basal" && e.entryType !== "activity" && !e.noInsulin &&
+    (Number(e.mealDose) || 0) > 0 && (Number(e.totalCarbs) || 0) > 0 && !skip(e));
+  const units = dosed.reduce((s, e) => s + Number(e.mealDose), 0);
+  return units > 0 ? round1(dosed.reduce((s, e) => s + Number(e.totalCarbs), 0) / units) : null;
+}
+
+// `skip` (2.113.1): the meals carbs per unit leaves out (best-guess carbs, meals near a workout), as the Trends chips say.
+// Every other figure is a day total or a count of what was logged, so it keeps every entry.
+export function summarizeTrends(buckets, inRange, todayKey, { skip = () => false } = {}) {
   let avgBuckets = buckets.filter(b => b.entries > 0 && b.key !== todayKey);
   const usingToday = avgBuckets.length === 0;
   if (usingToday) avgBuckets = buckets.filter(b => b.entries > 0);
@@ -440,12 +457,10 @@ export function summarizeTrends(buckets, inRange, todayKey) {
   const avgCarbs = avgBuckets.reduce((s, b) => s + b.carbs, 0) / n;
   const avgDose = avgBuckets.reduce((s, b) => s + b.dose, 0) / n;
 
-  const regularMeals = inRange.filter(e => e.mealType !== "correction" && !e.noInsulin).length;
+  const regularMeals = tileMeals(inRange).length;
   const corrections = inRange.filter(e => (e.correctionDose || 0) > 0).length;
   const lows = inRange.filter(e => e.noInsulin).length;
-  const dosed = inRange.filter(e => !e.noInsulin && (e.mealDose || 0) > 0 && (e.totalCarbs || 0) > 0);
-  const gUnits = dosed.reduce((s, e) => s + e.mealDose, 0);
-  const gPerU = gUnits > 0 ? round1(dosed.reduce((s, e) => s + e.totalCarbs, 0) / gUnits) : null;
+  const gPerU = carbsPerUnit(inRange, skip);
   const totalMealIns = inRange.reduce((s, e) => s + (e.mealDose || 0) + Math.min(0, e.correctionDose || 0), 0);
   const totalCorrIns = inRange.reduce((s, e) => s + Math.max(0, e.correctionDose || 0), 0);
   const totalIns = totalMealIns + totalCorrIns;
@@ -456,16 +471,17 @@ export function summarizeTrends(buckets, inRange, todayKey) {
 }
 
 // Average carbs / dose / g-per-unit for each regular meal type.
-export function mealTypeBreakdown(entries, types = ["breakfast", "lunch", "dinner", "snack"]) {
+// `skip` (2.113.1): carbs per unit per meal type follows the Trends chips, like the tile above it; the averages keep every meal.
+export function mealTypeBreakdown(entries, types = ["breakfast", "lunch", "dinner", "snack"], { skip = () => false } = {}) {
   return types.map(type => {
     const list = entries.filter(e => e.mealType === type && !e.noInsulin && (e.totalCarbs || 0) > 0);
     if (!list.length) return null;
     const carbs = list.reduce((s, e) => s + (e.totalCarbs || 0), 0);
     const dose = list.reduce((s, e) => s + (e.mealDose || 0) + (e.correctionDose || 0), 0);
-    const dosed = list.filter(e => (e.mealDose || 0) > 0);
+    const dosed = list.filter(e => (e.mealDose || 0) > 0 && !skip(e));
     const gCarbs = dosed.reduce((s, e) => s + (e.totalCarbs || 0), 0);
     const gUnits = dosed.reduce((s, e) => s + (e.mealDose || 0), 0);
-    return { type, count: list.length, avgCarbs: carbs / list.length, avgDose: dose / list.length, gPerU: gUnits > 0 ? gCarbs / gUnits : null };
+    return { type, count: list.length, avgCarbs: carbs / list.length, avgDose: dose / list.length, gPerU: gUnits > 0 ? gCarbs / gUnits : null, gPerUMeals: dosed.length };
   }).filter(Boolean);
 }
 

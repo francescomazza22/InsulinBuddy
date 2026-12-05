@@ -36,7 +36,7 @@ const info = () => dev.eval(`(() => { const c = document.getElementById("trend-c
   readout: document.getElementById("ratio-time-readout").textContent, caption: document.getElementById("ratio-time-caption").textContent,
   dots: c.querySelectorAll(".ratio-time__dot").length, setLines: c.querySelectorAll(".ratio-time__set").length,
   legend: document.getElementById("ratio-time-legend").textContent.replace(/\\s+/g, " ").trim(),
-  label: c.querySelector("svg") && c.querySelector("svg").getAttribute("aria-label"),
+  label: c.querySelector("#ratio-time-chart svg") && c.querySelector("#ratio-time-chart svg").getAttribute("aria-label"),
   overflow: c.scrollWidth > c.clientWidth + 1 }; })()`);
 
 t.section(`RATIO OVER TIME (${W}px${dark ? ", dark" : ""})`);
