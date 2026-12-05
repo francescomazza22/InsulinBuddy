@@ -30,6 +30,7 @@ import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matches
 import { PENS_DEFAULTS, PEN_SIZES, penRule, pensRule, newPen, setUnitsLeft, penStatus, penSummary, afterDose, leftText } from "./js/pens.js";
 import { SENSOR_TYPES, SENSOR_DEFAULTS, sensorRule, sensorStatus, sensorLeftText, newSensor, sensorTypeName, sensorShortName, latestSensorChange, sensorGaps, sensorStartAdvice } from "./js/sensors.js";
 import { SUPPLIES_DEFAULTS, SUPPLY_ITEMS, TRAVEL_ID, MAX_PLACES, NEEDLE_LOW_DAYS, suppliesRule, homePlaces, shownPlaces, placeName, replay, placeStock, supplyAlerts, needlesPerDay, dayText, lotName, fmtDate, addBox, moveStock, fixLot, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday, addPlace, renamePlace, removePlace, penChoices, EXPIRY_SOON_DAYS, hasVariant, usageRates, stashPlan, MONTH_DAYS } from "./js/supplies.js";
+import { basalDue, dueClock } from "./js/basal-due.js";
 import { BASAL_INSULINS, BASAL_PLAN_DEFAULTS, basalPlan, updatePlan, insulinName, insulinInfo, planName, planSlots, entryBasalKind, sameBasalKind, planEntryFields } from "./js/basal-insulin.js";
 import { ACTIVITY_TYPES, INTENSITIES, DURATION_CHIPS, ACTIVITY_MAX_MINUTES, ACTIVITY_NAME_MAX, ACTIVITY_NOTE_MAX, isActivityEntry, isIntensity, activityLabel, intensityLabel, formatDuration as formatMinutes, activityCheck, makeActivityEntry, applyActivityEdit, lastActivity, describeActivity } from "./js/activity.js";
 import { createDialogs } from "./js/dialogs.js";
@@ -2280,7 +2281,84 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     return row;
   }
 
-  function openBasalSheet(existing = null) {
+  // A new basal dose, from the Log basal sheet or the Calculator's card (2.108.0): one path, so both save, sync to
+  // Nightscout and Apple Health, count the pen and offer Undo the same way.
+  function commitNewBasal(entry) {
+    state.history.unshift(entry);
+    state.history.sort((a, b) => b.ts - a.ts);
+    saveState(); syncEntryToNightscout(entry); renderHistory();
+    sendToHealthShortcut(entry);
+    const undo = () => {
+      const i = state.history.findIndex(h => h.id === entry.id);
+      if (i >= 0) state.history.splice(i, 1);
+      saveState(); queueNsDelete(entry); renderHistory();
+      basalDoneShown = null; renderBasalDue();
+    };
+    showUndoToast(`Basal ${entry.basalDose}u logged${penToastText("basal")}${supplyToastText()}`, undo);
+    return undo;
+  }
+
+  // ================= "Evening basal · Log 17u" on the Calculator (2.108.0) =================
+  // From an hour before his usual time (the median of his recent doses) until the dose is logged; amber two hours late.
+  // The dose is his usual one, or his last one with none set (js/basal-due.js): never worked out. Anything the sheet
+  // would question (a big change, the wrong time of day, activity before the dose) opens the sheet instead of logging.
+  var basalDoneShown = null;   // var, not let: renderHistory may run before this line at start-up. { entry, undo, until } for "17u logged · Undo", 2 minutes
+  // Function declarations, not const: renderHistory can run at start-up before this part of the file has run
+  function basalDueNow() { return basalDue({ history: state.history, plan: state.settings.basalPlan, baseline: state.settings.basalBaseline, now: Date.now() }); }
+  function renderBasalDue() {
+    const box = el("cc-basal-due");
+    if (!box) return;
+    const drop = `<span class="basal-due__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5S5 10.6 5 15.4C5 19.4 8.1 21.5 12 21.5s7-2.1 7-6.1C19 10.6 12 2.5 12 2.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>`;
+    if (basalDoneShown && Date.now() < basalDoneShown.until && state.history.includes(basalDoneShown.entry)) {
+      const e = basalDoneShown.entry;
+      const pen = penToastText("basal").replace(/^\s*[·,;:-]?\s*/, "");
+      box.className = "reminder-card basal-due basal-due--done";
+      const tick = `<span class="basal-due__icon basal-due__icon--done" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+      box.innerHTML = `<div class="basal-due__main" role="status">${tick}
+        <span class="basal-due__text"><b>${basalSlotLabel(e.basalSlot)} basal ${e.basalDose}u logged</b><span>${formatTime(e.ts)}${pen ? ` \u00b7 ${escapeHtml(pen)}` : ""}</span></span></div>
+        <button type="button" class="basal-due__undo" id="basal-due-undo">Undo</button>`;
+      box.hidden = false;
+      return;
+    }
+    basalDoneShown = null;
+    const d = basalDueNow();
+    if (!d) { box.hidden = true; box.innerHTML = ""; return; }
+    // Late: the insulin drops out so "Not logged · usually 22:30" fits a phone on one line
+    const what = d.late ? `Not logged \u00b7 usually ${dueClock(d.target)}` : `${d.insulin ? `${escapeHtml(d.insulin)} \u00b7 ` : ""}due about ${dueClock(d.target)}`;
+    box.className = "reminder-card basal-due" + (d.late ? " basal-due--late" : "");
+    box.innerHTML = `<button type="button" class="basal-due__main" id="basal-due-open" aria-label="${d.label}, ${d.units} units. Open Log basal to change it">${drop}
+        <span class="basal-due__text"><b>${d.label}</b><span>${what}</span></span><span class="basal-due__chev" aria-hidden="true">\u203a</span></button>
+      <button type="button" class="basal-due__log" id="basal-due-log" data-due-slot="${d.slot}" data-due-units="${d.units}">Log ${d.units}u</button>`;
+    box.hidden = false;
+  }
+  function quickLogBasal(btn) {
+    const d = basalDueNow();
+    // The card may be a few seconds stale: log only exactly what the button showed
+    if (!d || d.slot !== btn.dataset.dueSlot || d.units !== Number(btn.dataset.dueUnits)) { renderBasalDue(); return; }
+    const now = Date.now();
+    const plan = basalPlan(state.settings.basalPlan);
+    const rule = basalActivityRule(state.settings.basalActivity);
+    const needsSheet =
+      (plan.perDay === 2 && basalSlotForTime(now) !== d.slot) ||   // e.g. the evening dose at 00:20: the sheet asks
+      basalDoseCheck(d.units, lastBasalDose(state.history, d.slot, sameBasalKind(plan)), d.from === "usual" ? d.units : null).level !== "ok" ||
+      (rule.enabled && rule.reducePct != null && activitiesBeforeBasal(state.history, now, rule).length > 0);   // his activity rule: let him see it
+    if (needsSheet) { openBasalSheet(null, { slot: d.slot }); return; }
+    const entry = Object.assign(makeBasalEntry({ units: d.units, ts: now, slot: d.slot }), planEntryFields(plan));
+    const undo = commitNewBasal(entry);
+    basalDoneShown = { entry, undo, until: now + 2 * 60000 };
+    renderBasalDue();
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest && e.target.closest("#basal-due-log, #basal-due-open, #basal-due-undo");
+    if (!t) return;
+    if (t.id === "basal-due-log") return quickLogBasal(t);
+    if (t.id === "basal-due-open") { const d = basalDueNow(); return openBasalSheet(null, d ? { slot: d.slot } : {}); }
+    if (t.id === "basal-due-undo" && basalDoneShown) { const u = basalDoneShown.undo; basalDoneShown = null; u(); }
+  });
+  setInterval(() => { if (!document.hidden) renderBasalDue(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderBasalDue(); });
+
+  function openBasalSheet(existing = null, { slot: presetSlot = null } = {}) {
     const editing = !!existing;
     const trigger = el("btn-log-basal");
     const startTs = editing ? existing.ts : Date.now();
@@ -2297,8 +2375,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     // The usual doses in Settings belong to the insulin in the plan: another insulin picked on the sheet starts from its own last dose
     const usualFor = sl => (!plan.insulin || (sheetInsulin === plan.insulin && sheetPerDay === plan.perDay)) ? basalBaseline(state.settings.basalBaseline)[sl] : null;
     const baselineFor = () => (!plan.insulin || (sheetInsulin === plan.insulin && sheetPerDay === plan.perDay)) ? state.settings.basalBaseline : null;
-    let slot = editing ? (existing.basalSlot || basalSlotForTime(startTs)) : onceNew ? plan.onceSlot : basalSlotForTime(startTs);
-    let slotChosenByHand = onceNew;   // until the person taps Morning/Evening, the time of day decides the slot (editing included: moving a dose from 18:52 to 06:52 makes it a morning dose)
+    // presetSlot (2.108.0): opened from the Calculator's "Evening basal" card, so the slot is the card's even at 00:20
+    let slot = editing ? (existing.basalSlot || basalSlotForTime(startTs)) : onceNew ? plan.onceSlot : (presetSlot || basalSlotForTime(startTs));
+    let slotChosenByHand = onceNew || !!presetSlot;   // until the person taps Morning/Evening, the time of day decides the slot (editing included: moving a dose from 18:52 to 06:52 makes it a morning dose)
     let prefilled = null;             // what we put in the dose field ourselves, so we never overwrite typing
     let busy = false;
     const others = () => state.history.filter(e => e !== existing);   // an edit shouldn't compare against itself
@@ -2510,16 +2589,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           close();
         } else {
           const entry = Object.assign(makeBasalEntry({ units: dose, ts, slot }), planEntryFields({ insulin: sheetInsulin, customName: sheetOtherName, perDay: sheetPerDay }));
-          state.history.unshift(entry);
-          state.history.sort((a, b) => b.ts - a.ts);
-          saveState(); syncEntryToNightscout(entry); renderHistory();
           close();
-          sendToHealthShortcut(entry);
-          showUndoToast(`Basal ${entry.basalDose}u logged${penToastText("basal")}${supplyToastText()}`, () => {
-            const i = state.history.findIndex(h => h.id === entry.id);
-            if (i >= 0) state.history.splice(i, 1);
-            saveState(); queueNsDelete(entry); renderHistory();
-          });
+          commitNewBasal(entry);
         }
       } finally { busy = false; saveBtn.disabled = false; }
     };
@@ -7308,6 +7379,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }, true);
 
   function renderHistory(opts = {}) {
+    // 2.108.0: a dose logged, edited, deleted or synced in changes whether the Calculator's basal card shows.
+    // A fault in the card must never stop the log from drawing.
+    try { renderBasalDue(); } catch (err) { console.error("Basal card:", err); }
     renderPenNotice();   // 2.87.0: a logged, edited, deleted or synced dose changes what is left in the pens
     renderSupplySettings();   // 2.91.0: ...and the needles
     const mealCount = state.history.filter(e => !isNonMealEntry(e)).length;   // a basal dose or an activity isn't a meal
@@ -11592,6 +11666,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     seedMealRecipes();
     linkRecipeFoods();
     renderQuickUsual(); renderReminder(); renderPenNotice();
+    try { renderBasalDue(); } catch (err) { console.error("Basal card:", err); }   // 2.108.0: start-up draws the Calculator without renderHistory
     renderFoodPickList();
     renderMealItems();
     recompute();

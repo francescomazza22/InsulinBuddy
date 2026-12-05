@@ -4,6 +4,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.108.0",
+    summary: "Log your basal in one tap from the Calculator.",
+    changes: [
+      "From about an hour before your usual time, the Calculator shows \"Evening basal · Levemir · due about 22:30\" with a Log 17u button. Your usual time is worked out from when you have logged that dose over the last two weeks",
+      "Log 17u logs your usual dose (or, with none set, your last one) straight away, with the same Nightscout, Apple Health and pen updates as the Log basal sheet. The card then shows \"17u logged\" with Undo",
+      "Tap the rest of the card to open Log basal for a different dose, insulin or time. The sheet opens by itself instead of logging when something needs a look: activity before the dose, a time that looks like the other slot, or a dose the sheet would question",
+      "The card turns amber (\"Not logged · usually 22:30\") two hours after your usual time and goes at midnight. It goes as soon as the dose is logged anywhere. With no basal logged in the app for two weeks, it never shows",
+    ],
+  },
+  {
     version: "2.107.0",
     summary: "Log basal fits a phone screen, with no keyboard in the way.",
     changes: [
