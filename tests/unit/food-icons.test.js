@@ -56,3 +56,62 @@ test("every icon has a drawing and a tint, and the tile never carries the name",
   assert.ok(!html.includes("<img"));
   assert.match(html, /class="food-tile tint--[a-z]+"/);
 });
+
+// 2.112.0: an icon picked by hand wins over the automatic one; an unknown name is ignored.
+import { autoFoodIcon, isFoodIcon, iconTileHtml, FOOD_ICON_LABELS, FOOD_ICON_ORDER } from "../../js/food-icons.js";
+import { readRecipeForm, recipeFingerprint, parseRecipeDraft } from "../../js/recipe-draft.js";
+import { parseLibraryFile } from "../../js/core/library.js";
+import { validateFood, validateRecipe } from "../../js/core/schema.js";
+
+test("a chosen icon replaces the automatic one, everywhere the tile is drawn", () => {
+  assert.equal(foodIcon("Pasta di semola", "grains").icon, "pasta");
+  assert.deepEqual(foodIcon("Pasta di semola", "grains", false, "pizza"), { icon: "pizza", tint: "red" });
+  assert.equal(foodIcon("Pasta di semola", "grains", false, null).icon, "pasta");
+  assert.equal(foodIcon("Pasta di semola", "grains", false, "").icon, "pasta");
+  assert.match(foodTileHtml("Pasta di semola", "grains", false, "", "fish"), /data-icon="fish"/);
+  assert.equal(autoFoodIcon("Pasta di semola", "grains").icon, "pasta");
+});
+
+test("an unknown or unsafe icon name is never drawn", () => {
+  for (const bad of ["zzz", "constructor", "__proto__", 'pasta" onload="x', 3, {}]) {
+    assert.equal(isFoodIcon(bad), false);
+    assert.equal(foodIcon("Mela", "fruits", false, bad).icon, "apple");
+    assert.doesNotMatch(foodTileHtml("Mela", "fruits", false, "", bad), /onload|zzz/);
+  }
+  assert.match(iconTileHtml("nope"), /data-icon="plate"/);
+});
+
+test("the picker lists every icon once, each with a name", () => {
+  assert.equal(FOOD_ICON_ORDER.length, FOOD_ICON_NAMES.length);
+  assert.deepEqual([...FOOD_ICON_ORDER].sort(), [...FOOD_ICON_NAMES].sort());
+  for (const i of FOOD_ICON_NAMES) assert.ok(FOOD_ICON_LABELS[i], i);
+});
+
+test("a recipe keeps its chosen icon through autosave, drafts and the change check", () => {
+  const form = { name: "Lasagne", category: "other", icon: "pasta", notes: "", favorite: false, rawText: "", finalText: "800", slicesText: "" };
+  const items = [{ foodId: "f1", name: "Pasta", grams: 300, carbsPer100g: 70, kcalPer100g: 350 }];
+  const { payload } = readRecipeForm(form, items);
+  assert.equal(payload.icon, "pasta");
+  assert.equal(readRecipeForm({ ...form, icon: "" }, items).payload.icon, null);
+  assert.equal(readRecipeForm({ ...form, icon: "bogus" }, items).payload.icon, null);
+  assert.notEqual(recipeFingerprint(payload), recipeFingerprint({ ...payload, icon: "pizza" }));
+  const d = parseRecipeDraft(JSON.stringify({ recipeId: null, form, items, at: Date.now() }));
+  assert.equal(d.form.icon, "pasta");
+  assert.equal(parseRecipeDraft(JSON.stringify({ recipeId: null, form: { ...form, icon: "x<y" }, items, at: Date.now() })).form.icon, "");
+});
+
+test("library files carry the icon; an older file without the column leaves it alone", () => {
+  const withCol = parseLibraryFile("Food_export.csv", "name,carbs_per_100g,category,icon\nMela,12,fruits,berries\nPane,50,grains,\nRiso,78,grains,nonsense\n");
+  assert.deepEqual(withCol.foods.map(f => f.icon), ["berries", null, null]);
+  const without = parseLibraryFile("Food_export.csv", "name,carbs_per_100g,category\nMela,12,fruits\n");
+  assert.equal("icon" in without.foods[0], false);
+  const rec = parseLibraryFile("Recipe_export.csv", 'name,ingredients,final_weight,icon\nLasagne,"[]",800,pasta\n');
+  assert.equal(rec.recipes[0].icon, "pasta");
+});
+
+test("the data contract accepts a known icon and warns about an unknown one", () => {
+  assert.deepEqual(validateFood({ name: "Mela", carbs: 12, icon: "apple" }), []);
+  assert.deepEqual(validateFood({ name: "Mela", carbs: 12, icon: null }), []);
+  assert.equal(validateFood({ name: "Mela", carbs: 12, icon: "zzz" })[0].severity, "warn");
+  assert.equal(validateRecipe({ name: "Lasagne", items: [], icon: "zzz" })[0].path, "recipe.icon");
+});

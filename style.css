@@ -3491,3 +3491,40 @@ html[data-input="mouse"] .browse-list > .browse-item:hover { background: color-m
 .browse-list > .browse-empty { padding: var(--space-l); text-align: center; }
 /* A recipe's figures carry "Recipe" first, so they may take a second line rather than lose "per 100g". */
 .food-pick-list .food-pick-item--recipe .food-pick-item__meta { white-space: normal; }
+
+/* ===== FOOD ICON PICKER (2.112.0) =====
+   Library > Edit food / recipe: a row showing the icon in use (Automatic or chosen), which opens a grid of every icon.
+   "Auto" comes first and shows what the name or category would give. Built from the same .food-tile as the lists. */
+.icon-field__btn {
+  display: flex; align-items: center; gap: var(--space-s); width: 100%; min-height: var(--field-h);
+  padding: var(--space-2xs) var(--space-s); text-align: left; cursor: pointer;
+  font-family: var(--font-ui); color: var(--ink); background: var(--surface);
+  border: 1.5px solid var(--line); border-radius: var(--radius-s);
+}
+.icon-field__tile { display: inline-flex; flex: none; }
+.icon-field__tile .food-tile { width: 34px; height: 34px; }
+.icon-field__text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.icon-field__name { font-size: var(--fs-body); font-weight: 600; }
+.icon-field__how { font-size: var(--fs-xs); color: var(--ink-soft); }
+.icon-field__chev {
+  flex: none; width: 10px; height: 10px; margin-right: var(--space-2xs);
+  border-right: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft);
+  transform: translateY(-3px) rotate(45deg); transition: transform 0.2s ease;
+}
+.icon-field__btn[aria-expanded="true"] .icon-field__chev { transform: translateY(2px) rotate(-135deg); }
+.icon-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: var(--space-2xs);
+  margin-top: var(--space-xs); padding: var(--space-xs);
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius-s);
+}
+.icon-grid[hidden] { display: none; }
+.icon-grid__opt {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: var(--tap); padding: var(--space-2xs) 0; cursor: pointer; font-family: var(--font-ui); color: var(--ink);
+  background: transparent; border: 2px solid transparent; border-radius: var(--radius-s);
+}
+.icon-grid__opt.is-selected { border-color: var(--acc-1); }
+.icon-grid__opt--auto { grid-column: span 2; flex-direction: row; gap: var(--space-2xs); }
+.icon-grid__auto-label { font-size: var(--fs-s); font-weight: 600; }
+@media (hover: hover) { .icon-grid__opt:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .icon-field__chev { transition: none; } }

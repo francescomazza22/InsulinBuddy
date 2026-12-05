@@ -4,6 +4,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.112.0",
+    summary: "Choose the icon for any food or recipe yourself.",
+    changes: [
+      "Settings > Library: Edit a food or a recipe and tap the new Icon row under the name. Pick any of the 44 icons, or Automatic to go back to the one chosen from the name or category",
+      "Your choice shows everywhere the food appears: the Calculator list, Browse and the Library",
+      "Library exports and imports keep the icon (a file from before this version leaves your icons as they are)",
+      "Fixed: after editing a food or recipe in the Library, the Calculator list still showed the old row (a renamed food kept its old name) until something else redrew it"
+    ]
+  },
+  {
     version: "2.111.0",
     summary: "A daily extra can skip a meal that has a food taking its place: no mozzarella on a pasta lunch.",
     changes: [

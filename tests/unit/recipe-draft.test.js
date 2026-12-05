@@ -9,7 +9,7 @@ const items = [{ foodId: "f1", name: "Pasta", grams: 250, carbsPer100g: 70, kcal
 test("a complete recipe reads into the same shape the Save button used to store", () => {
   const { payload, problem } = readRecipeForm(form({ rawText: "850", slicesText: "8", favorite: true }), items);
   assert.equal(problem, null);
-  assert.deepEqual(payload, { name: "Lasagne", category: "pasta", notes: "", favorite: true, items, rawWeight: 850, slices: 8, finalWeight: 1200 });
+  assert.deepEqual(payload, { name: "Lasagne", category: "pasta", notes: "", favorite: true, icon: null, items, rawWeight: 850, slices: 8, finalWeight: 1200 });   // 2.112.0: icon null = automatic
   assert.notEqual(payload.items, items, "items are copied, so later typing can't change a saved recipe behind its back");
   assert.equal(readRecipeForm(form({ finalText: "1200,5" }), items).payload.finalWeight, 1200.5, "decimal comma");
 });

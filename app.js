@@ -60,7 +60,7 @@ import { sportAfterIndex, sportOverride, gapText as sportGapText } from "./js/sp
 import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
 import { nutrientSummary, per100Index, compareToGuide, NUTRIENTS, missingReport, CHECKED_FIELDS } from "./js/nutrients.js";
 import { foodNameMatches } from "./js/food-search.js";
-import { foodTileHtml } from "./js/food-icons.js";
+import { foodTileHtml, iconTileHtml, autoFoodIcon, isFoodIcon, FOOD_ICON_LABELS, FOOD_ICON_ORDER } from "./js/food-icons.js";
 import { healthShortcutUrl, healthBatchUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
 import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
 import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, mealFoodsForDay, usualMealFoods, replacingFood, NOT_WITH_MAX, NOT_WITH_LEN, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
@@ -660,6 +660,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     document.documentElement.setAttribute("data-view", name);   // lets the CSS lift the undo bar clear of the Log bar on the calculator
     if (name !== "history" && mergeSel) endMergeSelect();   // picking meals to merge ends when you leave Insights
     if (name === "calculator") renderActivePanel();
+    // 2.112.0: the food list is redrawn on the way back, so a food or recipe edited in Settings > Library (a new name, icon,
+    // figures, a deletion) shows straight away. It used to keep the old row until something else redrew it.
+    if (name === "calculator" && !restoringPlace) renderFoodPickList();
     if (name === "history") { historyLimit = PAGE_SIZE; renderHistory(); }
     if (name === "settings") renderSettings();
     if (!restoringPlace) { toTop(); rememberPlace(name); }
@@ -808,7 +811,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const foods = state.library.map(f => ({
       id: "food:" + f.id, refType: "food", refId: f.id, name: f.name, category: f.category || "other",
       carbsPer100g: f.carbs, kcalPer100g: f.kcal, notes: f.notes, gi: f.gi || null,
-      usageCount: f.usageCount || 0, favorite: f.favorite,
+      usageCount: f.usageCount || 0, favorite: f.favorite, icon: f.icon || null,
       unitBased: !!f.unitBased, unitLabel: f.unitLabel || null, gramsPerUnit: f.gramsPerUnit || null,
       proteinPer100g: f.protein ?? null, fatPer100g: f.fat ?? null, saltPer100g: f.salt ?? null   // 2.81.0: for extras from the library
     }));
@@ -820,7 +823,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         id: "recipe:" + r.id, refType: "recipe", refId: r.id, name: r.name, category: r.category || "other",
         carbsPer100g: t.carbsPer100g, kcalPer100g: t.kcalPer100g, notes: r.notes,
         dishWeight: r.finalWeight, slices: r.slices > 0 ? r.slices : null,
-        usageCount: r.usageCount || 0, favorite: r.favorite,
+        usageCount: r.usageCount || 0, favorite: r.favorite, icon: r.icon || null,
         unitBased: false, unitLabel: null, gramsPerUnit: null,
         proteinPer100g: n.protein ?? null, fatPer100g: n.fat ?? null, saltPer100g: n.salt ?? null
       };
@@ -882,7 +885,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const unitSuffix = item.unitBased ? `per ${escapeHtml(item.unitLabel)}` : "per 100g";
       const meta = `<span class="c-carbs">${per.carbs ?? "?"}g carbs</span>${per.kcal ? `<span class="food-pick-item__dot" aria-hidden="true">·</span><span class="c-kcal">${per.kcal} kcal</span>` : ""} <span class="food-pick-item__per">${unitSuffix}</span>`;
       // 2.106.0: an icon for the food itself (or its category) instead of its first letter.
-      const tile = foodTileHtml(item.name, item.category, isRecipe);
+      const tile = foodTileHtml(item.name, item.category, isRecipe, "", item.icon);
       row.innerHTML = `
         ${tile}
         <div class="food-pick-item__main">
@@ -1097,7 +1100,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         const tag = i.refType === "recipe" ? "Recipe" : escapeHtml(catLabel((food(i.refId) || {}).category));
         // 2.106.0: the same row as the Calculator's list: food icon, name, figures, times used.
         return `<button type="button" class="browse-item" data-id="${escapeHtml(i.id)}">
-          ${foodTileHtml(i.name, i.category, i.refType === "recipe")}
+          ${foodTileHtml(i.name, i.category, i.refType === "recipe", "", i.icon)}
           <span class="browse-item__main"><span class="browse-item__name">${escapeHtml(i.name)}${i.favorite ? ' <span class="browse-item__star" aria-label="Favourite">\u2605</span>' : ""}</span>
           <span class="browse-item__meta"><span class="c-carbs">${perUnitFigures(i).carbs ?? "?"}g carbs</span> ${unit === "/100g" ? "per 100g" : "per " + escapeHtml(i.unitLabel)}<span class="food-pick-item__dot" aria-hidden="true">\u00B7</span>${tag}</span></span>
           ${i.usageCount ? `<span class="browse-item__uses">${i.usageCount}\u00D7</span>` : ""}
@@ -6654,7 +6657,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const row = document.createElement("div");
       row.className = "lib-item";
       row.innerHTML = `
-        ${foodTileHtml(f.name, f.category)}
+        ${foodTileHtml(f.name, f.category, false, "", f.icon)}
         ${libStar(f.id, f.favorite)}
         <div class="lib-item__main">
           <p class="lib-item__name">${escapeHtml(f.name)}</p>
@@ -6746,6 +6749,59 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     });
   }
 
+  // 2.112.0: pick a food's or recipe's icon by hand (Francesco: "Please do", after asking where to manage the food icons).
+  // A row shows the icon in use; tapping it opens a grid with "Automatic" first (from the name, else the category) and
+  // every drawing after it. The choice lives in a hidden input (#<prefix>-icon, "" = automatic) so each sheet reads it
+  // like any other field, and a change event lets the recipe sheet autosave it.
+  function iconPickerHtml(prefix, chosen) {
+    const opt = (icon, label, extra = "") => `<button type="button" class="icon-grid__opt${extra}" role="radio" aria-checked="false" data-icon="${icon}" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}">${iconTileHtml(icon || "plate")}</button>`;
+    return `
+        <div class="field icon-field">
+          <span class="field__label" id="${prefix}-icon-label">Icon</span>
+          <button type="button" class="icon-field__btn" id="${prefix}-icon-btn" aria-expanded="false" aria-controls="${prefix}-icon-grid" aria-describedby="${prefix}-icon-label">
+            <span class="icon-field__tile"></span>
+            <span class="icon-field__text"><span class="icon-field__name"></span><span class="icon-field__how"></span></span>
+            <span class="icon-field__chev" aria-hidden="true"></span>
+          </button>
+          <input type="hidden" id="${prefix}-icon" value="${isFoodIcon(chosen) ? chosen : ""}">
+          <div class="icon-grid" id="${prefix}-icon-grid" role="radiogroup" aria-labelledby="${prefix}-icon-label" hidden>
+            ${opt("", "Automatic", " icon-grid__opt--auto")}
+            ${FOOD_ICON_ORDER.map(i => opt(i, FOOD_ICON_LABELS[i])).join("")}
+          </div>
+        </div>`;
+  }
+  // autoNow() → the automatic icon name for what the sheet holds right now (name and category as typed).
+  function wireIconPicker(root, prefix, autoNow) {
+    const input = root.querySelector(`#${prefix}-icon`), btn = root.querySelector(`#${prefix}-icon-btn`), grid = root.querySelector(`#${prefix}-icon-grid`);
+    const autoOpt = grid.querySelector(".icon-grid__opt--auto");
+    function refresh() {
+      const auto = autoNow(), chosen = input.value, shown = isFoodIcon(chosen) ? chosen : auto;
+      btn.querySelector(".icon-field__tile").innerHTML = iconTileHtml(shown);
+      btn.querySelector(".icon-field__name").textContent = FOOD_ICON_LABELS[shown] || "";
+      btn.querySelector(".icon-field__how").textContent = isFoodIcon(chosen) ? "Your choice" : "Automatic, from the name or category";
+      autoOpt.innerHTML = iconTileHtml(auto) + '<span class="icon-grid__auto-label">Auto</span>';
+      grid.querySelectorAll(".icon-grid__opt").forEach(b => {
+        const on = b.dataset.icon === (isFoodIcon(chosen) ? chosen : "");
+        b.classList.toggle("is-selected", on); b.setAttribute("aria-checked", on ? "true" : "false");
+      });
+    }
+    btn.addEventListener("click", () => {
+      const open = grid.hidden;
+      grid.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    grid.addEventListener("click", e => {
+      const b = e.target.closest(".icon-grid__opt");
+      if (!b) return;
+      input.value = b.dataset.icon;
+      refresh();
+      grid.hidden = true; btn.setAttribute("aria-expanded", "false");
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      btn.focus();
+    });
+    refresh();
+    return refresh;   // call when the name or category changes
+  }
+
   function openFoodSheet(food, opts = {}) {
     const isEdit = !!food;
     const f = food || { name: "", category: "other", carbs: "", kcal: "", fat: "", protein: "", salt: "", notes: "", favorite: false, unitBased: false, unitLabel: "", gramsPerUnit: "" };
@@ -6763,6 +6819,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
           <label>Food Name</label>
           <input type="text" id="fs-name" value="${escapeAttr(f.name)}" placeholder="e.g., Brown Rice" autocomplete="off" autocorrect="off">
         </div>
+        ${iconPickerHtml("fs", f.icon)}
 
         <div class="field-inline-row">
           <label>Carbs per 100g</label>
@@ -6825,6 +6882,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       </div>
     `;
     openSheet(backdrop);
+    const refreshFoodIcon = wireIconPicker(backdrop, "fs", () => autoFoodIcon(backdrop.querySelector("#fs-name").value, backdrop.querySelector("#fs-cat").value).icon);
+    backdrop.querySelector("#fs-name").addEventListener("input", refreshFoodIcon);
+    backdrop.querySelector("#fs-cat").addEventListener("change", refreshFoodIcon);
     backdrop.querySelector("#fs-unit-based").addEventListener("change", e => {
       backdrop.querySelector("#fs-unit-fields").hidden = !e.target.checked;
     });
@@ -6862,7 +6922,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         unitBased,
         unitLabel: unitBased ? unitLabel : null,
         gramsPerUnit: unitBased ? gramsPerUnit : null,
-        source: foodSource(backdrop.querySelector("#fs-source").value)
+        source: foodSource(backdrop.querySelector("#fs-source").value),
+        icon: backdrop.querySelector("#fs-icon").value || null   // 2.112.0: null = automatic
       };
       const figuresChanged = isEdit && (payload.carbs !== f.carbs || (payload.kcal ?? null) !== (f.kcal ?? null));
       if (isEdit) {
@@ -6915,7 +6976,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         ? `<span class="c-carbs">${t.totalCarbs}g carbs</span>${t.totalKcal ? `<span class="lib-item__dot" aria-hidden="true">·</span><span class="c-kcal">${t.totalKcal} kcal</span>` : ""} whole dish<span class="lib-item__dot" aria-hidden="true">·</span>${t.carbsPer100g}g carbs per 100g`
         : `<span style="color:var(--brick);">Set a final weight to use this in the Calculator</span>`;
       row.innerHTML = `
-        ${foodTileHtml(r.name, r.category || "other", true)}
+        ${foodTileHtml(r.name, r.category || "other", true, "", r.icon)}
         ${libStar(r.id, r.favorite)}
         <div class="lib-item__main">
           <p class="lib-item__name">${escapeHtml(r.name)}</p>
@@ -6979,7 +7040,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const r = recipe || { name: "", category: "other", notes: "", favorite: false, items: [], rawWeight: null, finalWeight: "" };
     let items = r.items.length ? r.items.map(it => ({ ...it })) : [];
     const init = {
-      name: r.name, category: r.category || "other", notes: r.notes || "", favorite: !!r.favorite,
+      name: r.name, category: r.category || "other", notes: r.notes || "", favorite: !!r.favorite, icon: isFoodIcon(r.icon) ? r.icon : "",
       rawText: r.rawWeight ?? "", finalText: r.finalWeight ?? "", slicesText: r.slices > 0 ? r.slices : ""
     };
     if (draftHere) { Object.assign(init, draftHere.form); items = draftHere.items.map(it => ({ ...it })); }
@@ -7008,6 +7069,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
             <select id="rs-cat">${CATEGORIES.map(c => `<option value="${escapeAttr(c.id)}" ${c.id === init.category ? "selected" : ""}>${c.label}</option>`).join("")}</select>
           </div>
         </div>
+        ${iconPickerHtml("rs", init.icon)}
 
         <div class="recipe-stale" id="rs-stale" role="status" hidden></div>
         <label class="block-label">Ingredients</label>
@@ -7052,6 +7114,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       </div>
     `;
     openSheet(backdrop);
+    const refreshRecipeIcon = wireIconPicker(backdrop, "rs", () => autoFoodIcon(backdrop.querySelector("#rs-name").value, backdrop.querySelector("#rs-cat").value, true).icon);
+    backdrop.querySelector("#rs-name").addEventListener("input", refreshRecipeIcon);
+    backdrop.querySelector("#rs-cat").addEventListener("change", refreshRecipeIcon);
 
     // The listed ingredients are the check on the weights typed below: their sum is the raw weight, and the finished
     // dish can only be lighter than that (water cooks off) unless something unlisted went in.
@@ -7214,6 +7279,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const formNow = () => ({
       name: backdrop.querySelector("#rs-name").value,
       category: backdrop.querySelector("#rs-cat").value,
+      icon: backdrop.querySelector("#rs-icon").value,
       notes: backdrop.querySelector("#rs-notes").value,
       favorite: backdrop.querySelector("#rs-fav").checked,
       rawText: backdrop.querySelector("#rs-raw-weight").value,
@@ -11414,7 +11480,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
   function exportRecipesCsv() {
     if (!state.recipes.length) { dialogs.alert("You have no recipes to export yet."); return; }
-    const recipeHeaders = ["raw_weight", "total_carbs", "usage_count", "final_weight", "notes", "total_calories", "calories_per_100g", "name", "ingredients", "carbs_per_100g", "category", "id"];
+    const recipeHeaders = ["raw_weight", "total_carbs", "usage_count", "final_weight", "notes", "total_calories", "calories_per_100g", "name", "ingredients", "carbs_per_100g", "category", "icon", "id"];
       const recipeRows = state.recipes.map(r => {
         const t = recipeTotals(r);
         const ingredients = r.items.map(it => {
@@ -11434,6 +11500,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
           name: r.name, ingredients: JSON.stringify(ingredients),
           carbs_per_100g: t.carbsPer100g ?? "",
           category: r.category || "other",
+          icon: r.icon || "",
           id: r.id
         };
       });
@@ -11441,13 +11508,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
 
   bind("btn-export-library", "click", () => {
-    const foodHeaders = ["fat_per_100g", "usage_count", "is_favorite", "notes", "calories_per_100g", "salt_per_100g", "name", "carbs_per_100g", "category", "protein_per_100g", "unit_based", "unit_label", "grams_per_unit", "glycemic_index", "source", "id"];
+    const foodHeaders = ["fat_per_100g", "usage_count", "is_favorite", "notes", "calories_per_100g", "salt_per_100g", "name", "carbs_per_100g", "category", "protein_per_100g", "unit_based", "unit_label", "grams_per_unit", "glycemic_index", "source", "icon", "id"];
     const foodRows = state.library.map(f => ({
       fat_per_100g: f.fat, usage_count: f.usageCount || 0, is_favorite: !!f.favorite,
       notes: f.notes, calories_per_100g: f.kcal, salt_per_100g: f.salt, name: f.name,
       carbs_per_100g: f.carbs, category: f.category, protein_per_100g: f.protein,
       unit_based: !!f.unitBased, unit_label: f.unitLabel || "", grams_per_unit: f.gramsPerUnit || "",
-      glycemic_index: f.gi || "", source: f.source || "", id: f.id
+      glycemic_index: f.gi || "", source: f.source || "", icon: f.icon || "", id: f.id
     }));
     downloadText("Food_export.csv", toCsv(foodRows, foodHeaders), "text/csv");
 

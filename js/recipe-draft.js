@@ -2,6 +2,7 @@
 // library straight away, and a recipe that isn't complete yet (no final weight, an empty amount) is kept as a draft on the
 // device so closing the sheet, or iOS closing the app, never loses the amounts being tried. Pure: no DOM, no app state.
 import { parseDecimalInput } from "./util.js";
+import { isFoodIcon } from "./food-icons.js";
 
 export const RECIPE_DRAFT_KEY = "insulinBuddy.recipeDraft";
 export const RECIPE_AUTOSAVE_MS = 600;                 // saved this long after the last keystroke (and at once on close)
@@ -35,6 +36,7 @@ export function readRecipeForm(form, items) {
       category: form.category || "other",
       notes: String(form.notes || "").trim(),
       favorite: !!form.favorite,
+      icon: isFoodIcon(form.icon) ? form.icon : null,   // 2.112.0: null = automatic
       items: list.map(i => ({ ...i })),
       rawWeight: rawWeight || null,
       slices: slices || null,
@@ -47,7 +49,7 @@ export function readRecipeForm(form, items) {
 export function recipeFingerprint(r) {
   if (!r) return "";
   return JSON.stringify({
-    name: r.name || "", category: r.category || "other", notes: r.notes || "", favorite: !!r.favorite,
+    name: r.name || "", category: r.category || "other", notes: r.notes || "", favorite: !!r.favorite, icon: r.icon || null,
     // 2.69.0: the per-100 g figures count too, so updating an ingredient to the Library's figures is saved (and undoable).
     items: (r.items || []).map(i => [i.foodId || "", i.name || "", Number(i.grams) || 0, i.carbsPer100g ?? null, i.kcalPer100g ?? null]),
     rawWeight: r.rawWeight || null, slices: r.slices || null, finalWeight: Number(r.finalWeight) || 0
@@ -75,7 +77,7 @@ export function parseRecipeDraft(text, now = Date.now()) {
   const f = d.form, s = v => (typeof v === "string" ? v : v == null ? "" : String(v));
   return {
     recipeId: typeof d.recipeId === "string" ? d.recipeId : null,
-    form: { name: s(f.name), category: s(f.category) || "other", notes: s(f.notes), favorite: !!f.favorite, rawText: s(f.rawText), finalText: s(f.finalText), slicesText: s(f.slicesText) },
+    form: { name: s(f.name), category: s(f.category) || "other", icon: isFoodIcon(f.icon) ? f.icon : "", notes: s(f.notes), favorite: !!f.favorite, rawText: s(f.rawText), finalText: s(f.finalText), slicesText: s(f.slicesText) },
     items,
     at: Number(d.at)
   };

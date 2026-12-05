@@ -116,18 +116,52 @@ const COMPILED = RULES.map(([icon, pat]) => [icon, new RegExp("(^|[^a-z])(" + FO
 // Category → icon when nothing in the name matches (the categories in app.js CATEGORIES).
 const CATEGORY_ICON = { fruits: "apple", vegetables: "leaf", grains: "grain", protein: "meat", dairy: "milk", beverages: "drink", snacks: "cookie", other: "plate" };
 
-// Which icon a food or recipe gets: { icon, tint }. A recipe with nothing recognisable gets a steaming bowl.
-export function foodIcon(name, category, isRecipe = false) {
+// 2.112.0: names shown in the icon picker (Library > Edit food / recipe).
+export const FOOD_ICON_LABELS = {
+  bread: "Bread", croissant: "Croissant", pasta: "Pasta", grain: "Grain", rice: "Rice", pizza: "Pizza", cake: "Cake",
+  cookie: "Biscuit", chocolate: "Chocolate", icecream: "Ice cream", jar: "Sweets and jam", apple: "Fruit", banana: "Banana",
+  citrus: "Citrus", berries: "Berries", leaf: "Greens", carrot: "Root veg", potato: "Potato", fries: "Chips",
+  legume: "Pulses", corn: "Corn", avocado: "Avocado", tomato: "Tomato", cheese: "Cheese", milk: "Milk", yogurt: "Yogurt",
+  egg: "Egg", meat: "Meat", chicken: "Chicken", fish: "Fish", coffee: "Coffee and tea", wine: "Wine", beer: "Beer",
+  drink: "Drink", oil: "Oil", butter: "Butter", nut: "Nuts", cereal: "Cereal", soup: "Soup and bowls", bar: "Bar",
+  flatbread: "Flatbread", flour: "Flour", sauce: "Sauce", plate: "Plate"
+};
+
+// The picker's order: grouped loosely by kind so a 6-across grid reads well.
+export const FOOD_ICON_ORDER = [
+  "bread", "croissant", "flatbread", "pizza", "pasta", "rice", "grain", "cereal", "flour", "potato", "fries", "corn",
+  "apple", "banana", "citrus", "berries", "avocado", "tomato", "leaf", "carrot", "legume", "nut", "soup", "plate",
+  "milk", "yogurt", "cheese", "egg", "butter", "oil", "meat", "chicken", "fish", "sauce", "jar", "bar",
+  "cake", "cookie", "chocolate", "icecream", "coffee", "drink", "wine", "beer"
+];
+
+// A stored choice is used only if it names one of our drawings (anything else, e.g. from an imported file, is ignored).
+export const isFoodIcon = v => typeof v === "string" && Object.prototype.hasOwnProperty.call(PATHS, v);
+
+// The icon worked out from the name, else the category (what "Automatic" shows).
+export function autoFoodIcon(name, category, isRecipe = false) {
   const n = FOLD(name);
   for (const [icon, re] of COMPILED) if (re.test(n)) return { icon, tint: TINT[icon] };
   const icon = isRecipe ? "soup" : (CATEGORY_ICON[category] || "plate");
   return { icon, tint: TINT[icon] };
 }
 
+// Which icon a food or recipe gets: { icon, tint }. One chosen by hand (2.112.0) wins; otherwise the automatic one.
+// A recipe with nothing recognisable gets a steaming bowl.
+export function foodIcon(name, category, isRecipe = false, chosen = null) {
+  if (isFoodIcon(chosen)) return { icon: chosen, tint: TINT[chosen] };
+  return autoFoodIcon(name, category, isRecipe);
+}
+
 export const FOOD_ICON_NAMES = Object.keys(PATHS);
 
+// The round tile for one icon name (fixed strings only: the name is checked against PATHS).
+export function iconTileHtml(icon, extraClass = "") {
+  const i = isFoodIcon(icon) ? icon : "plate";
+  return `<span class="food-tile tint--${TINT[i]}${extraClass ? " " + extraClass : ""}" data-icon="${i}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${PATHS[i]}"/></svg></span>`;
+}
+
 // The round tinted tile drawn at the start of a row. Only fixed strings go into the markup (icon names come from PATHS).
-export function foodTileHtml(name, category, isRecipe = false, extraClass = "") {
-  const { icon, tint } = foodIcon(name, category, isRecipe);
-  return `<span class="food-tile tint--${tint}${extraClass ? " " + extraClass : ""}" data-icon="${icon}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${PATHS[icon]}"/></svg></span>`;
+export function foodTileHtml(name, category, isRecipe = false, extraClass = "", chosen = null) {
+  return iconTileHtml(foodIcon(name, category, isRecipe, chosen).icon, extraClass);
 }

@@ -59,11 +59,13 @@ never feeds a dose, active insulin, carbs on board, trends or meal stats. Nights
 `favorite`, `usageCount`. Per-unit foods (a biscuit, a pint) set `unitBased: true`, `unitLabel` (a name such as `bag`, never an
 amount such as `1 bag`) and `gramsPerUnit` (> 0). Optional `source` (2.69.0): `label` (from the pack) or `estimate` (a typical
 value); absent or null = not said. `estimated` lists fields filled from typical values by "Fill in missing details".
+Optional `icon` (2.112.0): one of the app's icon names (`FOOD_ICON_NAMES` in js/food-icons.js, e.g. `pasta`) picked by hand;
+absent or null = automatic (from the name, else the category). An unknown name is ignored when drawn.
 
 ## Recipe
 `name` (required), `items` (each `foodId`, `name`, `grams` > 0, `carbsPer100g`, `kcalPer100g`; the rates are a snapshot so the
 recipe survives its foods changing; since 2.69.0 the app shows when a linked food's figures differ and updates them only
-when asked), `finalWeight` (g, total cooked weight), `rawWeight`, `category`, `notes`, `favorite`, `usageCount`.
+when asked), `finalWeight` (g, total cooked weight), `rawWeight`, `category`, `notes`, `favorite`, `usageCount`, optional `icon` (as for a food).
 
 ## Settings
 Required: `isf` (mg/dL per unit), `target` (mg/dL), `maxDose` (units), `units` (`mgdl`/`mmol`), `timeRatios` (at least one

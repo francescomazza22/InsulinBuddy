@@ -1,6 +1,8 @@
 // Food library and recipe logic: CSV in and out, recipe totals, and merging an imported file into a library.
 // Pure functions: they take data and return data (mergeLibrary changes the lists it is given, nothing else).
 import { foodSource } from "./food-fields.js";
+import { isFoodIcon } from "../food-icons.js";
+
 export const truthy = v => /^(true|1|yes|y|vero|si|sì)$/i.test(String(v ?? "").trim());
 
 export function toCsv(rows, headers) {
@@ -105,6 +107,8 @@ export function parseLibraryFile(name, text) {
           name: r.name, category: r.category || "other", notes: r.notes || "",
           rawWeight: num(r.raw_weight), finalWeight: num(r.final_weight) ?? "",
           usageCount: parseInt(r.usage_count, 10) || 0,
+          // 2.112.0: an icon picked by hand; only a file with an icon column says (an older file leaves it as it was)
+          ...(r.icon !== undefined ? { icon: isFoodIcon(r.icon) ? r.icon : null } : {}),
           items: (Array.isArray(ings) ? ings : []).map(i => ({
             foodId: i.food_id || null, name: i.food_name || "", grams: num(i.weight_grams) || 0,
             carbsPer100g: num(i.carbs_per_100g) ?? 0, kcalPer100g: num(i.calories_per_100g)
@@ -122,7 +126,8 @@ export function parseLibraryFile(name, text) {
         gramsPerUnit: parseFloat(r.grams_per_unit) || null,
         gi: parseFloat(r.glycemic_index) || null,
         // 2.69.0: only a file with a source column says where figures come from; an older file leaves it as it was
-        ...(r.source !== undefined ? { source: foodSource(r.source) } : {})
+        ...(r.source !== undefined ? { source: foodSource(r.source) } : {}),
+        ...(r.icon !== undefined ? { icon: isFoodIcon(r.icon) ? r.icon : null } : {})
       }));
     }
   }

@@ -3,6 +3,8 @@
 //   severity "error"  -> the record would break something (no id, no time, a dose that isn't a number). Imports skip these.
 //   severity "warn"   -> unusual but the app copes (an unknown meal type, a missing optional field).
 // A native app should run the same checks on anything it reads, from a backup, the cloud or another device.
+import { isFoodIcon } from "../food-icons.js";
+
 export const CONTRACT_VERSION = 1;
 export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack", "correction", "basal", "activity"];
 export const BASAL_SLOTS = ["am", "pm"];
@@ -70,6 +72,11 @@ export function validateEntry(e, path = "entry") {
   return out;
 }
 
+// 2.112.0: an icon picked by hand is one of the app's drawings; absent or null = automatic. Unknown names are ignored when drawn.
+function iconField(out, x, path) {
+  if (x.icon != null && !isFoodIcon(x.icon)) out.push(problem(`${path}.icon`, "warn", "is not one of the app's icons (it will show the automatic one)"));
+}
+
 export function validateFood(f, path = "food") {
   const out = [];
   if (!isObj(f)) return [problem(path, "error", "is not an object")];
@@ -79,6 +86,7 @@ export function validateFood(f, path = "food") {
   for (const k of ["kcal", "protein", "fat", "salt", "gi", "gramsPerUnit"]) numberField(out, f, path, k, { nullable: true, min: 0 });
   if (f.unitBased && !(isNum(f.gramsPerUnit) && f.gramsPerUnit > 0)) out.push(problem(`${path}.gramsPerUnit`, "warn", "a per-unit food needs grams per unit"));
   if (f.source != null && !["label", "estimate"].includes(f.source)) out.push(problem(`${path}.source`, "warn", "should be label, estimate or empty"));
+  iconField(out, f, path);
   return out;
 }
 
@@ -95,6 +103,7 @@ export function validateRecipe(r, path = "recipe") {
   });
   numberField(out, r, path, "finalWeight", { nullable: true, min: 0 });
   numberField(out, r, path, "slices", { nullable: true, min: 0 });   // how many slices the whole dish is cut into (optional)
+  iconField(out, r, path);
   return out;
 }
 
