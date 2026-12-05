@@ -4,6 +4,17 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.111.0",
+    summary: "A daily extra can skip a meal that has a food taking its place: no mozzarella on a pasta lunch.",
+    changes: [
+      "Settings > Calories > Daily extras: an extra that goes with meals has a new \u201cNot with\u201d row. Add the foods that replace it (for example Pasta for the mozzarella at lunch), by typing or by tapping one of the foods you have most often in those meals",
+      "When that meal is logged with one of those foods, the extra isn't counted that day: calories and nutrients drop to match, and Today's calories says why (\u201cleft out: lunch had Pasta di semola\u201d)",
+      "A word finds any food whose name contains it, ignoring capitals and accents: \u201cpasta\u201d covers Pasta di semola and Pasta al pomodoro",
+      "The calories bar in the Calculator already leaves it out while you build a pasta lunch",
+      "If you set the amount for that day by hand in Today's extras, your number wins"
+    ]
+  },
+  {
     version: "2.110.0",
     summary: "A meal followed by sport is now noticed afterwards and counted as a Sport meal.",
     changes: [

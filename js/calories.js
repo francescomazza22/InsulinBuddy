@@ -64,8 +64,33 @@ export function cleanExtra(x, i = 0) {
     perDay: per == null ? 0 : Math.round(per * 100) / 100,
     meals: cleanMeals(x),   // 2.75.0: [] = every logged day; else the meals it goes with, its amount split evenly between them
     days: cleanDays(x.days),   // 2.78.0: [] = every day of the week; else only those weekdays (0 = Sunday … 6 = Saturday)
+    ...cleanNotWith(x.notWith),   // 2.111.0: foods that replace it ("pasta": no mozzarella that lunch); absent = none
     ...cleanFigures(x)         // 2.81.0: per-unit protein / carbs / fat / salt when known (from the library)
   };
+}
+// ---- Foods that replace a meal extra (2.111.0) ----
+// Francesco: "if lunch is pasta there's no mozzarella". A meal extra can list foods (words) that take its place: when a
+// meal it goes with is logged with a food whose name contains one of them, that meal brings none of it. Matching ignores
+// case and accents, by part of the name ("pasta" finds "Pasta di semola" and "Pasta al pomodoro"). A count set by hand
+// for the day always wins (he said what he had).
+export const NOT_WITH_MAX = 12, NOT_WITH_LEN = 40;
+const foldText = s => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+function cleanNotWith(raw) {
+  if (!Array.isArray(raw)) return {};
+  const seen = new Set(), out = [];
+  for (const w of raw) {
+    const t = clean(w, NOT_WITH_LEN), k = foldText(t);
+    if (k.length < 2 || seen.has(k) || out.length >= NOT_WITH_MAX) continue;
+    seen.add(k); out.push(t);
+  }
+  return out.length ? { notWith: out } : {};
+}
+/** The first of `names` that one of the words matches (case and accents ignored, part of the name), else null. */
+export function replacingFood(names, words) {
+  if (!Array.isArray(words) || !words.length) return null;
+  const ws = words.map(foldText).filter(Boolean);
+  for (const n of names || []) { const f = foldText(n); if (ws.some(w => f.includes(w))) return n; }
+  return null;
 }
 // Optional grams per unit of protein, carbs, fat and salt (2.81.0, for the nutrients panel). Only the ones known are kept.
 export const FIGURE_KEYS = ["proteinPerUnit", "carbsPerUnit", "fatPerUnit", "saltPerUnit"];
@@ -186,21 +211,30 @@ function cleanDayOneOffs(raw) {
 // mealsOnDay (2.74.0): the meal types logged that day with their foods (a Set). Each item gets meals ([] = every day),
 // logged (its meals logged that day), share (fraction that counts: logged / meals), counted (kcal x share), applies.
 // total = what counts that day; aside = every-day extras + one-offs; withMeals = the meal extras' counted kcal.
-export function extrasForDay(rule, dayKey, mealsOnDay = null) {
+// mealFoods (2.111.0): Map meal type -> names of the foods logged in it that day. A meal whose foods include one of the
+// extra's `notWith` words doesn't count it (listed in `replaced` as { meal, food }), unless the day's count was set by hand.
+export function extrasForDay(rule, dayKey, mealsOnDay = null, mealFoods = null) {
   const own = (rule.dayExtras || {})[dayKey] || {};
   const items = rule.extras.map(x => {
     // 2.78.0: on a weekday it isn't used, its usual amount that day is 0 (a count set for the day still wins).
     const onDay = extraOnDay(x, dayKey), usual = onDay ? x.perDay : 0;
-    const count = Object.prototype.hasOwnProperty.call(own, x.id) ? own[x.id] : usual;
+    const byHand = Object.prototype.hasOwnProperty.call(own, x.id);
+    const count = byHand ? own[x.id] : usual;
     const meals = Array.isArray(x.meals) ? x.meals : [];
-    const logged = meals.filter(m => !!mealsOnDay && mealsOnDay.has(m));
+    const replaced = [];
+    const logged = meals.filter(m => {
+      if (!mealsOnDay || !mealsOnDay.has(m)) return false;
+      const food = !byHand && mealFoods ? replacingFood(mealFoods.get(m), x.notWith) : null;
+      if (food) { replaced.push({ meal: m, food }); return false; }
+      return true;
+    });
     const share = meals.length ? logged.length / meals.length : 1;
     const kcal = x.kcalPerUnit * count;
-    return { ...x, meals, logged, share, usual, onDay, count, kcal, counted: kcal * share, changed: count !== usual, oneOff: false, applies: share > 0 };
+    return { ...x, meals, logged, replaced, share, usual, onDay, count, kcal, counted: kcal * share, changed: count !== usual, oneOff: false, applies: share > 0 };
   });
   for (const o of (rule.dayOneOffs || {})[dayKey] || []) {
     const kcal = o.kcalPerUnit * o.count;
-    items.push({ ...cleanFigures(o), id: o.id, name: o.name, unit: o.unit, kcalPerUnit: o.kcalPerUnit, perDay: 0, usual: 0, count: o.count, kcal, counted: kcal, changed: true, oneOff: true, meals: [], logged: [], share: 1, applies: true });
+    items.push({ ...cleanFigures(o), id: o.id, name: o.name, unit: o.unit, kcalPerUnit: o.kcalPerUnit, perDay: 0, usual: 0, count: o.count, kcal, counted: kcal, changed: true, oneOff: true, meals: [], logged: [], replaced: [], share: 1, applies: true });
   }
   const sum = (list, f) => list.reduce((s, x) => s + x[f], 0);
   const aside = sum(items.filter(x => !x.meals.length), "kcal");
@@ -208,9 +242,12 @@ export function extrasForDay(rule, dayKey, mealsOnDay = null) {
   return { items, total: aside + withMeals, aside, withMeals, adjusted: items.some(x => x.changed) };
 }
 /** kcal the meal being built (mealType) brings in: each extra's share for that meal, if that meal isn't logged yet. */
-export function mealExtrasKcal(rule, dayKey, mealType, mealsOnDay = null) {
+// draftFoods (2.111.0): the names of the foods in the meal being built; an extra they replace isn't added.
+export function mealExtrasKcal(rule, dayKey, mealType, mealsOnDay = null, draftFoods = null) {
   if (!mealType || mealType === "any" || (mealsOnDay && mealsOnDay.has(mealType))) return 0;
-  return extrasForDay(rule, dayKey, null).items.filter(x => x.meals.includes(mealType)).reduce((s, x) => s + x.kcal / x.meals.length, 0);
+  return extrasForDay(rule, dayKey, null).items
+    .filter(x => x.meals.includes(mealType) && (x.changed || !replacingFood(draftFoods, x.notWith)))
+    .reduce((s, x) => s + x.kcal / x.meals.length, 0);
 }
 /** { dayOneOffs } with a one-off item added to a day (or null when that day is full). */
 export function addDayOneOff(rule, dayKey, spec, id) {
@@ -372,7 +409,7 @@ export function calorieSummary(history, settings, { days = 14, now = Date.now() 
   const out = [];
   for (let i = days - 1; i >= 0; i--) {
     const start = shiftDay(now, -i), end = shiftDay(start, 1);
-    out.push({ key: start, end, isToday: start === todayStart, food: 0, meals: 0, eatingOut: 0, unknownMeals: 0, assumedKcal: 0, eatingOutMeals: [], mealTypes: new Set(), missingKcal: 0, activity: 0, activities: [], unestimated: 0, later: [], laterKcal: 0, entries: [] });
+    out.push({ key: start, end, isToday: start === todayStart, food: 0, meals: 0, eatingOut: 0, unknownMeals: 0, assumedKcal: 0, eatingOutMeals: [], mealTypes: new Set(), mealFoods: new Map(), missingKcal: 0, activity: 0, activities: [], unestimated: 0, later: [], laterKcal: 0, entries: [] });
   }
   const from = out[0].key, to = out[out.length - 1].end;
   const dayOf = ts => out.find(d => ts >= d.key && ts < d.end);
@@ -426,14 +463,17 @@ export function calorieSummary(history, settings, { days = 14, now = Date.now() 
     d.food += foodKcal(e);
     d.entries.push({ id: e.id, ts, mealType: e.mealType, kind: e.noInsulin ? "low" : "food", kcal: foodKcal(e), items: (Array.isArray(e.items) ? e.items : []).map(i => ({ name: i && i.name, kcal: Number(i && i.kcal) > 0 ? Number(i.kcal) : 0 })), missing: kcalMissing(e) });
     d.missingKcal += kcalMissing(e);
-    if (EXTRA_MEALS.includes(e.mealType)) d.mealTypes.add(e.mealType);   // 2.74.0: meal extras follow the meals logged
+    if (EXTRA_MEALS.includes(e.mealType)) {
+      d.mealTypes.add(e.mealType);   // 2.74.0: meal extras follow the meals logged
+      addMealFoods(d.mealFoods, e);  // 2.111.0: ...and what was in them
+    }
   }
   for (const d of out) {
     const rest = restingKcal(rule, d.key);
     d.logged = d.meals > 0;
     // Extras on a day you were logging, at that day's own amounts when you changed them (2.66.0). A day you adjusted
     // counts as logged even with no meal: you said what you had.
-    const dx = extrasForDay(rule, dayKeyOf(d.key), d.mealTypes);
+    const dx = extrasForDay(rule, dayKeyOf(d.key), d.mealTypes, d.mealFoods);
     d.extrasAdjusted = dx.adjusted;
     if (dx.adjusted) d.logged = true;
     d.extras = d.logged ? dx.total : 0;
@@ -467,13 +507,13 @@ export function calorieSummary(history, settings, { days = 14, now = Date.now() 
  */
 // 2.74.0: every-day extras are set aside from the target as before; meal extras count as eaten once their meal is logged,
 // and the ones for the meal being built (draftMealType) join the draft.
-export function todayCalories(history, settings, now = Date.now(), draftKcal = 0, draftMealType = null) {
+export function todayCalories(history, settings, now = Date.now(), draftKcal = 0, draftMealType = null, draftFoods = null) {
   const s = calorieSummary(history, settings, { days: 1, now });
   const d = s.days[0];
   if (!d || d.target == null || !(d.target > 0)) return null;
   const dayKey = dayKeyOf(now);
-  const dx = extrasForDay(s.rule, dayKey, d.mealTypes);
-  const draftExtras = Number(draftKcal) > 0 ? mealExtrasKcal(s.rule, dayKey, draftMealType, d.mealTypes) : 0;
+  const dx = extrasForDay(s.rule, dayKey, d.mealTypes, d.mealFoods);
+  const draftExtras = Number(draftKcal) > 0 ? mealExtrasKcal(s.rule, dayKey, draftMealType, d.mealTypes, draftFoods) : 0;
   const draft = Math.max(0, Number(draftKcal) || 0) + draftExtras;
   const extras = dx.aside;   // 2.66.0: today's own amounts
   const target = Math.max(0, d.target - extras);
@@ -507,6 +547,32 @@ export function extraFromFood(item, grams) {
   return { name, unit, kcalPerUnit: Math.min(CALORIE_LIMITS.kcalPerUnit[1], kcal), perDay: 1, noKcal, byUnit, grams: g, ...figs };
 }
 
+function addMealFoods(map, e) {
+  const names = (Array.isArray(e.items) ? e.items : []).map(i => i && i.name).filter(Boolean);
+  if (!map.has(e.mealType)) map.set(e.mealType, []);
+  map.get(e.mealType).push(...names);
+}
+/** Map meal type -> food names logged in it on a local day (same meals as mealTypesForDay). 2.111.0 */
+export function mealFoodsForDay(history, dayKey, now = Date.now()) {
+  const out = new Map();
+  for (const e of history || []) {
+    if (!e || !Number.isFinite(Number(e.ts)) || isNonMealEntry(e) || e.carbsUnknown || isCorrectionOnly(e)) continue;
+    if (Number(e.ts) > now) continue;
+    if (EXTRA_MEALS.includes(e.mealType) && dayKeyOf(Number(e.ts)) === dayKey) addMealFoods(out, e);
+  }
+  return out;
+}
+/** The foods most often logged with the given meal types over the last `days` days, by name, most used first. For the
+ * "Not with" suggestions in Settings (2.111.0). */
+export function usualMealFoods(history, mealTypes, { days = 60, now = Date.now(), limit = 8 } = {}) {
+  const since = now - days * 86400000, n = new Map();
+  for (const e of history || []) {
+    const ts = Number(e && e.ts);
+    if (!e || !(ts >= since && ts <= now) || isNonMealEntry(e) || e.carbsUnknown || !(mealTypes || []).includes(e.mealType)) continue;
+    for (const nm of new Set((Array.isArray(e.items) ? e.items : []).map(i => i && clean(i.name, NOT_WITH_LEN)).filter(Boolean))) n.set(nm, (n.get(nm) || 0) + 1);
+  }
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit).map(([name, count]) => ({ name, count }));
+}
 /** The meal types logged on a local day with their foods (not eating out, not corrections): which meal extras apply. */
 export function mealTypesForDay(history, dayKey, now = Date.now()) {
   const out = new Set();

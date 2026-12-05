@@ -125,7 +125,7 @@ export function nutrientSummary(history, settings, library, recipes, { days = 14
       missing.recipeGaps += m.missing.recipeGaps || 0;
     }
     if (d.logged) {
-      const dx = extrasForDay(rule, dayKeyOf(d.key), d.mealTypes);
+      const dx = extrasForDay(rule, dayKeyOf(d.key), d.mealTypes, d.mealFoods);
       for (const it of dx.items) {
         // Counted by amount, not kcal (27 Nov 2026 sweep): an extra with protein etc. but no kcal figure (a library food
         // without kcal) used to add nothing. One with no breakdown is only listed as missing when it has calories.

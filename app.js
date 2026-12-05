@@ -63,7 +63,7 @@ import { foodNameMatches } from "./js/food-search.js";
 import { foodTileHtml } from "./js/food-icons.js";
 import { healthShortcutUrl, healthBatchUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
 import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
-import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
+import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, mealFoodsForDay, usualMealFoods, replacingFood, NOT_WITH_MAX, NOT_WITH_LEN, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
 
 
   const STORAGE_KEY = "insulinBuddy.v2";
@@ -3372,7 +3372,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const box = el("cc-day-kcal");
     if (!box) return;
     const buildingMeal = draft.items.length > 0 && !draft.eatingOutOn ? autoMealType(new Date()) : null;   // 2.74.0: its meal extras join the draft
-    const t = todayCalories(state.history, state.settings, Date.now(), draftKcal(), buildingMeal);
+    const t = todayCalories(state.history, state.settings, Date.now(), draftKcal(), buildingMeal, draft.items.map(i => i.name));   // 2.111.0: its foods can replace an extra
     if (!t) { box.hidden = true; alignDayBars(); return; }
     box.hidden = false;
     el("cc-day-kcal-today").innerHTML = `Today <b>${kcalText(t.eaten)} kcal</b>${t.draft > 0 ? ` <span class="day-carbs__plus">+${kcalText(t.draft)}</span>` : ""}`;
@@ -3450,7 +3450,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const now = Date.now(), dayKey = dayKeyOf(now);
     const sum = calorieSummary(state.history, state.settings, { days: 1, now });
     const d = sum.days[0], r = sum.rule;
-    const dx = extrasForDay(r, dayKey, d.mealTypes);
+    const dx = extrasForDay(r, dayKey, d.mealTypes, d.mealFoods);
     let html = "";
     // headline: what's counted, and what's left of what's needed
     const hasTarget = d.target != null;
@@ -3479,9 +3479,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       const amt = `${fmtN(x.count)}${x.unit ? ` ${/^\d/.test(x.unit) ? "\u00d7 " + x.unit : unitPlural(x.unit, x.count)}` : ""}`;
       const ms = x.meals || [];
       let sub = amt, val = kcalText(x.counted), cls = "";
+      const instead = (x.replaced || []).map(z => `${mn(z.meal)} had ${escapeHtml(z.food)}`).join(", ");   // 2.111.0
       if (x.oneOff) sub += " \u00b7 today only";
+      else if (ms.length && x.share <= 0 && instead) { sub += ` \u00b7 left out: ${instead}`; val = "\u2014"; cls = "is-waiting"; }
       else if (ms.length && x.share <= 0) { sub += ` \u00b7 counts once ${ms.map(mn).join(" or ")} is logged`; val = "\u2014"; cls = "is-waiting"; }
-      else if (ms.length && x.share < 1) sub += ` \u00b7 ${x.logged.map(mn).join(" + ")} so far (${Math.round(x.share * 100)}%)`;
+      else if (ms.length && x.share < 1) sub += ` \u00b7 ${x.logged.length ? x.logged.map(mn).join(" + ") + " so far" : ""}${instead ? `${x.logged.length ? "; " : ""}not with ${instead}` : ""} (${Math.round(x.share * 100)}%)`;
       else if (ms.length) sub += ` \u00b7 with ${ms.map(mn).join(" + ")}`;
       if (!x.oneOff && x.changed) sub += ` \u00b7 usual ${fmtN(x.usual)}`;
       return row(escapeHtml(x.name), sub, val, cls);
@@ -3556,7 +3558,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const fmtN = n => String(round1(n));
     const unitOf = (x, n) => (!x.unit ? "" : /^\d/.test(x.unit) ? ` \u00d7 ${x.unit}` : ` ${unitPlural(x.unit, n)}`);   // "1 × 120 g", "3 cups"
     function draw(full) {
-      const r = calRule(), dx = extrasForDay(r, dayKey, mealTypesForDay(state.history, dayKey));
+      const r = calRule(), dx = extrasForDay(r, dayKey, mealTypesForDay(state.history, dayKey), mealFoodsForDay(state.history, dayKey));
       const list = $("#dx-list");
       if (!dx.items.length) {
         list.innerHTML = `<p class="panel-card__hint">No daily extras set yet.</p>`;
@@ -3585,7 +3587,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
         const mn = m => MEAL_TYPES[m].label.toLowerCase();
         const ms = x.meals || [];
         // 2.75.0: an extra split over several meals counts its share for each one logged.
+        const instead = (x.replaced || []).map(z => `${mn(z.meal)} had ${z.food}`).join(", ");   // 2.111.0
         const when = !ms.length ? ""
+          : x.share <= 0 && instead ? ` \u00b7 left out: ${instead}`
           : x.share >= 1 ? ` \u00b7 with ${ms.map(mn).join(" + ")}`
           : x.share > 0 ? ` \u00b7 ${kcalText(x.counted)} counted (${x.logged.map(mn).join(" + ")}${isToday ? " so far" : " only"})`
           : ` \u00b7 ${isToday ? `counts once ${ms.map(mn).join(" or ")} is logged` : `no ${ms.map(mn).join(" or ")} logged`}`;
@@ -10157,7 +10161,33 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       row.querySelectorAll("[data-xmeal]").forEach(b => { const on = x.meals.includes(b.dataset.xmeal); b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", String(on)); });
       const w = row.querySelector(".cal-extra__when-text");
       if (w) w.textContent = extraWhenText(x);
+      renderNotWith(row, x);
     });
+  }
+  // 2.111.0: foods that replace a meal extra ("Not with"): chips with x, a box to add one, and the foods most often in
+  // those meals as one-tap suggestions. Only for an extra that goes with meals.
+  function renderNotWith(row, x) {
+    const box = row.querySelector("[data-xnot-box]");
+    if (!box) return;
+    const ms = x.meals || [];
+    box.hidden = !ms.length;
+    if (!ms.length) return;
+    const words = x.notWith || [];
+    const list = box.querySelector(".cal-extra__not-list");
+    const x16 = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+    list.innerHTML = words.length ? words.map((w, i) => `<button type="button" class="cal-meal-chip is-on cal-not-chip" data-xnot-del="${i}" aria-label="Remove ${escapeAttr(w)}">${escapeHtml(w)}${x16}</button>`).join("")
+      : `<span class="cal-extra__not-none">Nothing: it counts whatever the meal is</span>`;
+    const sug = usualMealFoods(state.history, ms).filter(f => !replacingFood([f.name], words)).slice(0, 4);
+    const sb = box.querySelector(".cal-extra__not-sug");
+    sb.hidden = !sug.length || words.length >= NOT_WITH_MAX;
+    sb.innerHTML = sug.map(f => `<button type="button" class="cal-meal-chip cal-not-sug" data-xnot-sug="${escapeAttr(f.name)}">+ ${escapeHtml(f.name)}</button>`).join("");
+    box.querySelector(".cal-extra__not-add").hidden = words.length >= NOT_WITH_MAX;
+  }
+  function saveNotWith(id, words) {
+    const r = calRule();
+    saveCalories({ extras: r.extras.map(y => (y.id === id ? { ...y, notWith: words } : y)) });
+    renderCalorieStatus();
+    renderDayKcal();
   }
   // A worked example from the latest eating-out meal in the log (else a made-up one), so the multiplier means something.
   function renderEatingOutExample(r) {
@@ -10186,10 +10216,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const days = x.days || [];
     const on = days.length ? `${daysText(days)} only. ` : "";   // 2.78.0
     if (!ms.length) return days.length ? `${on}Counted on those days when you log a meal.` : "Every day you log a meal. Pick meals or days to count it only with them.";
-    if (ms.length === 1) return `${on}${days.length ? "On" : "Only on"} days you log ${mn(ms[0])}.`;
+    const nw = x.notWith && x.notWith.length ? ` Not when the meal has ${x.notWith.length === 1 ? x.notWith[0] : x.notWith.slice(0, -1).join(", ") + " or " + x.notWith[x.notWith.length - 1]}.` : "";   // 2.111.0
+    if (ms.length === 1) return `${on}${days.length ? "On" : "Only on"} days you log ${mn(ms[0])}.${nw}`;
     const each = Math.round(x.perDay / ms.length * 100) / 100;
     const names = ms.map(mn), list = names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
-    return `${on}Split over ${list}: ${each}${x.unit ? ` ${/^\d/.test(x.unit) ? "\u00d7 " + x.unit : unitPlural(x.unit, each)}` : ""} each. A day with only some of them counts their share.`;
+    return `${on}Split over ${list}: ${each}${x.unit ? ` ${/^\d/.test(x.unit) ? "\u00d7 " + x.unit : unitPlural(x.unit, each)}` : ""} each. A day with only some of them counts their share.${nw}`;
   }
   // 2.78.0: weekdays, Monday first. [1,2,3,4,5] -> "Weekdays", [0,6] -> "Weekends", else "Mon, Wed and Fri".
   const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -10258,6 +10289,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       </div>
       <div class="cal-extra__when"><span>Counted with</span><div class="cal-extra__meals" role="group" aria-label="${escapeAttr(x.name)}: which meals it goes with">${MEAL_KINDS.map(m => `<button type="button" class="cal-meal-chip" data-xmeal="${m}" aria-pressed="false">${MEAL_TYPES[m].label}</button>`).join("")}</div></div>
       <div class="cal-extra__when"><span>Days</span><div class="cal-extra__days" role="group" aria-label="${escapeAttr(x.name)}: which days of the week">${WEEK_ORDER.map(n => `<button type="button" class="cal-meal-chip cal-day-chip" data-xday="${n}" aria-pressed="false" aria-label="${escapeAttr(dayLong(n))}">${escapeHtml(dayShort(n).slice(0, 2))}</button>`).join("")}</div></div>
+      <div class="cal-extra__when cal-extra__not" data-xnot-box><span>Not with</span><div class="cal-extra__not-body">
+        <div class="cal-extra__not-list" role="group" aria-label="${escapeAttr(x.name)}: foods that replace it"></div>
+        <div class="cal-extra__not-add"><input type="text" class="cal-extra__not-input" maxlength="${NOT_WITH_LEN}" placeholder="A food, e.g. pasta" autocomplete="off" aria-label="A food that replaces ${escapeAttr(x.name)}"><button type="button" class="cal-meal-chip cal-extra__not-btn" data-xnot-add>Add</button></div>
+        <div class="cal-extra__not-sug" aria-label="Often in those meals"></div>
+      </div></div>
       <div class="cal-extra__foot"><p class="cal-extra__when-text"></p><button type="button" class="cal-extra__remove" data-xremove aria-label="Remove ${escapeAttr(x.name)}">Remove</button></div>
       </div>
         </div>`;
@@ -10351,6 +10387,31 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const meals = x.meals.includes(m) ? x.meals.filter(y => y !== m) : [...x.meals, m];
     saveCalories({ extras: r.extras.map(y => (y.id === x.id ? { ...y, meals } : y)) });
     renderCalorieStatus();   // chips and sentence are updated in place
+  });
+  // 2.111.0: "Not with" foods
+  bind("cal-extras", "click", e => {
+    const row = e.target.closest("[data-xid]");
+    if (!row) return;
+    const r = calRule(), x = r.extras.find(y => y.id === row.dataset.xid);
+    if (!x) return;
+    const words = [...(x.notWith || [])];
+    const del = e.target.closest("[data-xnot-del]"), sug = e.target.closest("[data-xnot-sug]"), add = e.target.closest("[data-xnot-add]");
+    if (del) { const i = Number(del.dataset.xnotDel); words.splice(i, 1); saveNotWith(x.id, words); return; }
+    if (sug) { words.push(sug.dataset.xnotSug); saveNotWith(x.id, words); return; }
+    if (add) addNotWithFrom(row, x);
+  });
+  function addNotWithFrom(row, x) {
+    const inp = row.querySelector(".cal-extra__not-input");
+    const v = inp ? inp.value.replace(/\s+/g, " ").trim() : "";
+    if (v.length < 2) { if (inp) inp.focus(); return; }
+    saveNotWith(x.id, [...(x.notWith || []), v]);
+    inp.value = "";
+  }
+  bind("cal-extras", "keydown", e => {
+    if (e.key !== "Enter" || !e.target.matches(".cal-extra__not-input")) return;
+    e.preventDefault();
+    const row = e.target.closest("[data-xid]"), x = row && calRule().extras.find(y => y.id === row.dataset.xid);
+    if (x) addNotWithFrom(row, x);
   });
   bind("cal-extras", "click", async e => {
     const btn = e.target.closest("[data-xremove]"), row = e.target.closest("[data-xid]");
