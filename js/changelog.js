@@ -4,6 +4,17 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.113.0",
+    summary: "Food icons redrawn in one calm, Apple-like style, with 12 new fruit.",
+    changes: [
+      "Every food icon is redrawn to the same rules: one line weight, the same size, rounded ends and a soft fill inside the main shape, in the manner of Apple's own symbols",
+      "New fruit: pear, cherries, grapes, strawberry, peach (also apricot and nectarine), plum, kiwi, pineapple, watermelon, melon, lemon (and lime) and mango. They're picked from the name in English or Italian (Pere, Ciliegie, Uva, Fragole, Albicocche, Prugne, Anguria, Melone, Limone…)",
+      "Pasta is now a farfalle bow, so it no longer looks like a fork in a nest",
+      "A new soft yellow for bananas, lemons, pineapple, corn, chips, cheese and butter",
+      "Icons you picked by hand keep working: the names behind them haven't changed"
+    ]
+  },
+  {
     version: "2.112.0",
     summary: "Choose the icon for any food or recipe yourself.",
     changes: [

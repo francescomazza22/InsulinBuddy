@@ -81,7 +81,7 @@ export const TITLE_ICONS = {
   "Daily pattern": "pattern", "Time in range": "tir", "Logged this day": "dayLog"
 };
 
-export const TINTS = ["blue", "indigo", "purple", "pink", "red", "orange", "brown", "green", "teal", "grey"];
+export const TINTS = ["blue", "indigo", "purple", "pink", "red", "orange", "brown", "green", "teal", "grey", "yellow"];   // yellow: 2.113.0, food icons
 
 export function iconSvg(name) {
   const d = P[name] || P.dot;

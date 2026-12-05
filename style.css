@@ -3215,6 +3215,7 @@ button.ratio-row__delete svg { width: 15px; height: 15px; }
 .tint--green { --sec: #34C759; --sec-ink: #248A3D; }
 .tint--teal { --sec: #30B0C7; --sec-ink: #00788C; }
 .tint--grey { --sec: #8E8E93; --sec-ink: #636366; }
+.tint--yellow { --sec: #FFCC00; --sec-ink: #9A6700; }   /* 2.113.0: bananas, lemons, corn, cheese, butter (food icons) */
 html[data-theme="dark"] .tint--blue { --sec: #0A84FF; --sec-ink: #409CFF; }
 html[data-theme="dark"] .tint--indigo { --sec: #5E5CE6; --sec-ink: #9F9DFF; }
 html[data-theme="dark"] .tint--purple { --sec: #BF5AF2; --sec-ink: #DA8FFF; }
@@ -3225,6 +3226,7 @@ html[data-theme="dark"] .tint--brown { --sec: #AC8E68; --sec-ink: #C9A97E; }
 html[data-theme="dark"] .tint--green { --sec: #30D158; --sec-ink: #30DB5B; }
 html[data-theme="dark"] .tint--teal { --sec: #40C8E0; --sec-ink: #5DE6FF; }
 html[data-theme="dark"] .tint--grey { --sec: #98989D; --sec-ink: #AEAEB2; }
+html[data-theme="dark"] .tint--yellow { --sec: #FFD60A; --sec-ink: #FFD60A; }
 
 /* Card and toggle titles */
 .panel-card__icon-badge[class*="tint--"] { background: color-mix(in srgb, var(--sec) 16%, transparent); color: var(--sec-ink); }

@@ -24,7 +24,7 @@ for (const [w, dark] of [[390, false], [390, true], [1280, false]]) {
   t.check("the Edit food sheet has an Icon row saying Automatic", await dev.eval(`document.querySelector("#fs-icon-btn .icon-field__how").textContent.startsWith("Automatic") && document.querySelector("#fs-icon-btn .food-tile").dataset.icon === "cookie"`));
   t.check("the grid starts closed", await dev.eval(`document.getElementById("fs-icon-grid").hidden`));
   await dev.eval(`document.getElementById("fs-icon-btn").click()`); await sleep(200);
-  t.check("tapping opens the grid with Auto plus all 44 icons", await dev.eval(`!document.getElementById("fs-icon-grid").hidden && document.querySelectorAll("#fs-icon-grid .icon-grid__opt").length === 45 && document.getElementById("fs-icon-btn").getAttribute("aria-expanded") === "true"`));
+  t.check("tapping opens the grid with Auto plus all 56 icons", await dev.eval(`!document.getElementById("fs-icon-grid").hidden && document.querySelectorAll("#fs-icon-grid .icon-grid__opt").length === 57 && document.getElementById("fs-icon-btn").getAttribute("aria-expanded") === "true"`));
   t.check("Auto is the one marked chosen", await dev.eval(`document.querySelector("#fs-icon-grid .icon-grid__opt--auto").getAttribute("aria-checked") === "true"`));
   const over = await dev.eval(`(() => { const g = document.getElementById("fs-icon-grid"); return g.scrollWidth > g.clientWidth + 1 || [...g.children].some(c => c.getBoundingClientRect().width < 40); })()`);
   t.check("the grid fits the sheet and every button is a fair tap size", !over);
