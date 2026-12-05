@@ -57,7 +57,7 @@ import { dayBounds, shiftDay, dayTimeline, readingNear, stackRows } from "./js/d
 import { sessionLevel, primaryTotp, verifyCode, startTotpSetup, cancelTotpSetup, removeTotp, signOutOtherDevices, groupSecret, cleanTotpCode, validTotpCode } from "./js/mfa.js";
 import { isCarbGuess, keepGuessFlag, guessSkip, anySkip, guessSummary, GUESS_FILTERS, DEFAULT_GUESS_FILTER } from "./js/carb-guess.js";
 import { sportAfterIndex, sportOverride, gapText as sportGapText } from "./js/sport-after.js";
-import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
+import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, tileMeals, carbsPerUnit, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
 import { nutrientSummary, per100Index, compareToGuide, NUTRIENTS, missingReport, CHECKED_FIELDS } from "./js/nutrients.js";
 import { foodNameMatches } from "./js/food-search.js";
 import { foodTileHtml, iconTileHtml, autoFoodIcon, isFoodIcon, FOOD_ICON_LABELS, FOOD_ICON_ORDER } from "./js/food-icons.js";
@@ -8267,14 +8267,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const avgCarbs = avgBuckets.reduce((s, b) => s + b.carbs, 0) / avgBuckets.length;
     const avgDose = avgBuckets.reduce((s, b) => s + b.dose, 0) / avgBuckets.length;
 
-    const regularMeals = inRange.filter(e => e.mealType !== "correction" && !e.noInsulin).length;
+    const regularMeals = tileMeals(inRange).length;
     const corrections = inRange.filter(e => (e.correctionDose || 0) > 0).length;
     const lows = inRange.filter(e => e.noInsulin).length;
     renderGuessFilter(inRange);   // 2.104.0: carbs per unit, like the ratio cards, leaves best-guess meals out unless asked
-    const skipGuess = guessSkip(effectiveGuessFilter());
-    const dosed = inRange.filter(e => !e.noInsulin && (e.mealDose || 0) > 0 && (e.totalCarbs || 0) > 0 && !skipGuess(e));
-    const gUnits = dosed.reduce((s, e) => s + e.mealDose, 0);
-    const gPerU = gUnits > 0 ? round1(dosed.reduce((s, e) => s + e.totalCarbs, 0) / gUnits) : null;
+    renderActivityFilter(inRange);   // 2.113.1: before the tiles, so carbs per unit follows the activity chips too
+    const gPerU = carbsPerUnit(inRange, anySkip(guessSkip(effectiveGuessFilter()), mealSkip()));
 
     const card = (value, unit, label, warn, icon) => statTile(value, unit, label, warn, icon);
     statsBox.innerHTML =
@@ -8288,7 +8286,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const fmtShort = ts => new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     if (captionBox) {
       captionBox.textContent = `${fmtShort(buckets[0].key)} \u2013 ${fmtShort(todayKey)} \u00b7 ` +
-        (usingToday ? "averages include today so far" : `averages use ${avgBuckets.length} full day${avgBuckets.length === 1 ? "" : "s"} with logs`);
+        (usingToday ? "averages include today so far" : `averages use ${avgBuckets.length} full day${avgBuckets.length === 1 ? "" : "s"} with logs`) +
+        (activityFilterNote() ? ` \u00b7 carbs per unit: ${effectiveActivityFilter() === "without" ? "without" : "only"} meals near a workout` : "");
     }
 
     const fmtDay = ts => new Date(ts).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
@@ -8336,7 +8335,6 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     renderNutrientTrend(days, true);
     renderTrendMealBreakdown(inRange);
     renderRatioTime(days);
-    renderActivityFilter(inRange);
     renderIdealRatioTrend(inRange);
     if (opts.keepInsights && lastInsights && lastInsights.days === days) drawInsights(); else renderInsights(inRange, days);
   }
@@ -8488,12 +8486,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
   function renderActivityFilter(inRange) {
     const card = el("trend-card-activity-filter"), hint = el("trend-activity-filter-hint"), box = el("trend-activity-filter");
-    activityFilterCounts = countNearActivity(inRange, nearActivity(state.history));
+    activityFilterCounts = countNearActivity(tileMeals(inRange), nearActivity(state.history));   // 2.113.1: same meals as "Meals logged"
     if (!card) return;
     const c = activityFilterCounts;
     card.hidden = c.near === 0;
     if (c.near === 0) return;
-    hint.textContent = `${c.near} of ${c.near + c.other} meals in this period were near a workout (moderate or hard, 30+ min; ${NEAR_BEFORE_HOURS}\u00a0h before to ${NEAR_AFTER_HOURS}\u00a0h after). The ratio and glucose cards below use:`;
+    hint.textContent = `${c.near} of ${c.near + c.other} meals in this period were near a workout (moderate or hard, 30+ min; ${NEAR_BEFORE_HOURS}\u00a0h before to ${NEAR_AFTER_HOURS}\u00a0h after). Carbs per unit and the ratio and glucose cards below use (daily totals, corrections and lows always count every meal):`;
     const counts = { without: c.other, only: c.near, all: c.near + c.other };
     box.querySelectorAll("[data-actfilter]").forEach(b => {
       const on = b.dataset.actfilter === activityFilter;
@@ -8508,9 +8506,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const b = ev.target.closest("[data-actfilter]"); if (!b || !ACTIVITY_FILTERS.includes(b.dataset.actfilter)) return;
     activityFilter = b.dataset.actfilter;
     try { store.setItem(ACTIVITY_FILTER_KEY, activityFilter); } catch (e) { /* not essential */ }
-    renderActivityFilter(lastIdealEntries);
-    renderIdealRatioTrend(lastIdealEntries);
-    drawInsights();
+    renderTrends(trendsRange, { keepInsights: true });   // 2.113.1: redraw the tiles too, not just the cards further down
   });
 
   const IDEAL_WINDOWS = [2, 3, 4], IDEAL_WINDOW_KEY = "insulinBuddy.idealWindowHours";

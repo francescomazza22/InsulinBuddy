@@ -4,6 +4,14 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.113.1",
+    summary: "Trends: the Without activity / Near activity / All meals chips now change Carbs per unit.",
+    changes: [
+      "Tapping Without activity, Near activity or All meals in Insights > Trends seemed to do nothing, because the tiles right under the chips always used every meal; the choice only reached the ratio and glucose cards further down, and the tiles were not even redrawn. Carbs per unit now follows the chip (as it already did for best-guess carbs), the tiles are redrawn on every tap, and the line under them says which meals carbs per unit used. Daily carbs, daily dose, corrections and lows are day totals, so they still count every meal.",
+      "The chip counts now count the same meals as Meals logged (no low treatments, no correction-only entries), so All meals matches Meals logged instead of showing 97 next to 43."
+    ]
+  },
+  {
     version: "2.113.0",
     summary: "Food icons redrawn in one calm, Apple-like style, with 12 new fruit.",
     changes: [

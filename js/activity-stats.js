@@ -64,6 +64,20 @@ export function activitySkip(filter, near) {
   return () => false;
 }
 
+/** The meals the Trends "Meals logged" tile counts (2.113.1): not low treatments, not correction-only entries, not basal or
+ * activity. The activity chips count these same meals, so "All meals" matches "Meals logged". */
+export function tileMeals(entries) {
+  return (entries || []).filter(e => e && !notMeal(e) && e.mealType !== "correction" && !e.noInsulin);
+}
+
+/** Carbs per unit over the dosed meals with carbs that `skip` keeps (2.113.1: follows the activity chips), to 1 decimal;
+ * null when no meal insulin is left. */
+export function carbsPerUnit(entries, skip = () => false) {
+  const dosed = (entries || []).filter(e => e && !notMeal(e) && !e.noInsulin && (Number(e.mealDose) || 0) > 0 && carbsOf(e) > 0 && !skip(e));
+  const units = dosed.reduce((s, e) => s + Number(e.mealDose), 0);
+  return units > 0 ? Math.round(dosed.reduce((s, e) => s + carbsOf(e), 0) / units * 10) / 10 : null;
+}
+
 /** How many meals (with carbs or insulin) in a list are near an activity, and how many aren't. */
 export function countNearActivity(entries, near) {
   let nearN = 0, otherN = 0;
