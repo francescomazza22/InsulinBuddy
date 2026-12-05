@@ -1,0 +1,25 @@
+{
+  "name": "insulin-buddy-ios",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The iPhone app shell for Insulin Buddy (Capacitor). The app itself is the web app one folder up; see docs/IOS-PORT.md.",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "www": "node ../tools/make-www.mjs",
+    "sync": "node ../tools/make-www.mjs && npx cap sync ios",
+    "open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/browser": "9.0.2",
+    "@capacitor/clipboard": "9.0.2",
+    "@capacitor/core": "9.1.0",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.1.0",
+    "@capacitor/local-notifications": "9.0.0",
+    "@capacitor/share": "9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.0"
+  }
+}

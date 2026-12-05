@@ -20,7 +20,11 @@ Rules: a port never throws; what a platform can't do answers `{ ok:false, reason
 - `createMemoryPlatform({ health:true, notifications:true })` is a recording test double; it also lets you try native behaviour in tests.
 
 ## Apple Health as a destination
-`js/core/health-target.js` is a `SyncTarget` over `platform.health`, so it plugs into the same offline-safe `Outbox` as Nightscout: meals/corrections become "bolus" insulin samples plus carbohydrate samples, basal doses become "basal" samples; edits replace and deletes remove. It is **not registered on the web** (there `health.available()` is false). To enable it in the native build: create an `Outbox` with `healthTarget(platform)` and add it to `entryTargets` when `platform.health.available()` is true.
+`js/core/health-target.js` is a `SyncTarget` over `platform.health`, so it plugs into the same offline-safe `Outbox` as Nightscout: meals/corrections become "bolus" insulin samples plus carbohydrate samples, basal doses become "basal" samples; edits replace and deletes remove. app.js adds it to `entryTargets` only when `platform.health.available()` is true (the iPhone app); on the web it is never created.
 
-## Not done yet (needs the native shell)
-Real notifications, HealthKit, Face ID, haptics. These need a Mac, Xcode and an Apple Developer account; the layer above means they are plugin work, not app rewrites.
+## The native implementation (2.109.0)
+`js/core/platform-capacitor.js` is the same object for the iPhone app built with Capacitor (docs/IOS-PORT.md). app.js picks it
+when `window.Capacitor.isNativePlatform()` is true; on the web it is never used. It covers files (share sheet), clipboard,
+notifications that fire with the app closed, haptics, links and Apple Health (through `native/ios-plugin/HealthPlugin.swift`).
+The Health target IS registered there, so every logged entry also goes to Apple Health. Still missing: Face ID unlock
+(`biometrics.available` answers false; the passphrase works). The Swift side is compiled for the first time on the Mac.

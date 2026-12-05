@@ -48,6 +48,9 @@ import { validateState, validateEntry, validateFood, validateRecipe, hasErrors, 
 import { createCloudSync, supabaseCloudTarget } from "./js/core/cloud-sync.js";
 import { groupEvents, logHealth, isSyncStuck } from "./js/core/problems.js";
 import { createWebPlatform, assertPlatform } from "./js/core/platform.js";
+import { createCapacitorPlatform, isCapacitorNative } from "./js/core/platform-capacitor.js";
+import { healthTarget } from "./js/core/health-target.js";
+import { Outbox } from "./js/core/outbox.js";
 import { createStorage, localStorageBackend, runMigrations, STORAGE_MIGRATIONS } from "./js/core/storage.js";
 import { workoutsToActivities, awaitingIntensity, mayBeDoubleCounted, intensityUpdates, INBOX_KEEP_MS } from "./js/health-import.js";
 import { dayBounds, shiftDay, dayTimeline, readingNear, stackRows } from "./js/day-timeline.js";
@@ -88,7 +91,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   // All device storage goes through this one object (js/core/storage.js); failures are noted in the diagnostics log.
   const store = createStorage(localStorageBackend(), { onError: (op, key, err) => { try { diag.log("warn", "storage", `${op} failed for ${key}: ${err && err.message}`); } catch { /* diag not ready yet */ } } });
   // Everything device-specific (files, clipboard, scheduled notifications, Health, haptics) goes through this one object; see docs/PLATFORM.md.
-  const platform = assertPlatform(window.__ibPlatform || createWebPlatform(window));
+  // 2.109.0: inside the iPhone app (Capacitor, docs/IOS-PORT.md) the native platform; on the web nothing changes.
+  const platform = assertPlatform(window.__ibPlatform || (isCapacitorNative(window) ? createCapacitorPlatform(window) : createWebPlatform(window)));
   const PENDING_SYNC_KEY = "insulinBuddy.pendingSync";
   // Which account this device's settings belong to (2.69.1): set after every cloud load. A device without it for the
   // signed-in account takes the account's settings at sign-in instead of letting its own (factory) ones win.
@@ -6252,6 +6256,21 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     statusOf: entry => entry.ns,
     flush: () => flushNightscoutQueue()
   }];
+  // 2.109.0: Apple Health written directly (HealthKit), only in the iPhone app where platform.health is available. Same
+  // offline-safe outbox as Nightscout; the entry records delivery in `hk`. On the web available() is false: nothing is added.
+  const hkOutbox = platform.health.available() ? new Outbox({
+    storage: store, target: healthTarget(platform), diag, getConfig: () => ({}),
+    onEntryPatch: (entryId, patch) => { const entry = state.history.find(h => h.id === entryId); if (!entry) return; Object.assign(entry, patch); saveState(); },
+    onChange: () => renderSyncChip()
+  }) : null;
+  if (hkOutbox) entryTargets.push({
+    name: "health", outbox: hkOutbox,
+    enabled: () => true,
+    followsEdits: () => true,
+    opts: () => ({}),
+    statusOf: entry => entry.hk,
+    flush: () => hkOutbox.flush().catch(e => diag.log("warn", "health", `Apple Health send failed: ${e && e.message}`))
+  });
   // ---- Apple Health through a Shortcut (2.85.0, batches 2.86.0), see js/health-shortcut.js ----
   // Per device and off by default, so the PC and iPad never try to open Shortcuts. The batch is every entry this phone hasn't
   // sent yet (entries synced from other devices included). An entry counts as sent once iOS has left the app for Shortcuts.
@@ -6294,6 +6313,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
   }
   // After every dose: that entry only, in the one-entry format the first Shortcut reads.
   function sendToHealthShortcut(entry) {
+    if (hkOutbox) return;   // 2.109.0: the iPhone app writes to Apple Health itself; the Shortcut would add everything twice
     const mode = healthMode();
     if (!triggersSend(mode, entry, state.settings.basalPlan)) return;
     if (mode === "nightly") { sendPendingToHealth(); return; }

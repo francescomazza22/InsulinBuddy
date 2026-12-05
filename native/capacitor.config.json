@@ -1,0 +1,18 @@
+{
+  "appId": "uk.mazzapungetti.insulinbuddy",
+  "appName": "Insulin Buddy",
+  "webDir": "www",
+  "backgroundColor": "#F2F2F7",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "presentationOptions": [
+        "banner",
+        "list",
+        "sound"
+      ]
+    }
+  }
+}

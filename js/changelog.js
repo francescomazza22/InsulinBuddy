@@ -4,6 +4,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.109.0",
+    summary: "Groundwork for a real iPhone app. Nothing changes on the web.",
+    changes: [
+      "The app can now run inside a real iPhone app built on a Mac. There it writes your doses and carbs straight to Apple Health (no Shortcut), after-meal reminders arrive even with the app closed, and exports open the share sheet. The steps are in docs/IOS-PORT.md",
+      "Inside the iPhone app the Apple Health Shortcut is skipped, so nothing reaches Health twice",
+      "The checks a future Swift version must pass now cover every feature: 660 worked examples (pens, sensors, supplies, calories, activities and more were added), giving the same answers in any time zone from Hawaii to New Caledonia",
+      "The description of everything the app saves is up to date, including pens, sensors, supplies, the basal plan and every key kept on the device",
+    ],
+  },
+  {
     version: "2.108.0",
     summary: "Log your basal in one tap from the Calculator.",
     changes: [

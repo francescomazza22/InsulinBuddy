@@ -3,7 +3,9 @@
   /* The "Loading" cover is visible from the very first paint (so a slow start never shows an empty app) and app.js hides it
      once it has something to show. This is only a safety net in case app.js never runs at all. */
   setTimeout(function () { var l = document.getElementById("loading-screen"); if (l) l.hidden = true; }, 12000);
-  if ("serviceWorker" in navigator) {
+  // 2.109.0: inside the iPhone app (Capacitor) the files are already on the phone and iOS web views have no service workers
+  var nativeApp = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+  if (!nativeApp && "serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("sw.js").catch(err => console.error("Service worker registration failed:", err));
     });

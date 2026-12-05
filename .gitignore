@@ -3,3 +3,8 @@ package-lock.json
 
 # App data exports: personal health data, never commit
 *backup*.json
+
+# The iPhone app shell (docs/IOS-PORT.md): built on the Mac, never committed
+native/www/
+native/node_modules/
+native/package-lock.json

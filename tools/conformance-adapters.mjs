@@ -14,6 +14,7 @@ import { toCsv, parseCsv, recipeTotals, parseLibraryFile, mergeLibrary } from ".
 import { toMinutes, inRange, ratioAt, autoMealType, formatDuration, clampNum } from "../js/core/time.js";
 import { makeBasalEntry, basalDoseCheck, lastBasalDose } from "../js/history.js";
 import { parseDecimalInput } from "../js/util.js";
+import { FEATURE_FUNCTIONS } from "./conformance-features.mjs";
 
 const at = ({ hour, minute = 0 }) => new Date(2026, 0, 15, hour, minute);          // a local clock time on a fixed day
 const defaultsFn = d => () => structuredClone(d);
@@ -47,5 +48,7 @@ export const FUNCTIONS = {
   mergeLibrary: (library, recipes, parsed) => { const l = structuredClone(library), r = structuredClone(recipes); let n = 0; const result = mergeLibrary(l, r, parsed, p => p + (++n)); return { result, library: l, recipes: r }; },
   toMinutes, inRange, formatDuration, clampNum,
   ratioAt: (list, clock) => ratioAt(list, at(clock)),
-  autoMealType: clock => autoMealType(at(clock))
+  autoMealType: clock => autoMealType(at(clock)),
+  // ---- features added after the first suite (pens, sensors, supplies, calories, ...): tools/conformance-features.mjs
+  ...FEATURE_FUNCTIONS
 };

@@ -1,6 +1,7 @@
 // The inputs for the conformance suite. `node tools/make-conformance.mjs` runs each one through the real code and writes
 // the results to tests/conformance/*.json. Inputs are plain JSON. Times are epoch milliseconds, never Date objects.
 import fs from "node:fs";
+import { addFeatureCases } from "./conformance-features.mjs";
 
 const MIN = 60000, HOUR = 3600000;
 const T0 = Date.UTC(2026, 9, 1, 12, 0, 0);          // 1 Oct 2026 12:00 UTC: a fixed "now" for everything
@@ -25,7 +26,7 @@ function readingsFor({ C = 60, T = 120, g0 = 200, hours = 5, dose = 3 }) {
 }
 const iobShape = m => { const tp = 75, td = 360; if (m <= 0) return 1; if (m >= td) return 0; const tau = tp * (1 - tp / td) / (1 - 2 * tp / td), a = 2 * tau / td, Sx = 1 / (1 - a + (1 + a) * Math.exp(-td / tau)); return 1 - Sx * (1 - a) * ((m * m / (tau * td * (1 - a)) - m / tau - 1) * Math.exp(-m / tau) + 1); };
 
-const cases = { dose: [], glucose: [], state: [], sync: [], core: [] };
+const cases = { dose: [], glucose: [], state: [], sync: [], core: [], features: [], supplies: [] };
 const add = (group, name, fn, ...args) => cases[group].push({ name, fn, args });
 
 // ================= dose =================
@@ -248,5 +249,7 @@ for (const [s, e, m] of [["22:00", "06:00", 60], ["22:00", "06:00", 720], ["06:0
 for (const t of ["00:00", "06:30", "23:59"]) add("core", `toMinutes ${t}`, "toMinutes", t);
 for (const ms of [0, 5 * MIN, HOUR, 90 * MIN, 2 * HOUR, 125 * MIN, -MIN]) add("core", `formatDuration ${ms}`, "formatDuration", ms);
 for (const [n, lo, hi] of [[5, 0, 10], [-1, 0, 10], [11, 0, 10]]) add("core", `clampNum ${n}`, "clampNum", n, lo, hi);
+
+addFeatureCases(add);
 
 export const CASES = cases;

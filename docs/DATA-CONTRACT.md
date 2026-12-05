@@ -41,6 +41,7 @@ only changes how glucose is shown and typed.
 | `glucose` | number or null | Reading used for the correction, in mg/dL. |
 | `ratioLabel`, `ratioValue` | text, number or null | The carb ratio used (1 unit per `ratioValue` g). |
 | `ns` | object | Nightscout sync state: `status` (`synced`/`failed`), `error`, `warn`. |
+| `hk` | object, optional | 2.109.0: Apple Health delivery state, same shape as `ns`; only the iPhone app (docs/IOS-PORT.md) writes it. |
 
 ## History entry: basal
 `entryType: "basal"` and `mealType: "basal"`, plus `basalDose` (units ≥ 0) and `basalSlot` (`am` before 14:00, else `pm`). Since 2.89.1 a basal entry may also carry `basalInsulin` (an id from `BASAL_INSULINS` in js/basal-insulin.js), `basalInsulinName` (for `other`) and `basalPerDay` (1 or 2); entries without them are the plan's `legacyInsulin`, twice a day. A once-a-day dose takes the slot chosen in `settings.basalPlan`, whatever the time.
@@ -78,11 +79,51 @@ decimals), or null = not set. The basal sheet starts from it (else the last dose
 brackets changes (at most 400). Sync keeps both devices' records. Only drawn in Trends; never used for a dose.
 Secrets (the Nightscout token) are stored per URL outside the state and are never part of a backup.
 
+### The rest of the settings (2.108)
+Each of these objects has a cleaning function that IS its rule: anything odd falls back to the default, so a port should
+call (or copy) the cleaner on every read rather than trust the stored value. Their behaviour is pinned down in
+`tests/conformance/features.json` and `supplies.json`.
+
+| Field | Shape | Cleaner |
+|---|---|---|
+| `pens` (2.87.0) | `{ bolus, basal }`, each `{ enabled, capacity (1–3000 u, default 300), prime (0–10 u; the app counts none since 2.93.1), startedAt (ms or null), startUnits (units in it when tracking started, null = full), discardDays (1–365 or null), insulin (basal insulin id or null) }`. Units left are worked out from the log every time; nothing is stored per dose. | `pensRule` (js/pens.js) |
+| `sensor` (2.95.0) | `{ enabled, type (libre3, libre2, g7, g6, simplera, other), wearDays (fixed by type; 1–30 in half days for other), graceHours (fixed by type; 0–48 for other), startedAt }` | `sensorRule` (js/sensors.js) |
+| `supplies` (2.91.0) | `{ enabled, countNeedles, needlesFrom, places: [{ id, name, hidden? }] (travel kit id "travel" always present, at most 6 homes), active (place id), usedFrom: [{ at, place }], holiday: { since, home } or null, boxes: [{ id, place, item (needles, bolusPen, basalPen, sensors), insulin (basal insulin or sensor type, else null), count 1–1000, expiry "YYYY-MM-DD" or null, addedAt }], events: [{ id, at, type: "move" { from, to, item, insulin, count, all? } / "fix" { lot, count?, expiry? } / "pen" { place, item, insulin, lot? } }], stash: { months 1–12 (3), leadDays 0–60 (7) } }`. What is left is never stored: `replay` works it out from boxes, events and the log. | `suppliesRule` (js/supplies.js) |
+| `basalPlan` (2.89.1) | `{ insulin (id from BASAL_INSULINS or null), customName (for other), perDay 1 or 2, onceSlot am/pm, legacyInsulin }` | `basalPlan` (js/basal-insulin.js) |
+| `basalActivity`, `basalBaseline`, `calories` | described above | `calorieRule` (js/calories.js) for calories |
+| `palette`, `darkMode`, `darkModeAuto`, `backgroundPattern` (none, doodles, abstract, ...), `backgroundPatternSize` (small, medium, large), `backgroundPatternTone` (color, mono), `customBackground` (null = theme default) | appearance only | js/palettes.js, js/pattern-sets.js |
+| `showRecentMeals`, `checkAfterHours` (0 = off), `reduceBelowTarget`, `iobAwareCorrection`, `useLearnedAbsorption`, `learnedAbsorption` | behaviour switches; `reduceBelowTarget` and `iobAwareCorrection` change doses and are covered by dose.json | js/calc.js |
+| `nightscoutUrl`, `nsFormat` (combined, split), `nsSyncEdits` | Nightscout; the token is NOT here | js/nightscout.js |
+| `seededRecipes` | ids of ready-made recipes already added once, so a deleted one isn't added back | js/seed-recipes.js |
+
+### More entry fields
+- `mergedFrom` (2.83.0): on a meal made by merging others, the original entries (each a full entry), so it can be split back.
+- `source: "appleHealth"` on an activity imported from an Apple Health workout; its id is `hk-<workout id>` so the same workout is never imported twice, and its note carries the Watch's calories (`From Apple Health · 240 kcal ...`).
+- Meal items may carry `portion` (the chip used, "1/3" or "Whole") alongside the exact `quantity` or `grams`.
+
 ## Other things on the device (not in the state)
-`insulinBuddy.storageVersion` (migration level), `.draft` (meal in progress), `.place` (screen to reopen), `.glucoseRecent2`
-(glucose cache), `.nsQueue` (unsent Nightscout jobs), `.diag` (diagnostics log), `.lock` (passphrase verifier), `.theme` (light/dark
-hint for the first paint), `.input` ("touch" or "mouse": this device's Layout choice, 2.82.2; absent = automatic).
-These can be deleted without losing data, except `.lock`, which only matters if a passphrase is set.
+All keys start `insulinBuddy.`. A native app keeps the first group somewhere durable (the Keychain for the secrets) and can
+treat the rest as preferences that may be lost.
+
+| Must keep | Meaning |
+|---|---|
+| `v2` | The saved state above (encrypted when a passphrase is set). |
+| `storageVersion` | Migration level (js/core/storage.js `STORAGE_MIGRATIONS`). |
+| `lock`, `durableKey`, `faceIdCredentialId` | Passphrase verifier and Face ID unlock (secrets: the Keychain on iOS). `sessionKey` is in session storage and dies with the app. |
+| `nsOutbox` (`nsQueue` before it) | Unsent Nightscout writes. Losing it loses those writes. |
+| `healthOutbox` | iPhone app only (2.109.0): unsent Apple Health writes, same shape. |
+| `pendingSync`, `settingsOwner` | Cloud sync bookkeeping: a change not yet uploaded, and which account this device's settings belong to (2.69.1). |
+| IndexedDB `insulinBuddyBackups` | Rolling local snapshots of the whole state (js/backup.js `LocalBackups`), the safety net under sync, import and delete-all. `lastSnapshot` holds when the last one was taken. |
+| `healthSent`, `healthSentAt`, `healthShortcut`, `healthInboxSeen` | What already went to Apple Health through the Shortcut (so nothing is sent twice) and which imported workouts were seen. Not needed once HealthKit writes directly. |
+
+| Can be lost | Meaning |
+|---|---|
+| `draft`, `recipeDraft` | The meal / recipe being built. |
+| `place`, `dosingOpen`, `activityFilter`, `guessFilter`, `idealWindowHours`, `ratioTimeBracket` | Screen to reopen and view choices. |
+| `glucoseRecent2`, `liveGlucose` | Glucose caches. |
+| `checkReminder`, `lowAutoOff`, `sensorCheck`, `penNoticeDismissed`, `supplyNoticeDismissed`, `welcomeDone`, `welcomePending` | Reminders and notices already shown or dismissed. |
+| `diag` | Diagnostics log. |
+| `theme`, `input` | Light/dark hint for the first paint; this device's Layout choice ("touch" or "mouse"). |
 
 ## Rules for any app that reads or writes this
 1. Check with the validators; skip records with **errors**, keep records with warnings.
