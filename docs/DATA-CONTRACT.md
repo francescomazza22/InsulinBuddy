@@ -31,6 +31,7 @@ only changes how glucose is shown and typed.
 | `totalCarbs`, `totalKcal` | number | 0 when carbs were not counted. |
 | `carbsUnknown` | boolean | True for Eating Out. |
 | `carbsEstimated` | boolean, optional | 2.104.0: the carbs are a best guess (unknown food, or a shared dish). The dose was worked out as usual. Present (true) only on an entry with counted food; never on Eating Out. Ratio and glucose statistics leave these meals out unless "All meals" is chosen; carb and calorie totals keep them. |
+| `sportAfter` | boolean, optional | 2.110.0: set by hand in Edit Meal only when it disagrees with what the app finds by itself. Absent = decided from the history: a meal (not a treated low) is "sport after" when a workout (moderate or hard activities joined, 30 min or more) starts from 15 min before it to 3 h after it. true = sport after it even with no workout logged; false = not, even with one. A sport meal logged at an everyday ratio counts with the first activity ratio (Sport) in the ratio statistics; its saved ratio, dose and everything sent to Nightscout / Apple Health are unchanged. |
 | `knownKcal` | number ≥ 0, optional | 2.76.0: calories typed for an Eating Out meal; used instead of the estimate from its insulin. Absent = not known. |
 | `glycemicLoad` | object or null | From the items' GI. |
 | `mealDose` | number ≥ 0 | Units. The saved dose is exactly what the calculator showed. |

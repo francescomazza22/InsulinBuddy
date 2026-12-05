@@ -548,7 +548,9 @@ export function ratioByBracket(entries, settings) {
  * ratio was C/R, so (C + r) g were matched by C/R + U units: ideal = (C + r) / (C/R + U) = R x (C + r) / (C + R x U).
  * (Using C/R rather than the saved dose keeps dose rounding out of it.) With nothing afterwards it equals R. The
  * bracket's figure is the mean over its meals, directly comparable with the mean of the ratios used. */
-export function idealRatioByBracket(entries, settings, windowHours = 3, { skip = () => false } = {}) {
+// `bracketOf` (2.110.0) names the bracket a meal is counted in; by default the ratio it was dosed with. A meal followed
+// by a workout is counted with the activity ratio (js/sport-after.js); its own ratio and figures are unchanged.
+export function idealRatioByBracket(entries, settings, windowHours = 3, { skip = () => false, bracketOf = e => e.ratioLabel || "" } = {}) {
   const windowMs = Math.max(0, Number(windowHours) || 0) * 3600000;
   const list = (entries || []).filter(e => e && e.entryType !== "basal" && e.mealType !== "basal" && e.entryType !== "activity" && Number.isFinite(e.ts)).slice().sort((a, b) => a.ts - b.ts);
   const insulinOf = e => (Number(e.mealDose) || 0) + (Number(e.correctionDose) || 0);
@@ -583,8 +585,8 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
     // `skip` (2.50.0) leaves a meal out of the figures (e.g. one eaten near a logged activity). Low treatments are still
     // credited to the meal before them above, so leaving a meal out never moves its lows onto another one.
     if (!ratioWasApplied(e)) continue;
-    if (skip(e)) { skipped.set(e.ratioLabel || "", (skipped.get(e.ratioLabel || "") || 0) + 1); continue; }
-    const key = e.ratioLabel || "";
+    const key = bracketOf(e) || "";
+    if (skip(e)) { skipped.set(key, (skipped.get(key) || 0) + 1); continue; }
     // An extra chosen at the meal (2.67.0) is insulin it got beyond C/R, so it counts like a correction credited to it.
     const x = cleanExtraUnits(e.extraDose);
     const own = x < 0 || (Number(e.mealDose) || 0) >= x ? x : 0;   // taken off by hand: the meal got that much less

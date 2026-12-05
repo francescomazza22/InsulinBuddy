@@ -4,6 +4,17 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.110.0",
+    summary: "A meal followed by sport is now noticed afterwards and counted as a Sport meal.",
+    changes: [
+      "When you log a meal at your everyday ratio and a workout starts within 3 hours (from 15 min before), the meal gets a teal \u201cSport\u201d tag in the log. Workouts imported from Apple Health later count too",
+      "A workout means moderate or hard activity of 30 min or more (pieces joined), so a short easy commute ride doesn't count",
+      "Opening the meal says which workout followed it and when. In Trends, Ratio by time of day counts it with Sport instead of its time-of-day range, so the Sport ideal ratio also learns from unplanned sport. Activity ratios vs everyday does the same",
+      "Edit Meal has a \u201cSport after this meal\u201d tick: untick it if the workout was unrelated, or tick it for sport you didn't log",
+      "The ratio used, the dose and what is sent to Gluroo and Apple Health stay exactly as logged"
+    ]
+  },
+  {
     version: "2.109.0",
     summary: "Groundwork for a real iPhone app. Nothing changes on the web.",
     changes: [

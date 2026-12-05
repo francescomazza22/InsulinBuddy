@@ -314,6 +314,9 @@ html[data-theme="dark"] .dose-card button.day-carbs { color: #fff; }
 @media (prefers-reduced-motion: reduce) { .guess-tick, .guess-tick__box { transition: none; } .guess-tick input:checked + .guess-tick__box { transform: none; } }
 /* A best-guess meal in the log: "≈" before its carbs, and a small chip */
 .guess-chip { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 var(--space-2xs); margin-left: var(--space-3xs); border-radius: var(--radius-pill); font-size: var(--fs-2xs); font-weight: 600; color: var(--acc-1); background: color-mix(in srgb, var(--acc-1) 12%, transparent); white-space: nowrap; }
+/* 2.110.0: a meal followed by a workout. Same chip as Guess, in the activity teal. */
+.sport-chip { color: #0E7C86; background: color-mix(in srgb, #0E7C86 13%, transparent); }
+html[data-theme="dark"] .sport-chip { color: #6FD0D8; background: color-mix(in srgb, #6FD0D8 16%, transparent); }
 .log-why { margin: var(--space-xs) 2px 0; font-size: var(--fs-s); color: var(--ink-soft); text-align: center; }   /* 2.61.2: was a fixed grey, dim on black at night */
 .correction-row__manual-error { margin: var(--space-2xs) 0 0; padding: var(--space-2xs) var(--space-s); border-radius: var(--radius-xs); background: rgba(150, 40, 30, 0.92); color: #fff; font-size: var(--fs-s); font-weight: 600; }
 .correction-row__unit-toggle {

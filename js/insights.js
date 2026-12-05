@@ -240,7 +240,8 @@ export function overnightStats(entries, readings, { startHour = 0, endHour = 6, 
 // ------------------------------------------------------------------ 7. weekday vs weekend, and activity
 const isWeekend = ts => { const d = new Date(ts).getDay(); return d === 0 || d === 6; };
 /** Daily totals and 3-hour outcomes for weekdays vs weekends, plus how activity ratios compare with everyday ones. */
-export function weekdayWeekend(entries, readings, settings = {}) {
+// `bracketOf` (2.110.0): the ratio name a meal counts under; a meal followed by a workout counts with the activity ratio.
+export function weekdayWeekend(entries, readings, settings = {}, { bracketOf = e => e.ratioLabel } = {}) {
   const sorted = sortReadings(readings);
   const meals = (entries || []).filter(e => e && !notMeal(e) && Number.isFinite(e.ts));
   const build = list => {
@@ -261,12 +262,12 @@ export function weekdayWeekend(entries, readings, settings = {}) {
   const split = (pred) => build(meals.filter(pred));
   const activityRows = [];
   for (const name of activityNames) {
-    const v = meals.filter(e => e.ratioLabel === name && ratioWasApplied(e));
+    const v = meals.filter(e => bracketOf(e) === name && ratioWasApplied(e));
     if (!v.length) continue;
     const outs = v.map(e => glucoseAt(sorted, e.ts + 3 * HOUR, 15)).filter(x => x != null);
-    activityRows.push({ label: name, n: v.length, avgRatio: mean(v.map(e => Number(e.ratioValue))), avgCarbs: mean(v.map(carbsOf)), avg3h: mean(outs), n3h: outs.length, lowPct: outs.length ? (outs.filter(x => x < LOW_MGDL).length / outs.length) * 100 : null });
+    activityRows.push({ label: name, n: v.length, found: v.filter(e => e.ratioLabel !== name).length, avgRatio: mean(v.map(e => Number(e.ratioValue))), avgCarbs: mean(v.map(carbsOf)), avg3h: mean(outs), n3h: outs.length, lowPct: outs.length ? (outs.filter(x => x < LOW_MGDL).length / outs.length) * 100 : null });
   }
-  const everyday = meals.filter(e => !activityNames.has(e.ratioLabel) && ratioWasApplied(e));
+  const everyday = meals.filter(e => !activityNames.has(bracketOf(e)) && ratioWasApplied(e));
   const eOuts = everyday.map(e => glucoseAt(sorted, e.ts + 3 * HOUR, 15)).filter(x => x != null);
   return {
     weekday: split(e => !isWeekend(e.ts)), weekend: split(e => isWeekend(e.ts)), activity: activityRows,

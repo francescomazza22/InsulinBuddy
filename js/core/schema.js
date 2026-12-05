@@ -64,6 +64,7 @@ export function validateEntry(e, path = "entry") {
   for (const k of ["glucose", "ratioValue", "cappedFrom"]) numberField(out, e, path, k, { nullable: true });
   numberField(out, e, path, "knownKcal", { nullable: true, min: 0 });   // 2.76.0: calories typed for an eating-out meal
   if (e.carbsEstimated != null && typeof e.carbsEstimated !== "boolean") out.push(problem(`${path}.carbsEstimated`, "warn", "should be true or false"));   // 2.104.0
+  if (e.sportAfter != null && typeof e.sportAfter !== "boolean") out.push(problem(`${path}.sportAfter`, "warn", "should be true or false"));   // 2.110.0
   if (e.noInsulin != null && typeof e.noInsulin !== "boolean") out.push(problem(`${path}.noInsulin`, "warn", "should be true or false"));
   if (e.ns != null && !isObj(e.ns)) out.push(problem(`${path}.ns`, "warn", "should be an object"));
   return out;

@@ -41,8 +41,8 @@ export function workoutSpans(entries, { minMinutes = NEAR_MIN_MINUTES, joinGapMi
   const pieces = activitySpans(entries).filter(x => (x.a.intensity === "moderate" || x.a.intensity === "hard") && x.end > x.start);
   const out = []; let cur = null;
   for (const p of pieces) {
-    if (cur && p.start <= cur.end + joinGapMin * MIN) { cur.covered += Math.max(0, p.end - Math.max(p.start, cur.end)); cur.end = Math.max(cur.end, p.end); }
-    else { cur = { start: p.start, end: p.end, covered: p.end - p.start }; out.push(cur); }
+    if (cur && p.start <= cur.end + joinGapMin * MIN) { cur.covered += Math.max(0, p.end - Math.max(p.start, cur.end)); cur.end = Math.max(cur.end, p.end); cur.acts.push(p.a); }
+    else { cur = { start: p.start, end: p.end, covered: p.end - p.start, acts: [p.a] }; out.push(cur); }
   }
   return out.filter(w => w.covered >= minMinutes * MIN);
 }
@@ -169,7 +169,8 @@ export function activitySummary(entries, readings, { days = 14, now = Date.now()
 
 /** A meal eaten at an activity ratio (Sport…) is near an activity by definition, so the "Without activity" filter would
  * always empty those rows (2.83.6). Wraps a skip-predicate so such meals are never left out; everything else is as before. */
-export function keepActivityRatioMeals(skip, settings) {
+export function keepActivityRatioMeals(skip, settings, sportAfterMeal = null) {
   const names = new Set(((settings && settings.activityRatios) || []).map(r => r && r.name).filter(Boolean));
-  return e => (e && names.has(e.ratioLabel) ? false : skip(e));
+  // 2.110.0: a meal found to be followed by a workout counts with the activity ratio too, so it is kept the same way
+  return e => (e && (names.has(e.ratioLabel) || (sportAfterMeal && sportAfterMeal(e))) ? false : skip(e));
 }

@@ -56,6 +56,7 @@ import { workoutsToActivities, awaitingIntensity, mayBeDoubleCounted, intensityU
 import { dayBounds, shiftDay, dayTimeline, readingNear, stackRows } from "./js/day-timeline.js";
 import { sessionLevel, primaryTotp, verifyCode, startTotpSetup, cancelTotpSetup, removeTotp, signOutOtherDevices, groupSecret, cleanTotpCode, validTotpCode } from "./js/mfa.js";
 import { isCarbGuess, keepGuessFlag, guessSkip, anySkip, guessSummary, GUESS_FILTERS, DEFAULT_GUESS_FILTER } from "./js/carb-guess.js";
+import { sportAfterIndex, sportOverride, gapText as sportGapText } from "./js/sport-after.js";
 import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
 import { nutrientSummary, per100Index, compareToGuide, NUTRIENTS, missingReport, CHECKED_FIELDS } from "./js/nutrients.js";
 import { foodNameMatches } from "./js/food-search.js";
@@ -7398,6 +7399,17 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     if (wrap && wrap.classList.contains("is-open")) { e.stopPropagation(); hsSet(wrap, false); }
   }, true);
 
+  // 2.110.0: what the opened meal says about sport after it (found by itself, or marked by hand in Edit Meal)
+  function sportDetailHtml(entry, sport) {
+    if (!sport.is(entry)) return "";
+    const w = sport.workoutAfter(entry);
+    const what = w && entry.sportAfter !== true
+      ? `${w.acts.map(a => escapeHtml(activityLabel(a))).join(" + ")} \u00b7 ${escapeHtml(formatMinutes(Math.round(w.covered / 60000)))}, ${escapeHtml(sportGapText(entry.ts, w.start))}`
+      : "marked by you";
+    const counts = sport.retro(entry) && sport.sportName && ratioWasApplied(entry) ? ` Counted with ${escapeHtml(sport.sportName)} in Trends; the ratio used stays as logged.` : "";
+    return `<p class="history-entry__ratio history-entry__sport">Sport after this meal: ${what}.${counts}</p>`;
+  }
+
   function renderHistory(opts = {}) {
     // 2.108.0: a dose logged, edited, deleted or synced in changes whether the Calculator's basal card shows.
     // A fault in the card must never stop the log from drawing.
@@ -7423,6 +7435,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     historyNoMatch.hidden = filtered.length > 0;
     const { visible, hidden } = takeEntries(filtered, historyLimit);
     const groups = groupByDay(visible);
+    const sport = sportAfterIndex(state.history, state.settings);   // 2.110.0: meals followed by a workout
     historyMore.hidden = hidden === 0;
     historyMore.textContent = `Show older meals (${hidden} more)`;
 
@@ -7454,7 +7467,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           <div class="history-entry__icon" style="background:${meal.color}">${meal.icon}${mergeSel ? `<span class="merge-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 12.5l4 4 8-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : ""}</div>
           <div class="history-entry__main">
             <p class="history-entry__title"><span class="history-entry__name">${meal.label}</span> <span class="muted">${formatTime(entry.ts)}${ratioWasApplied(entry) ? `, ${entry.periodName && entry.periodName.toLowerCase() !== String(meal.label).toLowerCase() ? `${escapeHtml(entry.periodName)} ` : ""}${ratioText(round1(entry.ratioValue))}` : ""}</span>${nsBadgeHtml(entry)}</p>
-            <p class="history-entry__foods"><span class="history-entry__food-names">${entry.items.length ? entry.items.map(i => escapeHtml(i.name)).join(", ") : (entry.carbsUnknown ? "Eating out — carbs not logged" : "No food — correction only")}</span>${entry.glycemicLoad ? `<span class="gl-indicator gl-indicator--${entry.glycemicLoad.value >= 70 ? "high" : entry.glycemicLoad.value >= 56 ? "medium" : "low"} gl-indicator--compact">GI ${entry.glycemicLoad.value}${entry.glycemicLoad.partial ? "*" : ""}</span>` : ""}${isCarbGuess(entry) ? `<span class="guess-chip" title="Carbs are a best guess">Guess</span>` : ""}</p>
+            <p class="history-entry__foods"><span class="history-entry__food-names">${entry.items.length ? entry.items.map(i => escapeHtml(i.name)).join(", ") : (entry.carbsUnknown ? "Eating out — carbs not logged" : "No food — correction only")}</span>${entry.glycemicLoad ? `<span class="gl-indicator gl-indicator--${entry.glycemicLoad.value >= 70 ? "high" : entry.glycemicLoad.value >= 56 ? "medium" : "low"} gl-indicator--compact">GI ${entry.glycemicLoad.value}${entry.glycemicLoad.partial ? "*" : ""}</span>` : ""}${isCarbGuess(entry) ? `<span class="guess-chip" title="Carbs are a best guess">Guess</span>` : ""}${sport.is(entry) ? `<span class="guess-chip sport-chip" title="Sport after this meal">Sport</span>` : ""}</p>
             <div class="history-entry__detail" hidden>
               ${entry.items.map(i => {
                 const isUnit = i.quantity != null && i.unitLabel;
@@ -7462,6 +7475,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
                 return `<div class="history-entry__item"><span class="history-entry__item-name">${escapeHtml(i.name)}</span><span class="history-entry__item-amt"><span class="history-entry__item-qty">${qtyLabel}</span><span class="history-entry__item-carbs">${round1(i.carbs)}g<span class="history-entry__item-unit"> carbs</span></span>${Number(i.kcal) > 0 ? `<span class="history-entry__item-kcal">${kcalText(Number(i.kcal))}<span class="history-entry__item-unit"> kcal</span></span>` : `<span class="history-entry__item-kcal" aria-hidden="true"></span>`}</span></div>`;
               }).join("")}
               ${ratioWasApplied(entry) ? `<p class="history-entry__ratio">Ratio used: ${escapeHtml(entry.ratioLabel || "")} ${ratioText(round1(entry.ratioValue))}</p>` : ""}
+              ${sportDetailHtml(entry, sport)}
               ${isCarbGuess(entry) ? `<p class="history-entry__ratio">Carbs are a best guess: left out of the ratio and glucose statistics (Trends &gt; Meals used).</p>` : ""}
               ${entry.cappedFrom ? `<p class="history-entry__cap">Capped at your maximum dose (calculated ${entry.cappedFrom}u)</p>` : ""}
               ${canSwapFoods(entry) ? `<button type="button" class="history-entry__swap" data-swap="${escapeAttr(entry.id)}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7h12m0 0l-3.5-3.5M19 7l-3.5 3.5M17 17H5m0 0l3.5-3.5M5 17l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Swap foods</button>` : ""}
@@ -8469,11 +8483,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     const card = el("trend-card-ideal"), box = el("trend-ideal");
     if (!card || !box) return;
     const skipGuess = guessSkip(effectiveGuessFilter());
-    const res = idealRatioByBracket(inRange, state.settings, idealWindowHours, { skip: anySkip(skipGuess, keepActivityRatioMeals(mealSkip(), state.settings)) });
+    const sport = sportAfterIndex(state.history, state.settings);   // 2.110.0: meals followed by a workout count with Sport
+    const res = idealRatioByBracket(inRange, state.settings, idealWindowHours, { skip: anySkip(skipGuess, keepActivityRatioMeals(mealSkip(), state.settings, sport.retro)), bracketOf: sport.bracketOf });
     res.unrecorded = ratioByBracket(inRange, state.settings).unrecorded;   // dosed meals with no ratio saved (older entries)
     // Best-guess meals left out, per bracket (2.104.0), so "hidden" can say why
     const guessHidden = new Map();
-    for (const e of inRange) if (ratioWasApplied(e) && skipGuess(e)) guessHidden.set(e.ratioLabel || "", (guessHidden.get(e.ratioLabel || "") || 0) + 1);
+    for (const e of inRange) if (ratioWasApplied(e) && skipGuess(e)) { const k = sport.bracketOf(e); guessHidden.set(k, (guessHidden.get(k) || 0) + 1); }
     const filterNotes = [guessFilterNote(), activityFilterNote()].filter(Boolean).join(" ");
     card.hidden = res.total === 0 && effectiveActivityFilter() === "all" && effectiveGuessFilter() === "all";
     if (idealPicker) idealPicker.querySelectorAll("[data-hours]").forEach(b => { const on = Number(b.dataset.hours) === idealWindowHours; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
@@ -8521,6 +8536,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       (res.unrecorded > 0 ? ` ${res.unrecorded} older meal${res.unrecorded === 1 ? " has" : "s have"} no ratio saved, so ${res.unrecorded === 1 ? "isn't" : "aren't"} counted.` : "") +
       (guessFilterNote() ? ` ${guessFilterNote()} Their dose followed a guess, so they say little about what the carbs needed.` : "") +
       (activityFilterNote() ? ` ${activityFilterNote()} Exercise lowers glucose for hours, so those meals can make a ratio look stronger than it is.${effectiveActivityFilter() === "without" && res.rows.some(r => r.kind === "activity") ? " Meals eaten at an activity ratio (such as Sport) are always included." : ""}` : "") +
+      (sport.sportName ? ` A meal followed by a workout (moderate or hard, 30 min or more, starting within 3 h) counts with ${escapeHtml(sport.sportName)}, even when it was logged at an everyday ratio. Edit a meal to change this.` : "") +
       `</p></details>`;
   }
 
@@ -8670,14 +8686,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     }
 
     // 7. Weekday vs weekend, and activity
-    const wk = weekdayWeekend(entries, readings, state.settings);
+    const wk = weekdayWeekend(entries, readings, state.settings, { bracketOf: sportAfterIndex(state.history, state.settings).bracketOf });
     if (wk.weekday.days && wk.weekend.days) {
       const col = (t, s) => `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">${s.carbsPerDay == null ? "—" : Math.round(s.carbsPerDay)} g</div><div class="rtrend__n">carbs a day · ${s.days} day${s.days === 1 ? "" : "s"}</div><div class="rtrend__n">${s.insulinPerDay == null ? "—" : round1(s.insulinPerDay)} u a day · ${s.mealsPerDay == null ? "—" : round1(s.mealsPerDay)} meals</div><div class="rtrend__n">${s.avgRatio ? "avg ratio " + ratioText(round1(s.avgRatio)) : ""}</div><div class="rtrend__n">${s.n3h ? "3 h after: avg " + fmtGluU(s.avg3h) + ", " + pctTxt(s.lowPct) + " low, " + pctTxt(s.highPct) + " high" : "no glucose data"}</div></div>`;
       cards.push(insCard("Weekdays vs weekends", "", `<div class="ins-cols">${col("Weekdays", wk.weekday)}${col("Weekends", wk.weekend)}</div>`));
     }
     if (wk.activity.length && wk.everyday.n) {
-      const ar = r => `<li><span class="ins-li__name">${escapeHtml(r.label)}</span><span class="ins-li__val">${ratioText(round1(r.avgRatio))}</span><span class="rtrend__n">${r.n} meals${r.n3h ? ` · 3 h after avg ${fmtGluU(r.avg3h)}, ${pctTxt(r.lowPct)} low` : ""}</span></li>`;
-      cards.push(insCard("Activity ratios vs everyday", "How meals logged with an activity ratio compare with ones at your everyday time-of-day ratios.",
+      const ar = r => `<li><span class="ins-li__name">${escapeHtml(r.label)}</span><span class="ins-li__val">${ratioText(round1(r.avgRatio))}</span><span class="rtrend__n">${r.n} meals${r.found ? ` (${r.found} followed by a workout)` : ""}${r.n3h ? ` · 3 h after avg ${fmtGluU(r.avg3h)}, ${pctTxt(r.lowPct)} low` : ""}</span></li>`;
+      cards.push(insCard("Activity ratios vs everyday", "How meals logged with an activity ratio, or followed by a workout, compare with ones at your everyday time-of-day ratios.",
         `<ul class="ins-list ins-list--plain"><li><span class="ins-li__name">Everyday</span><span class="ins-li__val">${ratioText(round1(wk.everyday.avgRatio))}</span><span class="rtrend__n">${wk.everyday.n} meals${wk.everyday.n3h ? ` · 3 h after avg ${fmtGluU(wk.everyday.avg3h)}, ${pctTxt(wk.everyday.lowPct)} low` : ""}</span></li>${wk.activity.map(ar).join("")}</ul>`));
     }
 
@@ -8942,6 +8958,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
     // never runs the "needs at least one item" check or recalculates the dose from its 0 g of carbs.
     const wasEatOut = !!entry.carbsUnknown;
     let kind = entry.noInsulin ? "low" : entry.mealType === "correction" ? "correction" : wasEatOut ? "eatout" : "meal";
+    const emSport = sportAfterIndex(state.history, state.settings);   // 2.110.0
     let lastMealType = entry.mealType === "correction" ? "snack" : entry.mealType;
     const entryTotalDose = Math.max(0, (Number(entry.mealDose) || 0) + (Number(entry.correctionDose) || 0));
 
@@ -9002,6 +9019,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           <input type="checkbox" id="em-guess"${entry.carbsEstimated === true ? " checked" : ""}>
           <span class="guess-tick__box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 12.5l4 4 8-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           <span class="guess-tick__text">Not sure of the carbs<span class="guess-tick__sub">A best guess: left out of ratio and glucose stats</span></span>
+        </label>
+        <label class="guess-tick" id="em-sport-row" style="margin-bottom:var(--space-m);">
+          <input type="checkbox" id="em-sport"${emSport.is(entry) ? " checked" : ""}>
+          <span class="guess-tick__box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 12.5l4 4 8-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="guess-tick__text">Sport after this meal<span class="guess-tick__sub">${emSport.sportName ? `Counts with ${escapeHtml(emSport.sportName)} in Trends. ` : ""}${emSport.workoutAfter(entry) ? "A logged workout followed it" : "Ticks itself when a workout follows"}</span></span>
         </label>
         <div class="field" id="em-extra-field">
           <label for="em-extra-dose">Adjusted by hand <span class="field__optional">(− takes off)</span></label>
@@ -9078,6 +9100,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       backdrop.querySelector("#em-eatout-kcal-field").hidden = kind !== "eatout";
       backdrop.querySelector("#em-items-part").hidden = kind === "eatout";
       backdrop.querySelector("#em-guess-row").hidden = kind === "eatout";   // 2.104.0 (a correction hides the whole meal part)
+      backdrop.querySelector("#em-sport-row").hidden = kind === "low";      // 2.110.0: a treated low isn't a meal dosed for sport
       backdrop.querySelectorAll("#em-meal-types button").forEach(b => {
         const m = MEAL_TYPES[b.dataset.meal], on = b.dataset.meal === mealType;
         // The meal's colour is in the border, tint and icon; the label stays ink so it is readable (2.52.6: yellow text was 1.7:1).
@@ -9136,7 +9159,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
       applyKind();
     });
     backdrop.querySelector("#em-corr-dose").addEventListener("input", updatePreview);
-    { const g = backdrop.querySelector("#em-guess"), row = backdrop.querySelector("#em-guess-row"); row.classList.toggle("is-on", g.checked); g.addEventListener("change", () => row.classList.toggle("is-on", g.checked)); }
+    for (const [gid, rid] of [["#em-guess", "#em-guess-row"], ["#em-sport", "#em-sport-row"]]) { const g = backdrop.querySelector(gid), row = backdrop.querySelector(rid); row.classList.toggle("is-on", g.checked); g.addEventListener("change", () => row.classList.toggle("is-on", g.checked)); }
     backdrop.querySelector("#em-eatout-dose").addEventListener("input", updatePreview);
     backdrop.querySelector("#em-extra-dose").addEventListener("input", updatePreview);
     backdrop.querySelector("#em-items").addEventListener("input", e => {
@@ -9239,6 +9262,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, se
           entry.ts = newTs;
           state.history.sort((a, b) => b.ts - a.ts);
         }
+      }
+      // 2.110.0: sport after the meal. Saved only when the tick disagrees with what the app finds by itself (worked out
+      // at the meal's time as saved), so a workout logged later can still mark it. Never on a treated low or a correction.
+      {
+        const sportTick = backdrop.querySelector("#em-sport").checked;
+        delete entry.sportAfter;
+        const ov = kind === "low" || kind === "correction" ? undefined : sportOverride(sportTick, sportAfterIndex(state.history, state.settings).auto(entry));
+        if (ov !== undefined) entry.sportAfter = ov;
       }
       saveState();
       queueNsUpdate(entry);
