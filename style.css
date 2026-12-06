@@ -3530,3 +3530,34 @@ html[data-input="mouse"] .browse-list > .browse-item:hover { background: color-m
 .icon-grid__auto-label { font-size: var(--fs-s); font-weight: 600; }
 @media (hover: hover) { .icon-grid__opt:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .icon-field__chev { transition: none; } }
+
+/* ===== LAST 3 HOURS BESIDE THE DOSE (2.114.0) =====
+   iPad and computer only: fills the empty column under the dose and Log button. Same glass look as the other cards
+   (solid where backdrop-filter isn't supported). Hidden on a phone, whatever the script says. */
+.side-glu { display: none; }
+@media (min-width: 1000px) {
+  .side-glu:not([hidden]) {
+    display: block; margin-top: var(--space-l); padding: var(--space-m) var(--space-m) var(--space-s);
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l);
+    cursor: pointer; color: var(--ink); transition: border-color 0.15s ease;
+  }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .side-glu:not([hidden]) {
+      background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+      border-color: var(--glass-line);
+      box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-edge-soft), var(--glass-shadow);
+    }
+  }
+  @media (hover: hover) { .side-glu:not([hidden]):hover { border-color: var(--acc-1); } }
+  .side-glu:focus-visible { outline: 2px solid var(--acc-1); outline-offset: 2px; }
+  .side-glu__top { display: flex; align-items: baseline; gap: var(--space-s); margin-bottom: var(--space-2xs); }
+  .side-glu__title { font-size: var(--fs-s); font-weight: 700; margin-right: auto; }
+  .side-glu__value { font-family: var(--font-display); font-size: var(--fs-l); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .side-glu__value--low { color: var(--brick); }
+  .side-glu__value--high { color: var(--amber); }
+  .side-glu__unit { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-soft); margin-left: var(--space-3xs); }
+  .side-glu__age { font-size: var(--fs-xs); color: var(--ink-soft); }
+  .side-glu__chart { display: block; width: 100%; height: auto; }
+  .side-glu__sum { font-size: var(--fs-xs); color: var(--ink-soft); margin: var(--space-2xs) 0 0; }
+}
+@media (prefers-reduced-transparency: reduce) { .side-glu { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }

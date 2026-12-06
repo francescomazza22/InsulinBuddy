@@ -37,7 +37,7 @@ export function createBackend() {
   be.reset = () => { be.row = null; be.glucose = []; be.healthInbox = []; be.ns = { treatments: [], entries: [], nextId: 1 }; be.mode = { db: "ok", ns: "ok", nsNoUpdate: false, nsNoDelete: false }; be.log = []; };
 
   function db(q) {
-    be.log.push({ kind: "db", table: q.table, op: q.op, cols: q.returning || q.cols });
+    be.log.push({ kind: "db", table: q.table, op: q.op, cols: q.returning || q.cols, gtes: (q.gtes || []).map(g => g.col), range: q.rangeFrom != null });
     if (be.mode.db === "offline") return { error: "network down" };
     const project = (row, cols) => {
       if (!row) return null;
@@ -75,8 +75,10 @@ export function createBackend() {
 
     if (q.table === "glucose_readings") {
       if (q.op === "select") {
+        // inserted_at is stamped by the real table's default; seeded rows get theirs the first time they're read.
+        for (const r of be.glucose) if (!r.inserted_at) r.inserted_at = stamp();
         let rows = be.glucose.filter(r => Object.entries(q.filters || {}).every(([k, v]) => r[k] === v));
-        if (q.gte) rows = rows.filter(r => r[q.gte.col] >= q.gte.val);
+        for (const g of q.gtes || (q.gte ? [q.gte] : [])) rows = rows.filter(r => r[g.col] >= g.val);
         if (q.lt) rows = rows.filter(r => r[q.lt.col] < q.lt.val);
         if (q.countExact && q.headOnly) return { data: null, count: rows.length }; // matches real Supabase: head:true returns no rows, just the count
         if (q.orderBy) { const { col, ascending } = q.orderBy; rows = rows.slice().sort((a, b) => (a[col] < b[col] ? -1 : a[col] > b[col] ? 1 : 0) * (ascending ? 1 : -1)); }
@@ -99,7 +101,7 @@ export function createBackend() {
         if (be.mode.db === "failwrite") return { error: "write rejected" };
         for (const row of Array.isArray(q.payload) ? q.payload : [q.payload]) {
           const i = be.glucose.findIndex(r => r.user_id === row.user_id && r.at === row.at);
-          if (i >= 0) be.glucose[i] = { ...be.glucose[i], ...row }; else be.glucose.push({ ...row });
+          if (i >= 0) be.glucose[i] = { ...be.glucose[i], ...row }; else be.glucose.push({ ...row, inserted_at: stamp() });
         }
         return { data: null };
       }
@@ -236,7 +238,7 @@ export function fakeSupabaseSource({ userId = "user-1", email = "test@example.co
           const b = {
             select(cols, opts) { if (q.op === "upsert") q.returning = cols || "*"; else { q.cols = cols || "*"; if (opts && opts.count === "exact") q.countExact = true; if (opts && opts.head) q.headOnly = true; } return b; },
             eq(k, v) { q.filters[k] = v; return b; },
-            gte(k, v) { q.gte = { col: k, val: v }; return b; },
+            gte(k, v) { q.gte = { col: k, val: v }; (q.gtes = q.gtes || []).push(q.gte); return b; },
             lte(k, v) { q.lte = { col: k, val: v }; return b; },
             lt(k, v) { q.lt = { col: k, val: v }; return b; },
             gt(k, v) { q.gt = { col: k, val: v }; return b; },

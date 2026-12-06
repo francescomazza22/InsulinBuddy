@@ -9,6 +9,8 @@ import { createDiag, hookGlobalErrors } from "./js/diag.js";
 import { postMealCurves, outcomeByBracket, foodImpact, correctionEffectiveness, iobStacking, overnightStats, weekdayWeekend, lowTreatmentUsual, lastTimesFor, isfToMgdl, activityGlucose, activityImpact, ACTIVITY_AFTER_HOURS } from "./js/insights.js";
 import { expectedFromInsulin, EXPECTED_FLOOR, observedCarbs, cobAt, learnAbsorption, gapSummary, onBoardEffect } from "./js/glucose-model.js";
 import { buildForecastLibrary, glucoseForecast, forecastSummary, forecastTrackRecord } from "./js/glucose-forecast.js";
+import { createGlucoseHistoryCache, idbGlucoseStorage } from "./js/glucose-history-cache.js";
+import { SIDE_HOURS, sideEvents, sidePoints, sideSummary } from "./js/side-glucose.js";
 import { summarizeSync } from "./js/sync-status.js";
 import { SEED_RECIPES } from "./js/seed-recipes.js";
 import { CHANGELOG } from "./js/changelog.js";
@@ -455,6 +457,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   async function signOut() {
     if (!supabaseClient) return;
     await supabaseClient.auth.signOut();
+    try { await glucoseHistory.clear(); } catch (e) { /* nothing kept */ }   // 2.114.0: the glucose kept on this device goes too
   }
 
   // `prefetched`, when given, is a { data, error } already fetched by the caller (boot() merges
@@ -658,6 +661,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     });
     el("cc-sticky-log-bar").hidden = name !== "calculator";
     document.documentElement.setAttribute("data-view", name);   // lets the CSS lift the undo bar clear of the Log bar on the calculator
+    try { renderSideGlucose(); } catch (e) { /* not ready yet */ }
     if (name !== "history" && mergeSel) endMergeSelect();   // picking meals to merge ends when you leave Insights
     if (name === "calculator") renderActivePanel();
     // 2.112.0: the food list is redrawn on the way back, so a food or recipe edited in Settings > Library (a new name, icon,
@@ -3647,9 +3651,93 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     requestAnimationFrame(() => { const f = $("#dx-done"); if (f) f.focus({ preventScroll: true }); });
   }
 
+  // ---- Last 3 hours beside the dose, on an iPad or computer (2.114.0) ----
+  // The column under the dose and Log button was empty on a wide screen. It now shows glucose over the last 3 hours with
+  // what was eaten and dosed marked on it, drawn from the readings the app already keeps (no request of its own). Tapping it
+  // opens the Glucose sheet. Below 1000px it stays hidden: the phone keeps its layout.
+  const SIDE_QUERY = "(min-width: 1000px)";
+  let sideGlucoseSig = "";
+  function renderSideGlucose() {
+    const box = el("cc-side-glucose");
+    if (!box) return;
+    const wide = window.matchMedia(SIDE_QUERY).matches;
+    if (!wide || !nightscoutConfigured() || document.documentElement.getAttribute("data-view") !== "calculator") { box.hidden = true; sideGlucoseSig = ""; return; }
+    const now = Date.now();
+    const points = sidePoints(glucoseEntriesWithin(SIDE_HOURS + 0.25), { now });
+    const events = sideEvents(state.history, { now });
+    // Redraw only when something on it changed (it is asked on every reading, tick and keystroke that touches the dose card).
+    const sig = [Math.floor(now / 60000), state.settings.units, points.length, points.length ? points[points.length - 1].t : 0, events.map(e => e.t + ":" + e.carbs + ":" + e.units).join(",")].join("|");
+    if (sig === sideGlucoseSig && !box.hidden) return;
+    sideGlucoseSig = sig;
+    box.hidden = false;
+    const latest = points[points.length - 1];
+    const stale = !latest || now - latest.t > LIVE_GLUCOSE_STALE_MS;
+    const fmt = v => state.settings.units === "mmol" ? round1(convertGlucose(v, "mgdl", "mmol")) : Math.round(v);
+    const cls = latest ? glucoseRangeClass(latest.sgv) : null;
+    const head = latest
+      ? `<span class="side-glu__value side-glu__value--${escapeAttr(cls || "none")}">${fmt(latest.sgv)}<span class="side-glu__unit">${escapeHtml(gluUnitShort())}</span></span><span class="side-glu__age">${stale ? escapeHtml(readingAgeShort(now - latest.t)) + " ago" : "now"}</span>`
+      : `<span class="side-glu__age">No readings in the last ${SIDE_HOURS} hours</span>`;
+    const summary = sideSummary(events);
+    box.innerHTML = `
+      <div class="side-glu__top"><span class="side-glu__title">Last ${SIDE_HOURS} hours</span>${head}</div>
+      ${renderSideGlucoseSVG(points, events, now)}
+      <p class="side-glu__sum">${summary ? escapeHtml(summary) : "Nothing eaten or dosed in the last " + SIDE_HOURS + " hours"}</p>`;
+    box.setAttribute("aria-label", `Glucose over the last ${SIDE_HOURS} hours${latest ? `, now ${fmt(latest.sgv)} ${unitLabel()}` : ""}${summary ? ", " + summary : ""}. Opens the glucose details.`);
+  }
+  function renderSideGlucoseSVG(points, events, now) {
+    const W = 340, H = 132, padL = 30, padR = 8, padT = 22, padB = 18;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const start = now - SIDE_HOURS * 3600_000, span = SIDE_HOURS * 3600_000;
+    const { min: axisMin, max: axisMax } = glucoseAxisRange(points.map(p => p.sgv));
+    const xFor = t => padL + Math.min(1, Math.max(0, (t - start) / span)) * plotW;
+    const yFor = v => padT + plotH - ((v - axisMin) / (axisMax - axisMin)) * plotH;
+    const fmtVal = v => state.settings.units === "mmol" ? round1(convertGlucose(v, "mgdl", "mmol")) : Math.round(v);
+    // A break in the line where readings are missing for more than 15 minutes, rather than a straight line across the gap.
+    let path = "";
+    points.forEach((p, i) => { path += `${i === 0 || p.t - points[i - 1].t > 15 * 60000 ? "M" : "L"}${xFor(p.t).toFixed(1)},${yFor(p.sgv).toFixed(1)}`; });
+    const lowY = yFor(70), highY = yFor(180);
+    let ticks = "";
+    for (let h = 1; h <= SIDE_HOURS; h++) {
+      const t = Math.floor(now / 3600_000) * 3600_000 - (h - 1) * 3600_000;
+      if (t < start) continue;
+      const x = xFor(t).toFixed(1);
+      ticks += `<line x1="${x}" y1="${padT + plotH}" x2="${x}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/><text x="${x}" y="${H - 4}" font-size="9" fill="var(--ink-soft)" text-anchor="middle">${new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</text>`;
+    }
+    // Each meal or dose: a dashed line at its time and a short label above the plot ("45 g · 4 u"). Labels that would
+    // overlap take turns on two rows.
+    let marks = "", lastX = -Infinity, row = 0;
+    for (const e of events) {
+      const x = xFor(e.t);
+      row = x - lastX < 70 ? 1 - row : 0;
+      lastX = x;
+      const label = [e.carbs > 0 ? `${e.guess ? "\u2248" : ""}${e.carbs} g` : "", e.units > 0 ? `${e.units} u` : ""].filter(Boolean).join(" \u00b7 ");
+      const y = row ? 19 : 9;
+      const anchor = x < padL + 30 ? "start" : x > padL + plotW - 30 ? "end" : "middle";
+      marks += `<line class="side-glu__mark" x1="${x.toFixed(1)}" y1="${y + 2}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="${e.low ? "var(--brick)" : "#D97706"}" stroke-width="1" stroke-dasharray="2,3" opacity="0.8"/>`
+        + `<text x="${x.toFixed(1)}" y="${y}" font-size="9" font-weight="700" fill="${e.low ? "var(--brick)" : "var(--ink)"}" text-anchor="${anchor}">${escapeHtml(label)}</text>`;
+    }
+    return `
+      <svg class="side-glu__chart" viewBox="0 0 ${W} ${H}" role="img" aria-hidden="true">
+        ${glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT)}
+        <rect x="${padL}" y="${highY.toFixed(1)}" width="${plotW}" height="${(lowY - highY).toFixed(1)}" fill="#22C55E" opacity="0.08"/>
+        <line x1="${padL}" y1="${lowY.toFixed(1)}" x2="${padL + plotW}" y2="${lowY.toFixed(1)}" stroke="#EF4444" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
+        <line x1="${padL}" y1="${highY.toFixed(1)}" x2="${padL + plotW}" y2="${highY.toFixed(1)}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
+        <text x="${padL - 4}" y="${(lowY + 3).toFixed(1)}" font-size="8" fill="#EF4444" text-anchor="end">${fmtVal(70)}</text>
+        <text x="${padL - 4}" y="${(highY + 3).toFixed(1)}" font-size="8" fill="#F59E0B" text-anchor="end">${fmtVal(180)}</text>
+        ${marks}
+        ${path ? `<path d="${path}" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : ""}
+        <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--line)" stroke-width="1"/>
+        ${ticks}
+      </svg>`;
+  }
+  bind("cc-side-glucose", "click", () => openActiveDetailSheet("glucose"));
+  bind("cc-side-glucose", "keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openActiveDetailSheet("glucose"); } });
+  try { window.matchMedia(SIDE_QUERY).addEventListener("change", () => { sideGlucoseSig = ""; renderSideGlucose(); }); } catch (e) { /* very old browser: drawn on the next update */ }
+
   function renderActivePanel() {
     renderDayCarbs();
     renderDayKcal();
+    try { renderSideGlucose(); } catch (e) { /* start-up: the glucose store isn't there yet; drawn on its first update */ }
     const panel = el("active-panel");
     const { iob, cob, iobClearAt, cobClearAt } = calcActiveInsulinAndCarbs();
     if (iob <= 0 && cob <= 0) { panel.hidden = true; return; }
@@ -5906,6 +5994,35 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // In-memory only (never persisted): avoids re-fetching + re-paginating the same window
   // repeatedly when switching between tabs/views/band presets within one visit. Cleared
   // whenever a fresh reading is saved, so it can never show stale data as if it were current.
+  // ---- Glucose history kept on this device (2.114.0) ----
+  // A Supabase project enforces its own server-side max-rows cap (Project Settings > API > "Max Rows", 1000 by default) that a
+  // client .limit() can request FEWER rows than but never override, so every download is paged with .range(), a few pages at a
+  // time. The cap is only a runaway guard (it was once 30,000, which cut a 90-day window short).
+  const GLU_PAGE = 1000, GLU_HARD_CAP = 400000, GLU_PARALLEL = 8, GLU_COLS = "at, mgdl, direction, inserted_at";
+  async function pagedGlucose(buildQuery, countQuery) {
+    const { count, error: countErr } = await countQuery();
+    if (countErr) throw countErr;
+    const total = Math.min(count || 0, GLU_HARD_CAP);
+    const pageTotal = total === 0 ? 0 : Math.ceil(total / GLU_PAGE);
+    const pages = [];
+    for (let start = 0; start < pageTotal; start += GLU_PARALLEL) {
+      pages.push(...await Promise.all(Array.from({ length: Math.min(GLU_PARALLEL, pageTotal - start) }, (_, k) => buildQuery().range((start + k) * GLU_PAGE, (start + k) * GLU_PAGE + GLU_PAGE - 1))));
+    }
+    const firstError = pages.find(p => p.error);
+    if (firstError) throw firstError.error;
+    return pages.flatMap(p => p.data || []);
+  }
+  const glucoseHistory = createGlucoseHistoryCache({
+    getUserId: () => currentUser && currentUser.id,
+    storage: idbGlucoseStorage({ persist: () => !isLockEnabled() }),   // with a passphrase, kept in memory only (never in plain form)
+    fetchFull: fromIso => pagedGlucose(
+      () => supabaseClient.from("glucose_readings").select(GLU_COLS).eq("user_id", currentUser.id).gte("at", fromIso).order("at"),
+      () => supabaseClient.from("glucose_readings").select("at", { count: "exact", head: true }).eq("user_id", currentUser.id).gte("at", fromIso)),
+    fetchDelta: (sinceIso, fromIso) => pagedGlucose(
+      () => supabaseClient.from("glucose_readings").select(GLU_COLS).eq("user_id", currentUser.id).gte("inserted_at", sinceIso).gte("at", fromIso).order("inserted_at").order("at"),
+      () => supabaseClient.from("glucose_readings").select("at", { count: "exact", head: true }).eq("user_id", currentUser.id).gte("inserted_at", sinceIso).gte("at", fromIso)),
+    log: (level, msg) => diag.log(level, "glucose-db", msg)
+  });
   const glucoseReadingsCache = new Map(); // days -> { readings, at }
   const GLUCOSE_CACHE_TTL_MS = 60_000;
 
@@ -5916,36 +6033,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (cached && Date.now() - cached.at < GLUCOSE_CACHE_TTL_MS) return { ok: true, readings: cached.readings };
     await ensureGlucoseCoverage(days * 24);
     try {
-      const sinceISO = new Date(Date.now() - days * 86400_000).toISOString();
-      // A Supabase project enforces its own server-side max-rows cap (Project Settings > API >
-      // "Max Rows", 1000 by default) that a client .limit() can request FEWER rows than but
-      // never override -- a single large .limit() silently gets clamped back down. The only
-      // way to actually get more than that cap is genuine pagination: fetch bounded pages with
-      // .range(). 90 days at a 5-minute CGM interval is ~26,000 readings, so a large window
-      // can mean dozens of pages -- fetch them all CONCURRENTLY (we know the page boundaries
-      // upfront from the count) rather than one at a time, which is the main thing that made
-      // opening a 30/90-day view feel slow.
-      // The cap is only a runaway guard. It used to be 30,000, which silently cut a 90-day window short for anyone whose
-      // sensor/app records a reading every 2-3 minutes (about 50,000 readings in 90 days): the oldest 30,000 were kept
-      // and the newest ones dropped, so "90 days" showed roughly 51.
-      const PAGE = 1000, HARD_CAP = 400000, PARALLEL = 8;
-      const { count, error: countErr } = await supabaseClient.from("glucose_readings").select("at", { count: "exact", head: true }).eq("user_id", currentUser.id).gte("at", sinceISO);
-      if (countErr) throw countErr;
-      const total = Math.min(count || 0, HARD_CAP);
-      const pageCount = Math.max(1, Math.ceil(total / PAGE)) || 1;
-      // Pages are fetched a few at a time (all at once is dozens of simultaneous requests for a long window).
-      const fetchPage = i => supabaseClient.from("glucose_readings").select("at, mgdl, direction").eq("user_id", currentUser.id).gte("at", sinceISO).order("at").range(i * PAGE, i * PAGE + PAGE - 1);
-      const pages = [];
-      const pageTotal = total === 0 ? 0 : pageCount;
-      for (let start = 0; start < pageTotal; start += PARALLEL) {
-        pages.push(...await Promise.all(Array.from({ length: Math.min(PARALLEL, pageTotal - start) }, (_, k) => fetchPage(start + k))));
-      }
-      const firstError = pages.find(p => p.error);
-      if (firstError) throw firstError.error;
+      // 2.114.0: the readings are kept on this device and only what was added since the last look is downloaded
+      // (js/glucose-history-cache.js). The full window is still downloaded once a day, or when a longer one is asked for.
+      const { readings: raw } = await glucoseHistory.readingsSince(Date.now() - days * 86400_000);
       // Live readings first: Nightscout also carries a later, arrow-less copy of the same sensor; those rows are used only
       // where no live reading is near (js/glucose-stats.js preferLiveReadings, 2.53.1).
-      const readings = preferLiveReadings(pages.flatMap(p => p.data || []).map(row => ({ at: new Date(row.at).getTime(), mgdl: row.mgdl, direction: row.direction })))
-        .map(r => ({ at: r.at, mgdl: r.mgdl }));
+      const readings = preferLiveReadings(raw).map(r => ({ at: r.at, mgdl: r.mgdl }));
       // Don't cache an empty result: it's most often a transient state (a write just failed, or
       // coverage hasn't caught up yet) rather than a durable "there's truly nothing here" fact,
       // and caching it would block the self-healing retry-on-reopen behavior from ever helping.
@@ -6155,6 +6248,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     try { store.removeItem(GLUCOSE_STORE_KEY); } catch (e) { /* nothing to do */ }
   }
   function onGlucoseUpdate(fn) { glucoseStore.listeners.add(fn); return () => glucoseStore.listeners.delete(fn); }
+  onGlucoseUpdate(() => { try { renderSideGlucose(); } catch (e) { /* drawn on the next update */ } });   // 2.114.0
   /** Tops the store up. Returns { ok, changed, reason }. Calls made while one is already running share its result. */
   function refreshGlucoseStore({ force = false, maxAgeMs = 20000 } = {}) {
     if (!nightscoutConfigured()) return Promise.resolve({ ok: false, changed: false, reason: "Nightscout isn't set up yet." });
@@ -11661,6 +11755,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     try { await backups.clear(); } catch (e) { /* none */ }
     nsOutbox.jobs = []; nsOutbox._save();
     [PENDING_SYNC_KEY, LAST_SNAPSHOT_KEY, "insulinBuddy.diag", "insulinBuddy.nsQueue", LIVE_GLUCOSE_CACHE_KEY, GLUCOSE_STORE_KEY].forEach(k => store.removeItem(k));
+    try { await glucoseHistory.clear(); } catch (e) { /* nothing kept */ }
     liveGlucose = null;
     diag.clear();
     cloudSyncPending = false; cloud.reset();

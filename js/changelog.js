@@ -4,6 +4,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.114.0",
+    summary: "Glucose opens faster and uses less battery and data; on the iPad and computer, the last 3 hours sit beside the dose.",
+    changes: [
+      "Your glucose history is now kept on the device. Before, every look at 30 days (Next 2 hours, Insights, Trends) downloaded about 20,000 readings again: 22 requests, each time the app opened and every 10 minutes on the Now tab. Now only the readings added since the last look are fetched, usually one small request. The full window is still downloaded once a day, so nothing can drift",
+      "If you use a passphrase, the kept copy stays in memory only and is never stored in plain form. Signing out or deleting everything removes it",
+      "On the iPad and computer, the empty space under the dose and Log button now shows your glucose over the last 3 hours, with what you ate and dosed marked on it (\u201c45 g \u00b7 4 u\u201d), and the totals underneath. Tap it to open the glucose details. The phone layout is unchanged",
+      "Behind the scenes: a new index on the glucose table answers the \u201cwhat\u2019s new\u201d question quickly, and tests check the kept copy always matches a fresh download (late readings, corrected values, a slow write, another account, a failed connection)"
+    ]
+  },
+  {
     version: "2.113.2",
     summary: "Trends checked end to end: every tile, chip and card now follows the same rules.",
     changes: [
