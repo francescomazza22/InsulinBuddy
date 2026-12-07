@@ -185,7 +185,8 @@ export function calorieRule(c, now = Date.now()) {
     eatingOutMultiplier: em == null ? null : Math.round(em * 100) / 100,
     extras,
     dayExtras: cleanDayExtras(o.dayExtras, extras),
-    dayOneOffs: cleanDayOneOffs(o.dayOneOffs)
+    dayOneOffs: cleanDayOneOffs(o.dayOneOffs),
+    mealSplit: MEAL_SPLITS[o.mealSplit] ? o.mealSplit : DEFAULT_MEAL_SPLIT   // 2.121.0
   };
 }
 
@@ -685,4 +686,27 @@ export function usualByMeal(summaryDays, rule) {
   MEAL_SLOTS.forEach(s => { out[s] = n ? out[s] / n : null; });
   out.days = n;
   return out;
+}
+
+// ---- Ideal calories per meal (2.121.0) ----
+// Francesco: "the ideal amount for breakfast, lunch and dinner to reach what I need every day, split by the current
+// recommendations". Two published splits of the day's energy:
+// - "uk": Public Health England's rule of thumb (One You, 400-600-600) rests on breakfast giving about 20% of the day's
+//   energy and lunch and dinner 30% each; the other 20% is left for snacks and drinks (here 5% morning, 10% afternoon,
+//   5% evening).
+// - "it": the usual Italian split from the healthy-eating guidelines (colazione 20%, spuntino 5%, pranzo 40%, merenda 5%,
+//   cena 30%), no evening snack.
+// Applied to the day's need (the same "needed today" as the calories bar: resting x everyday moving + activity), so a
+// day with a long ride gives bigger meals. Shares of what's needed, never a dose.
+export const MEAL_SPLITS = {
+  uk: { breakfast: 0.20, "snack-morning": 0.05, lunch: 0.30, "snack-afternoon": 0.10, dinner: 0.30, "snack-evening": 0.05 },
+  it: { breakfast: 0.20, "snack-morning": 0.05, lunch: 0.40, "snack-afternoon": 0.05, dinner: 0.30, "snack-evening": 0 }
+};
+export const DEFAULT_MEAL_SPLIT = "uk";
+/** { [slot]: kcal } for a day's need, or null without one. */
+export function idealByMeal(needKcal, splitId = DEFAULT_MEAL_SPLIT) {
+  const n = Number(needKcal);
+  if (!(n > 0)) return null;
+  const sp = MEAL_SPLITS[splitId] || MEAL_SPLITS[DEFAULT_MEAL_SPLIT];
+  return Object.fromEntries(MEAL_SLOTS.map(sl => [sl, Math.round(n * (sp[sl] || 0))]));
 }

@@ -29330,7 +29330,8 @@
     }
    ],
    "dayExtras": {},
-   "dayOneOffs": {}
+   "dayOneOffs": {},
+   "mealSplit": "uk"
   }
  },
  {
@@ -29393,7 +29394,8 @@
     }
    ],
    "dayExtras": {},
-   "dayOneOffs": {}
+   "dayOneOffs": {},
+   "mealSplit": "uk"
   }
  },
  {
@@ -29441,7 +29443,8 @@
     }
    ],
    "dayExtras": {},
-   "dayOneOffs": {}
+   "dayOneOffs": {},
+   "mealSplit": "uk"
   }
  },
  {

@@ -33,9 +33,21 @@ t.check("opens on By meal, with a By kind switch", await dev.eval(`!document.get
 let r = await rows();
 const by = s => r.find(x => x.slot === s) || {};
 t.check("breakfast, morning snack, lunch and dinner are listed (no empty afternoon/evening snack rows)", r.map(x => x.slot).join() === "breakfast,snack-morning,lunch,dinner", JSON.stringify(r.map(x => x.slot)));
-t.check("breakfast 420 kcal, about usual (400)", by("breakfast").kcal === "420 kcal" && /usual 400 · about usual/.test(by("breakfast").sub), JSON.stringify(by("breakfast")));
-t.check("the morning snack is over its usual (0): +300", by("snack-morning").over && /\+300 vs usual/.test(by("snack-morning").sub) && /Biscotti/.test(by("snack-morning").sub), JSON.stringify(by("snack-morning")));
-t.check("lunch not eaten yet: nothing yet, usual 886 (with the mozzarella)", by("lunch").kcal === "—" && /nothing yet/.test(by("lunch").sub) && /usual 886/.test(by("lunch").sub) && by("lunch").mark, JSON.stringify(by("lunch")));
+// 2.121.0: each meal also has its ideal, a share of what's needed today (UK guide: breakfast 20%, snacks 5/10/5%, lunch and dinner 30%)
+const need = await dev.eval(`(() => { const m = document.querySelector(".dc-head__sub").textContent.match(/of ([\\d,]+) needed/); return m ? Number(m[1].replace(/,/g, "")) : null; })()`);
+const fmt = v => Math.round(v).toLocaleString("en-GB");
+const idealOf = (sl, split) => Math.round(need * ({ uk: { breakfast: 0.2, "snack-morning": 0.05, lunch: 0.3, dinner: 0.3 }, it: { breakfast: 0.2, "snack-morning": 0.05, lunch: 0.4, dinner: 0.3 } }[split][sl]));
+t.check("breakfast 420 kcal with its ideal (20% of the need) and usual 400", need > 1000 && by("breakfast").kcal === "420 kcal" && by("breakfast").sub.includes(`ideal ${fmt(idealOf("breakfast", "uk"))} · usual 400`), JSON.stringify({ need, b: by("breakfast") }));
+const snackOver = 300 - idealOf("snack-morning", "uk");
+t.check("the morning snack is over its ideal (5%): amber, +N vs ideal", by("snack-morning").over && by("snack-morning").sub.includes(`+${fmt(snackOver)} vs ideal`) && /Biscotti/.test(by("snack-morning").sub), JSON.stringify(by("snack-morning")));
+t.check("each main meal's bar has the ideal band", await dev.eval(`["breakfast","lunch","dinner"].every(s => document.querySelector('#dc-meal [data-slot="' + s + '"] .dcm-ideal'))`));
+t.check("lunch not eaten yet: nothing yet, its ideal (30%) and usual 886 (with the mozzarella)", by("lunch").kcal === "—" && /nothing yet/.test(by("lunch").sub) && by("lunch").sub.includes(`ideal ${fmt(idealOf("lunch", "uk"))} · usual 886`) && by("lunch").mark, JSON.stringify(by("lunch")));
+await dev.eval(`document.querySelector('#dc-meal [data-split="it"]').click()`); await sleep(300);
+r = await rows();
+t.check("the Italian guide puts lunch at 40%", by("lunch").sub.includes(`ideal ${fmt(idealOf("lunch", "it"))}`) && (await dev.eval(`document.querySelector('#dc-meal [data-split="it"]').getAttribute("aria-checked")`)) === "true", JSON.stringify(by("lunch")));
+t.check("and it is saved", (await dev.eval(`JSON.parse(localStorage.getItem("insulinBuddy.v2")).settings.calories.mealSplit`)) === "it");
+await dev.eval(`document.querySelector('#dc-meal [data-split="uk"]').click()`); await sleep(300);
+r = await rows();
 t.check("every-day extras apart (Flat white)", /Flat white/.test(await dev.eval(`document.querySelector(".dcm-row--aside") ? document.querySelector(".dcm-row--aside").textContent : ""`)));
 if (SHOTS) await dev.shot(`${SHOTS}/kcal-by-meal-${tag}.png`);
 await dev.eval(`document.querySelector('[data-dcview="kind"]').click()`); await sleep(200);

@@ -3744,3 +3744,8 @@ button.fd-chip[aria-checked="true"] { border-color: var(--acc-1); background: co
 .dcm-row.is-empty .dcm-name, .dcm-row.is-empty .dcm-kcal { color: var(--ink-soft); }
 .dcm-row--aside { border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .dcm-fill { transition: none; } }
+/* 2.121.0: the ideal for each meal, a soft band behind the fill */
+.dcm-ideal { position: absolute; left: 0; top: -2px; bottom: -2px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--green) 22%, transparent); box-shadow: inset -2px 0 0 color-mix(in srgb, var(--green) 70%, transparent); }
+.dcm-fill { z-index: 1; }
+.dcm-usual { z-index: 2; }
+.dcm-split { display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--space-xs); margin: var(--space-xs) 0 0; font-size: var(--fs-s); color: var(--ink-soft); font-weight: 600; }

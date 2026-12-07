@@ -5,6 +5,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.121.0",
+    date: "2026-12-07",
+    summary: "Today's calories by meal now shows the ideal for each meal, a share of what you need today following the UK or Italian guidance.",
+    changes: [
+      "Each meal's bar has a shaded part for its ideal: a share of the calories you need today (the same figure as the calories bar, so a day with more activity gives bigger meals)",
+      "UK guide (default): breakfast 20%, lunch 30%, dinner 30%, and 20% for snacks (5% morning, 10% afternoon, 5% evening), the split behind the 400-600-600 rule. Italian guide: colazione 20%, spuntino 5%, pranzo 40%, merenda 5%, cena 30%. Switch with the two chips under the meals",
+      "Each meal now says how far it is from its ideal (amber when well over), with its usual still shown beside it"
+    ]
+  },
+  {
     version: "2.120.0",
     date: "2026-12-07",
     summary: "Today's calories can now be read by meal, with the snacks split into morning, afternoon and evening, each against its usual.",
