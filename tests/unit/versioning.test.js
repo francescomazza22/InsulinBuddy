@@ -43,3 +43,14 @@ test("sw.js CACHE_VERSION and package.json match the newest release", () => {
   assert.equal(sw && sw[1], versions[0], "sw.js CACHE_VERSION");
   assert.equal(pkg.version, versions[0], "package.json version");
 });
+
+// 2.117.0: every release carries the day it went out (Francesco: "Add date to each version?"). Dates of releases before
+// the 2 Dec 2026 renumbering come from git under their old numbers (docs/VERSION-MAP.md).
+test("every release has a real date (YYYY-MM-DD), never later than a newer release", () => {
+  for (const c of CHANGELOG) {
+    assert.match(c.date || "", /^2\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, `${c.version}: date`);
+    const [y, m, d] = c.date.split("-").map(Number), dt = new Date(y, m - 1, d);
+    assert.ok(dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d, `${c.version}: ${c.date} is not a real day`);
+  }
+  for (let i = 0; i < CHANGELOG.length - 1; i++) assert.ok(CHANGELOG[i + 1].date <= CHANGELOG[i].date, `${CHANGELOG[i + 1].version} (${CHANGELOG[i + 1].date}) is after ${CHANGELOG[i].version} (${CHANGELOG[i].date})`);
+});

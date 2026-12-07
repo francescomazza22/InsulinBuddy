@@ -6819,9 +6819,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   });
 
 
+  // 2.117.0: "7 Dec 2026" from a release's YYYY-MM-DD (read as a calendar day, so no time zone can move it)
+  function releaseDate(d) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || "");
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  }
   function renderVersionCard() {
     const latest = CHANGELOG[0];
-    el("version-badge-text").innerHTML = `v${latest.version} <svg viewBox="0 0 24 24" fill="none" width="14" height="14"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    el("version-badge-text").innerHTML = `v${latest.version}${latest.date ? ` \u00b7 ${releaseDate(latest.date)}` : ""} <svg viewBox="0 0 24 24" fill="none" width="14" height="14"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     el("version-summary-text").textContent = `${latest.summary} Tap to see what's changed.`;
   }
   bind("btn-open-changelog", "click", openChangelogSheet);
@@ -6842,6 +6847,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
           <div class="changelog-entry">
             <div class="changelog-entry__head">
               <span class="changelog-entry__version">v${entry.version}</span>
+              ${entry.date ? `<time class="changelog-entry__date" datetime="${entry.date}">${releaseDate(entry.date)}</time>` : ""}
               ${i === 0 ? '<span class="changelog-entry__current">Current</span>' : ""}
             </div>
             <ul class="changelog-entry__list">

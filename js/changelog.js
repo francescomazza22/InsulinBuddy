@@ -1,10 +1,21 @@
-// What changed in each release, newest first. The Settings version card is always drawn from CHANGELOG[0], so the badge and the
+// What changed in each release, newest first. Each has the day it was released (`date`, YYYY-MM-DD, 2.117.0; older dates
+// come from git, under the old numbers for releases before the 2 Dec 2026 renumbering). The Settings version card is always drawn from CHANGELOG[0], so the badge and the
 // summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 // Numbering: docs/VERSIONING.md (MAJOR.MINOR.PATCH). Released numbers are never changed or reused; tests/unit/versioning.test.js
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.117.0",
+    date: "2026-12-07",
+    summary: "Every version in What's changed now shows the day it was released.",
+    changes: [
+      "Settings > What's changed: each version has its release date next to it (for example v2.116.1 \u00b7 7 Dec 2026), and the version card shows today's version with its date",
+      "The dates come from the app's history; versions from before 25 Sep 2026 share the day the list of changes was started"
+    ]
+  },
+  {
     version: "2.116.1",
+    date: "2026-12-07",
     summary: "Ratio by time of day lays out properly on iPad and computer screens.",
     changes: [
       "On a wide screen each time range was squeezed into a narrow column on the left, with the verdict, figures and buttons out of line and a lot of empty space. Now each range reads across the card: name and verdict, then Set now \u2192 Ideal, then the explanation with the Change buttons under it, lined up row to row",
@@ -13,6 +24,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.116.0",
+    date: "2026-12-07",
     summary: "Copy one dosing profile into another, for example to put Bologna back to London's ratios.",
     changes: [
       "Each profile in Settings > Dosing > Dosing profiles has a \u201cCopy from\u2026\u201d button. It gives that profile the same time-based ratios, activity ratios and usual basal doses as another one; the name stays",
@@ -22,6 +34,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.115.0",
+    date: "2026-12-07",
     summary: "Dosing profiles: keep your London ratios and basal doses, and switch to a separate set in Bologna or when travelling.",
     changes: [
       "Settings > Dosing has a new Dosing profiles card. Tap \u201cSet up London and Bologna\u201d: both start as a copy of your settings now, with London in use",
@@ -34,6 +47,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.114.0",
+    date: "2026-12-06",
     summary: "Glucose opens faster and uses less battery and data; on the iPad and computer, the last 3 hours sit beside the dose.",
     changes: [
       "Your glucose history is now kept on the device. Before, every look at 30 days (Next 2 hours, Insights, Trends) downloaded about 20,000 readings again: 22 requests, each time the app opened and every 10 minutes on the Now tab. Now only the readings added since the last look are fetched, usually one small request. The full window is still downloaded once a day, so nothing can drift",
@@ -44,6 +58,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.113.2",
+    date: "2026-12-05",
     summary: "Trends checked end to end: every tile, chip and card now follows the same rules.",
     changes: [
       "Tapping a day on the Daily carbs chart now says how much of it was a best guess (\u2248 X g a guess). It never did: the Trends screen added up the days with its own copy of the maths, which had fallen behind",
@@ -54,6 +69,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.113.1",
+    date: "2026-12-05",
     summary: "Trends: the Without activity / Near activity / All meals chips now change Carbs per unit.",
     changes: [
       "Tapping Without activity, Near activity or All meals in Insights > Trends seemed to do nothing, because the tiles right under the chips always used every meal; the choice only reached the ratio and glucose cards further down, and the tiles were not even redrawn. Carbs per unit now follows the chip (as it already did for best-guess carbs), the tiles are redrawn on every tap, and the line under them says which meals carbs per unit used. Daily carbs, daily dose, corrections and lows are day totals, so they still count every meal.",
@@ -62,6 +78,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.113.0",
+    date: "2026-12-05",
     summary: "Food icons redrawn in one calm, Apple-like style, with 12 new fruit.",
     changes: [
       "Every food icon is redrawn to the same rules: one line weight, the same size, rounded ends and a soft fill inside the main shape, in the manner of Apple's own symbols",
@@ -73,6 +90,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.112.0",
+    date: "2026-12-05",
     summary: "Choose the icon for any food or recipe yourself.",
     changes: [
       "Settings > Library: Edit a food or a recipe and tap the new Icon row under the name. Pick any of the 44 icons, or Automatic to go back to the one chosen from the name or category",
@@ -83,6 +101,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.111.0",
+    date: "2026-12-05",
     summary: "A daily extra can skip a meal that has a food taking its place: no mozzarella on a pasta lunch.",
     changes: [
       "Settings > Calories > Daily extras: an extra that goes with meals has a new \u201cNot with\u201d row. Add the foods that replace it (for example Pasta for the mozzarella at lunch), by typing or by tapping one of the foods you have most often in those meals",
@@ -94,6 +113,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.110.0",
+    date: "2026-12-05",
     summary: "A meal followed by sport is now noticed afterwards and counted as a Sport meal.",
     changes: [
       "When you log a meal at your everyday ratio and a workout starts within 3 hours (from 15 min before), the meal gets a teal \u201cSport\u201d tag in the log. Workouts imported from Apple Health later count too",
@@ -105,6 +125,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.109.0",
+    date: "2026-12-05",
     summary: "Groundwork for a real iPhone app. Nothing changes on the web.",
     changes: [
       "The app can now run inside a real iPhone app built on a Mac. There it writes your doses and carbs straight to Apple Health (no Shortcut), after-meal reminders arrive even with the app closed, and exports open the share sheet. The steps are in docs/IOS-PORT.md",
@@ -115,6 +136,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.108.0",
+    date: "2026-12-05",
     summary: "Log your basal in one tap from the Calculator.",
     changes: [
       "From about an hour before your usual time, the Calculator shows \"Evening basal · Levemir · due about 22:30\" with a Log 17u button. Your usual time is worked out from when you have logged that dose over the last two weeks",
@@ -125,6 +147,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.107.0",
+    date: "2026-12-04",
     summary: "Log basal fits a phone screen, with no keyboard in the way.",
     changes: [
       "Log basal no longer opens the keyboard when your usual or last dose is already filled in, so the whole sheet shows and − / + or Log dose is one tap. Tap the number to type a different dose. An empty dose box still gets the cursor",
@@ -134,6 +157,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.106.0",
+    date: "2026-12-03",
     summary: "Food icons, and the same tidy look for every food list.",
     changes: [
       "Every food and recipe now has a small icon for what it is instead of its first letter: bread, pasta, rice, fruit, cheese, fish, wine, cake and so on, picked from the name in English or Italian (or from its category when the name gives no clue)",
@@ -143,6 +167,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.105.0",
+    date: "2026-12-03",
     summary: "A fresh look for the Calculator's food search and list.",
     changes: [
       "Calculator: the search bar is a rounded glass bar with a magnifier, and Browse a round button beside it. Grams and + take the same rounded shape once a food is picked",
@@ -152,6 +177,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.104.1",
+    date: "2026-12-03",
     summary: "A quieter \"Not sure of the carbs\" tick.",
     changes: [
       "Calculator: the tick is now a small single line under the dose, a thin circle and soft text, with no panel behind it. It brightens when ticked, and the carbs pill still shows \u2248. It is just as easy to tap",
@@ -159,6 +185,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.104.0",
+    date: "2026-12-03",
     summary: "Log a meal with its carbs marked as a best guess.",
     changes: [
       "Calculator: a new \"Not sure of the carbs\" tick under the dose, once there is food. Tick it when you don't really know the carbs or how much you ate (a shared dish, food you can't look up). The dose is worked out exactly as before; the meal is just marked, and the carbs show as \u224852g",
@@ -171,6 +198,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.103.2",
+    date: "2026-12-03",
     summary: "A tidier layout on a big computer screen.",
     changes: [
       "Plain text on a big computer screen was still at iPad size (up to 20px) next to the smaller 14px labels; it now matches them everywhere",
@@ -183,6 +211,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.103.1",
+    date: "2026-12-03",
     summary: "A computer with a touchscreen now gets the smaller computer layout.",
     changes: [
       "On a Windows laptop with a touchscreen the app used the large iPad-size layout, so everything looked too big on the screen. It now picks the computer layout (smaller text, tighter rows, hover actions) whenever the main pointer is a mouse or touchpad",
@@ -192,6 +221,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.103.0",
+    date: "2026-12-02",
     summary: "Ratio by time of day, easier to read, and a ratio can be changed from it.",
     changes: [
       "Each time range now shows what's set now next to the ideal ratio, in two boxes with an arrow, and says in words what it means: Less insulin needed, More insulin needed, About right, Too few meals or No meals",
@@ -202,6 +232,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.102.0",
+    date: "2026-12-02",
     summary: "Icons and colours across the app.",
     changes: [
       "Every card in Insights and in Settings > Data, Calories and General now has a small coloured icon, like the Dosing sections. The colours mean the same everywhere: carbs green, insulin blue, basal indigo, meals and ratios orange, glucose purple, activity teal, Apple Health pink",
@@ -214,6 +245,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.101.0",
+    date: "2026-12-02",
     summary: "Next prescription: when to ask for more, to keep 3 months.",
     changes: [
       "Settings > Dosing > Needles, pens and sensors now has Next prescription: the date to ask for more of each thing so you always have at least 3 months, and how much to ask for (needles in whole boxes of 100)",
@@ -224,6 +256,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.100.6",
+    date: "2026-12-02",
     summary: "Every version renumbered to one rule.",
     changes: [
       "Every release since 1.0.0 now has the number the rule gives it: minor for something new, patch for fixes and adjustments. 40 releases that only fixed or adjusted things became patches, and 12 that added something became minor releases",
@@ -232,6 +265,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.100.5",
+    date: "2026-12-02",
     summary: "Version numbers checked.",
     changes: [
       "The list of changes had lost the note for 2.71.1 (the release 2.71.2 undid). It's back, so every version from 1.0.0 to now is listed",
@@ -240,6 +274,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.100.4",
+    date: "2026-12-02",
     summary: "The glucose pill always matches the glucose screen.",
     changes: [
       "The glucose pill on the Calculator now updates as soon as any screen gets a new reading. Before, it could still show an old reading (168 ↑) while the glucose screen it opens showed the current one (76)",
@@ -249,6 +284,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.100.3",
+    date: "2026-12-01",
     summary: "Sensors in FreeStyle Libre yellow.",
     changes: [
       "Sensors now use the FreeStyle Libre yellow everywhere: the Glucose sensor section, the dial showing the time left, and the sensors in your boxes. Icons on the yellow are dark so they stay readable",
@@ -257,6 +293,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.100.2",
+    date: "2026-12-01",
     summary: "Pens in their makers' colours.",
     changes: [
       "The bolus pen picture is now NovoRapid's colours: the dark Novo blue pen with orange. The basal pen follows the insulin set in Basal insulin: Levemir is Novo blue with green, and Lantus is grey with purple (colours from the makers' leaflets). Any other basal insulin keeps the purple",
@@ -266,6 +303,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.100.1",
+    date: "2026-12-01",
     summary: "Full-width Dosing sections and redone activity ratios.",
     changes: [
       "Settings > Dosing: the coloured line down the side of each open section is gone, so cards use the full width again. The open section's header is now tinted in its colour and each card in it has a thin coloured edge along the top",
@@ -275,6 +313,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.100.0",
+    date: "2026-12-01",
     summary: "Time-based ratios, redrawn as a 24-hour dial.",
     changes: [
       "Settings > Dosing > Time-based ratios now opens with a 24-hour clock: each range is an arc in its colour (midnight at the top, 06 on the right, 12 at the bottom, 18 on the left), the hand shows now, and the middle shows the ratio in use. Beside it: the range in use, until when, and the one that comes next",
@@ -286,6 +325,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.99.0",
+    date: "2026-12-01",
     summary: "Your supplies, redrawn: one colour and icon per type, boxes in batches with a calendar for the expiry.",
     changes: [
       "Each type keeps one colour and one icon everywhere: needles green, bolus pens blue, basal pens purple, your sensors teal and backup sensors orange",
@@ -298,6 +338,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.98.0",
+    date: "2026-12-01",
     summary: "Libre 2 and Libre 3 last 15 days, and another sensor type is kept as a backup.",
     changes: [
       "FreeStyle Libre 2 and Libre 3 now last 15 days (they were 14). Your sensor's days left, the dial and the warnings use the new length straight away",
@@ -308,6 +349,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.97.0",
+    date: "2026-12-01",
     summary: "Needles can be kept as whole boxes instead of counted per injection.",
     changes: [
       "New switch in Settings > Dosing > Needles, pens and sensors: Count a needle for each injection. Off, your needles are kept as whole boxes (\"14 boxes\") and injections don't take one each; when you open a box, throw it away under Boxes with the bin",
@@ -318,6 +360,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.96.0",
+    date: "2026-12-01",
     summary: "The sensor's start is found by itself, from Nightscout or from your readings.",
     changes: [
       "With Track my sensor on, Insulin Buddy looks in Nightscout for the latest \"Sensor Change\" or \"Sensor Start\" (what Nightscout's sensor age uses). A newer one than the start you have is used straight away, with one spare sensor of your type taken from the supplies, and an Undo",
@@ -328,6 +371,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.95.0",
+    date: "2026-12-01",
     summary: "Track your glucose sensor: days left on the one you wear, and spare sensors in stock.",
     changes: [
       "New in Settings > Dosing > Glucose sensor: switch on Track my sensor, pick the sensor (FreeStyle Libre 3 or Libre 2, 14 days; Dexcom G7, 10 days plus 12 hours of grace; Dexcom G6; Simplera; or Other with its own number of days) and when it started. A dial shows the time left, one tick per day: teal, amber in its last day or grace period, red once it has ended",
@@ -340,6 +384,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.94.0",
+    date: "2026-12-01",
     summary: "Your boxes, drawn: grouped by type, in colour, one pen per pen.",
     changes: [
       "Tapping a place now shows its boxes grouped by type, each in its own colour: needles green, bolus pens blue, basal pens purple (a second basal insulin pink, so Levemir and Lantus stay apart). A strip at the top gives the totals, and each group says how many it holds and in how many boxes",
@@ -350,6 +395,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.93.1",
+    date: "2026-12-01",
     summary: "No more priming shot in the pen counts.",
     changes: [
       "The pens no longer take a priming (safety) shot off with each injection: units left are just the pen size minus the doses you log. The Priming setting is gone from both pens",
@@ -359,6 +405,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.93.0",
+    date: "2026-11-30",
     summary: "See your pens: a drawn insulin pen fills to what's left, and Dosing moves a little.",
     changes: [
       "In Settings > Dosing > Insulin pens, each tracked pen is drawn as an insulin pen whose window holds what's left of a full pen: blue for bolus, purple for basal, amber when it's running low, red when it's probably empty. The level glides to its new value when it changes",
@@ -369,6 +416,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.92.2",
+    date: "2026-11-30",
     summary: "Switches fill their space on the iPad and PC.",
     changes: [
       "On wide screens every switch (I'm in, Doses a day, Layout, Foods / Recipes, the Settings and Insights tabs, the date ranges) now spans the full width of its card or page. They used to stop at a fixed width and leave a gap",
@@ -378,6 +426,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.92.1",
+    date: "2026-11-30",
     summary: "Settings > Dosing is easier to find your way around.",
     changes: [
       "Dosing is now five sections, each with a coloured icon: Meal and correction insulin (orange), Basal insulin (purple), Insulin pens (blue), Needles and spare pens (green) and Reminders (red)",
@@ -390,6 +439,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.92.0",
+    date: "2026-11-30",
     summary: "When a pen is nearly finished, start a new one and choose which box it comes from.",
     changes: [
       "When your bolus or basal pen is running low, the Calculator now says \"running low: start a new one\", with a Start new pen button",
@@ -400,6 +450,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.91.0",
+    date: "2026-11-30",
     summary: "Keep track of your needles and spare pens, in London, Bologna and a travel kit.",
     changes: [
       "New in Settings > Dosing > Needles and spare pens: switch on Track my supplies, then Add a box for each box you have: needles, bolus pens or basal pens (with which insulin), how many are in it, its expiry date and where it is",
@@ -413,6 +464,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.90.0",
+    date: "2026-11-30",
     summary: "Choose your basal insulin, and whether you take it twice or once a day.",
     changes: [
       "New in Settings > Dosing > Basal insulin and schedule: pick the insulin (Levemir, Lantus, Abasaglar, Semglee, Toujeo, Tresiba, Humulin I, Insulatard, or Other with your own name), Twice a day or Once a day, and for once a day whether it's in the morning or the evening. Change it on the day you switch",
@@ -426,6 +478,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.89.1",
+    date: "2026-11-30",
     summary: "The six new backgrounds, redesigned.",
     changes: [
       "Contours is now a proper topographic map: calm folded terrain, lines shading from one theme color to the other as the ground rises, every fifth line heavier",
@@ -440,6 +493,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.89.0",
+    date: "2026-11-29",
     summary: "The new backgrounds are smaller, and can be plain grey.",
     changes: [
       "Contours, Pebbles, Shapes, Glow, Terrazzo and Halftone are drawn about a third smaller at every size. The old Small is roughly the new Medium",
@@ -449,6 +503,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.88.0",
+    date: "2026-11-29",
     summary: "Six new abstract backgrounds that match your theme.",
     changes: [
       "New in Settings > General > Background pattern: Contours (a faint topographic map), Pebbles (soft rounded stones), Shapes (calm circles, arcs and bars), Glow (a few soft washes of colour behind the frosted glass), Terrazzo (small stone chips) and Halftone (a dot screen that swells in slow waves)",
@@ -460,6 +515,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.87.0",
+    date: "2026-11-29",
     summary: "See how many units are left in your bolus and basal pens.",
     changes: [
       "New in Settings > Dosing > Insulin pens: switch on Track my bolus pen and/or Track my basal pen, choose the pen size (300, 450, 600 or 900 units, or another size) and the priming shot you do before each injection (2 units to start with)",
@@ -472,6 +528,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.86.1",
+    date: "2026-11-29",
     summary: "Both Apple Health options work side by side, each with its own Shortcut.",
     changes: [
       "After every dose: back to sending one entry to the Shortcut \"Insulin Buddy to Health\", exactly as in 2.85.0, so the Shortcut you built keeps working unchanged",
@@ -481,6 +538,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.86.0",
+    date: "2026-11-29",
     summary: "Apple Health can now be sent once a day, when you log the evening basal.",
     changes: [
       "Settings > Apple Health has a choice for this device: Off, Once a day (evening basal), or After every dose",
@@ -492,6 +550,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.85.0",
+    date: "2026-11-28",
     summary: "Doses and carbs can go to Apple Health through a Shortcut, straight after logging.",
     changes: [
       "New in Settings: Apple Health > Send to Apple Health after logging (this device). Off by default, and only on the device where you switch it on",
@@ -502,6 +561,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.84.3",
+    date: "2026-11-28",
     summary: "The glass look is back, a little tidier.",
     changes: [
       "Undid 2.84.1's plain look: the dose card has its colour gradient and sheen again, and cards, the tab bar, switches and sheets are frosted glass again",
@@ -513,6 +573,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.84.2",
+    date: "2026-11-28",
     summary: "Opens much faster: straight onto what's on this device, then catches up with the cloud.",
     changes: [
       "Opening used to wait for three things in a row before showing anything: a sign-in check with the server, downloading your whole account copy, and sometimes uploading it back. On mobile data that was 2 to 4 seconds behind the Loading screen. Now the Calculator opens at once on the copy saved on this device, and the cloud copy is merged in a moment later (meals from your other devices appear then)",
@@ -523,6 +584,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.84.1",
+    date: "2026-11-28",
     summary: "A plainer, calmer look: fewer machine-made tells.",
     changes: [
       "The dose card is one solid colour: no gradient, sheen or coloured glow underneath",
@@ -535,6 +597,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.84.0",
+    date: "2026-11-28",
     summary: "A welcome and setup guide the first time the app opens on a new device.",
     changes: [
       "A new device now opens on a welcome screen that says what the app does, then walks through setting it up: create an account or sign in, turn on two-step sign-in, your dosing, Nightscout and Apple Health, and the look. On an iPad or PC the steps are listed down the side",
@@ -545,6 +608,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.83.9",
+    date: "2026-11-27",
     summary: "Fixes from a full check-up: ratio cards and protein from extras.",
     changes: [
       "Ratio by time of day: a meal saved at a ratio with no bracket name showed an \"Unnamed\" row saying \"no meals\" and was left out of the totals. It is now counted in that row",
@@ -555,6 +619,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.83.8",
+    date: "2026-11-27",
     summary: "Short rides no longer hide your meals from the ratio card.",
     changes: [
       "Ratio by time of day showed Morning, Evening and Night as \"no meals\" because the default Without activity choice left out every meal near ANY logged activity, and your short commute rides sit beside nearly every morning and evening meal. A meal now counts as near activity only if it is near a workout: moderate or hard, 30 minutes or more (pieces within 15 minutes of each other, such as a hard 23 min then a moderate 25 min from Apple Health, join into one workout). Light activity and short rides no longer count. On your last 31 days this changes Morning from 27 of 27 meals hidden to 1, and Evening from 17 of 19 to 4",
@@ -564,6 +629,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.83.7",
+    date: "2026-11-27",
     summary: "One Ratio by time of day card; the activity choice moves to the top.",
     changes: [
       "Average ratio by time of day and Ideal ratio by time of day said the same thing twice, and could disagree (one counted every meal, the other left out meals near an activity). They are now one card, Ratio by time of day: each row shows the ideal ratio, then what you used on average (with its range) and how many meals were followed by a low or a correction. Both bars and the Set now tick are on one line",
@@ -572,6 +638,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.83.6",
+    date: "2026-11-27",
     summary: "Ideal ratio: Sport now shows, and \"was\" is spelled out.",
     changes: [
       "Ideal ratio by time of day always said \"no meals\" for Sport. The default \"Without activity\" switch leaves out every meal near a logged activity, and a Sport-ratio meal always is. Meals eaten at an activity ratio are now always included (other meals near activity are still left out, as the note says)",
@@ -580,6 +647,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.83.5",
+    date: "2026-11-16",
     summary: "− and + stay beside the dose number.",
     changes: [
       "− and + could drop onto their own line under the number and stay there (a moment when the screen was narrower, such as coming back to the app, decided it for good). They now go back beside the number by themselves as soon as there is room"
@@ -587,6 +655,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.83.4",
+    date: "2026-11-16",
     summary: "The Adjust button is gone: − and + beside the dose do it.",
     changes: [
       "Correction, Treating a Low and Eating Out now share one row (words only on a phone, so nothing gets squeezed)",
@@ -595,6 +664,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.83.3",
+    date: "2026-11-16",
     summary: "Correction: a calmer Calculator.",
     changes: [
       "Picking Correction, Treating a low or Eating out folds the row of four buttons away, like a menu; the chip says what is on, and a tap on it shows the buttons again",
@@ -604,6 +674,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.83.2",
+    date: "2026-11-16",
     summary: "Treating a low switches on again at a new low; an old glucose no longer drives a correction.",
     changes: [
       "The glucose in the Correction box is cleared once it is more than 30 minutes old (it was kept with the rest of an unlogged meal, so reopening the app hours later still worked out a correction from it). A note says so; fetch or type the current one",
@@ -613,6 +684,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.83.1",
+    date: "2026-11-16",
     summary: "Treating a low: a calmer Calculator.",
     changes: [
       "When Treating a low switches on by itself at a low, the Correction / Treating a low / Eating out / Adjust buttons stay folded away (tap the amber chip to see them)",
@@ -621,6 +693,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.83.0",
+    date: "2026-11-15",
     summary: "Merge meals: pick several logged meals and turn them into one.",
     changes: [
       "Insights > Meals: tap Select next to a day, pick the meals, then Merge",
@@ -632,6 +705,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.82.3",
+    date: "2026-11-15",
     summary: "Basal dose: − and + keep the keyboard up.",
     changes: [
       "Log basal insulin: the first tap on − or + no longer puts the keyboard away and drops the sheet to the bottom of the screen; the cursor stays in the dose"
@@ -639,6 +713,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.82.2",
+    date: "2026-11-13",
     summary: "A layout made for a mouse on your computer; iPhone and iPad stay as they are.",
     changes: [
       "On a computer with a mouse (Chrome on Windows, say) text is a notch smaller and buttons, fields and chips are tighter, so more fits on screen",
@@ -650,6 +725,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.82.1",
+    date: "2026-11-11",
     summary: "Saving a food from Missing figures now shows what it did; 0 is kept.",
     changes: [
       "A 0 typed for calories, fat, protein or salt is now saved as 0 (it was saved as blank, so the food stayed on the missing list)",
@@ -659,6 +735,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.82.0",
+    date: "2026-11-11",
     summary: "Missing figures: one place to see what can't be counted.",
     changes: [
       "New Missing figures panel, opened from \u201cCheck missing figures\u201d on the nutrients card in Trends or in Today's calories",
@@ -669,6 +746,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.81.0",
+    date: "2026-11-11",
     summary: "Protein, carbs, fat and salt against a daily guide.",
     changes: [
       "Insights > Trends has a new card with your daily averages of protein, carbs, fat and salt, each marked lower, about right or higher than the guide (salt: within or above a 6 g maximum)",
@@ -678,6 +756,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.80.2",
+    date: "2026-11-11",
     summary: "Daily extras take far less space: one line each, tap to change.",
     changes: [
       "Settings > Calories > Daily extras: each extra is now one line with its amount, when it counts and its calories; tap it to open the editor underneath",
@@ -688,6 +767,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.80.1",
+    date: "2026-11-11",
     summary: "Treating a low switches itself off again once the low is over.",
     changes: [
       "Fixed: after switching on by itself at a low, Treating a low stayed on, so the app could open on it hours later at 145 mg/dL",
@@ -697,6 +777,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.80.0",
+    date: "2026-11-09",
     summary: "Food searches find English or Italian names, with or without accents.",
     changes: [
       "\u201cWine\u201d now finds \u201cVino Bianco e Rosso\u201d (and \u201cbread\u201d finds Pane, \u201ccheese\u201d Mozzarella, \u201ccaffe\u201d Caff\u00e8\u2026), already while you type",
@@ -706,6 +787,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.79.0",
+    date: "2026-11-09",
     summary: "Tap the calories bar for everything counted today.",
     changes: [
       "Today's calories lists each meal with its foods and kcal (eating out shows how its figure was reached), your extras (whole, a share so far, or waiting for their meal), meals logged for later, and how today's need is worked out (resting, everyday moving, each activity)",
@@ -715,6 +797,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.78.3",
+    date: "2026-11-09",
     summary: "At a low, Treating a low now switches on by itself, so no insulin is worked out for the carbs.",
     changes: [
       "Before, the amber \u201cTreating a low\u201d chip was only an offer but looked switched on, so food added during a low still got an insulin dose",
@@ -725,6 +808,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.78.2",
+    date: "2026-11-08",
     summary: "Meals logged for later count in your calories only once their time has passed.",
     changes: [
       "A meal saved with a time later today isn't added to the calories bar or Trends until then, and doesn't bring in its meal extras early. The same goes for an activity logged ahead",
@@ -734,6 +818,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.78.1",
+    date: "2026-11-08",
     summary: "Fix: Treating a low stays on when the app finishes signing in late, so fast carbs are never given an insulin dose.",
     changes: [
       "If sign-in finished a few seconds after the app opened, Treating a low switched on before any carbs were added was quietly dropped while its button still looked on. Adding fast carbs then offered an insulin dose (\u201cLog 1.0 u \u00b7 15g carbs\u201d)",
@@ -742,6 +827,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.78.0",
+    date: "2026-11-08",
     summary: "Daily extras can be set to some days of the week.",
     changes: [
       "In Settings > Calories, each extra has day chips (Mo\u2013Su) under the meal chips. None picked = every day; otherwise it only counts on those days (say mozzarella on weekdays)",
@@ -751,6 +837,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.77.0",
+    date: "2026-11-08",
     summary: "The Meal chip offers Treating a low or Correction when your glucose is low or high.",
     changes: [
       "With a Nightscout reading from the last 15 minutes under 70 mg/dL, the chip beside the dose reads \u201cTreating a low\u201d (in amber). One tap turns it on, with the quick-add carbs ready",
@@ -761,6 +848,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.76.0",
+    date: "2026-11-08",
     summary: "Log the calories of an eating-out meal when you know them.",
     changes: [
       "With Eating Out on, the Calculator has \u201cCalories, if you know them\u201d under the dose. Empty, it shows the estimate from the insulin (e.g. \u2248 640 estimated); typed, your figure is used instead",
@@ -770,6 +858,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.75.0",
+    date: "2026-11-08",
     summary: "A daily extra can go with several meals, its amount split between them.",
     changes: [
       "In Settings > Calories, each extra has meal chips (Breakfast, Lunch, Dinner, Snack) instead of one choice. None picked = every day, as before",
@@ -779,6 +868,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.74.0",
+    date: "2026-11-08",
     summary: "Daily extras can go with a meal: mozzarella with lunch counts only on days you log lunch.",
     changes: [
       "Each daily extra in Settings > Calories has \u201cCounted\u201d: Every day (as before), or with breakfast, lunch, dinner or snack",
@@ -788,6 +878,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.73.3",
+    date: "2026-11-07",
     summary: "Meals log on iPad and computer: one tidy list instead of a jumble of cards.",
     changes: [
       "On a large screen the log is now one list, newest first, reading straight down, instead of three or four cards side by side",
@@ -799,6 +890,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.73.2",
+    date: "2026-11-07",
     summary: "iPad landscape and computer screens: tidier Insights and smoother resizing.",
     changes: [
       "Trends: Daily carbs and Daily insulin dose sit side by side again (the Calories card had pushed the dose chart down to a row of its own)",
@@ -810,6 +902,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.73.1",
+    date: "2026-11-07",
     summary: "Vibrant themes: three clearly different ones instead of six look-alikes.",
     changes: [
       "The Vibrant group is now Purple & Orange, Blue & Green and Indigo & Pink, each jumping across the colour wheel so they no longer look alike",
@@ -819,6 +912,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.73.0",
+    date: "2026-11-07",
     summary: "Six new vibrant colour themes, readable by day and by night.",
     changes: [
       "Settings > General > Color theme has a new Vibrant group: Orange & Pink, Red & Purple, Pink & Red, Indigo & Purple, Indigo & Pink and Cyan & Indigo, each built from two different Apple colours. Your current theme is unchanged",
@@ -828,6 +922,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.72.0",
+    date: "2026-11-06",
     summary: "Extras: add something just for one day, and fix past days from Trends.",
     changes: [
       "In Today's extras, \u201c+ Add something today\u201d picks a food from your library for that day only (say a biscuit), without adding it to your usual list. \u2212 at 1 removes it",
@@ -837,6 +932,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.71.2",
+    date: "2026-11-06",
     summary: "Today's extras are back.",
     changes: [
       "2.71.1 removed the per-day extras by mistake. They're restored as they were: tap the calories bar to change today's amounts",
@@ -845,6 +941,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.71.1",
+    date: "2026-11-06",
     summary: "Daily extras are simple again: one usual list, added every day. (Undone by 2.71.2.)",
     changes: [
       "The per-day Today's extras sheet is gone: your usual amounts in Settings > Calories are added to every day you log a meal",
@@ -855,6 +952,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.71.0",
+    date: "2026-11-06",
     summary: "Add daily extras straight from your food library.",
     changes: [
       "Settings > Calories > Daily extras has a new \u201c+ From your library\u201d button. Search your foods and recipes, pick one and say how much one serving is (it suggests the amount you logged last time); the calories are filled in for you",
@@ -864,6 +962,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.70.0",
+    date: "2026-11-06",
     summary: "Settings that decide a dose can no longer change behind your back.",
     changes: [
       "If another device changes a ratio, your target, correction factor, max dose, usual basal or the Nightscout link, this device tells you what changed the moment it syncs (for example \"Target: 165 \u2192 150 mg/dL\"), with a button to check Settings > Dosing",
@@ -872,6 +971,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.69.1",
+    date: "2026-11-06",
     summary: "Signing in on a new device now brings in all your settings, Nightscout included, and can never reset them.",
     changes: [
       "On 6 Nov a device signing in for the first time replaced your settings in the cloud with its factory ones (ratios, target, max dose, usual basal, Nightscout link). Your real settings were put back the same afternoon",
@@ -882,6 +982,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.69.0",
+    date: "2026-11-05",
     summary: "Recipes now tell you when a food in them has changed in your Library, and offer to update.",
     changes: [
       "A recipe keeps its own copy of each ingredient's carbs and kcal. Until now, correcting a food in the Library left the recipes made with it on the old figures without saying so (your Banana Bread still had Farina at 90 g carbs per 100 g)",
@@ -895,6 +996,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.68.0",
+    date: "2026-11-05",
     summary: "\u2212 and + beside the dose: change it by hand in one tap.",
     changes: [
       "When there's a dose, \u2212 and + sit between the number and the Meal chip. Each tap changes the dose by your rounding step (0.5 u at most)",
@@ -906,6 +1008,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.67.0",
+    date: "2026-11-05",
     summary: "Recipes save as you go, and you can add extra insulin on top of the calculated dose.",
     changes: [
       "Recipes: every change is saved a moment after you make it, without pressing anything. The button is now Done, and closing says what was saved, with Undo",
@@ -918,6 +1021,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.66.0",
+    date: "2026-11-05",
     summary: "Change your daily extras day by day: tap the calories bar.",
     changes: [
       "Tapping the calories bar in the Calculator opens Today's extras. Each day starts at your usual amounts; use + and \u2212 to say what you actually had (say 2 flat whites today, no oil)",
@@ -927,6 +1031,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.65.1",
+    date: "2026-11-04",
     summary: "An opened meal in the log shows each food's calories.",
     changes: [
       "When you open a meal, the dose, carbs and kcal move to the top right, beside the meal name",
@@ -936,6 +1041,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.65.0",
+    date: "2026-11-04",
     summary: "Eating-out calories are now worked out from the insulin you took.",
     changes: [
       "Units \u00d7 that meal's ratio gives the carbs. Any corrections logged in the next 4 hours (until your next meal) are added at the same ratio. Each gram of carbs is 4 kcal, \u00d7 2 for the fat and protein in restaurant food. Your 4 Nov lunch: (14u + 3u) \u00d7 7.5 = 128 g \u2192 510 kcal \u2192 1,020 kcal",
@@ -946,6 +1052,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.64.6",
+    date: "2026-11-03",
     summary: "A calmer dose card with a bigger dose.",
     changes: [
       "The dose number is much larger",
@@ -956,6 +1063,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.64.5",
+    date: "2026-11-03",
     summary: "A tidier Calculator: more of the food list on screen, and the Log button says what it will log.",
     changes: [
       "Correction, Treating a low and Eating out now sit behind one chip next to the ratio (it reads \u201cMeal\u201d, or what is on). It opens by itself when one of them is on",
@@ -968,6 +1076,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.64.4",
+    date: "2026-11-03",
     summary: "With a long meal, the food search no longer hides under the keyboard.",
     changes: [
       "While you type in the food search or the amount box, a meal with two or more foods folds to one line (\u201c5 foods \u00b7 221g carbs\u201d) and the search moves up, with the matches above the keyboard",
@@ -977,6 +1086,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.64.3",
+    date: "2026-11-03",
     summary: "Settings reorganised: Dosing, Library, Calories, Data, General.",
     changes: [
       "Calories has its own tab next to Library, with two cards: Your details (body, everyday moving, eating out) and Daily extras",
@@ -987,6 +1097,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.64.2",
+    date: "2026-11-03",
     summary: "The calories bar says what's left, instead of \u201cneed\u201d.",
     changes: [
       "The right side now shows the calories left for food today (e.g. \u201c858 left\u201d), or how far over you are. It counts the meal you're building too",
@@ -995,6 +1106,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.64.1",
+    date: "2026-11-03",
     summary: "The calories bar now counts only the food you've logged today.",
     changes: [
       "It used to add the whole day's extras (oil, coffees, chocolate) from the first meal, so at lunch it showed 1,761 kcal when you'd logged 875",
@@ -1004,6 +1116,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.64.0",
+    date: "2026-11-03",
     summary: "A slim calories bar in the dose card, under the carbs one.",
     changes: [
       "It shows today's calories so far (food logged plus your daily extras) against what you need today, which includes any activity logged today. The meal you're building adds a lighter piece with +kcal",
@@ -1013,6 +1126,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.63.0",
+    date: "2026-11-03",
     summary: "Eating-out meals now count towards your calories, at a figure you set.",
     changes: [
       "Settings > Dosing > Calories has \u201cEating out, assumed per meal\u201d, starting at 900 kcal. Each eating-out meal counts that much, so those days are full bars and join the averages",
@@ -1022,6 +1136,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.62.2",
+    date: "2026-11-03",
     summary: "The Calories card now shows each day's balance at a glance.",
     changes: [
       "Each bar is what you ate minus what you needed: up (orange) when you ate more, down (teal) when you ate less, so you no longer compare bars against floating marks",
@@ -1032,6 +1147,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.62.1",
+    date: "2026-11-03",
     summary: "Daily extras boxes no longer stretch when you tap them.",
     changes: [
       "In Settings > Dosing > Calories, tapping a filled box in a daily extra (A day, Unit, kcal each) made it twice as tall once the clear \u00d7 appeared. It now stays the same size",
@@ -1040,6 +1156,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.62.0",
+    date: "2026-11-03",
     summary: "A Calories card in Insights > Trends: what you ate each day against what you needed.",
     changes: [
       "Each day shows the calories of the food you logged, plus your daily extras on top, against an estimate of what the day needed (the dark mark). Tap a day for the breakdown",
@@ -1050,6 +1167,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.61.4",
+    date: "2026-11-02",
     summary: "A tidier basal sheet, especially with the keyboard up after activity.",
     changes: [
       "The activity card is shorter: when it ended is the heading, what you did is one line, and Use sits beside the suggestion instead of under the buttons",
@@ -1059,6 +1177,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.61.3",
+    date: "2026-11-02",
     summary: "The black Home Screen icon is back.",
     changes: [
       "The Home Screen icon is the orange on black again. To see it, remove Insulin Buddy from the Home Screen and add it again from Safari (iOS keeps the icon it was added with)"
@@ -1066,6 +1185,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.61.2",
+    date: "2026-11-01",
     summary: "Fixes from a full check of the app: sharper charts on iPad and desktop, easier reading at night, and tidier details.",
     changes: [
       "On an iPad or computer the Daily pattern and Glucose after meals charts were stretched, with labels twice the normal size; they are now drawn to fit, with normal-size text",
@@ -1084,6 +1204,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.61.1",
+    date: "2026-10-30",
     summary: "The clinic report now follows dark mode on screen, like the doctor report.",
     changes: [
       "In dark mode the clinic report used to open as a bright white page; it is now black with light text, matching the doctor report and the rest of the app",
@@ -1093,6 +1214,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.61.0",
+    date: "2026-10-30",
     summary: "Usual basal doses: set your normal morning and evening basal, and logging basal starts from it.",
     changes: [
       "New in Settings > Dosing: \u201cUsual basal doses\u201d, one for the morning and one for the evening, with the daily total",
@@ -1104,6 +1226,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.60.1",
+    date: "2026-10-30",
     summary: "Edit sheet tidied: the glucose unit sits inside its box like \u201cunits\u201d does, and the title says what you're editing.",
     changes: [
       "\u201cmg/dL\u201d (or mmol/L) was squeezed against the right edge of the glucose box, larger and darker than \u201cunits\u201d above it; now they match",
@@ -1114,6 +1237,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.60.0",
+    date: "2026-10-30",
     summary: "Insights > Trends: new \u201cRatio over time\u201d chart, and every change to a ratio in Settings is now saved with its date.",
     changes: [
       "The chart shows the ratio each meal was dosed with, as a line per time range (Morning, Lunch\u2026) over the Trends period, from your whole log",
@@ -1124,6 +1248,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.59.1",
+    date: "2026-10-30",
     summary: "Apple Health workouts: calories are no longer counted twice when Health Webhook sends the same data twice.",
     changes: [
       "This morning's 10:02 ride was shown as 78 kcal and Hard; Apple Watch says 39 kcal, which is Moderate. Health Webhook had sent the same delivery twice and both copies were added up",
@@ -1133,6 +1258,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.59.0",
+    date: "2026-10-29",
     summary: "Calculator: a slim bar at the bottom of the dose card shows today's carbs against your average day.",
     changes: [
       "\u201cToday 90 g\u201d on the left, \u201cavg 180 g\u201d on the right, and a thin bar that fills as the day goes on",
@@ -1143,6 +1269,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.58.0",
+    date: "2026-10-29",
     summary: "Swap foods: change what you eat after dosing, and see how much of one food keeps the carbs matching your bolus.",
     changes: [
       "Open a meal in Insights > Meals and tap Swap foods. It shows the carbs your insulin covered",
@@ -1153,6 +1280,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.57.0",
+    date: "2026-10-29",
     summary: "The Now tab's insulin and carbs chart now shows both in glucose terms, so you can see which one is winning.",
     changes: [
       "\"Still on board\" replaces the old chart, which drew units of insulin and grams of carbs on two scales each stretched to fill the chart, so 4 u and 7 g looked about even",
@@ -1164,6 +1292,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.56.4",
+    date: "2026-10-28",
     summary: "Night mode: the glucose reading on the dose card is readable again when it's high or low.",
     changes: [
       "Above range it shows dark text on yellow, below range red text on white, in every theme (before, at night, the yellow and white were hidden and the dark text sat almost invisibly on the card)",
@@ -1172,6 +1301,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.56.3",
+    date: "2026-10-28",
     summary: "Glucose > Day opens at once instead of showing \u201cLoading\u2026\u201d.",
     changes: [
       "Today is drawn straight away from the readings the app already keeps on the phone, then quietly topped up",
@@ -1181,6 +1311,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.56.2",
+    date: "2026-10-28",
     summary: "Switching between Calculator, Insights and Settings, or between their tabs, now opens at the top.",
     changes: [
       "Before, the new screen opened as far down as you were on the one you left (from halfway down Settings, Insights opened halfway down)",
@@ -1190,6 +1321,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.56.1",
+    date: "2026-10-28",
     summary: "Basal after activity: a workout Apple Health splits into pieces now counts as one.",
     changes: [
       "Moderate and hard activities less than 15 minutes apart are added together as one workout, so a hard 25 min followed by a moderate 26 min counts as 51 min (before, each piece was checked on its own and was under your 30-minute minimum)",
@@ -1200,6 +1332,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.56.0",
+    date: "2026-10-28",
     summary: "When you log basal after exercise, Insulin Buddy can suggest your own reduced dose.",
     changes: [
       "New in Settings > Dosing: \u201cSuggest less basal after activity\u201d. Off until you turn it on and set the percentage (1\u201350%), the shortest activity that counts (30 min to start with) and how far back to look (60 min to start with)",
@@ -1211,6 +1344,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.55.0",
+    date: "2026-10-28",
     summary: "The Now tab's glucose projection is replaced by \"Next 2 hours\": a likely range built from what your own glucose did at similar moments.",
     changes: [
       "The old projected line worked glucose out from insulin and carbs. Tested on your last 30 days, it was further off than simply assuming no change (about 45 mg/dL wrong at 2 hours) and often showed lows or highs that didn't come",
@@ -1222,6 +1356,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.54.0",
+    date: "2026-10-28",
     summary: "Two-step sign-in, and a button to sign out your other devices (Settings > Sync > Sign-in security).",
     changes: [
       "Two-step sign-in (optional): turn it on and signing in also needs a 6-digit code from an authenticator app, such as the iPhone's Passwords app or Google Authenticator, so your password alone is no longer enough",
@@ -1233,6 +1368,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.53.2",
+    date: "2026-10-28",
     summary: "Tidy-up: the app no longer looks for the two old Nightscout functions you deleted from Supabase.",
     changes: [
       "Nightscout reads and writes go through the Supabase proxy, as they already did",
@@ -1242,6 +1378,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.53.1",
+    date: "2026-10-28",
     summary: "Glucose charts and statistics use your live readings, not a second, smoother copy that was mixed in.",
     changes: [
       "Nightscout (Gluroo) also sends a later copy of your sensor readings, every 5 minutes and without a trend arrow. It was being mixed in with the live readings, so lines zig-zagged and some real lows were averaged away",
@@ -1252,6 +1389,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.53.0",
+    date: "2026-10-28",
     summary: "The Calculator's food list puts what you usually eat at this time of day first.",
     changes: [
       "Foods and recipes are ordered by how many of your meals in the current time range (Morning, Lunch… from your ratio settings) included them, then by how often you use them overall",
@@ -1263,6 +1401,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.52.7",
+    date: "2026-10-27",
     summary: "Your theme colours are back as they were by day; at night they are the same colours, darker.",
     changes: [
       "By day every theme shows its original colours again, exactly as before 2.52.6 (the dose card, buttons, tabs and links)",
@@ -1274,6 +1413,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.52.6",
+    date: "2026-10-27",
     summary: "Everything is readable in every theme, day and night.",
     changes: [
       "The dose card was hard to read in several themes, worst at night (the yellow, green and cyan themes had white text at about 1.5:1). Its colours are now deeper versions of your theme, worked out so all its text passes the accessibility standard (WCAG AA), a bit deeper at night for less glare. The yellow theme becomes a warm amber: bright yellow can't carry white text",
@@ -1286,6 +1426,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.52.5",
+    date: "2026-10-27",
     summary: "Recipes in the food list show how many times you've used them.",
     changes: [
       "In the Calculator's food list a recipe used to show only \u201cRecipe\u201d where foods show how often they were used. It now shows its count too (for example 34\u00d7), next to a small bowl, in your theme's second colour so recipes still stand out from foods",
@@ -1295,6 +1436,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.52.4",
+    date: "2026-10-27",
     summary: "Second stress test: re-saving a meal in Edit Meal no longer changes its dose.",
     changes: [
       "Fixed: a meal logged in the Calculator could get a different dose when opened in Edit Meal and saved without changes. The Calculator works the dose out from the exact carbs (for example 22.49 g) while Edit Meal used the total rounded to 0.1 g (22.5 g); on a rounding boundary that is 2.0 u against 2.5 u. Edit Meal now uses the same exact carbs, so it shows and saves the dose you logged",
@@ -1305,6 +1447,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.52.3",
+    date: "2026-10-27",
     summary: "A full stress test of every calculation and statistic, with the problems it found fixed.",
     changes: [
       "Every dose calculation was run through tens of thousands of random cases (all rounding steps, maximum doses, units, corrections, reductions, active insulin, Eating Out). The dose is never negative, never over your maximum, its parts always add up, more carbs or higher glucose never gives less insulin, mg/dL and mmol/L agree, and editing a meal gives back the same dose",
@@ -1318,6 +1461,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.52.2",
+    date: "2026-10-27",
     summary: "Reopening the app brings you back to the same tab and place, not half way down Meals.",
     changes: [
       "The app remembered which screen you were on and how far down, but not the tab inside it. Leaving from Insights > Trends (or Glucose) reopened on Meals scrolled to where Trends had been, and Settings reopened on Dosing in the same way",
@@ -1329,6 +1473,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.52.1",
+    date: "2026-10-27",
     summary: "The ideal ratio now counts corrections as well as lows.",
     changes: [
       "Insights > Trends \u201cIdeal ratio by time of day\u201d used to count only the carbs eaten to treat a low after a meal. It now also counts correction insulin given after a meal (on its own, or added to the next meal because you were high): the meal needed that much more insulin",
@@ -1340,6 +1485,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.52.0",
+    date: "2026-10-26",
     summary: "Swipe sideways in the Day view to move between days.",
     changes: [
       "In Insights > Glucose > Day, swipe right for the day before and left for the day after; the chart follows your finger and the new day slides in",
@@ -1350,6 +1496,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.51.0",
+    date: "2026-10-26",
     summary: "New Day view: one day's glucose with your meals, insulin, basal and activity on top.",
     changes: [
       "Insights > Glucose has a new \u201cDay\u201d view: the day's glucose line with an icon above it for every meal, correction, treated low, basal dose and activity, each with a faint line down to the glucose at that moment; an activity is also shaded for as long as it lasted",
@@ -1361,6 +1508,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.50.0",
+    date: "2026-10-26",
     summary: "Insights now take your activity into account.",
     changes: [
       "Exercise lowers glucose for hours, so a meal eaten from 2 h before to 4 h after a logged activity ends lower and makes its ratio look stronger than it is. Insights > Trends has a new \u201cMeals near activity\u201d switch: Without activity (the default), Near activity or All meals. It decides which meals the ideal ratio and the glucose insights use, and each says how many meals it left out",
@@ -1371,6 +1519,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.49.1",
+    date: "2026-10-26",
     summary: "Workouts from Apple Health now get their intensity even when the calories arrive separately.",
     changes: [
       "Health Webhook sends new data in pieces, so the calories burned during a workout can arrive before or after the workout itself. Insulin Buddy now looks for them across the last 2 days of deliveries, instead of only the one the workout came in",
@@ -1381,6 +1530,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.49.0",
+    date: "2026-10-26",
     summary: "Workouts from Apple Health now appear in your log as activities, automatically.",
     changes: [
       "Workouts your iPhone or Watch records (rides, walks, runs, gym\u2026) arrive through the Health Webhook app and are added to Insights > Meals as activities, with their type, start time and minutes",
@@ -1393,6 +1543,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.48.0",
+    date: "2026-10-25",
     summary: "You can now log physical activity: what you did, how long and how hard.",
     changes: [
       "Insights > Meals has a new \u201c+ Activity\u201d button next to \u201c+ Basal\u201d: pick the activity (walk, run, cycling, gym, HIIT, swimming, team sport, yoga or your own), the minutes, how hard it was and when it started, with an optional note (e.g. \u201cbefore breakfast, cut the lunch dose\u201d)",
@@ -1405,6 +1556,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.47.1",
+    date: "2026-10-25",
     summary: "The \u201cInsulin dose\u201d label on the calculator is bigger.",
     changes: [
       "The \u201cInsulin dose\u201d heading at the top left of the dose card is larger (about 15px on a phone instead of 11px), so it reads as the card's title rather than smaller than the pills beside it",
@@ -1414,6 +1566,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.47.0",
+    date: "2026-10-25",
     summary: "Glucose charts now have numbers up the side.",
     changes: [
       "The daily pattern, the glucose graph and Observed vs expected show a value scale up the left (50, 100, 150… mg/dL, or 6, 8, 12… mmol/L) with faint lines across, so you can read a point without guessing between 70 and 180",
@@ -1424,6 +1577,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.46.1",
+    date: "2026-10-25",
     summary: "The clear X works again on iPhone and iPad, in every field.",
     changes: [
       "Tapping the X in a field now clears it on iPhone and iPad. Before, the tap was swallowed and nothing happened (it only worked with a mouse)",
@@ -1435,6 +1589,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.46.0",
+    date: "2026-10-25",
     summary: "Foods logged by quantity get one-tap portions: 1, 1/2, 1/3, 1/4, 1/6, 1/8.",
     changes: [
       "Pick a food logged by quantity and the same portion buttons as recipes appear under the box: 1 whole unit, then 1/2, 1/3, 1/4, 1/6 and 1/8",
@@ -1447,6 +1602,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.45.4",
+    date: "2026-10-25",
     summary: "Every field checked: activity ratios and the insulin and carb timing boxes fixed.",
     changes: [
       "Activity ratios (Sport, Stress…) now edit in place like the time ranges: renaming no longer redraws the list under you, and a zero or negative ratio is never saved",
@@ -1457,6 +1613,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.45.3",
+    date: "2026-10-25",
     summary: "Editing the times of a ratio range no longer breaks the time picker.",
     changes: [
       "Changing a range's start or end time keeps the time wheel open and working: the row no longer redraws under your finger",
@@ -1467,6 +1624,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.45.2",
+    date: "2026-10-25",
     summary: "Use again is now behind the swipe, next to Edit and Delete.",
     changes: [
       "Swipe a meal left to see Use again (green), Edit and Delete",
@@ -1477,6 +1635,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.45.1",
+    date: "2026-10-25",
     summary: "Opened meals are readable again: food names no longer squash to one letter per line.",
     changes: [
       "In an opened meal, 2.45.0 could squeeze a food's name down to one letter per line. Each name now keeps a proper width; when the amount and carbs don't fit beside it they move to the line below, on the right, and always stay together",
@@ -1487,6 +1646,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.45.0",
+    date: "2026-10-25",
     summary: "A Whole button for recipes, and every number now says what it is.",
     changes: [
       "Recipes: a Whole button joins 1/2, 1/3, 1/4, 1/6 and 1/8 under the Grams box (you can also type \"whole\"). It adds the whole dish",
@@ -1501,6 +1661,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.44.4",
+    date: "2026-10-25",
     summary: "The ready-made recipes work again, and the Library shows each recipe's whole-dish carbs.",
     changes: [
       "On a new device or after a reset, the three ready-made recipes (cheeseburger, pad thai, Where Pancakes Are) were saved in a format the app couldn't read: no totals, and they couldn't be used in the Calculator. They're now repaired automatically, keeping the same amounts",
@@ -1510,6 +1671,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.44.3",
+    date: "2026-10-25",
     summary: "The bin button on the dose card is gone; Clear All now shows whenever there's anything to clear.",
     changes: [
       "The dose card's top row is just your glucose reading and the carbs, without the bin button",
@@ -1519,6 +1681,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.44.2",
+    date: "2026-10-25",
     summary: "Your glucose reading on the dose card moves next to the carbs and shows its unit, so it can't be mistaken for the dose.",
     changes: [
       "The live glucose reading sat right after \"Insulin dose\", so 123 looked like the answer. It now sits on the right with the carbs, as 123 mg/dL → (or mmol/L)",
@@ -1528,6 +1691,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.44.1",
+    date: "2026-10-25",
     summary: "The reset button on the dose card moves next to the carbs, so it's easier to tap without hitting Ratio.",
     changes: [
       "The bin button now sits just before the carbs figure instead of right above the Ratio pill. It was so close that a tap near its edge could open the ratio picker instead; now its whole touch area is clear",
@@ -1537,6 +1701,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.44.0",
+    date: "2026-10-25",
     summary: "Follows Apple's accessibility guidelines: your iPhone's text size, Increase Contrast and bigger touch areas, with the same look.",
     changes: [
       "Text now follows your iPhone's text size (Settings > Display & Brightness > Text Size). At the normal size the app looks exactly as before; bigger sizes grow the text up to 140% without moving the spacing",
@@ -1548,6 +1713,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.43.0",
+    date: "2026-10-25",
     summary: "Six clearly different colour themes, and ratio colours that are easy to tell apart.",
     changes: [
       "New themes, each starting from a different Apple colour: Red & Orange, Orange & Yellow, Green & Mint, Teal & Cyan, Blue & Indigo (still the default) and Purple & Pink. Your current theme moves to the closest one",
@@ -1557,6 +1723,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.42.0",
+    date: "2026-10-25",
     summary: "New look: Apple's iOS colours throughout, with five new themes and a true-black dark mode.",
     changes: [
       "Backgrounds, cards and text now use Apple's iOS greys: a light grey page with white cards, and in dark mode a pure black page with dark grey cards",
@@ -1569,6 +1736,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.41.0",
+    date: "2026-10-24",
     summary: "Add a recipe as a portion of the dish: tap 1/8 or type 1/3, or use slices, instead of weighing it.",
     changes: [
       "When you pick a recipe on the Calculator, quick buttons appear under the Grams box: 1/2, 1/3, 1/4, 1/6 and 1/8. Tap one, or type a fraction like 2/3 in the box, and a line shows what it works out to (for example 1/8 of the dish (614 g) = 76.8 g · 20 g carbs) before you add it",
@@ -1581,6 +1749,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.40.10",
+    date: "2026-10-24",
     summary: "The Undo bar is back to its proper look and animation, and every animation in the app is now tested.",
     changes: [
       "Fixed: since 2.35.1 a stray character in the stylesheet made the browser drop the Undo bar's whole style. It showed as plain text in the page instead of a floating pill above the tab bar, and never slid in. It now floats, slides up, and shows its countdown line again",
@@ -1592,6 +1761,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.40.9",
+    date: "2026-10-23",
     summary: "Gram boxes in the recipe editor stay put while you type, and show three-digit amounts in full.",
     changes: [
       "Tapping an ingredient's grams in the recipe editor made the box jump to the left, put a second X over the row's remove button, and cut off amounts like 300. The small amount boxes inside a row (recipe ingredients, Edit Meal items, ratios) no longer get the clear X: they already sit next to their own remove button",
@@ -1601,6 +1771,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.40.8",
+    date: "2026-10-23",
     summary: "The recipe and food editors read amounts correctly, and adding an ingredient is simpler.",
     changes: [
       "Fixed: a comma in an amount was ignored, so 87,5 g became 875 g, a final weight of 614,5 became 6145, and 12,5 g carbs per 100 g became 125. Every amount in the recipe and food editors now reads 87,5 as 87.5, the same as the calculator. Anything that isn't a number is refused with a message instead of being saved as something else",
@@ -1612,6 +1783,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.40.7",
+    date: "2026-10-23",
     summary: "Security fixes: a shared food or recipe file can no longer run code in the app, and the app now refuses any script that isn't its own.",
     changes: [
       "Fixed: a crafted recipe file could run code in the app when you opened the Recipes list (ingredient names were shown as page markup). Names from files are now always shown as plain text",
@@ -1623,6 +1795,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.40.6",
+    date: "2026-10-23",
     summary: "A tidier top of the General settings: colour themes, background and the appearance switches.",
     changes: [
       "Color Theme explains what the two colours do: the first for buttons, switches and charts, the second where the dose card fades to",
@@ -1634,6 +1807,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.40.5",
+    date: "2026-10-23",
     summary: "Theme cards show the two colours each theme really uses, and the ratio list keeps every row on one line.",
     changes: [
       "Each colour theme card now shows two colours: colour 1 (buttons, switches, charts) and colour 2 (where the dose card fades to). The third colour was only used on the Undo button, which now uses colour 1 like everything else",
@@ -1644,6 +1818,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.40.4",
+    date: "2026-10-22",
     summary: "Swiping a log row is more precise, and the date and time box fits the screen on iPhone.",
     changes: [
       "Swipe to Edit / Delete follows your thumb: a slightly diagonal swipe now counts (it was often taken for a scroll and did nothing), and the row no longer jumps when the swipe starts",
@@ -1656,6 +1831,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.40.3",
+    date: "2026-10-22",
     summary: "You can now edit an Eating out entry: change its date and time, the insulin you took, or the meal type.",
     changes: [
       "Editing an Eating out entry used to stop with \"A meal needs at least one item\", so a new date or time could never be saved. It now opens as Eating out, with the time, the insulin you took and the meal type",
@@ -1667,6 +1843,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.40.2",
+    date: "2026-10-22",
     summary: "The Grams number stays centred while you type.",
     changes: [
       "On the Calculator, the number in the Grams box jumped to the left when the clear X appeared. It now stays in the middle of the box, with the X beside it",
@@ -1676,6 +1853,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.40.1",
+    date: "2026-10-22",
     summary: "The Log Meal button no longer sits on top of the tab bar on iPhone.",
     changes: [
       "On the iPhone home-screen app the Log Meal to History bar could overlap the Calculator / Insights / Settings tabs. The phone adds its home-indicator space after the app starts, which made the tab bar taller, but the Log bar kept its old position. It now moves whenever the tab bar changes size",
@@ -1684,6 +1862,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.40.0",
+    date: "2026-10-22",
     summary: "Every text box gets a clear X, nothing opens pre-selected, and the rest of the app is tidied to match the Calculator.",
     changes: [
       "While you type in any text or number box, a small X sits at its right-hand end. Tap it to empty the box; the keyboard stays up. It disappears when you leave the box",
@@ -1699,6 +1878,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.39.2",
+    date: "2026-10-22",
     summary: "A tidier Calculator and log: even spacing, one text size per job, nothing cut off.",
     changes: [
       "The dose card has the same gap between every row. The Meal + correction line no longer sits on top of the Correction, Treating a Low and Eating Out buttons",
@@ -1711,6 +1891,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.39.1",
+    date: "2026-10-20",
     summary: "The Current meal tile and the log tiles now match in size and spacing.",
     changes: [
       "The Current meal tile on the Calculator had grown far too tall since 2.38.2 because a hidden text box inside it had been stretched. It is back to a compact tile, sized in step with the log rows",
@@ -1721,6 +1902,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.39.0",
+    date: "2026-10-19",
     summary: "Fresher colours, a clearer dose badge in the log, editable entry type, and swipe to edit.",
     changes: [
       "New, cleaner colours: a cooler, lighter background, crisper text, deeper accent colours in every palette, and a dark mode with more contrast",
@@ -1732,6 +1914,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.38.2",
+    date: "2026-10-19",
     summary: "Tidier, more thumb-friendly forms and buttons across the app.",
     changes: [
       "Every text box, number box, date box and dropdown is now the same height. Three Settings dropdowns (units, rounding, check-after) were only half as tall as the rest",
@@ -1743,6 +1926,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.38.1",
+    date: "2026-10-19",
     summary: "The ratio list on the calculator only shows ranges that apply today.",
     changes: [
       "A range limited to other days of the week (a Sunday-only range on a Monday) is left out of the ratio picker, so the list is shorter. Settings still shows them all",
@@ -1751,6 +1935,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.38.0",
+    date: "2026-10-19",
     summary: "Time-of-day ranges and activity ratios can now be renamed.",
     changes: [
       "Open a range in Settings and use the new Name box; activity ratios have their name field right on the row",
@@ -1760,6 +1945,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.37.0",
+    date: "2026-10-19",
     summary: "Ratio ranges can now be limited to certain days of the week, and can overlap.",
     changes: [
       "Each time-of-day ratio in Settings has Mon to Sun chips. Untick days to make it a special range, for example a Sunday morning ratio for a day you don't cycle",
@@ -1770,6 +1956,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.36.0",
+    date: "2026-10-18",
     summary: "The recipe editor now adds up your ingredients and checks the weights you type against them.",
     changes: [
       "A new Ingredients total line under the list shows the combined grams and updates as you change an amount",
@@ -1780,6 +1967,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.35.2",
+    date: "2026-10-18",
     summary: "Fixes the totals when a dose had a reduction taken off the meal.",
     changes: [
       "In the trends and the doctor report, a dose where the correction was negative (a reduction taken off the meal) used to be counted as a negative correction. It is now counted as a smaller meal dose, matching Nightscout, Apple Health and the active-insulin figure",
@@ -1788,6 +1976,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.35.1",
+    date: "2026-10-18",
     summary: "The opening screen is fully drawn from the first instant, even on a very quick start.",
     changes: [
       "On a fast start the opening screen used to show only a dark screen and a pale rectangle, because its parts faded in one after another and the app was ready before they appeared. Now the sun or moon, the trace, the greeting and the line of text are all there from the first frame",
@@ -1797,6 +1986,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.35.0",
+    date: "2026-10-18",
     summary: "A new opening screen that matches the hour and your light or dark look, instead of a blue spinner on white.",
     changes: [
       "The opening screen is now a glucose trace that draws itself, with a greeting for the time of day (Good morning, afternoon or evening) and a sun or moon over a sky that shifts through dawn, morning, day, dusk and night",
@@ -1808,6 +1998,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.34.1",
+    date: "2026-10-18",
     summary: "A basal dose moved to a different time of day now changes between Morning and Evening by itself.",
     changes: [
       "Editing a basal dose and changing its time (say from 18:52 to 06:52) now switches it to Morning or Evening to match, unless you tapped Morning or Evening yourself. Before, an edited dose kept its old label, so a 06:52 dose could sit in the Evening bar of the daily basal chart",
@@ -1818,6 +2009,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.34.0",
+    date: "2026-10-18",
     summary: "The doctor report can now be saved as a PDF.",
     changes: [
       "The report has a Save PDF button. It makes a real PDF inside the app (text you can search and zoom, with the charts as pictures) and opens the share sheet, so you can put it in Files, Mail or Messages, or AirDrop it. Before, it relied on printing, which does nothing in the home-screen app",
@@ -1827,6 +2019,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.33.0",
+    date: "2026-10-18",
     summary: "A Statistics view with the figures FreeStyle Libre and Gluroo reports show.",
     changes: [
       "Insights > Glucose has a new Statistics view: average, GMI and the older eA1c Gluroo shows, median, standard deviation, variability (CV, with the 36% steady mark), lowest and highest, average daily range, time in tight range (70-180 and 70-140), and how much of the time the sensor was active",
@@ -1840,6 +2033,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.32.0",
+    date: "2026-10-18",
     summary: "Switching glucose units now converts your target and correction factor, and a quiet note appears when a dose looks unusual.",
     changes: [
       "Changing Settings > Glucose units between mg/dL and mmol/L converts your target glucose and correction factor in the boxes (for example 100 mg/dL becomes 5.5 mmol/L) and tells you, instead of leaving 100 to be read as 100 mmol/L. Switch back before saving and the original numbers return exactly. Check them, then Save",
@@ -1851,6 +2045,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.31.1",
+    date: "2026-10-17",
     summary: "The Add / Subtract switch is readable, and there is now a one-command test runner.",
     changes: [
       "The selected side of the Add / Subtract switch is no longer white text on a white button: it now has a darker fill, a white outline and white text, so you can tell which one is on",
@@ -1859,6 +2054,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.31.0",
+    date: "2026-10-17",
     summary: "Combine a meal with a correction, up or down: a high reading adds to the dose, a low one can take units off, and you can type your own change either way.",
     changes: [
       "A manual correction now has Add / Subtract. Subtract takes units off the meal dose (say, 12 u meal minus 1 u because you are a little low). The dose never goes below zero",
@@ -1870,6 +2066,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.30.1",
+    date: "2026-10-17",
     summary: "Easier on the battery: no endless animation, and no background polling while the app is hidden.",
     changes: [
       "The Log button's glow and the sync dot now pulse a few times and then stay still. Before, they animated forever, which kept the screen redrawing (and the glass blur recalculating) for as long as a meal was waiting",
@@ -1880,6 +2077,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.30.0",
+    date: "2026-10-16",
     summary: "Three tabs: Calculator, Insights, Settings. Library moves into the Calculator and Settings.",
     changes: [
       "The bottom bar is now Calculator, Insights and Settings. History is renamed Insights and holds Meals, Trends and Glucose in one place",
@@ -1891,171 +2089,205 @@ export const CHANGELOG = [
   },
   {
     version: "2.29.8",
+    date: "2026-10-16",
     summary: "Fix: Edit and the remove cross showing through meal rows.",
     changes: ["In the Current Meal list, the Edit button hidden behind each item showed through the item after the glass update, overlapping the X. The item face is solid again, and Edit only appears when you swipe"]
   },
   {
     version: "2.29.7",
+    date: "2026-10-16",
     summary: "Fix: sheets no longer bounce or let the background scroll.",
     changes: ["Log basal (and any short panel) no longer rubber-bands or lets the page behind drift when you drag on it: with nothing to scroll, the drag is now ignored. Longer panels still scroll normally, and pulling past their top or bottom no longer drags the page behind"]
   },
   {
     version: "2.29.6",
+    date: "2026-10-16",
     summary: "Soft rounded scrollbars on computers.",
     changes: ["On a computer or iPad with a mouse, scrollbars in panels like What's changed, dialogs and long lists were square bars with arrows that poked out of the rounded corners. They are now slim rounded bars, inset from the corners, with no arrows. Phones are unchanged"]
   },
   {
     version: "2.29.5",
+    date: "2026-10-16",
     summary: "Liquid Glass applied consistently across the whole app.",
     changes: ["Every surface now follows one glass system: cards, panels, filter and ratio panels, the version card, trend cards, chips, tabs and graph switches are frosted; long lists (foods, history, recipes, setting rows) use the same tint and light edge without live blur so scrolling stays smooth; sheets and dialogs use a denser glass so text stays easy to read", "Fixed dark-mode text that was nearly invisible on the colour-theme cards, and the faint favourite stars in the Library", "The Food Name box in the add-food sheet now fills its row"]
   },
   {
     version: "2.29.4",
+    date: "2026-10-16",
     summary: "The low-glucose note now matches the other banner notes.",
     changes: ["The \"Low (69 mg/dL)...\" note in the dose banner uses the same text size, padding and tint as the other notes, so its text lines up with them, with a small red edge to mark it"]
   },
   {
     version: "2.29.3",
+    date: "2026-10-15",
     summary: "Fix: blank blurred box in Settings on iPad.",
     changes: ["On wide screens (iPad, computer) Settings showed an empty blurred panel where a card should be, a Safari quirk with the glass blur inside two-column layouts. Those cards now use the glass tint and edge without the live blur", "Dark mode: the titles of the Import / Export and Backup rows in Data were nearly black on dark and are now readable"]
   },
   {
     version: "2.29.2",
+    date: "2026-10-15",
     summary: "Liquid Glass on the Calculator's food list too.",
     changes: ["The food search box, the Grams box and the food list on the Calculator now use the same frosted glass style as the other tabs, in light and dark"]
   },
   {
     version: "2.29.1",
+    date: "2026-10-15",
     summary: "Fix: the Liquid Glass look now shows on iPhone.",
     changes: ["The glass style was switched off by a setting Safari does not understand, so on iPhone you saw no change. It is now on by default and only turns off if you enable Reduce Transparency on a browser that supports that setting"]
   },
   {
     version: "2.29.0",
+    date: "2026-10-15",
     summary: "Settings reorganised into four tabs, and a Liquid Glass look.",
     changes: ["Settings now has four tabs: Dosing (ratios, correction, timing and the after-meal glucose check), Sync (status, account, Nightscout), Data (import/export, backups, diagnostics) and General (theme, background, privacy). Nothing was removed, things are just where you would look for them, and the long Data page is now much shorter", "A softer, translucent Liquid Glass style on the cards, the tab bar and the switches: frosted panels with a light edge and gentle shadows, and a glossy sheen on the dose banner. Long lists keep a lighter version so scrolling stays smooth. If your phone has Reduce Transparency on, it falls back to the plain look", "The sign-in email box now matches the other fields"]
   },
   {
     version: "2.28.5",
+    date: "2026-10-15",
     summary: "Roomier dose banner on phone and on wide screens.",
     changes: ["On a phone the buttons in the top banner (Correction, Treating a Low, Eating Out) are slightly taller with a little more space between them, so they are easier to read and tap", "On tablets and computers the banner grows to match: larger buttons, more padding and more space between rows"]
   },
   {
     version: "2.28.4",
+    date: "2026-10-14",
     summary: "Library tiles back to their compact size.",
     changes: ["The usage count in the corner no longer adds empty space: tiles are as short as before, and the count sits in the bottom right of the tile"]
   },
   {
     version: "2.28.3",
+    date: "2026-10-14",
     summary: "Library tiles are tidier: usage count moved to a quiet corner.",
     changes: ["In Foods and Recipes, how many times you have used an item now sits as a small light icon and number in the bottom right of its tile, on every screen size, instead of wrapping onto the details line", "Tiles in the same row are now the same height, so wide screens look neater"]
   },
   {
     version: "2.28.2",
+    date: "2026-10-14",
     summary: "Under the hood: ready for a real iOS app with Health and notifications.",
     changes: ["Nothing should look different. Saving files, copying text and the after-meal reminder now go through one device layer, so a future iPhone app can plug in real notifications, Apple Health and Face ID by swapping that one piece. An Apple Health destination for the sending queue is built and tested but stays switched off on the web", "355 shared test cases now pin down every dose, glucose and sync calculation, so a Swift version can be proven to give identical answers"]
   },
   {
     version: "2.28.1",
+    date: "2026-10-14",
     summary: "Under the hood: cloud sync's safety rules are now separate and tested.",
     changes: ["Nothing should look different. When to upload, when to pull other devices' changes, and the guard that refuses to upload an emptied history now live in one tested module, with Supabase plugged in as the first destination. One real fix: if you saved twice within half a second, the first save used to wait forever instead of finishing"]
   },
   {
     version: "2.28.0",
+    date: "2026-10-14",
     summary: "A readable event log, and a red dot when sync is stuck.",
     changes: ["Settings > Diagnostics has a new View log button: recent events newest first, in plain names (Nightscout sending, Cloud sync...), repeats folded together, problems picked out in colour, with a Problems only switch", "The Settings tab shows a red dot when sending is genuinely stuck: a real sync problem, or entries waiting more than 30 minutes while you are online. Being offline does not trigger it, and Diagnostics then says what needs attention"]
   },
   {
     version: "2.27.11",
+    date: "2026-10-14",
     summary: "Under the hood: the sending queue no longer belongs to Nightscout.",
     changes: ["Nothing should look different. The offline-safe queue that sends meals to Nightscout is now a general one that works with any destination, with Nightscout plugged in as the first. Adding Apple Health, or a native app's own sync, later means adding one more destination, not rebuilding the queue. Tests now run the queue against a made-up second destination to prove it"]
   },
   {
     version: "2.27.10",
+    date: "2026-10-14",
     summary: "Under the hood: one dose calculation, fixed test table, and a last check before saving.",
     changes: ["Doses are now worked out in exactly one place. The calculator and the edit-meal sheet used to each have their own copy of the maths; they now share one, proven identical to the old behaviour on 40,000 random cases, so the dose you see and the dose that is saved cannot disagree", "A table of 38 hand-checked dose scenarios is now part of the tests, so any future change to how doses are calculated has to be deliberate", "Log now re-works the dose from what is on screen and refuses to save if the parts don't add up to the number shown, with a clear message instead"]
   },
   {
     version: "2.27.9",
+    date: "2026-10-14",
     summary: "Under the hood: a written data contract, checked in code.",
     changes: ["Nothing should look different. The exact shape of your saved data (meals, basal doses, foods, recipes, settings) is now written down in docs/DATA-CONTRACT.md and enforced by a tested checker. Importing a backup skips, and tells you about, any record that would break the app, and Settings diagnostics shows a data check line"]
   },
   {
     version: "2.27.8",
+    date: "2026-10-14",
     summary: "Under the hood: one storage layer for everything saved on your device.",
     changes: ["Nothing should look different. Every read and write of saved data now goes through one tested module, so a blocked or full device can't crash the app, failures are written to the diagnostics log, and saved data now has a version number so future changes can upgrade it safely"]
   },
   {
     version: "2.27.7",
+    date: "2026-10-14",
     summary: "Under the hood: the app's logic now lives in separate, tested modules.",
     changes: ["Nothing should look or behave differently. Meal logging, library import and export, recipe totals and the time-of-day ratio logic moved out of the screen code into a new js/core folder with its own tests, a first step toward a native app"]
   },
   {
     version: "2.27.6",
+    date: "2026-10-13",
     summary: "Tidier History log cards.",
     changes: ["Each record now has the same layout: meal name, a quiet time line, and on the right the insulin dose with carbs and calories on one line and the GI chip below. The NS badge no longer wraps, the redundant period name is hidden unless a ratio was applied, 'No insulin' is a calm outlined chip, and the Basal card matches the others"]
   },
   {
     version: "2.27.5",
+    date: "2026-10-13",
     summary: "The Undo bar no longer sits on the Log button.",
     changes: ["On the calculator the Undo bar now floats above the Log bar instead of over the Log and Reset buttons, so a second tap can never land on the wrong thing. On other screens it sits just above the tab bar"]
   },
   {
     version: "2.27.4",
+    date: "2026-10-13",
     summary: "Sturdier startup and tidier code.",
     changes: ["The app no longer stops starting if a button is missing from an older index.html: it skips that button and notes it in the diagnostics log","Under the hood: the release notes and the ready-made recipes moved out of app.js into js/changelog.js and js/seed-recipes.js","A GitHub check now runs the unit tests on every push"]
   },
   {
     version: "2.27.3",
+    date: "2026-10-13",
     summary: "Removed the insulin delivery experiment.",
     changes: ["Settings > Nightscout: the Insulin delivery experiment (the 0.1 u test record and its Delete button) is gone. It did its job: the app already sends insulin in the shape Gluroo keeps. Test Connection is unchanged"]
   },
   {
     version: "2.27.2",
+    date: "2026-10-13",
     summary: "No more jump in the carbs line at now.",
     changes: ["Active insulin & carbs: the carbs line jumped upwards at the now marker when your readings said more carbs were left than the fixed timers. The past half-hour is now eased into the adjusted value, so the line is smooth. Nothing about your logged meals or doses changed"]
   },
   {
     version: "2.27.1",
+    date: "2026-10-13",
     summary: "The 12h and 24h glucose windows now show the full period.",
     changes: ["Glucose tab: 12h and 24h did nothing because only the latest 300 readings were kept, which at a reading every minute or two is only about 5 to 9 hours. The saved glucose now reaches back a full 26 hours, however often your sensor reports"]
   },
   {
     version: "2.27.0",
+    date: "2026-10-13",
     summary: "Observed vs expected now accounts for basal insulin.",
     changes: ["Observed vs expected: your logged basal doses are used. A usual dose is assumed to cancel what your liver releases, so only a dose that differs from your usual moves the dashed line; a missed basal is flagged instead of silently blamed on food","The dashed line no longer runs off the bottom: it stops at a floor, and says so. Basal doses show as teal triangles on the chart"]
   },
   {
     version: "2.26.1",
+    date: "2026-10-13",
     summary: "Starts even if index.html is older than the app.",
     changes: ["Fixed the app staying on Loading your data when index.html on the site was older than app.js (the new Fill missing food details button was missing and its handler stopped startup). A missing optional button is now skipped"]
   },
   {
     version: "2.26.0",
+    date: "2026-10-13",
     summary: "Reopens where you left off; one home for food reference data.",
     changes: ["The app now reopens on the screen you were on, scrolled to the same place, if you left it within the last 6 hours. After a longer break it opens on the calculator as before. A meal in progress was already kept","Under the hood: the built-in glycaemic index values now live in the same file as the fill-missing-details reference, so a correction is made in one place. Nothing changes in what you see"]
   },
   {
     version: "2.25.0",
+    date: "2026-10-13",
     summary: "Fill in missing food details with typical values.",
     changes: ["Settings > Data > Fill missing food details: fills blank glycaemic index, fat, protein, salt and calories with typical values for the foods you already have. It only fills empty fields, never changes anything you entered, and offers Undo. Filled GIs show as GI ~55 and the food's edit sheet says which values were estimated","Zero-carb foods (meat, fish, eggs, cheese, oil) are left without a GI on purpose, as are foods I could not estimate honestly"]
   },
   {
     version: "2.24.1",
+    date: "2026-10-12",
     summary: "The sync indicator now lives in Settings, where it can be seen.",
     changes: ["The sync chip moved from the top edge of every screen (where it was hard to see, especially in dark mode) to the top right of Settings, larger and with a clear outline. Tap it for the same breakdown and Try again now button"]
   },
   {
     version: "2.24.0",
+    date: "2026-10-12",
     summary: "A sync indicator: always know whether it is saved and sent.",
     changes: ["A small chip at the top right of every screen says Synced, Sending, Offline, Check sync or On this device. Tap it for a plain-English breakdown of this device, your cloud account and Nightscout/Gluroo (how many entries are waiting, how old, and the last problem), with a Try again now button","It updates the moment something is logged, sent, fails or you go offline or back online"]
   },
   {
     version: "2.23.0",
+    date: "2026-10-12",
     summary: "Undo for logging, editing and replacing; calmer undo bar.",
     changes: ["Logging a meal now shows an Undo bar: tapping it removes the entry (and its Nightscout record) and puts what you had in the Calculator back exactly as it was","Editing a meal can be undone the same way","Picking a past meal while the Calculator has something in it no longer asks 'Continue?': it just does it and offers Undo","The Undo bar stays for 8 seconds instead of 5, shows how much time is left, and holds still while you are touching it"]
   },
   {
     version: "2.22.1",
+    date: "2026-10-12",
     summary: "Glucose now loads instantly everywhere, from one shared store.",
     changes: [
       "Recent glucose is kept on your device in one shared store that every screen reads from, and topped up quietly in the background with only the newest readings. The Now and Glucose tabs open instantly with the numbers already in place, instead of showing a loading message and redrawing",
@@ -2066,16 +2298,19 @@ export const CHANGELOG = [
   },
   {
     version: "2.22.0",
+    date: "2026-10-12",
     summary: "An \"i\" beside each graph explains how it is worked out.",
     changes: ["Active Insulin & Carbs: every graph and prediction (Now, projected glucose, observed vs expected, Today, Glucose) has an i button that explains in plain words how it is calculated, using your own settings","Settings: the Learn from my readings block has the same explainer"]
   },
   {
     version: "2.21.1",
+    date: "2026-10-12",
     summary: "Spacing fixed in the Active Insulin & Carbs sheet.",
     changes: ["Text no longer sits on top of the chart legends and headings in the Now and Glucose tabs"]
   },
   {
     version: "2.21.0",
+    date: "2026-10-12",
     summary: "Glucose model: observed vs expected, learned carb timers, projected glucose.",
     changes: [
       "Glucose tab: a new Observed vs expected chart shows your readings beside where the insulin you logged would have taken you from your last meal or dose, with the gap explained in words",
@@ -2086,31 +2321,37 @@ export const CHANGELOG = [
   },
   {
     version: "2.20.2",
+    date: "2026-10-12",
     summary: "Abstract background laid out as an even staggered pattern.",
     changes: ["The Abstract background is now a designed, staggered pattern instead of a random scatter: shapes sit in even rows, nudged slightly so it still looks hand-placed. Neighbouring shapes never repeat a shape or a colour, every shape turns up equally often, and each is sized to fill its slot evenly. Still drawn to fit your screen, so it never tiles"]
   },
   {
     version: "2.20.1",
+    date: "2026-10-12",
     summary: "Calmer, evenly spaced Abstract background.",
     changes: ["The Abstract background is calmer: only your big coloured shapes and longer linework, no confetti or tiny marks, each placed at the best of many spots so the gaps come out even. Nothing overlaps, and every shape turns up about equally often"]
   },
   {
     version: "2.20.0",
+    date: "2026-10-12",
     summary: "Three meal recipes added; batch-weight bar fixed.",
     changes: ["Added three ready-made recipes: a pub-style cheeseburger and chips, a classic chicken pad thai, and the sweet pancakes at Where Pancakes Are in Battersea. They are typical estimates (each recipe says so in its notes): weigh your own portion and adjust the amounts. They are added once and stay gone if you delete them", "The \"This batch's cooked weight\" bar was squashed (the g was pushed against the edge); it now has proper room"]
   },
   {
     version: "2.19.4",
+    date: "2026-10-12",
     summary: "Abstract background packed evenly, with no gaps.",
     changes: ["The Abstract background now fills the whole screen evenly: big shapes first, then medium ones and loose linework in the gaps, then small shapes and confetti, and still nothing overlaps"]
   },
   {
     version: "2.19.3",
+    date: "2026-10-11",
     summary: "Abstract shapes no longer overlap.",
     changes: ["The scattered Abstract shapes are now placed so none of them touch or overlap, with loose linework filling the gaps"]
   },
   {
     version: "2.19.2",
+    date: "2026-10-11",
     summary: "Abstract background no longer repeats; thinner doodle lines.",
     changes: [
       "The Abstract background is now drawn to fit your screen too: your artwork's shapes are scattered across the whole screen, so nothing tiles or repeats. New files js/abstract-field.js and js/abstract-motifs.js",
@@ -2119,16 +2360,19 @@ export const CHANGELOG = [
   },
   {
     version: "2.19.1",
+    date: "2026-10-11",
     summary: "Doodle background no longer repeats.",
     changes: ["The Doodles background is now drawn to fit your screen instead of tiling one small picture, so it never repeats, on a phone, an iPad or a big monitor. It is laid out again if the window changes size. Abstract still uses its tile. New file js/doodle-field.js"]
   },
   {
     version: "2.19.0",
+    date: "2026-10-11",
     summary: "Edit a recipe ingredient's grams in place.",
     changes: ["In the recipe editor, tap the grams next to any ingredient to change it directly. No more removing and re-adding it"]
   },
   {
     version: "2.18.0",
+    date: "2026-10-11",
     summary: "Last-time lines, usual low treatment, glucose-check reminder, recipe batch weight, report patterns.",
     changes: [
       "Pick a food and the calculator shows the last 3 times you had it: the amount, the insulin you took, and your glucose 3 hours later when readings are available",
@@ -2140,6 +2384,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.17.0",
+    date: "2026-10-11",
     summary: "Glucose insights in Trends.",
     changes: [
       "New “Glucose insights” section under Trends, built from your stored glucose readings and the meals you logged: the typical glucose curve for 4 hours after a meal (per ratio bracket), where glucose is 3 hours after meals (low / in range / high), foods to watch (biggest rises and lows afterwards), how well corrections work compared with your set correction factor, meals taken with insulin still active, overnight drift and basal, weekdays vs weekends, and activity ratios vs everyday",
@@ -2148,6 +2393,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.16.2",
+    date: "2026-10-10",
     summary: "Cloud sync no longer depends on a CDN being reachable.",
     changes: [
       "Fixed: the app could open saying “Cloud sync isn't set up yet” when the sync library failed to download from the internet. The library is now bundled with the app (vendor/supabase.js, new file) and works offline. If it ever fails to load, the message now says so and offers “Reload and try again”"
@@ -2155,6 +2401,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.16.1",
+    date: "2026-10-10",
     summary: "Foods logged by quantity now survive an import.",
     changes: [
       "Fixed: Import Library only recognised the exact text “true” for “log by quantity”, so foods whose file said “True” or “1” lost it (they kept their unit name and weight but showed per 100 g). Import now accepts any spelling and also treats a food with a unit and weight as logged by quantity",
@@ -2163,6 +2410,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.16.0",
+    date: "2026-10-10",
     summary: "Recipes can now be imported as well as exported.",
     changes: [
       "Import Library now understands recipe files (Recipe_export.csv, or a JSON with a recipes list). Recipes are matched by name, so existing ones are updated and new ones added, and each ingredient is linked back to the matching food in your library. You can pick the foods file and the recipes file together (several files at once)",
@@ -2171,6 +2419,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.15.2",
+    date: "2026-10-10",
     summary: "Split meals: insulin stamped 1 second after the carbs.",
     changes: [
       "In split mode the insulin record is now time-stamped one second after the carbs record. Gluroo kept only the carbs when both had the exact same time"
@@ -2178,6 +2427,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.15.1",
+    date: "2026-10-10",
     summary: "Insulin now reaches Gluroo/Nightscout in split mode.",
     changes: [
       "Split format now sends the insulin in the exact shape the experiment showed Gluroo keeps (Correction Bolus, carbs 0, note “Bolus: Xu”). Glucose, if any, is written in the note. Use Settings → Send each meal as → Two entries"
@@ -2185,6 +2435,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.15.0",
+    date: "2026-10-10",
     summary: "Nightscout insulin experiment (Settings).",
     changes: [
       "Settings → Nightscout: new “Insulin delivery experiment”. It sends one clearly labelled 0.1 u test record in a chosen shape and shows exactly what Nightscout answered, to find a format Gluroo keeps the insulin for. A button removes the test record again"
@@ -2192,6 +2443,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.14.0",
+    date: "2026-10-10",
     summary: "Daily carbs graph split into meals and low treatment.",
     changes: [
       "The Daily carbs chart is now stacked: carbs eaten as meals (blue) with carbs eaten to treat a low (amber) on top. Tap a day to see the two figures, and a line under the chart gives the share eaten for lows"
@@ -2199,6 +2451,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.13.1",
+    date: "2026-10-09",
     summary: "The correction now shows its working.",
     changes: [
       "Under the glucose box the correction card now shows the sum it used, for example \"(217 \u2212 100 target) \u00f7 50 mg/dL per unit = 2.3u, rounded to 2.5u\", so you can see which Settings numbers produced the dose"
@@ -2206,6 +2459,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.13.0",
+    date: "2026-10-09",
     summary: "Trends: ideal ratio by time of day, counting carbs eaten to treat lows after an injection.",
     changes: [
       "New Trends card, \"Ideal ratio by time of day\": for every injection it adds the carbs you ate to treat a low in the following 2, 3 or 4 hours (your choice, 3 by default) to that meal, and shows the ratio that would have matched, next to the ratio you actually used and what each bracket is set to now",
@@ -2214,6 +2468,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.12.0",
+    date: "2026-10-08",
     summary: "Trends: average insulin-to-carb ratio by time of day. History shows the ratio used.",
     changes: [
       "New Trends card: for each of your brackets (Morning, Lunch, Evening, Night and any activity ratios), the average ratio actually used in the period, how many meals it is based on, its range if you changed it, and a tick for what it is set to now",
@@ -2222,6 +2477,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.11.7",
+    date: "2026-10-08",
     summary: "Fixed: the 90-day glucose view only showed about 51 days.",
     changes: [
       "Fixed: History > Glucose could silently stop at 30,000 readings. If your sensor or app records a reading every 2-3 minutes, that is only about 51 days, so the 30 and 90 day views were missing data. The limit is now far higher",
@@ -2230,6 +2486,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.11.6",
+    date: "2026-10-08",
     summary: "No more empty-looking app for a split second when opening online.",
     changes: [
       "Opening the app with a connection used to flash an empty Calculator while it waited for your cloud data. It now shows the \"Loading your data\" cover from the very first moment, then your real screen"
@@ -2237,6 +2494,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.11.5",
+    date: "2026-10-08",
     summary: "Better use of large screens: bigger text and tidier alignment.",
     changes: [
       "On a laptop or desktop screen the whole app is now drawn a size larger (and larger again on very big screens), so text is no longer tiny",
@@ -2246,6 +2504,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.11.4",
+    date: "2026-10-08",
     summary: "The Log button now says why it is off.",
     changes: [
       "When Log Meal to History is greyed out in the correction panel, a short line under it now says why (nothing typed yet, a 0 dose, or a glucose that needs no correction)"
@@ -2253,6 +2512,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.11.3",
+    date: "2026-10-08",
     summary: "Fixed: typing a manual correction or Eating Out dose, especially with a decimal comma.",
     changes: [
       "Fixed: a manual correction (or an Eating Out dose) typed with a decimal comma, like 1,5, could be misread as 15 or rejected, which left the Log button greyed out. Both a decimal point and a decimal comma now work",
@@ -2262,6 +2522,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.11.2",
+    date: "2026-10-08",
     summary: "Fixed: Save could be out of reach in edit sheets, especially with the keyboard up.",
     changes: [
       "Fixed: in the Edit Meal sheet (and the basal, food and recipe sheets) the Save and Cancel buttons sat at the very end of a long form, so on a phone they were below the screen, and once you typed a number the keypad hid them completely. They are now pinned to the bottom of the sheet and always visible and pressable, with or without the keyboard, on iPhone, iPad and computer",
@@ -2270,6 +2531,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.11.1",
+    date: "2026-10-07",
     summary: "Housekeeping: pictures and icons now live in an assets folder.",
     changes: [
       "All the app's pictures are now sorted into one assets folder: the icons in assets/icons and the Abstract background artwork in assets/patterns, instead of sitting loose beside the code",
@@ -2279,6 +2541,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.11.0",
+    date: "2026-10-07",
     summary: "New Abstract background: soft, colorful shapes as a second pattern.",
     changes: [
       "Settings > General > Background > Pattern now has a third choice, Abstract: a soft wallpaper of colorful abstract shapes, squiggles and dots, drawn over whichever background color you pick. It works in dark mode too, with its own muted version",
@@ -2288,6 +2551,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.10.1",
+    date: "2026-10-07",
     summary: "The doodle background is now twice as dense, with many more drawings.",
     changes: [
       "The doodle pattern now has twice as many doodles, spread evenly, and 28 different drawings instead of 14 (bananas, strawberries, cookies, pills, clouds, leaves, cherries and more join the original food and insulin icons)",
@@ -2296,6 +2560,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.10.0",
+    date: "2026-10-07",
     summary: "The doodle background is now much smaller and finer, with a Small / Medium / Large choice.",
     changes: [
       "The doodle pattern is now small and fine by default (about a third of the size it was), so it reads as a texture rather than big scattered stickers, and it no longer grows large on iPad and computer screens",
@@ -2305,6 +2570,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.9.0",
+    date: "2026-10-07",
     summary: "New Background pattern option: faint food and insulin doodles behind the app.",
     changes: [
       "Settings > General > Background now has a Pattern choice. Pick Doodles for a faint pattern of food and insulin doodles behind everything, drawn over whichever background color you choose. It works in dark mode too, and Plain turns it off",
@@ -2314,6 +2580,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.8.0",
+    date: "2026-10-07",
     summary: "New Daily basal insulin chart in History > Trends.",
     changes: [
       "History > Trends has a new Daily basal insulin chart: one bar per day, with the morning dose (light blue) and the evening dose (dark blue) stacked, a dashed average line, and morning and evening averages underneath",
@@ -2323,6 +2590,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.7.0",
+    date: "2026-10-06",
     summary: "Proper layouts for iPad and computer screens. The phone layout is unchanged.",
     changes: [
       "On iPad and computer screens the bottom tab bar becomes a navigation rail down the left edge, the content fills the space beside it, and pop-up sheets appear as centred cards instead of sticking to the bottom",
@@ -2333,6 +2601,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.6.3",
+    date: "2026-10-06",
     summary: "The page behind a pop-up sheet no longer scrolls while it is open, and the basal dose box reads properly.",
     changes: [
       "Fixed: the page behind a pop-up sheet (Log basal, editing a meal, Active Insulin, What's New, and the rest) no longer scrolls or shifts while the sheet is open, and it is back exactly where it was when you close it",
@@ -2341,6 +2610,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.6.2",
+    date: "2026-10-06",
     summary: "The basal sheet (and other pop-up sheets) now sit above the iPhone keyboard instead of underneath it, and its buttons and spacing are tidied.",
     changes: [
       "Fixed: on iPhone the keyboard covered the bottom of the Log basal sheet, hiding the dose field you were typing into. Pop-up sheets now sit in the visible area above the keyboard, and scroll if there is very little room",
@@ -2350,6 +2620,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.6.1",
+    date: "2026-10-06",
     summary: "Fixed a meal being logged with a bigger dose than the one the calculator showed when your maximum dose applied.",
     changes: [
       "Fixed: when a meal calculated to more than your maximum dose, the card showed the capped dose (say 15u) but the log saved the uncapped one (say 19.5u). The logged dose now always matches the dose shown, and so does what is sent to Nightscout and Apple Health",
@@ -2360,6 +2631,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.6.0",
+    date: "2026-10-06",
     summary: "You can now log basal (long-acting) insulin, with its own entries in History, kept out of your active insulin and correction maths.",
     changes: [
       "New \"+ Basal\" button next to the History search: pick Morning or Evening, enter the dose and the time, and save. It starts from your last dose in that slot, and asks you to confirm if a dose looks like a typo (for example 14 turning into 140)",
@@ -2371,6 +2643,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.5.0",
+    date: "2026-10-05",
     summary: "Added a mg/dL and mmol/L conversion guide you can open from the Correction section.",
     changes: [
       "New glucose guide: tap \"mg/dL · mmol/L\" next to Current glucose (in Correction) to see both units side by side, 40 to 400 mg/dL in steps of 10",
@@ -2381,6 +2654,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.4.6",
+    date: "2026-10-05",
     summary: "The Ratio pill is now exactly centred between the carbs pill and Eating Out, and the gap under the Active Insulin banner is much tighter.",
     changes: [
       "Ratio pill vertically centred between the carbs pill above and the Eating Out pill below -- it was sitting about 3px too high, and the three pills were different heights",
@@ -2389,6 +2663,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.4.5",
+    date: "2026-10-05",
     summary: "Fixed both reports printing as a blank page, plus several accessibility and styling fixes found in a CSS review.",
     changes: [
       "Printing a report (Save as PDF) gave a blank page for both the Summary Report and the clinic report -- fixed, and reports now always print dark-on-white even when the app is in dark mode",
@@ -2400,6 +2675,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.4.4",
+    date: "2026-10-04",
     summary: "Fixed real crowding in the dose card's top row when a live glucose reading, Eating Out, and Ratio all showed at once, and fixed the Meal insulin dose label rendering oversized.",
     changes: [
       "The top row (live glucose, carbs status, reset) was overflowing and wrapping badly when a live Nightscout reading was showing at the same time as Eating Out -- Ratio moved back next to the dose value, which has consistent free space for it regardless of what else is showing",
@@ -2408,6 +2684,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.4.3",
+    date: "2026-10-04",
     summary: "Rebuilt the dose card's layout: Correction, Treating a Low and Eating Out now fill the full bar edge to edge, and Ratio moved into the top row as a compact badge.",
     changes: [
       "Correction, Treating a Low and Eating Out now stretch to fill the whole width of the bar, instead of sitting at their natural size with empty space left over",
@@ -2416,16 +2693,19 @@ export const CHANGELOG = [
   },
   {
     version: "2.4.2",
+    date: "2026-10-04",
     summary: "Correction, Treating a Low and Eating Out now sit together on one line, with Ratio moved above them to the right in a darker shade.",
     changes: ["Ratio pill moved to its own row above the three toggles, right-aligned, with darker shading to set it apart from the on/off pills below it"]
   },
   {
     version: "2.4.1",
+    date: "2026-10-04",
     summary: "Small layout tweak: Ratio now sits before Eating Out, with a slightly different shade since it isn't a toggle like the others.",
     changes: ["Ratio pill reordered and given a distinct shade from the on/off toggles next to it"]
   },
   {
     version: "2.4.0",
+    date: "2026-10-04",
     summary: "Added Eating Out mode for logging insulin without a precise carb count, and condensed the food list to show more at a glance.",
     changes: [
       "New \"Eating Out\" button next to Correction and Treating a Low — skips food search entirely and lets you log the insulin dose you're giving directly, for meals where counting carbs precisely isn't realistic",
@@ -2436,6 +2716,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.3.0",
+    date: "2026-10-04",
     summary: "Correction can now be entered manually, skipping the glucose/ISF calculation when you'd rather set the dose yourself.",
     changes: [
       "Added \"Enter dose manually\" under Correction — type a units amount directly instead of a glucose reading, for days the automatic calculation isn't what you want",
@@ -2446,6 +2727,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.2.1",
+    date: "2026-10-03",
     summary: "Boot speed improvements: fewer network round-trips at startup, and static files load instantly from cache instead of re-fetching every time.",
     changes: [
       "Merged two separate startup database checks (passphrase lookup + loading your data) into one",
@@ -2457,6 +2739,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.2.0",
+    date: "2026-10-03",
     summary: "Quick-carb chips for treating lows, a \"Recently Logged\" row for one-tap repeat meals, and a clinic report you can generate and save as a PDF.",
     changes: [
       "Treating a Low now has 15g/20g/30g quick-add buttons — one tap logs carbs only, no food search needed",
@@ -2467,6 +2750,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.1.0",
+    date: "2026-10-02",
     summary: "Added a real glucose history (not just live readings), a Daily Pattern/Time in Range tab, Face ID unlock, and an Apple Health export.",
     changes: [
       "Glucose readings are now saved to your own database as they're fetched, not just shown live — this is what makes everything below possible",
@@ -2482,6 +2766,7 @@ export const CHANGELOG = [
   },
   {
     version: "2.0.0",
+    date: "2026-09-28",
     summary: "Multi-device sync no longer loses data; Nightscout sync now follows edits and deletes; big safety net added underneath everything.",
     changes: [
       "Fixed: using the app on two devices could silently overwrite meals logged on the other one — changes from both devices are now merged instead",
@@ -2504,6 +2789,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.12.1",
+    date: "2026-09-28",
     summary: "The food list now uses the full window height on tablets and computers.",
     changes: [
       "On wider screens the Add Food list grows to fill the window instead of stopping at a fixed height, so you see many more foods at once",
@@ -2512,6 +2798,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.12.0",
+    date: "2026-09-28",
     summary: "Trends overhaul: real axes and averages, tap any day for exact numbers, meal vs correction insulin, and a per-meal breakdown.",
     changes: [
       "Charts now have proper axes, a dashed average line, weekend shading and weekday labels, with today highlighted",
@@ -2525,6 +2812,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.11.1",
+    date: "2026-09-27",
     summary: "Actually fixed the Active Insulin & Carbs panel's spacing this time -- the chevron was leaving ~100px of dead space after it.",
     changes: [
       "The stat content and the chevron are now properly balanced across the full row, instead of clustering left with a large empty gap afterward",
@@ -2533,6 +2821,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.11.0",
+    date: "2026-09-27",
     summary: "The Active Insulin & Carbs graph now has three tabs: the forward projection, today's real history, and (with Nightscout) an actual glucose trend.",
     changes: [
       "Added tabs to the graph: \"Now\" (the existing forward projection), \"Today\" (what actually happened from midnight to now), and \"Glucose\" (a real CGM trend from Nightscout, when configured)",
@@ -2542,6 +2831,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.10.5",
+    date: "2026-09-27",
     summary: "Test Connection now shows Nightscout's actual response (including the created-document id), to diagnose writes that report success but don't persist.",
     changes: [
       "The write proxy now forwards Nightscout's real response body instead of a plain yes/no",
@@ -2551,6 +2841,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.10.4",
+    date: "2026-09-27",
     summary: "System Status now shows Nightscout read and write separately, and Test Connection reports the real, complete picture.",
     changes: [
       "Split \"Nightscout Sync\" into separate, auditable Read and Write rows, showing which path (Supabase proxy or direct) actually succeeded and when",
@@ -2560,6 +2851,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.10.3",
+    date: "2026-09-27",
     summary: "Nightscout sync (carbs and insulin) now also routes through the Supabase proxy, fixing the CORS block that stopped writes before.",
     changes: [
       "New Supabase Edge Function (write-nightscout-treatment) posts meal/correction data to Nightscout server-side",
@@ -2569,6 +2861,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.10.2",
+    date: "2026-09-27",
     summary: "Nightscout glucose fetch now routes through a Supabase proxy first, sidestepping the CORS block entirely when you're signed in.",
     changes: [
       "New Supabase Edge Function (fetch-nightscout-glucose) makes the Nightscout request server-side, where browser CORS restrictions don't apply",
@@ -2578,6 +2871,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.10.1",
+    date: "2026-09-27",
     summary: "Fixed an oversized logged-time field and a wasted line taken up by the reset icon.",
     changes: [
       "The logged-time field in Edit Meal now sizes to its content instead of stretching full width",
@@ -2586,6 +2880,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.10.0",
+    date: "2026-09-27",
     summary: "Edit a meal's logged time (with Active Insulin & Carbs updating to match), and a more compact dose card.",
     changes: [
       "Edit Meal now includes the logged time — changing it correctly re-sorts History and recalculates Active Insulin & Carbs",
@@ -2594,6 +2889,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.9.0",
+    date: "2026-09-27",
     summary: "Log carbs with no insulin when treating a low, and optionally pull your glucose straight from Nightscout.",
     changes: [
       "New \"Treating a Low\" toggle — logs your food and carbs as usual but always records zero insulin, regardless of your ratio",
@@ -2603,6 +2899,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.8.0",
+    date: "2026-09-26",
     summary: "The Active Insulin & Carbs graph now shows real axis values, and corrections can optionally account for IOB.",
     changes: [
       "The graph now shows actual insulin (units) and carb (grams) values on its axes, color-matched to each line, plus hourly time ticks",
@@ -2612,6 +2909,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.7.0",
+    date: "2026-09-26",
     summary: "The Active Insulin & Carbs panel is now tappable for a graph, and more compact.",
     changes: [
       "Tap the Active Insulin & Carbs panel to see a graph of insulin and carbs projected forward until both clear",
@@ -2621,6 +2919,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.6.0",
+    date: "2026-09-26",
     summary: "You can now log a correction on its own, with no food required.",
     changes: [
       "The Log button now works for a correction-only entry (no food added)",
@@ -2630,6 +2929,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.5.0",
+    date: "2026-09-26",
     summary: "New: an Active Insulin & Carbs panel on the Calculator, estimating what's still on board.",
     changes: [
       "Added an Active Insulin & Carbs panel showing estimated IOB and COB, with time until each clears",
@@ -2640,6 +2940,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.4.0",
+    date: "2026-09-25",
     summary: "Ratio editing on logged meals, clearer meal icons, and a quicker way to clear search.",
     changes: [
       "Edit a previously logged meal's insulin ratio, not just its items",
@@ -2649,6 +2950,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.3.1",
+    date: "2026-09-25",
     summary: "A cloud sync bug that could lose history has been fixed, with a permanent safeguard added.",
     changes: [
       "Fixed a bug where a failed cloud sync could overwrite real data with an empty state",
@@ -2658,6 +2960,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.3.0",
+    date: "2026-09-25",
     summary: "Personalize your background, and let the app follow your device's appearance automatically.",
     changes: [
       "Added custom background colors, independent of your color theme",
@@ -2666,6 +2969,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.2.2",
+    date: "2026-09-25",
     summary: "A visual refresh across Settings for better consistency and readability.",
     changes: [
       "Insulin ratio rows are now color-coded to match the 24h timeline",
@@ -2675,6 +2979,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.2.1",
+    date: "2026-09-25",
     summary: "Faster logging with a sticky Log button, and a more compact calculator.",
     changes: [
       "The Log Meal button now stays fixed at the bottom of the screen",
@@ -2683,6 +2988,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.2.0",
+    date: "2026-09-25",
     summary: "Glycemic index tracking, so you can see how a meal might affect your blood sugar.",
     changes: [
       "Added glycemic index (GI) to many common foods",
@@ -2691,6 +2997,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.1.0",
+    date: "2026-09-25",
     summary: "Unit-based foods, trends, and Nightscout integration.",
     changes: [
       'Foods can now be logged by quantity (e.g. "1 slice") instead of just grams',
@@ -2700,6 +3007,7 @@ export const CHANGELOG = [
   },
   {
     version: "1.0.0",
+    date: "2026-09-25",
     summary: "The original rebuild — a dependency-free, static version of the Base44 app.",
     changes: [
       "Full rebuild of the original insulin dose calculator as a static web app",

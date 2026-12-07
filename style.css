@@ -722,6 +722,7 @@ button.history-entry__swap svg { width: 16px; height: 16px; color: var(--acc-1);
 .changelog-entry:first-of-type { border-top: none; padding-top: var(--space-2xs); }
 .changelog-entry__head { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-2xs); }
 .changelog-entry__version { font-weight: 700; font-size: var(--fs-l); }
+.changelog-entry__date { font-size: var(--fs-s); color: var(--ink-soft); }   /* 2.117.0 */
 .changelog-entry__current { font-size: var(--fs-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--acc-1); background: var(--acc-1-rgb, 59,130,246); background: rgba(var(--acc-1-rgb), 0.12); padding: 2px var(--space-xs); border-radius: var(--radius-pill); }
 .changelog-entry__list { margin: 0; padding-left: 20px; }
 .changelog-entry__list li { font-size: var(--fs-m); color: var(--ink-soft); line-height: 1.5; margin-bottom: var(--space-3xs); }
