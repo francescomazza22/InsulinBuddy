@@ -5,6 +5,19 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.119.0",
+    date: "2026-12-07",
+    summary: "The screens for a food and a recipe in Settings > Library are redesigned: clearer, more visual and quicker to fill in.",
+    changes: [
+      "A food or recipe now opens with its icon, its name as the title and a star for favourites. Tap the icon to change it",
+      "Categories are a row of chips with their icons instead of a drop-down list",
+      "A food's figures per 100 g are six tiles (carbs, calories, protein, fat, salt, GI). Values filled from typical figures are marked \u2248 until you change them, and a small bar shows how the energy splits between carbs, protein and fat",
+      "\u201cWhere the figures come from\u201d is three chips, and \u201cHow you log it\u201d is a By weight / By piece switch with a live example (for example 1 slice = 30 g \u2192 14.4 g carbs)",
+      "A recipe shows its totals at the top as you edit: carbs and calories for the whole dish, per 100 g and per slice. Each ingredient has its icon, its carbs and a bar for its share of the dish, and the raw, cooked and slices weights are tiles that also say how much cooking took off",
+      "In the Library list, tap anywhere on a food or recipe to open it (the pencil still works)"
+    ]
+  },
+  {
     version: "2.118.0",
     date: "2026-12-07",
     summary: "Daily extras: pick the foods that replace an extra from a list of your foods, instead of typing words.",

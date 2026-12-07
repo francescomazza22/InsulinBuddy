@@ -35,7 +35,9 @@ a = await tot();
 t.check("a raw weight that disagrees is called out", a.warn && /Raw weight says 600 g/.test(a.text), JSON.stringify(a));
 await dev.eval(`document.querySelector("[data-fix=raw]").click()`);
 t.check("one tap sets raw weight to the total", (await dev.eval(`document.getElementById("rs-raw-weight").value`)) === "587");
-const hs = await dev.eval(`(() => ["rs-name","rs-cat"].map(id => Math.round(document.getElementById(id).getBoundingClientRect().height)))()`);
-t.check("Recipe Name and Category are the same height", hs[0] === hs[1], JSON.stringify(hs));
+// 2.119.0: the category is a row of chips (the select is hidden behind them); tapping one sets it.
+await dev.eval(`document.querySelector('.rc-sheet [data-cat="dairy"]').click()`);
+const cat = await dev.eval(`({ sel: document.getElementById("rs-cat").value, on: document.querySelector('.rc-sheet [data-cat="dairy"]').getAttribute("aria-checked"), h: Math.round(document.querySelector('.rc-sheet [data-cat="dairy"]').getBoundingClientRect().height) })`);
+t.check("category chips set the category and are easy to tap", cat.sel === "dairy" && cat.on === "true" && cat.h >= 40, JSON.stringify(cat));
 await dev.eval(`document.getElementById("rs-cancel").click()`); await sleep(300);
 dev.close(); await app.close(); t.done && t.done(); process.exit(0);

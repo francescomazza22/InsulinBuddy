@@ -18,7 +18,11 @@ t.check("including the dropdowns that used to be 22px tall", hs.some(x => /set-u
 await dev.tab("library"); await dev.eval(`document.querySelector("[data-seg=recipes]").click()`); await sleep(200);
 await dev.eval(`document.querySelector("[data-act=edit][data-id=r1]").click()`); await sleep(500);
 hs = await heights(".sheet-backdrop");
-t.check("Recipe sheet: name, category, search, grams and weights all match", hs.length >= 6 && new Set(hs.map(x => x.h)).size === 1, JSON.stringify(hs));
+// 2.119.0: the name is the sheet's title and the weights are tiles; the ingredient search and grams boxes still match,
+// and the three weight tiles match each other.
+const hOf = id => (hs.find(x => x.id === id) || {}).h;
+const tileH = await dev.eval(`["rs-raw-weight","rs-final-weight","rs-slices"].map(id => Math.round(document.getElementById(id).closest(".fd-num").getBoundingClientRect().height))`);
+t.check("Recipe sheet: search and grams boxes match; the three weight tiles match", hOf("rs-ing-search") && hOf("rs-ing-search") === hOf("rs-ing-weight") && new Set(tileH).size === 1 && tileH[0] >= 44, JSON.stringify({ hs, tileH }));
 const close = await hitSize("#rs-close"), back = await hitSize("#rs-back");
 t.check("close and back buttons have a 44px touch area", close && close.w >= 44 && close.h >= 44 && back && back.h >= 44, JSON.stringify({ close, back }));
 await dev.eval(`document.getElementById("rs-cancel").click()`); await sleep(300);

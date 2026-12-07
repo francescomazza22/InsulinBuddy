@@ -6789,6 +6789,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     });
   }
 
+  // 2.119.0: tapping anywhere on a food or recipe opens it (the pencil still does, and is what the keyboard reaches).
+  [libFoodsList, libRecipesList].forEach(list => list.addEventListener("click", e => {
+    if (e.target.closest("button, a, input")) return;
+    const row = e.target.closest(".lib-item"), edit = row && row.querySelector('[data-act="edit"]');
+    if (edit) edit.click();
+  }));
   libFoodsList.addEventListener("click", e => {
     const starBtn = e.target.closest(".lib-item__star");
     if (starBtn) {
@@ -6916,92 +6922,186 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     return refresh;   // call when the name or category changes
   }
 
+  // 2.119.0: the top of the food and recipe sheets. The icon tile (tap to change it: the same icon grid as before), the name
+  // as the title, a favourite star, and the categories as chips. The chips stand for a hidden <select id="<p>-cat"> and the
+  // star for a hidden checkbox "<p>-fav", which is what saving reads; .icon-field__* are filled by wireIconPicker.
+  function itemHeroHtml(p, { name, placeholder, icon, fav, category }) {
+    const star = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.6 6 .7-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6-4.4-4.2 6-.7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+    return `
+        <div class="fd-hero">
+          <button type="button" class="fd-hero__tile icon-field__btn" id="${p}-icon-btn" aria-expanded="false" aria-controls="${p}-icon-grid" aria-label="Icon: change it">
+            <span class="icon-field__tile"></span>
+            <span class="fd-hero__pen" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20l4-1 11-11-3-3L5 16z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+            <span class="icon-field__text" hidden><span class="icon-field__name"></span><span class="icon-field__how"></span></span>
+          </button>
+          <div class="fd-hero__main">
+            <input type="text" class="fd-hero__name" id="${p}-name" value="${escapeAttr(name || "")}" placeholder="${escapeAttr(placeholder)}" autocomplete="off" autocorrect="off" aria-label="Name">
+            <span class="fd-hero__how" id="${p}-icon-how"></span>
+          </div>
+          <button type="button" class="fd-fav${fav ? " is-on" : ""}" id="${p}-fav-btn" aria-pressed="${fav}" aria-label="Favourite">${star}</button>
+          <input type="checkbox" id="${p}-fav" hidden ${fav ? "checked" : ""}>
+        </div>
+        <input type="hidden" id="${p}-icon" value="${isFoodIcon(icon) ? icon : ""}">
+        <div class="icon-grid fd-icon-grid" id="${p}-icon-grid" role="radiogroup" aria-label="Icon" hidden>
+          <button type="button" class="icon-grid__opt icon-grid__opt--auto" role="radio" aria-checked="false" data-icon="" aria-label="Automatic" title="Automatic">${iconTileHtml("plate")}</button>
+          ${FOOD_ICON_ORDER.map(i => `<button type="button" class="icon-grid__opt" role="radio" aria-checked="false" data-icon="${i}" aria-label="${escapeAttr(FOOD_ICON_LABELS[i])}" title="${escapeAttr(FOOD_ICON_LABELS[i])}">${iconTileHtml(i)}</button>`).join("")}
+        </div>
+        <div class="fd-cats" role="radiogroup" aria-label="Category">
+          ${CATEGORIES.map(c => `<button type="button" class="fd-cat" role="radio" data-cat="${escapeAttr(c.id)}" aria-checked="${c.id === category}">${iconTileHtml(autoFoodIcon("", c.id).icon, "fd-cat__tile")}<span>${escapeHtml(c.label)}</span></button>`).join("")}
+        </div>
+        <select id="${p}-cat" hidden aria-hidden="true" tabindex="-1">${CATEGORIES.map(c => `<option value="${escapeAttr(c.id)}" ${c.id === category ? "selected" : ""}>${escapeHtml(c.label)}</option>`).join("")}</select>`;
+  }
+  function wireItemHero(root, p, refreshIcon) {
+    const $ = sel => root.querySelector(sel);
+    const how = () => { $(`#${p}-icon-how`).textContent = `${$(`#${p}-icon-btn .icon-field__name`).textContent} icon · ${$(`#${p}-icon`).value ? "your choice" : "automatic"}`; };
+    const refresh = () => { refreshIcon(); how(); };
+    $(`#${p}-name`).addEventListener("input", refresh);
+    $(`#${p}-icon`).addEventListener("change", how);
+    $(".fd-cats").addEventListener("click", e => {
+      const c = e.target.closest("[data-cat]");
+      if (!c) return;
+      $(`#${p}-cat`).value = c.dataset.cat;
+      root.querySelectorAll("[data-cat]").forEach(b => b.setAttribute("aria-checked", String(b === c)));
+      $(`#${p}-cat`).dispatchEvent(new Event("change", { bubbles: true }));
+      refresh();
+    });
+    $(`#${p}-fav-btn`).addEventListener("click", () => {
+      const box = $(`#${p}-fav`), on = !box.checked;
+      box.checked = on;
+      $(`#${p}-fav-btn`).classList.toggle("is-on", on); $(`#${p}-fav-btn`).setAttribute("aria-pressed", String(on));
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    // the chosen category in view (a long row scrolls sideways on a phone)
+    const sel = root.querySelector('.fd-cat[aria-checked="true"]');
+    if (sel) sel.scrollIntoView({ block: "nearest", inline: "center" });
+    how();
+  }
+
   function openFoodSheet(food, opts = {}) {
     const isEdit = !!food;
     const f = food || { name: "", category: "other", carbs: "", kcal: "", fat: "", protein: "", salt: "", notes: "", favorite: false, unitBased: false, unitLabel: "", gramsPerUnit: "" };
     const backdrop = document.createElement("div");
     backdrop.className = "sheet-backdrop";
+    const est = new Set(Array.isArray(f.estimated) ? f.estimated : []);
+    const uses = isEdit ? recipesUsingFood(state.recipes, f.id).length : 0;
+    // 2.119.0 (Francesco: the food and recipe screens were "old, a bit tired and not well laid out"): a header with the
+    // food's icon, name and star; categories as chips; the figures per 100 g as tiles with a small energy bar; how it's
+    // logged as a two-way switch with a live example. Same field ids as before, so saving is unchanged.
+    const numTile = (id, label, unit, key, main = false) => `
+          <label class="fd-num${main ? " fd-num--main" : ""}${est.has(key) ? " is-est" : ""}" for="${id}">
+            <span class="fd-num__label">${label}${main ? '<span class="fd-num__req" aria-hidden="true">*</span>' : ""}</span>
+            <span class="fd-num__row"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="${id}" value="${escapeAttr(f[key] ?? "")}" placeholder="–" aria-label="${escapeAttr(label)} per 100 g${main ? "" : " (optional)"}">${unit ? `<span class="fd-num__unit">${unit}</span>` : ""}</span>
+            ${est.has(key) ? '<span class="fd-num__est" title="Filled from a typical value">≈ typical</span>' : ""}
+          </label>`;
     backdrop.innerHTML = `
-      <div class="sheet">
+      <div class="sheet fd-sheet">
         <div class="sheet-head">
-          <h2>${isEdit ? "Edit Food" : "Add New Food"}</h2>
+          <h2>${isEdit ? "Edit food" : "New food"}</h2>
           <button class="sheet-close" id="fs-close" type="button" aria-label="Close">
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <div class="field">
-          <label>Food Name</label>
-          <input type="text" id="fs-name" value="${escapeAttr(f.name)}" placeholder="e.g., Brown Rice" autocomplete="off" autocorrect="off">
-        </div>
-        ${iconPickerHtml("fs", f.icon)}
+        ${itemHeroHtml("fs", { name: f.name, placeholder: "Food name, e.g. Brown rice", icon: f.icon, fav: !!f.favorite, category: f.category || "other" })}
 
-        <div class="field-inline-row">
-          <label>Carbs per 100g</label>
-          <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="fs-carbs" value="${f.carbs ?? ""}" placeholder="e.g., 28">
-        </div>
-        <div class="field-inline-row">
-          <label>Calories per 100g <span class="field__optional">(optional)</span></label>
-          <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="fs-kcal" value="${f.kcal ?? ""}" placeholder="e.g., 150">
-        </div>
-        <div class="field-inline-row">
-          <label>Fat per 100g <span class="field__optional">(optional)</span></label>
-          <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="fs-fat" value="${f.fat ?? ""}" placeholder="e.g., 5">
-        </div>
-        <div class="field-inline-row">
-          <label>Protein per 100g <span class="field__optional">(optional)</span></label>
-          <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="fs-protein" value="${f.protein ?? ""}" placeholder="e.g., 8">
-        </div>
-        <div class="field-inline-row">
-          <label>Salt per 100g <span class="field__optional">(optional)</span></label>
-          <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="fs-salt" value="${f.salt ?? ""}" placeholder="e.g., 0.5">
-        </div>
-        <div class="field-inline-row">
-          <label>Glycemic Index <span class="field__optional">(optional)</span></label>
-          <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="fs-gi" value="${f.gi ?? ""}" placeholder="e.g., 55">
-        </div>
-        <div class="field">
-          <label for="fs-source">Where these figures come from <span class="field__optional">(optional)</span></label>
-          <select id="fs-source">
-            ${FOOD_SOURCES.map(o => `<option value="${escapeAttr(o.id)}" ${o.id === (f.source || "") ? "selected" : ""}>${escapeHtml(o.label)}</option>`).join("")}
-          </select>
-        </div>
-        ${Array.isArray(f.estimated) && f.estimated.length ? `<p class="panel-card__hint" style="margin:-4px 0 12px;">Filled from typical values: ${f.estimated.map(k => ({ gi: "GI", fat: "fat", protein: "protein", salt: "salt", kcal: "calories" }[k] || k)).join(", ")}. Change any you know better.</p>` : ""}
-
-        <div class="checkbox-row" style="margin-top:18px;">
-          <label><input type="checkbox" id="fs-unit-based" ${f.unitBased ? "checked" : ""}> Log this by quantity, not weight</label>
-        </div>
-        <p class="panel-card__hint" style="margin:-10px 0 14px;">e.g., "1 sandwich" instead of grams. The nutrition above still applies per 100g — we just need to know how much one whole item weighs.</p>
-        <div class="unit-fields" id="fs-unit-fields" ${f.unitBased ? "" : "hidden"}>
-          <div class="field-grid" style="margin-bottom:16px;">
-            <div class="field" style="margin-bottom:0;"><label>Unit name</label><input type="text" id="fs-unit-label" value="${escapeAttr(f.unitLabel || "")}" placeholder="e.g., sandwich"></div>
-            <div class="field" style="margin-bottom:0;"><label>Weight per unit (g)</label><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="fs-grams-per-unit" value="${f.gramsPerUnit ?? ""}" placeholder="e.g., 50"></div>
+        <section class="fd-card" aria-labelledby="fs-per-title">
+          <div class="fd-card__head"><h3 id="fs-per-title">Per 100 g</h3><span class="fd-card__sub">as on the pack</span></div>
+          <div class="fd-nums" data-noclear>
+            ${numTile("fs-carbs", "Carbs", "g", "carbs", true)}
+            ${numTile("fs-kcal", "Calories", "kcal", "kcal")}
+            ${numTile("fs-protein", "Protein", "g", "protein")}
+            ${numTile("fs-fat", "Fat", "g", "fat")}
+            ${numTile("fs-salt", "Salt", "g", "salt")}
+            ${numTile("fs-gi", "GI", "", "gi")}
           </div>
-        </div>
+          <div class="fd-split" id="fs-split" aria-live="polite"></div>
+          ${est.size ? `<p class="fd-note">Filled from typical values: ${[...est].map(k => ({ gi: "GI", fat: "fat", protein: "protein", salt: "salt", kcal: "calories", carbs: "carbs" }[k] || k)).join(", ")} (marked \u2248). Change any you know better.</p>` : ""}
+          <div class="fd-row">
+            <span class="fd-row__label" id="fs-source-label">Figures from</span>
+            <div class="fd-chips" role="radiogroup" aria-labelledby="fs-source-label">
+              ${FOOD_SOURCES.map(o => `<button type="button" class="fd-chip" role="radio" data-src="${escapeAttr(o.id)}" aria-checked="${o.id === (f.source || "")}">${escapeHtml(o.id === "estimate" ? "Estimate" : o.label)}</button>`).join("")}
+            </div>
+            <select id="fs-source" hidden aria-hidden="true" tabindex="-1">${FOOD_SOURCES.map(o => `<option value="${escapeAttr(o.id)}" ${o.id === (f.source || "") ? "selected" : ""}>${escapeHtml(o.label)}</option>`).join("")}</select>
+          </div>
+        </section>
 
-        <div class="field">
-          <label>Category</label>
-          <select id="fs-cat">
-            ${CATEGORIES.map(c => `<option value="${escapeAttr(c.id)}" ${c.id === f.category ? "selected" : ""}>${c.label}</option>`).join("")}
-          </select>
+        <section class="fd-card" aria-labelledby="fs-log-title">
+          <div class="fd-card__head"><h3 id="fs-log-title">How you log it</h3></div>
+          <div class="segmented segmented--sub fd-seg" role="radiogroup" aria-labelledby="fs-log-title">
+            <button type="button" class="segmented__btn" role="radio" data-unitmode="weight">By weight</button>
+            <button type="button" class="segmented__btn" role="radio" data-unitmode="unit">By piece</button>
+          </div>
+          <input type="checkbox" id="fs-unit-based" hidden ${f.unitBased ? "checked" : ""}>
+          <div class="unit-fields fd-unit" id="fs-unit-fields" ${f.unitBased ? "" : "hidden"}>
+            <div class="field-grid">
+              <div class="field"><label for="fs-unit-label">One piece is a…</label><input type="text" id="fs-unit-label" value="${escapeAttr(f.unitLabel || "")}" placeholder="e.g. slice" autocomplete="off"></div>
+              <div class="field"><label for="fs-grams-per-unit">It weighs</label><div class="field__row"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="fs-grams-per-unit" value="${escapeAttr(f.gramsPerUnit ?? "")}" placeholder="e.g. 30"><span class="field__unit">g</span></div></div>
+            </div>
+          </div>
+          <p class="fd-example" id="fs-example" aria-live="polite"></p>
+        </section>
+
+        <div class="field fd-notes">
+          <label for="fs-notes">Notes <span class="field__optional">(optional)</span></label>
+          <textarea id="fs-notes" rows="2" placeholder="e.g. High fibre, good for breakfast…">${escapeHtml(f.notes || "")}</textarea>
         </div>
-        <div class="field">
-          <label>Notes <span class="field__optional">(optional)</span></label>
-          <textarea id="fs-notes" rows="2" placeholder="e.g., High fiber, good for breakfast&hellip;">${escapeHtml(f.notes || "")}</textarea>
-        </div>
-        <div class="checkbox-row"><label><input type="checkbox" id="fs-fav" ${f.favorite ? "checked" : ""}> Favorite</label></div>
+        ${isEdit && (f.usageCount || uses) ? `<p class="fd-usage">${[f.usageCount ? `Logged ${f.usageCount}×` : "", uses ? `in ${uses} recipe${uses === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}</p>` : ""}
         <div class="sheet-actions">
           <button class="btn btn--secondary" id="fs-cancel" type="button">Cancel</button>
-          <button class="btn btn--primary" id="fs-save" type="button">${isEdit ? "Save Changes" : "Add Food"}</button>
+          <button class="btn btn--primary" id="fs-save" type="button">${isEdit ? "Save" : "Add food"}</button>
         </div>
       </div>
     `;
     openSheet(backdrop);
-    const refreshFoodIcon = wireIconPicker(backdrop, "fs", () => autoFoodIcon(backdrop.querySelector("#fs-name").value, backdrop.querySelector("#fs-cat").value).icon);
-    backdrop.querySelector("#fs-name").addEventListener("input", refreshFoodIcon);
-    backdrop.querySelector("#fs-cat").addEventListener("change", refreshFoodIcon);
-    backdrop.querySelector("#fs-unit-based").addEventListener("change", e => {
-      backdrop.querySelector("#fs-unit-fields").hidden = !e.target.checked;
+    const $ = sel => backdrop.querySelector(sel);
+    const refreshFoodIcon = wireIconPicker(backdrop, "fs", () => autoFoodIcon($("#fs-name").value, $("#fs-cat").value).icon);
+    wireItemHero(backdrop, "fs", refreshFoodIcon);
+    // Where the figures come from: chips standing for the hidden select the save reads.
+    $(".fd-chips").addEventListener("click", e => {
+      const c = e.target.closest("[data-src]");
+      if (!c) return;
+      $("#fs-source").value = c.dataset.src;
+      backdrop.querySelectorAll("[data-src]").forEach(b => b.setAttribute("aria-checked", String(b === c)));
     });
+    // By weight / By piece, and the live example under it.
+    const num = id => { const t = $(id).value.trim(); return t === "" ? null : parseDecimalInput(t); };
+    function drawLogMode() {
+      const unit = $("#fs-unit-based").checked;
+      backdrop.querySelectorAll("[data-unitmode]").forEach(b => { const on = (b.dataset.unitmode === "unit") === unit; b.classList.toggle("is-active", on); b.setAttribute("aria-checked", String(on)); });
+      $("#fs-unit-fields").hidden = !unit;
+      const carbs = num("#fs-carbs"), kcal = num("#fs-kcal"), g = num("#fs-grams-per-unit"), label = cleanUnitLabel($("#fs-unit-label").value);
+      const r1 = v => Math.round(v * 10) / 10;
+      const ex = $("#fs-example");
+      if (unit) {
+        ex.innerHTML = label && g > 0 && carbs >= 0 && carbs != null
+          ? `1 ${escapeHtml(label)} = ${r1(g)} g → <strong>${r1(carbs * g / 100)} g carbs</strong>${kcal >= 0 && kcal != null ? ` · ${Math.round(kcal * g / 100)} kcal` : ""}`
+          : "On the Calculator you add it as 1, 2… pieces. Give the piece a name and its weight.";
+      } else {
+        ex.innerHTML = carbs >= 0 && carbs != null ? `e.g. 80 g → <strong>${r1(carbs * 0.8)} g carbs</strong>${kcal >= 0 && kcal != null ? ` · ${Math.round(kcal * 0.8)} kcal` : ""}` : "On the Calculator you type the grams.";
+      }
+    }
+    // Where the calories come from: carbs and protein 4 kcal/g, fat 9 kcal/g. Shown only with calories and at least one of them.
+    function drawSplit() {
+      const box = $("#fs-split");
+      const c = num("#fs-carbs"), p = num("#fs-protein"), fa = num("#fs-fat"), k = num("#fs-kcal");
+      const parts = [["carbs", "Carbs", (c || 0) * 4], ["protein", "Protein", (p || 0) * 4], ["fat", "Fat", (fa || 0) * 9]];
+      const sum = parts.reduce((t, x) => t + x[2], 0);
+      if (!(sum > 0) || [c, p, fa].filter(v => v != null && !isNaN(v)).length < 2) { box.hidden = true; box.innerHTML = ""; return; }
+      box.hidden = false;
+      const pct = parts.map(x => [x[0], x[1], Math.round(x[2] / sum * 100)]);
+      box.innerHTML = `<div class="fd-split__bar" aria-hidden="true">${pct.filter(x => x[2] > 0).map(x => `<span class="fd-split__seg fd-split__seg--${x[0]}" style="flex:${x[2]}"></span>`).join("")}</div>
+        <p class="fd-split__legend">${pct.map(x => `<span class="fd-split__key fd-split__key--${x[0]}">${x[1]} ${x[2]}%</span>`).join("")}<span class="fd-split__what">of the energy${k > 0 ? ` · ${Math.round(k)} kcal` : ""}</span></p>`;
+    }
+    backdrop.querySelectorAll("[data-unitmode]").forEach(b => b.addEventListener("click", () => {
+      $("#fs-unit-based").checked = b.dataset.unitmode === "unit";
+      drawLogMode();
+      if ($("#fs-unit-based").checked && !$("#fs-unit-label").value) $("#fs-unit-label").focus({ preventScroll: true });
+    }));
+    ["#fs-carbs", "#fs-kcal", "#fs-protein", "#fs-fat", "#fs-unit-label", "#fs-grams-per-unit"].forEach(id => $(id).addEventListener("input", () => { drawLogMode(); drawSplit(); }));
+    // A tile you change is yours: its "typical" mark goes.
+    backdrop.querySelectorAll(".fd-num.is-est input").forEach(i => i.addEventListener("input", () => i.closest(".fd-num").classList.remove("is-est"), { once: true }));
+    // Each number box is as wide as its number, so the unit sits right after it ("70 g").
+    backdrop.querySelectorAll(".fd-num input").forEach(i => { const fit = () => { i.style.width = `${Math.max(1, Math.min(7, i.value.length || 1)) + 0.2}ch`; }; i.addEventListener("input", fit); fit(); });
+    drawLogMode(); drawSplit();
     const done = saved => { closeSheet(backdrop); if (opts.onClose) opts.onClose(saved ? f : null); };
     backdrop.addEventListener("click", e => { if (e.target === backdrop || e.target.id === "fs-cancel" || e.target.closest("#fs-close")) done(false); });
     backdrop.querySelector("#fs-save").addEventListener("click", () => {
@@ -7162,63 +7262,63 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
     const backdrop = document.createElement("div");
     backdrop.className = "sheet-backdrop";
+    // 2.119.0: same look as the food sheet: header with icon, name and star, category chips; then a live summary of the
+    // dish, the ingredients with their icon, carbs and share, and the weights as tiles. Same ids, same autosave.
+    const wTile = (id, label, unit, value, opts2 = {}) => `
+          <label class="fd-num${opts2.main ? " fd-num--main" : ""}" for="${id}">
+            <span class="fd-num__label">${label}${opts2.main ? '<span class="fd-num__req" aria-hidden="true">*</span>' : ""}</span>
+            <span class="fd-num__row"><input type="text" inputmode="${opts2.numeric ? "numeric" : "decimal"}" autocomplete="off" spellcheck="false" id="${id}" value="${escapeAttr(value)}" placeholder="–" aria-label="${escapeAttr(opts2.aria || label)}">${unit ? `<span class="fd-num__unit">${unit}</span>` : ""}</span>
+          </label>`;
     backdrop.innerHTML = `
-      <div class="sheet">
+      <div class="sheet fd-sheet rc-sheet">
         <div class="sheet-head sheet-head--recipe">
           <button class="sheet-back" id="rs-back" type="button" aria-label="Back">
             <svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
-          <span class="sheet-head__icon">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M6 10.5c0-2.5 2.5-5 6-5s6 2.5 6 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.5 10.5h15L18 20a1.5 1.5 0 01-1.5 1.3h-9A1.5 1.5 0 016 20l-1.5-9.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-          </span>
-          <h2>${isEdit ? "Edit Recipe" : "Create Recipe"}</h2>
+          <h2>${isEdit ? "Edit recipe" : "New recipe"}</h2>
           <button class="sheet-close" id="rs-close" type="button" aria-label="Close">
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
         </div>
+        ${itemHeroHtml("rs", { name: init.name, placeholder: "Recipe name, e.g. Lasagne", icon: init.icon, fav: init.favorite, category: init.category })}
 
-        <div class="field-grid">
-          <div class="field"><label>Recipe Name</label><input type="text" id="rs-name" value="${escapeAttr(init.name)}" placeholder="e.g., Chocolate Cake" autocomplete="off" autocorrect="off"></div>
-          <div class="field"><label>Category</label>
-            <select id="rs-cat">${CATEGORIES.map(c => `<option value="${escapeAttr(c.id)}" ${c.id === init.category ? "selected" : ""}>${c.label}</option>`).join("")}</select>
-          </div>
-        </div>
-        ${iconPickerHtml("rs", init.icon)}
-
+        <section class="rc-summary" id="rs-summary" aria-live="polite"></section>
         <div class="recipe-stale" id="rs-stale" role="status" hidden></div>
-        <label class="block-label">Ingredients</label>
-        <div class="ingredient-box">
-          <div class="ingredient-search-wrap">
-            <input type="text" id="rs-ing-search" placeholder="Search ingredients&hellip;" autocomplete="off">
-            <div class="ingredient-dropdown" id="rs-ing-dropdown" hidden></div>
+
+        <section class="fd-card" aria-labelledby="rs-ing-title">
+          <div class="fd-card__head"><h3 id="rs-ing-title">Ingredients</h3><span class="fd-card__sub" id="rs-ing-count"></span></div>
+          <div class="ingredient-box rc-ing-box">
+            <div class="ingredient-search-wrap">
+              <input type="text" id="rs-ing-search" placeholder="Add an ingredient…" autocomplete="off" aria-label="Search your foods for an ingredient">
+              <div class="ingredient-dropdown" id="rs-ing-dropdown" hidden></div>
+            </div>
+            <div class="ingredient-add-row">
+              <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="rs-ing-weight" placeholder="g" aria-label="Grams">
+              <button type="button" id="rs-ing-add" aria-label="Add ingredient">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+            <p class="ingredient-hint" id="rs-ing-hint" role="status" hidden></p>
+            <div id="rs-ing-list" class="ingredient-list"></div>
+            <div id="rs-total" class="ingredient-total" hidden></div>
           </div>
-          <div class="ingredient-add-row">
-            <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="rs-ing-weight" placeholder="Grams" aria-label="Grams">
-            <button type="button" id="rs-ing-add" aria-label="Add ingredient">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            </button>
+        </section>
+
+        <section class="fd-card" aria-labelledby="rs-w-title">
+          <div class="fd-card__head"><h3 id="rs-w-title">Weights</h3><span class="fd-card__sub">weigh the dish once it's cooked</span></div>
+          <div class="fd-nums" data-noclear>
+            ${wTile("rs-raw-weight", "Raw", "g", init.rawText, { aria: "Raw weight in grams (optional)" })}
+            ${wTile("rs-final-weight", "Cooked", "g", init.finalText, { main: true, aria: "Final (cooked) weight in grams" })}
+            ${wTile("rs-slices", "Slices", "", init.slicesText, { numeric: true, aria: "Slices (optional)" })}
           </div>
-          <p class="ingredient-hint" id="rs-ing-hint" role="status" hidden></p>
-          <div id="rs-ing-list" class="ingredient-list"></div>
-          <div id="rs-total" class="ingredient-total" hidden></div>
-        </div>
+          <p class="fd-example" id="rs-loss" aria-live="polite"></p>
+          <p class="fd-note">Slices are optional: with them the Calculator offers “1 slice” instead of grams.</p>
+        </section>
 
-        <div class="field-grid" style="margin-top:16px;">
-          <div class="field"><label>Raw Weight (g)</label><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="rs-raw-weight" value="${escapeAttr(init.rawText)}" placeholder="Optional"></div>
-          <div class="field"><label>Final Weight (g) *</label><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="rs-final-weight" value="${escapeAttr(init.finalText)}" placeholder="e.g., 800"></div>
+        <div class="field fd-notes">
+          <label for="rs-notes">Notes <span class="field__optional">(optional)</span></label>
+          <textarea id="rs-notes" rows="2" placeholder="Cooking instructions, tips…">${escapeHtml(init.notes)}</textarea>
         </div>
-
-        <div class="field">
-          <label for="rs-slices">Slices <span class="field__optional">(Optional)</span></label>
-          <input type="text" inputmode="numeric" autocomplete="off" id="rs-slices" value="${escapeAttr(init.slicesText)}" placeholder="e.g., 12">
-          <p class="panel-card__hint" style="margin-top:6px;">How many slices the whole dish is cut into. On the Calculator you can then add "1 slice" or "2 slices" instead of grams.</p>
-        </div>
-
-        <div class="field">
-          <label>Notes <span class="field__optional">(Optional)</span></label>
-          <textarea id="rs-notes" rows="2" placeholder="Cooking instructions, tips, etc&hellip;">${escapeHtml(init.notes)}</textarea>
-        </div>
-        <div class="checkbox-row"><label><input type="checkbox" id="rs-fav" ${init.favorite ? "checked" : ""}> Favorite</label></div>
 
         <div class="sheet-actions sheet-actions--status">
           <p class="rs-autosave" id="rs-autosave" role="status" aria-live="polite">${draftHere ? "Picked up where you left off." : "Changes save as you go."}</p>
@@ -7229,12 +7329,53 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     `;
     openSheet(backdrop);
     const refreshRecipeIcon = wireIconPicker(backdrop, "rs", () => autoFoodIcon(backdrop.querySelector("#rs-name").value, backdrop.querySelector("#rs-cat").value, true).icon);
-    backdrop.querySelector("#rs-name").addEventListener("input", refreshRecipeIcon);
-    backdrop.querySelector("#rs-cat").addEventListener("change", refreshRecipeIcon);
+    wireItemHero(backdrop, "rs", refreshRecipeIcon);
+    backdrop.querySelectorAll(".fd-num input").forEach(i => { const fit = () => { i.style.width = `${Math.max(1, Math.min(7, i.value.length || 1)) + 0.2}ch`; }; i.addEventListener("input", fit); fit(); });
+
+    // The dish at a glance: carbs and calories of the whole dish, per 100 g and per slice, and what cooking did.
+    function renderSummary() {
+      const box = backdrop.querySelector("#rs-summary");
+      const fin = parseDecimalInput(backdrop.querySelector("#rs-final-weight").value);
+      const raw = parseDecimalInput(backdrop.querySelector("#rs-raw-weight").value);
+      const slices = parseInt(backdrop.querySelector("#rs-slices").value, 10);
+      const t = recipeTotals({ items, finalWeight: fin > 0 ? fin : null });
+      const n = items.length;
+      backdrop.querySelector("#rs-ing-count").textContent = n ? `${n} ingredient${n === 1 ? "" : "s"}` : "";
+      if (!n) { box.innerHTML = `<p class="rc-summary__empty">Add the ingredients and the cooked weight: the carbs per 100 g and per slice appear here.</p>`; }
+      else {
+        const per = t.carbsPer100g != null;
+        const slice = per && slices > 0 ? Math.round(t.totalCarbs / slices * 10) / 10 : null;
+        box.innerHTML = `
+          <div class="rc-summary__main"><span class="rc-summary__big">${t.totalCarbs}<small> g carbs</small></span><span class="rc-summary__sub">whole dish${t.totalKcal ? ` · ${t.totalKcal} kcal` : ""}</span></div>
+          <div class="rc-summary__stats">
+            <span class="rc-stat${per ? "" : " is-missing"}"><strong>${per ? `${t.carbsPer100g} g` : "–"}</strong><span>per 100 g</span></span>
+            ${slices > 0 ? `<span class="rc-stat${slice != null ? "" : " is-missing"}"><strong>${slice != null ? `${slice} g` : "–"}</strong><span>per slice</span></span>` : ""}
+          </div>
+          ${per ? "" : `<p class="rc-summary__warn">Add the cooked weight to use it in the Calculator.</p>`}`;
+      }
+      const base = raw > 0 ? raw : Math.round(items.reduce((a, i) => a + (i.grams > 0 ? i.grams : 0), 0) * 10) / 10;
+      const loss = backdrop.querySelector("#rs-loss");
+      if (fin > 0 && base > 0 && Math.abs(base - fin) >= 1) {
+        const d = Math.round(Math.abs(base - fin)), pc = Math.round(Math.abs(base - fin) / base * 100);
+        loss.textContent = fin < base ? `Cooking took off ${d} g (${pc}%) from ${raw > 0 ? "the raw weight" : "the ingredients"}.` : `${d} g heavier than ${raw > 0 ? "raw" : "the ingredients"} (+${pc}%): water taken up, or something not listed.`;
+      } else loss.textContent = "";
+    }
+    ["#rs-raw-weight", "#rs-final-weight", "#rs-slices"].forEach(id => backdrop.querySelector(id).addEventListener("input", renderSummary));
 
     // The listed ingredients are the check on the weights typed below: their sum is the raw weight, and the finished
     // dish can only be lighter than that (water cooks off) unless something unlisted went in.
+    // Each ingredient's carbs and its share of the dish's carbs (a thin bar), updated as grams change.
+    function renderShares() {
+      const carbsOf = it => { const f = state.library.find(x => x.id === it.foodId); const c = it.carbsPer100g != null ? it.carbsPer100g : (f ? f.carbs : 0); return (c || 0) * (it.grams > 0 ? it.grams : 0) / 100; };
+      const all = items.map(carbsOf), sum = all.reduce((a, b) => a + b, 0);
+      items.forEach((it, i) => {
+        const c = backdrop.querySelector(`[data-carbs="${i}"]`), bar = backdrop.querySelector(`[data-share="${i}"]`);
+        if (c) c.textContent = `${Math.round(all[i] * 10) / 10} g carbs${sum > 0 ? ` \u00b7 ${Math.round(all[i] / sum * 100)}%` : ""}`;
+        if (bar) bar.style.width = `${sum > 0 ? Math.max(all[i] > 0 ? 2 : 0, all[i] / sum * 100) : 0}%`;
+      });
+    }
     function renderTotal() {
+      renderSummary(); renderShares();
       const box = backdrop.querySelector("#rs-total");
       const total = Math.round(items.reduce((a, i) => a + (i.grams > 0 ? i.grams : 0), 0) * 10) / 10;
       if (!total) { box.hidden = true; box.innerHTML = ""; return; }
@@ -7287,17 +7428,20 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const box = backdrop.querySelector("#rs-ing-list");
       if (items.length === 0) { box.innerHTML = ""; return; }
       box.innerHTML = items.map((it, idx) => {
-        const name = it.name || (state.library.find(x => x.id === it.foodId) || {}).name || "(missing food)";
+        const food = state.library.find(x => x.id === it.foodId) || {};
+        const name = it.name || food.name || "(missing food)";
         return `
-          <div class="ingredient-row">
-            <span class="ingredient-row__name">${escapeHtml(name)}</span>
+          <div class="ingredient-row rc-ing">
+            ${foodTileHtml(name, food.category || "other", false, "rc-ing__tile", food.icon)}
+            <span class="rc-ing__main"><span class="ingredient-row__name">${escapeHtml(name)}</span><span class="rc-ing__carbs" data-carbs="${idx}"></span><span class="rc-ing__bar" aria-hidden="true"><span data-share="${idx}"></span></span></span>
             <span class="ingredient-row__grams"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" class="ingredient-row__input" data-gidx="${idx}" value="${escapeAttr(it.grams)}" aria-label="Grams of ${escapeAttr(name)}">g</span>
-            <button type="button" data-idx="${idx}" aria-label="Remove ingredient">
+            <button type="button" data-idx="${idx}" aria-label="Remove ${escapeAttr(name)}">
               <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             </button>
           </div>
         `;
       }).join("");
+      renderShares();
     }
     renderIngredientList();
 
@@ -7307,7 +7451,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       if (!q) { dd.hidden = true; dd.innerHTML = ""; return; }
       const matches = state.library.filter(f => foodNameMatches(f.name, q)).slice(0, 8);
       if (matches.length === 0) { dd.hidden = true; dd.innerHTML = ""; return; }
-      dd.innerHTML = matches.map(f => `<button type="button" class="ingredient-dropdown__item" data-id="${escapeAttr(f.id)}">${escapeHtml(f.name)} <span>${f.carbs}g carbs/100g</span></button>`).join("");
+      dd.innerHTML = matches.map(f => `<button type="button" class="ingredient-dropdown__item" data-id="${escapeAttr(f.id)}">${foodTileHtml(f.name, f.category, false, "rc-dd__tile", f.icon)}<span class="rc-dd__name">${escapeHtml(f.name)}</span> <span>${f.carbs}g carbs/100g</span></button>`).join("");
       dd.hidden = false;
     }
 
