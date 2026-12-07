@@ -1,4 +1,4 @@
-// 2.122.0: Settings > Library filter panel. Francesco, 7 Dec 2026 (screenshot of Recipes with "Most used"): the sort did nothing
+// 2.121.1: Settings > Library filter panel. Francesco, 7 Dec 2026 (screenshot of Recipes with "Most used"): the sort did nothing
 // on Recipes (nor did Category), the Favorites box was a plain white native checkbox, and the two dropdowns didn't line up.
 // Now: Foods and Recipes both filter by favourite + category and sort by name / most used / carbs per 100 g (ties by name);
 // Favorites is the app's switch; both dropdowns share one column, start at the same x and match the row text.

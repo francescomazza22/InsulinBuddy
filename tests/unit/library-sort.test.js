@@ -1,4 +1,4 @@
-// 2.122.0: sortLibraryItems, shared by Settings > Library (foods and recipes) and the Browse sheet's Most used tab.
+// 2.121.1: sortLibraryItems, shared by Settings > Library (foods and recipes) and the Browse sheet's Most used tab.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { sortLibraryItems } from "../../js/core/library.js";

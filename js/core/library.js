@@ -43,7 +43,7 @@ export function parseCsv(text) {
   });
 }
 
-// 2.122.0: one sort for every food/recipe list (Library foods and recipes, Browse "Most used"). Ties always fall back to
+// 2.121.1: one sort for every food/recipe list (Library foods and recipes, Browse "Most used"). Ties always fall back to
 // the name, so the order never depends on the order things were saved in. carbsOf reads a row's carbs per 100 g.
 export function sortLibraryItems(items, sort, carbsOf = x => x.carbs) {
   const byName = (a, b) => String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base" });

@@ -1091,7 +1091,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       let r = pickableItems();
       if (q) r = r.filter(i => foodNameMatches(i.name, q));    // searching looks everywhere, whichever tab is open
       else if (tab === "fav") r = r.filter(i => i.favorite);
-      else if (tab === "used") r = sortLibraryItems(r.filter(i => i.usageCount), "usage");   // ties by name (2.122.0)
+      else if (tab === "used") r = sortLibraryItems(r.filter(i => i.usageCount), "usage");   // ties by name (2.121.1)
       else if (tab === "recipes") r = r.filter(i => i.refType === "recipe");
       if (q || tab !== "used") r = sortLibraryItems(r, "name");
       return { r, q };
@@ -7264,7 +7264,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     let items = state.recipes.slice();
     if (q) items = items.filter(r => foodNameMatches(r.name, q));
     if (libFavOnly.checked) items = items.filter(r => r.favorite);
-    // 2.122.0: Category and Sort by now apply to recipes too (before, they were ignored and recipes stayed in saved order).
+    // 2.121.1: Category and Sort by now apply to recipes too (before, they were ignored and recipes stayed in saved order).
     if (libCatFilter.value) items = items.filter(r => (r.category || "other") === libCatFilter.value);
     const totals = new Map(items.map(r => [r, recipeTotals(r)]));
     items = sortLibraryItems(items, libSort.value, r => totals.get(r).carbsPer100g);
