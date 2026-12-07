@@ -2489,17 +2489,35 @@ button.cal-meal-chip { position: relative; min-height: 36px; padding: 0 var(--sp
 button.cal-meal-chip.is-on { border-color: var(--acc-1); background: color-mix(in srgb, var(--acc-1) 14%, transparent); color: var(--ink); }
 button.cal-meal-chip::after { content: ""; position: absolute; inset: -4px 0; }   /* 44pt touch target around the 36px chip */
 .cal-extra__when-text { margin: var(--space-2xs) 0 0; color: var(--ink-soft); font-size: var(--fs-xs); }
-/* 2.111.0: "Not with": foods that replace a meal extra. The text box sits in a row, never straight in the column. */
-.cal-extra__not[hidden], .cal-extra__not-sug[hidden], .cal-extra__not-add[hidden] { display: none; }
-.cal-extra__not-body { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
-.cal-extra__not-list, .cal-extra__not-sug { display: flex; flex-wrap: wrap; gap: var(--space-2xs); min-width: 0; }
-button.cal-meal-chip.cal-not-chip { display: inline-flex; align-items: center; gap: 6px; padding-right: 10px; }
-button.cal-meal-chip.cal-not-chip svg { width: 14px; height: 14px; opacity: 0.65; }
-button.cal-meal-chip.cal-not-sug { border-style: dashed; font-weight: 500; }
-.cal-extra__not-none { color: var(--ink-soft); font-size: var(--fs-xs); font-style: italic; padding: 6px 0; }
-.cal-extra__not-add { display: flex; flex-direction: row; align-items: center; gap: var(--space-xs); min-width: 0; }
-.panel-card .cal-extra__not-add input.cal-extra__not-input { flex: 1 1 auto; width: auto; min-width: 0; box-sizing: border-box; padding: 0 14px; height: 40px; font-size: max(16px, var(--rem)); }
-button.cal-meal-chip.cal-extra__not-btn { flex: none; color: var(--acc-1); }
+/* "Not with" (2.111.0; 2.118.0 picked from a list): food chips with their tile, and a button opening the list. */
+.cal-extra__not[hidden] { display: none; }
+.cal-extra__not-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); min-width: 0; }
+.cal-extra__not-list { display: flex; flex-wrap: wrap; gap: var(--space-xs); min-width: 0; }
+.cal-extra__not-none { color: var(--ink-soft); font-size: var(--fs-xs); font-style: italic; }
+button.nw-chip { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; max-width: 100%; padding: 3px 10px 3px 3px; border-radius: var(--radius-pill); border: 1.5px solid color-mix(in srgb, var(--acc-1) 45%, var(--line)); background: color-mix(in srgb, var(--acc-1) 9%, var(--surface)); color: var(--ink); font: inherit; font-size: var(--fs-s); font-weight: 600; cursor: pointer; }
+button.nw-chip::after { content: ""; position: absolute; inset: -2px 0; }   /* 44pt touch target */
+button.nw-chip--word { padding-left: 12px; }
+.nw-chip .food-tile.nw-tile { width: 32px; height: 32px; flex: none; }
+.nw-chip__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-chip__x { width: 14px; height: 14px; flex: none; opacity: 0.55; }
+button.nw-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 10px; border-radius: var(--radius-pill); border: 1.5px dashed color-mix(in srgb, var(--acc-1) 60%, var(--line)); background: none; color: var(--acc-1); font: inherit; font-size: var(--fs-s); font-weight: 600; cursor: pointer; }
+button.nw-pick svg { width: 16px; height: 16px; }
+.nw-intro { margin: 0 0 var(--space-s); }
+.nw-list { display: flex; flex-direction: column; max-height: 52vh; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-top: var(--space-xs); }
+.nw-list__head { margin: var(--space-s) var(--space-2xs) var(--space-3xs); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
+.nw-list__head:first-child { margin-top: 0; }
+.nw-list > .panel-card__hint { margin: var(--space-s) var(--space-2xs); }
+button.nw-row { display: flex; align-items: center; gap: var(--space-s); width: 100%; min-height: 52px; padding: var(--space-xs) var(--space-2xs); border: none; border-radius: var(--radius-s, 10px); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background-color 0.15s ease; }
+button.nw-row.is-on { background: color-mix(in srgb, var(--acc-1) 10%, transparent); }
+.nw-row .food-tile.nw-tile { width: 36px; height: 36px; flex: none; }
+.nw-row__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.nw-row__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.nw-row__sub { color: var(--ink-soft); font-size: var(--fs-xs); }
+.nw-row__tick { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.8px solid var(--line); display: grid; place-items: center; color: transparent; transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease; }
+.nw-row__tick svg { width: 15px; height: 15px; }
+.nw-row.is-on .nw-row__tick { background: var(--acc-1); border-color: var(--acc-1); color: #fff; transform: scale(1.06); }
+.nw-actions { margin-top: var(--space-s); }
+@media (prefers-reduced-motion: reduce) { button.nw-row, .nw-row__tick { transition: none; } }
 .dx-row.is-waiting .dx-row__sub { color: var(--ink-soft); font-style: italic; }
 #cc-eating-out-row label.eatout-kcal-label { margin-top: var(--space-s); }   /* 2.76.0: calories under the dose */
 

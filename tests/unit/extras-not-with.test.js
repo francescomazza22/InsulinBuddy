@@ -83,3 +83,25 @@ test("suggestions: the foods most often in those meals", () => {
   assert.deepEqual(u.map(f => f.name), ["Pasta di semola", "Banana", "Pane comune"]);
   assert.equal(u[0].count, 2);
 });
+
+// 2.118.0: foods picked from the library, matched by their library key.
+import { replacingItem } from "../../js/calories.js";
+test("picked foods: matched by library key, or by name for an item without one; words still work", () => {
+  const x = { notWithFoods: [{ key: "food:7", name: "Pasta di semola" }, { key: "recipe:3", name: "Lasagne" }] };
+  assert.equal(replacingItem([{ name: "Banana", refType: "food", refId: 2 }, { name: "Pasta (renamed)", refType: "food", refId: 7 }], x), "Pasta (renamed)", "by key, whatever it is called now");
+  assert.equal(replacingItem([{ name: "Pasta di semola", refType: "food", refId: 99 }], x), null, "a different food with the same name doesn't count");
+  assert.equal(replacingItem([{ name: "lasagne" }], x), "lasagne", "an item with no key: by name");
+  assert.equal(replacingItem(["Pane"], x), null);
+  assert.equal(replacingItem([{ name: "Tortelloni sainsbury", refType: "food", refId: 5 }], { ...x, notWith: ["tortelloni"] }), "Tortelloni sainsbury", "old words");
+  const c = cleanExtra({ name: "M", notWithFoods: [{ key: "food:7", name: " Pasta " }, { key: "food:7", name: "dup" }, { key: "bad", name: "x" }, { key: "recipe:3" }, null] });
+  assert.deepEqual(c.notWithFoods, [{ key: "food:7", name: "Pasta" }]);
+  assert.equal("notWithFoods" in cleanExtra({ name: "M" }), false);
+});
+test("a day: the lunch with the picked pasta leaves the mozzarella out", () => {
+  const m2 = { ...mozz, notWith: undefined, notWithFoods: [{ key: "food:7", name: "Pasta di semola" }] };
+  const h = [{ ...lunch([]), items: [{ name: "Pasta di semola", refType: "food", refId: 7, grams: 100, carbs: 70, kcal: 350 }] }];
+  const s = calorieSummary(h, settings([m2]), { days: 1, now: NOW });
+  assert.equal(s.days[0].extras, 0);
+  const rule = calorieRule(settings([m2]).calories, NOW);
+  assert.equal(mealExtrasKcal(rule, DAY, "lunch", new Set(), [{ name: "Pasta di semola", refType: "food", refId: 7 }]), 0);
+});

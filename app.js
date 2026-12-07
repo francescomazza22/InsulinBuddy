@@ -66,7 +66,7 @@ import { profilesOn, activeProfile, profileList, startProfiles, syncActiveProfil
 import { foodTileHtml, iconTileHtml, autoFoodIcon, isFoodIcon, FOOD_ICON_LABELS, FOOD_ICON_ORDER } from "./js/food-icons.js";
 import { healthShortcutUrl, healthBatchUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
 import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
-import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, mealFoodsForDay, usualMealFoods, replacingFood, NOT_WITH_MAX, NOT_WITH_LEN, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
+import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, mealFoodsForDay, usualMealFoods, NOT_WITH_FOODS_MAX, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
 
 
   const STORAGE_KEY = "insulinBuddy.v2";
@@ -3382,7 +3382,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const box = el("cc-day-kcal");
     if (!box) return;
     const buildingMeal = draft.items.length > 0 && !draft.eatingOutOn ? autoMealType(new Date()) : null;   // 2.74.0: its meal extras join the draft
-    const t = todayCalories(state.history, state.settings, Date.now(), draftKcal(), buildingMeal, draft.items.map(i => i.name));   // 2.111.0: its foods can replace an extra
+    const t = todayCalories(state.history, state.settings, Date.now(), draftKcal(), buildingMeal, draft.items);   // 2.111.0: its foods can replace an extra (2.118.0: matched by library food)
     if (!t) { box.hidden = true; alignDayBars(); return; }
     box.hidden = false;
     el("cc-day-kcal-today").innerHTML = `Today <b>${kcalText(t.eaten)} kcal</b>${t.draft > 0 ? ` <span class="day-carbs__plus">+${kcalText(t.draft)}</span>` : ""}`;
@@ -10443,30 +10443,100 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       renderNotWith(row, x);
     });
   }
-  // 2.111.0: foods that replace a meal extra ("Not with"): chips with x, a box to add one, and the foods most often in
-  // those meals as one-tap suggestions. Only for an extra that goes with meals.
+  // "Not with" (2.111.0; 2.118.0 picked from the library): the foods that take a meal extra's place, as chips with their
+  // food tile and an x, and a button opening a list of his foods and recipes to tick. Only for an extra that goes with meals.
+  const notWithCount = x => (x.notWithFoods || []).length + (x.notWith || []).length;
+  function notWithNames(x) { return [...(x.notWithFoods || []).map(f => f.name), ...(x.notWith || []).map(w => `\u201c${w}\u201d`)]; }
+  function notWithTile(key, name) {
+    const it = pickableItems().find(p => p.id === key);
+    return it ? foodTileHtml(it.name, it.category, it.refType === "recipe", "nw-tile", it.icon) : foodTileHtml(name, "other", key.startsWith("recipe:"), "nw-tile");
+  }
   function renderNotWith(row, x) {
     const box = row.querySelector("[data-xnot-box]");
     if (!box) return;
     const ms = x.meals || [];
     box.hidden = !ms.length;
     if (!ms.length) return;
-    const words = x.notWith || [];
-    const list = box.querySelector(".cal-extra__not-list");
-    const x16 = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
-    list.innerHTML = words.length ? words.map((w, i) => `<button type="button" class="cal-meal-chip is-on cal-not-chip" data-xnot-del="${i}" aria-label="Remove ${escapeAttr(w)}">${escapeHtml(w)}${x16}</button>`).join("")
-      : `<span class="cal-extra__not-none">Nothing: it counts whatever the meal is</span>`;
-    const sug = usualMealFoods(state.history, ms).filter(f => !replacingFood([f.name], words)).slice(0, 4);
-    const sb = box.querySelector(".cal-extra__not-sug");
-    sb.hidden = !sug.length || words.length >= NOT_WITH_MAX;
-    sb.innerHTML = sug.map(f => `<button type="button" class="cal-meal-chip cal-not-sug" data-xnot-sug="${escapeAttr(f.name)}">+ ${escapeHtml(f.name)}</button>`).join("");
-    box.querySelector(".cal-extra__not-add").hidden = words.length >= NOT_WITH_MAX;
+    const foods = x.notWithFoods || [], words = x.notWith || [];
+    const x16 = `<svg class="nw-chip__x" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+    box.querySelector(".cal-extra__not-list").innerHTML = foods.length || words.length
+      ? foods.map(f => `<button type="button" class="nw-chip" data-xnot-del-key="${escapeAttr(f.key)}" aria-label="Remove ${escapeAttr(f.name)}">${notWithTile(f.key, f.name)}<span class="nw-chip__name">${escapeHtml(f.name)}</span>${x16}</button>`).join("")
+        + words.map((w, i) => `<button type="button" class="nw-chip nw-chip--word" data-xnot-del-word="${i}" aria-label="Remove ${escapeAttr(w)}"><span class="nw-chip__name">Any \u201c${escapeHtml(w)}\u201d</span>${x16}</button>`).join("")
+      : `<span class="cal-extra__not-none">None yet: it counts whatever the meal is.</span>`;
+    const btn = box.querySelector("[data-xnot-pick]");
+    btn.querySelector(".nw-pick__text").textContent = foods.length || words.length ? "Change foods" : "Choose foods";
   }
-  function saveNotWith(id, words) {
+  function saveNotWith(id, patch) {
     const r = calRule();
-    saveCalories({ extras: r.extras.map(y => (y.id === id ? { ...y, notWith: words } : y)) });
+    saveCalories({ extras: r.extras.map(y => (y.id === id ? { ...y, ...patch } : y)) });
     renderCalorieStatus();
     renderDayKcal();
+  }
+  // The list to tick: foods usual in those meals first, then every food and recipe (most used first), with a search.
+  function openNotWithSheet(x, trigger) {
+    const items = pickableItems().sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0) || a.name.localeCompare(b.name));
+    const byKey = new Map(items.map(it => [it.id, it]));
+    const usual = usualMealFoods(state.history, x.meals || [], { limit: 8 }).filter(u => byKey.has(u.key));
+    const picked = new Map((x.notWithFoods || []).map(f => [f.key, f.name]));
+    const mealsText = (x.meals || []).map(m => MEAL_TYPES[m].label.toLowerCase()).join(" or ");
+    const backdrop = document.createElement("div");
+    backdrop.className = "sheet-backdrop";
+    backdrop.innerHTML = `
+      <div class="sheet nw-sheet" role="dialog" aria-modal="true" aria-labelledby="nw-title">
+        <div class="sheet-head">
+          <h2 id="nw-title">Not with ${escapeHtml(x.name)}</h2>
+          <button class="sheet-close" id="nw-close" type="button" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <p class="panel-card__hint nw-intro">Tick the foods that take its place. On a day your ${escapeHtml(mealsText)} has one of them, ${escapeHtml(x.name)} isn't counted.</p>
+        <div class="field"><input type="text" id="nw-search" placeholder="Search foods and recipes" autocomplete="off" aria-label="Search your library"></div>
+        <div class="nw-list" id="nw-list"></div>
+        <div class="dx-actions nw-actions">
+          <button class="btn btn--secondary" id="nw-cancel" type="button">Cancel</button>
+          <button class="btn btn--primary" id="nw-save" type="button">Save</button>
+        </div>
+      </div>`;
+    const $ = sel => backdrop.querySelector(sel);
+    const tick = `<span class="nw-row__tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 12.5l4 4 8-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+    const rowHtml = (it, sub) => `<button type="button" class="nw-row${picked.has(it.id) ? " is-on" : ""}" data-nw="${escapeAttr(it.id)}" aria-pressed="${picked.has(it.id)}">${foodTileHtml(it.name, it.category, it.refType === "recipe", "nw-tile", it.icon)}<span class="nw-row__text"><span class="nw-row__name">${escapeHtml(it.name)}</span>${sub ? `<span class="nw-row__sub">${escapeHtml(sub)}</span>` : ""}</span>${tick}</button>`;
+    function draw() {
+      const q = $("#nw-search").value.trim().toLowerCase();
+      let html = "";
+      if (!q) {
+        const chosenElsewhere = [...picked.keys()].filter(k => byKey.has(k) && !usual.some(u => u.key === k));
+        if (usual.length) html += `<p class="nw-list__head">Usual at ${escapeHtml(mealsText)}</p>` + usual.map(u => rowHtml(byKey.get(u.key), `${u.count}\u00d7 in the last 2 months`)).join("");
+        if (chosenElsewhere.length) html += `<p class="nw-list__head">Chosen</p>` + chosenElsewhere.map(k => rowHtml(byKey.get(k))).join("");
+        const skip = new Set([...usual.map(u => u.key), ...chosenElsewhere]);
+        html += `<p class="nw-list__head">All foods and recipes</p>` + items.filter(it => !skip.has(it.id)).map(it => rowHtml(it)).join("");
+      } else {
+        const shown = items.filter(it => foodNameMatches(it.name, q));
+        html = shown.length ? shown.map(it => rowHtml(it)).join("")
+          : `<p class="panel-card__hint">Nothing in your library matches \u201c${escapeHtml($("#nw-search").value.trim())}\u201d. Search in English or Italian.</p>`;
+      }
+      $("#nw-list").innerHTML = html;
+      $("#nw-save").textContent = picked.size ? `Save (${picked.size})` : "Save";
+    }
+    const close = () => { closeSheet(backdrop); if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true }); };
+    $("#nw-search").addEventListener("input", draw);
+    $("#nw-list").addEventListener("click", e => {
+      const b = e.target.closest("[data-nw]");
+      if (!b) return;
+      const k = b.dataset.nw, it = byKey.get(k);
+      if (picked.has(k)) picked.delete(k);
+      else if (picked.size < NOT_WITH_FOODS_MAX && it) picked.set(k, it.name);
+      const on = picked.has(k);
+      backdrop.querySelectorAll(`[data-nw="${CSS.escape(k)}"]`).forEach(r => { r.classList.toggle("is-on", on); r.setAttribute("aria-pressed", String(on)); });
+      $("#nw-save").textContent = picked.size ? `Save (${picked.size})` : "Save";
+    });
+    $("#nw-save").addEventListener("click", () => {
+      saveNotWith(x.id, { notWithFoods: [...picked].map(([key, name]) => ({ key, name })) });
+      close();
+    });
+    $("#nw-cancel").addEventListener("click", close);
+    backdrop.addEventListener("click", e => { if (e.target === backdrop || e.target.closest("#nw-close")) close(); });
+    draw();
+    openSheet(backdrop);
   }
   // A worked example from the latest eating-out meal in the log (else a made-up one), so the multiplier means something.
   function renderEatingOutExample(r) {
@@ -10495,7 +10565,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const days = x.days || [];
     const on = days.length ? `${daysText(days)} only. ` : "";   // 2.78.0
     if (!ms.length) return days.length ? `${on}Counted on those days when you log a meal.` : "Every day you log a meal. Pick meals or days to count it only with them.";
-    const nw = x.notWith && x.notWith.length ? ` Not when the meal has ${x.notWith.length === 1 ? x.notWith[0] : x.notWith.slice(0, -1).join(", ") + " or " + x.notWith[x.notWith.length - 1]}.` : "";   // 2.111.0
+    const nwn = notWithNames(x);
+    const nw = nwn.length ? ` Not on a day the meal has ${nwn.length === 1 ? nwn[0] : nwn.slice(0, -1).join(", ") + " or " + nwn[nwn.length - 1]}.` : "";   // 2.111.0
     if (ms.length === 1) return `${on}${days.length ? "On" : "Only on"} days you log ${mn(ms[0])}.${nw}`;
     const each = Math.round(x.perDay / ms.length * 100) / 100;
     const names = ms.map(mn), list = names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
@@ -10527,7 +10598,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     let d = "every day";
     if (days.length === 6) d = `not ${dayShort(WEEK_ORDER.find(n => !days.includes(n)))}`;
     else if (days.length) { const t = daysText(days); d = /^(Weekdays|Weekends)$/.test(t) ? t.toLowerCase() : t; }
-    return `${meals} \u00b7 ${d}`;
+    const nwn = ms.length ? notWithNames(x) : [];   // 2.118.0: visible without opening the extra
+    return `${meals} \u00b7 ${d}${nwn.length ? ` \u00b7 not with ${nwn[0]}${nwn.length > 1 ? ` +${nwn.length - 1}` : ""}` : ""}`;
   }
   function setExtraOpen(row, open) {
     const id = row.dataset.xid, edit = row.querySelector(".cal-extra__edit"), btn = row.querySelector("[data-xtoggle]");
@@ -10568,10 +10640,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       </div>
       <div class="cal-extra__when"><span>Counted with</span><div class="cal-extra__meals" role="group" aria-label="${escapeAttr(x.name)}: which meals it goes with">${MEAL_KINDS.map(m => `<button type="button" class="cal-meal-chip" data-xmeal="${m}" aria-pressed="false">${MEAL_TYPES[m].label}</button>`).join("")}</div></div>
       <div class="cal-extra__when"><span>Days</span><div class="cal-extra__days" role="group" aria-label="${escapeAttr(x.name)}: which days of the week">${WEEK_ORDER.map(n => `<button type="button" class="cal-meal-chip cal-day-chip" data-xday="${n}" aria-pressed="false" aria-label="${escapeAttr(dayLong(n))}">${escapeHtml(dayShort(n).slice(0, 2))}</button>`).join("")}</div></div>
-      <div class="cal-extra__when cal-extra__not" data-xnot-box><span>Not with</span><div class="cal-extra__not-body">
-        <div class="cal-extra__not-list" role="group" aria-label="${escapeAttr(x.name)}: foods that replace it"></div>
-        <div class="cal-extra__not-add"><input type="text" class="cal-extra__not-input" maxlength="${NOT_WITH_LEN}" placeholder="A food, e.g. pasta" autocomplete="off" aria-label="A food that replaces ${escapeAttr(x.name)}"><button type="button" class="cal-meal-chip cal-extra__not-btn" data-xnot-add>Add</button></div>
-        <div class="cal-extra__not-sug" aria-label="Often in those meals"></div>
+      <div class="cal-extra__when cal-extra__not" data-xnot-box><span>Not on days the meal has</span><div class="cal-extra__not-body">
+        <div class="cal-extra__not-list" role="group" aria-label="${escapeAttr(x.name)}: foods that take its place"></div>
+        <button type="button" class="nw-pick" data-xnot-pick><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="nw-pick__text">Choose foods</span></button>
       </div></div>
       <div class="cal-extra__foot"><p class="cal-extra__when-text"></p><button type="button" class="cal-extra__remove" data-xremove aria-label="Remove ${escapeAttr(x.name)}">Remove</button></div>
       </div>
@@ -10667,30 +10738,16 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     saveCalories({ extras: r.extras.map(y => (y.id === x.id ? { ...y, meals } : y)) });
     renderCalorieStatus();   // chips and sentence are updated in place
   });
-  // 2.111.0: "Not with" foods
+  // "Not with" foods (2.111.0; 2.118.0 picked from a list)
   bind("cal-extras", "click", e => {
     const row = e.target.closest("[data-xid]");
     if (!row) return;
-    const r = calRule(), x = r.extras.find(y => y.id === row.dataset.xid);
+    const x = calRule().extras.find(y => y.id === row.dataset.xid);
     if (!x) return;
-    const words = [...(x.notWith || [])];
-    const del = e.target.closest("[data-xnot-del]"), sug = e.target.closest("[data-xnot-sug]"), add = e.target.closest("[data-xnot-add]");
-    if (del) { const i = Number(del.dataset.xnotDel); words.splice(i, 1); saveNotWith(x.id, words); return; }
-    if (sug) { words.push(sug.dataset.xnotSug); saveNotWith(x.id, words); return; }
-    if (add) addNotWithFrom(row, x);
-  });
-  function addNotWithFrom(row, x) {
-    const inp = row.querySelector(".cal-extra__not-input");
-    const v = inp ? inp.value.replace(/\s+/g, " ").trim() : "";
-    if (v.length < 2) { if (inp) inp.focus(); return; }
-    saveNotWith(x.id, [...(x.notWith || []), v]);
-    inp.value = "";
-  }
-  bind("cal-extras", "keydown", e => {
-    if (e.key !== "Enter" || !e.target.matches(".cal-extra__not-input")) return;
-    e.preventDefault();
-    const row = e.target.closest("[data-xid]"), x = row && calRule().extras.find(y => y.id === row.dataset.xid);
-    if (x) addNotWithFrom(row, x);
+    const dk = e.target.closest("[data-xnot-del-key]"), dw = e.target.closest("[data-xnot-del-word]"), pick = e.target.closest("[data-xnot-pick]");
+    if (dk) saveNotWith(x.id, { notWithFoods: (x.notWithFoods || []).filter(f => f.key !== dk.dataset.xnotDelKey) });
+    else if (dw) saveNotWith(x.id, { notWith: (x.notWith || []).filter((w, i) => i !== Number(dw.dataset.xnotDelWord)) });
+    else if (pick) openNotWithSheet(x, pick);
   });
   bind("cal-extras", "click", async e => {
     const btn = e.target.closest("[data-xremove]"), row = e.target.closest("[data-xid]");

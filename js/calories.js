@@ -64,7 +64,8 @@ export function cleanExtra(x, i = 0) {
     perDay: per == null ? 0 : Math.round(per * 100) / 100,
     meals: cleanMeals(x),   // 2.75.0: [] = every logged day; else the meals it goes with, its amount split evenly between them
     days: cleanDays(x.days),   // 2.78.0: [] = every day of the week; else only those weekdays (0 = Sunday … 6 = Saturday)
-    ...cleanNotWith(x.notWith),   // 2.111.0: foods that replace it ("pasta": no mozzarella that lunch); absent = none
+    ...cleanNotWith(x.notWith),   // 2.111.0: words that replace it ("pasta": no mozzarella that lunch); absent = none
+    ...cleanNotWithFoods(x.notWithFoods),   // 2.118.0: foods picked from the library that replace it; absent = none
     ...cleanFigures(x)         // 2.81.0: per-unit protein / carbs / fat / salt when known (from the library)
   };
 }
@@ -89,8 +90,39 @@ function cleanNotWith(raw) {
 export function replacingFood(names, words) {
   if (!Array.isArray(words) || !words.length) return null;
   const ws = words.map(foldText).filter(Boolean);
-  for (const n of names || []) { const f = foldText(n); if (ws.some(w => f.includes(w))) return n; }
+  for (const n of names || []) { const f = foldText(n && typeof n === "object" ? n.name : n); if (ws.some(w => f.includes(w))) return n && typeof n === "object" ? n.name : n; }
   return null;
+}
+// 2.118.0: Francesco found typing words poor ("I can't write just anything; there's no list"). Foods are now picked from
+// his library: [{ key: "food:<id>" | "recipe:<id>", name }]. A meal item matches by its library key, or (an item with no
+// key) by the same name. Words saved by 2.111.0 still work.
+export const NOT_WITH_FOODS_MAX = 40;
+function cleanNotWithFoods(raw) {
+  if (!Array.isArray(raw)) return {};
+  const seen = new Set(), out = [];
+  for (const f of raw) {
+    if (!f || typeof f !== "object") continue;
+    const key = typeof f.key === "string" && /^(food|recipe):[\w.-]{1,80}$/.test(f.key) ? f.key : null;
+    const name = clean(f.name, 80);
+    if (!key || !name || seen.has(key) || out.length >= NOT_WITH_FOODS_MAX) continue;
+    seen.add(key); out.push({ key, name });
+  }
+  return out.length ? { notWithFoods: out } : {};
+}
+/** A meal item's library key ("food:12"), or null. */
+export const itemKey = i => (i && typeof i === "object" && (i.refType === "food" || i.refType === "recipe") && i.refId != null ? `${i.refType}:${i.refId}` : null);
+/** The name of the first item (object with name/refType/refId, or a bare name) that replaces extra x, else null. */
+export function replacingItem(items, x) {
+  if (!x) return null;
+  const foods = Array.isArray(x.notWithFoods) ? x.notWithFoods : [];
+  if (foods.length) {
+    const keys = new Set(foods.map(f => f.key)), names = new Set(foods.map(f => foldText(f.name)));
+    for (const i of items || []) {
+      const k = itemKey(i), nm = i && typeof i === "object" ? i.name : i;
+      if (k ? keys.has(k) : names.has(foldText(nm))) return nm;
+    }
+  }
+  return replacingFood(items, x.notWith);
 }
 // Optional grams per unit of protein, carbs, fat and salt (2.81.0, for the nutrients panel). Only the ones known are kept.
 export const FIGURE_KEYS = ["proteinPerUnit", "carbsPerUnit", "fatPerUnit", "saltPerUnit"];
@@ -224,7 +256,7 @@ export function extrasForDay(rule, dayKey, mealsOnDay = null, mealFoods = null) 
     const replaced = [];
     const logged = meals.filter(m => {
       if (!mealsOnDay || !mealsOnDay.has(m)) return false;
-      const food = !byHand && mealFoods ? replacingFood(mealFoods.get(m), x.notWith) : null;
+      const food = !byHand && mealFoods ? replacingItem(mealFoods.get(m), x) : null;
       if (food) { replaced.push({ meal: m, food }); return false; }
       return true;
     });
@@ -246,7 +278,7 @@ export function extrasForDay(rule, dayKey, mealsOnDay = null, mealFoods = null) 
 export function mealExtrasKcal(rule, dayKey, mealType, mealsOnDay = null, draftFoods = null) {
   if (!mealType || mealType === "any" || (mealsOnDay && mealsOnDay.has(mealType))) return 0;
   return extrasForDay(rule, dayKey, null).items
-    .filter(x => x.meals.includes(mealType) && (x.changed || !replacingFood(draftFoods, x.notWith)))
+    .filter(x => x.meals.includes(mealType) && (x.changed || !replacingItem(draftFoods, x)))
     .reduce((s, x) => s + x.kcal / x.meals.length, 0);
 }
 /** { dayOneOffs } with a one-off item added to a day (or null when that day is full). */
@@ -547,12 +579,13 @@ export function extraFromFood(item, grams) {
   return { name, unit, kcalPerUnit: Math.min(CALORIE_LIMITS.kcalPerUnit[1], kcal), perDay: 1, noKcal, byUnit, grams: g, ...figs };
 }
 
+// The items (name + library key) of a meal, by meal type. 2.118.0: items, not just names.
 function addMealFoods(map, e) {
-  const names = (Array.isArray(e.items) ? e.items : []).map(i => i && i.name).filter(Boolean);
+  const items = (Array.isArray(e.items) ? e.items : []).filter(i => i && i.name).map(i => ({ name: i.name, refType: i.refType, refId: i.refId }));
   if (!map.has(e.mealType)) map.set(e.mealType, []);
-  map.get(e.mealType).push(...names);
+  map.get(e.mealType).push(...items);
 }
-/** Map meal type -> food names logged in it on a local day (same meals as mealTypesForDay). 2.111.0 */
+/** Map meal type -> food items ({ name, refType, refId }) logged in it on a local day (same meals as mealTypesForDay). 2.111.0 */
 export function mealFoodsForDay(history, dayKey, now = Date.now()) {
   const out = new Map();
   for (const e of history || []) {
@@ -569,9 +602,18 @@ export function usualMealFoods(history, mealTypes, { days = 60, now = Date.now()
   for (const e of history || []) {
     const ts = Number(e && e.ts);
     if (!e || !(ts >= since && ts <= now) || isNonMealEntry(e) || e.carbsUnknown || !(mealTypes || []).includes(e.mealType)) continue;
-    for (const nm of new Set((Array.isArray(e.items) ? e.items : []).map(i => i && clean(i.name, NOT_WITH_LEN)).filter(Boolean))) n.set(nm, (n.get(nm) || 0) + 1);
+    const seen = new Set();
+    for (const i of Array.isArray(e.items) ? e.items : []) {
+      const name = i && clean(i.name, 80);
+      if (!name) continue;
+      const key = itemKey(i) || `name:${foldText(name)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const c = n.get(key) || { key, name, count: 0 };
+      c.count++; n.set(key, c);
+    }
   }
-  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit).map(([name, count]) => ({ name, count }));
+  return [...n.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, limit);
 }
 /** The meal types logged on a local day with their foods (not eating out, not corrections): which meal extras apply. */
 export function mealTypesForDay(history, dayKey, now = Date.now()) {

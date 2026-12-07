@@ -5,6 +5,17 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.118.0",
+    date: "2026-12-07",
+    summary: "Daily extras: pick the foods that replace an extra from a list of your foods, instead of typing words.",
+    changes: [
+      "Settings > Calories > Daily extras: open an extra that goes with meals and tap Choose foods. A list of your foods and recipes opens, with the ones you usually have at that meal on top and a search; tick the ones that take its place and Save",
+      "The chosen foods show as chips with their icon; tap the x on one to take it off, or Change foods to tick more",
+      "The extra's summary line now says it without opening it (for example \u201cLunch \u00b7 weekdays \u00b7 not with Pasta di semola +3\u201d)",
+      "Foods are matched as your library foods, so renaming one doesn't break it. The words typed in 2.111.0 still work and show as \u201cAny \u2026\u201d chips until you remove them"
+    ]
+  },
+  {
     version: "2.117.0",
     date: "2026-12-07",
     summary: "Every version in What's changed now shows the day it was released.",
