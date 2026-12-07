@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   profilesOn, activeProfile, profileList, startProfiles, syncActiveProfile, profilePreview, switchProfile, addProfile,
-  renameProfile, removeProfile, stopProfiles, namesInOtherProfiles, profileNameProblem, profileProblems, MAX_PROFILES
+  renameProfile, removeProfile, stopProfiles, namesInOtherProfiles, profileNameProblem, profileProblems, MAX_PROFILES, copyProfile, valuesOf
 } from "../../js/dosing-profiles.js";
 import { dosingChanges } from "../../js/dosing-changes.js";
 import { buildMealEntry } from "../../js/core/meal-entry.js";
@@ -134,4 +134,34 @@ test("schema: a broken profiles object only warns", () => {
   assert.ok(p.length >= 3);
   assert.ok(p.every(x => x.severity === "warn"));
   assert.deepEqual(profileProblems(null), []);
+});
+
+test("copy: a profile not in use takes another's values; the live settings don't move", () => {
+  const s = base(); startProfiles(s);
+  const [lon, bol] = s.dosingProfiles.list;
+  bol.timeRatios[0].ratio = 6; bol.basalBaseline = { am: 9, pm: 10 };
+  s.timeRatios[0].ratio = 11;   // an unsaved edit to London: copying must use it
+  assert.ok(copyProfile(s, bol.id, lon.id));
+  assert.equal(bol.timeRatios[0].ratio, 11);
+  assert.deepEqual(bol.basalBaseline, { am: 7, pm: 8 });
+  assert.equal(s.timeRatios[0].ratio, 11);
+  assert.equal(bol.name, "Bologna", "names stay");
+  bol.timeRatios[0].ratio = 3;
+  assert.notEqual(lon.timeRatios[0].ratio, 3, "a copy, not shared lists");
+  assert.equal(copyProfile(s, bol.id, bol.id), false);
+  assert.equal(copyProfile(s, bol.id, "nope"), false);
+});
+
+test("copy: into the profile in use changes the live settings (the next dose)", () => {
+  const s = base(); startProfiles(s);
+  const [lon, bol] = s.dosingProfiles.list;
+  bol.timeRatios[0].ratio = 6; bol.activityRatios[0].ratio = 11; bol.basalBaseline = { am: 9, pm: 10 };
+  assert.ok(copyProfile(s, lon.id, bol.id));
+  assert.equal(s.timeRatios[0].ratio, 6);
+  assert.equal(s.activityRatios[0].ratio, 11);
+  assert.deepEqual(s.basalBaseline, { am: 9, pm: 10 });
+  assert.equal(s.dosingProfiles.active, lon.id, "still London in use");
+  assert.equal(computeDose({ carbs: 60, ratio: s.timeRatios[0].ratio, correctionOn: false, settings: s }).finalDose, 10);
+  assert.equal(copyProfile(s, lon.id, bol.id), false, "already the same");
+  assert.deepEqual(valuesOf(s, lon.id).basalBaseline, { am: 9, pm: 10 });
 });

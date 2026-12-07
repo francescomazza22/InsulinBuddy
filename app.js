@@ -62,7 +62,7 @@ import { sportAfterIndex, sportOverride, gapText as sportGapText } from "./js/sp
 import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, tileMeals, carbsPerUnit, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
 import { nutrientSummary, per100Index, compareToGuide, NUTRIENTS, missingReport, CHECKED_FIELDS } from "./js/nutrients.js";
 import { foodNameMatches } from "./js/food-search.js";
-import { profilesOn, activeProfile, profileList, startProfiles, syncActiveProfile, profilePreview, switchProfile, addProfile, renameProfile, removeProfile, stopProfiles, namesInOtherProfiles, profileNameProblem, MAX_PROFILES, STARTING_PROFILES } from "./js/dosing-profiles.js";
+import { profilesOn, activeProfile, profileList, startProfiles, syncActiveProfile, profilePreview, switchProfile, addProfile, renameProfile, removeProfile, stopProfiles, copyProfile, valuesOf, namesInOtherProfiles, profileNameProblem, MAX_PROFILES, STARTING_PROFILES } from "./js/dosing-profiles.js";
 import { foodTileHtml, iconTileHtml, autoFoodIcon, isFoodIcon, FOOD_ICON_LABELS, FOOD_ICON_ORDER } from "./js/food-icons.js";
 import { healthShortcutUrl, healthBatchUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
 import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
@@ -9739,7 +9739,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     body.innerHTML = `<div class="segmented segmented--sub profiles-switch" role="group" aria-label="Dosing profile in use">${list.map(p => `<button type="button" class="segmented__btn${p.active ? " is-active" : ""}" aria-pressed="${p.active}" data-profile-switch="${escapeAttr(p.id)}">${escapeHtml(p.name)}</button>`).join("")}</div>
       <p class="panel-card__hint" role="status">In use: <b>${escapeHtml(act.name)}</b>. The time-based ratios, activity ratios and usual basal doses below belong to ${escapeHtml(act.name)}; changing them changes only this profile. Switching is always by hand.</p>
       <div class="supply-lots profiles-list">${list.map(p => `<div class="supply-lot"><div class="supply-lot__text"><b>${escapeHtml(p.name)}</b>${p.active ? "<span>In use</span>" : ""}</div>
-        <div class="supply-lot__btns"><button type="button" class="reminder-btn" data-profile-rename="${escapeAttr(p.id)}">Rename</button>${p.active ? "" : `<button type="button" class="reminder-btn" data-profile-remove="${escapeAttr(p.id)}">Remove</button>`}</div></div>`).join("")}</div>
+        <div class="supply-lot__btns"><button type="button" class="reminder-btn" data-profile-copy="${escapeAttr(p.id)}">Copy from…</button><button type="button" class="reminder-btn" data-profile-rename="${escapeAttr(p.id)}">Rename</button>${p.active ? "" : `<button type="button" class="reminder-btn" data-profile-remove="${escapeAttr(p.id)}">Remove</button>`}</div></div>`).join("")}</div>
       ${list.length < MAX_PROFILES ? `<button class="dashed-btn" id="profiles-add" type="button"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Add profile</button>` : ""}
       <button type="button" class="link-btn profiles-stop" id="profiles-stop">Stop using profiles</button>`;
   }
@@ -9791,6 +9791,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       await saveState(); renderProfilesCard(); renderAfterProfileEdit();
       return;
     }
+    const cp = e.target.closest("[data-profile-copy]");
+    if (cp) return askCopyProfile(cp.dataset.profileCopy);
     const rn = e.target.closest("[data-profile-rename]");
     if (rn) {
       const id = rn.dataset.profileRename, cur = profileList(state.settings).find(p => p.id === id);
@@ -9820,6 +9822,49 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       await saveState(); afterProfileChange();
     }
   });
+  // 2.116.0: make one profile the same as another (e.g. Bologna back to London). Pick the source (straight away when there is
+  // only one other), see what changes, confirm, Undo.
+  async function askCopyProfile(targetId) {
+    const list = profileList(state.settings), target = list.find(p => p.id === targetId);
+    const others = list.filter(p => p.id !== targetId);
+    if (!target || !others.length) return;
+    let sourceId = others.length === 1 ? others[0].id : null;
+    if (!sourceId) {
+      sourceId = await new Promise(resolve => {
+        let picked = null;
+        const api = supplySheet({
+          id: "profcopy", title: `Copy into ${target.name}`,
+          body: `<p class="basal-hint">Which profile's ratios and usual basal doses should ${escapeHtml(target.name)} take? You'll see what changes before anything is saved.</p>${supChoices("profile-src", others.map(o => ({ id: o.id, label: o.name })), "Copy from")}`,
+          onClose() { resolve(picked); }
+        });
+        api.backdrop.addEventListener("click", e => { const b = e.target.closest("[data-profile-src]"); if (b) { picked = b.dataset.profileSrc; api.close(); } });
+      });
+      if (!sourceId) return;
+    }
+    const source = list.find(p => p.id === sourceId);
+    if (!source) return;
+    const tv = valuesOf(state.settings, targetId), sv = valuesOf(state.settings, sourceId);
+    let lines = [];
+    try { lines = dosingChanges({ ...state.settings, ...tv }, { ...state.settings, ...sv }, { glucoseUnit: unitLabel() }); } catch (e) { diag.log("warn", "settings", "Couldn't compare profiles: " + ((e && e.message) || e)); }
+    if (!lines.length && JSON.stringify(tv) === JSON.stringify(sv)) return dialogs.alert(`${target.name} already has the same ratios and usual basal doses as ${source.name}.`, { title: "Nothing to copy" });
+    const what = lines.length ? `In ${target.name}, these change:\n\n${lines.slice(0, 14).join("\n")}${lines.length > 14 ? `\n…and ${lines.length - 14} more` : ""}` : `Only range times, days or colours change.`;
+    const inUse = target.active ? `\n\n${target.name} is in use, so your next dose uses these.` : "";
+    const ok = await dialogs.confirm(`${what}${inUse}`, { title: `Copy ${source.name} into ${target.name}?`, confirmText: "Copy", cancelText: "Cancel" });
+    if (!ok) return;
+    if (!copyProfile(state.settings, targetId, sourceId)) return;
+    diag.log("info", "settings", `Dosing profile ${source.name} copied into ${target.name}`);
+    await saveState();
+    afterProfileChange();
+    showUndoToast(`${target.name} now matches ${source.name}`, async () => {
+      if (!profilesOn(state.settings)) return;
+      const t = state.settings.dosingProfiles.list.find(x => x.id === targetId);
+      if (!t) return;
+      for (const k of Object.keys(tv)) t[k] = structuredClone(tv[k]);
+      if (state.settings.dosingProfiles.active === targetId) for (const k of Object.keys(tv)) state.settings[k] = structuredClone(tv[k]);
+      await saveState();
+      afterProfileChange();
+    });
+  }
   function renderAfterProfileEdit() { recompute(); }   // the Calculator's pill shows the profile's name
 
   function renderSettings() {

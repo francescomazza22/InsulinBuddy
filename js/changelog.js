@@ -4,6 +4,15 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.116.0",
+    summary: "Copy one dosing profile into another, for example to put Bologna back to London's ratios.",
+    changes: [
+      "Each profile in Settings > Dosing > Dosing profiles has a \u201cCopy from\u2026\u201d button. It gives that profile the same time-based ratios, activity ratios and usual basal doses as another one; the name stays",
+      "With two profiles it goes straight to the check; with more, you pick which profile to copy from first",
+      "Before anything is saved you see exactly what changes, and you're told when the profile is the one in use (so your next dose uses the copied ratios). Undo puts the profile's own values back"
+    ]
+  },
+  {
     version: "2.115.0",
     summary: "Dosing profiles: keep your London ratios and basal doses, and switch to a separate set in Bologna or when travelling.",
     changes: [

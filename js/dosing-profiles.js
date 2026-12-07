@@ -125,6 +125,32 @@ export function addProfile(settings, raw) {
   return id;
 }
 
+/** The values a profile holds now (the live settings for the one in use), as deep copies; null if there is no such profile. */
+export function valuesOf(settings, id) {
+  if (!profilesOn(settings)) return null;
+  const p = settings.dosingProfiles;
+  if (id === p.active) return profileValues(settings);
+  const t = p.list.find(x => x.id === id);
+  if (!t) return null;
+  const out = {};
+  for (const k of PROFILE_FIELDS) out[k] = clone(t[k] ?? (k === "basalBaseline" ? { am: null, pm: null } : []));
+  return out;
+}
+
+/** 2.116.0: makes one profile's ratios and usual basal the same as another's. Copying into the profile in use changes the
+ * live settings too. Returns true when anything changed. Names stay as they are. */
+export function copyProfile(settings, targetId, sourceId) {
+  if (!profilesOn(settings) || targetId === sourceId) return false;
+  const p = settings.dosingProfiles;
+  const t = p.list.find(x => x.id === targetId), src = valuesOf(settings, sourceId);
+  if (!t || !src) return false;
+  syncActiveProfile(settings);
+  const before = JSON.stringify(PROFILE_FIELDS.map(k => t[k]));
+  for (const k of PROFILE_FIELDS) t[k] = clone(src[k]);
+  if (targetId === p.active) for (const k of PROFILE_FIELDS) settings[k] = clone(src[k]);
+  return JSON.stringify(PROFILE_FIELDS.map(k => t[k])) !== before;
+}
+
 export function renameProfile(settings, id, raw) {
   if (!profilesOn(settings) || profileNameProblem(settings, raw, id)) return false;
   const t = settings.dosingProfiles.list.find(x => x.id === id);
