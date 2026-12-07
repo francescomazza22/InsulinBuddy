@@ -3295,7 +3295,30 @@ html[data-theme="dark"] button.idr__btn--soft { color: var(--ink); }
 .idr__note { margin-top: var(--space-s); }
 .idr__how summary { cursor: pointer; font-size: var(--fs-s); font-weight: 600; color: var(--acc-1); padding: var(--space-xs) 0; }
 .idr__how p { margin-top: 0; }
-@media (min-width: 700px) { .idr > * { max-width: 560px; } }
+/* 2.116.1: wider screens lay each range out across the card instead of a 560px column stuck on the left.
+   iPad (700-999): name on top, then figures on the left and the explanation + buttons beside them.
+   Computer (1000+): name | Set now -> Ideal | explanation + buttons, in three columns that line up row to row. */
+@media (min-width: 700px) {
+  .idr { display: grid; column-gap: var(--space-l); row-gap: var(--space-xs); align-items: start;
+    grid-template-columns: minmax(240px, 1fr) minmax(0, 1.3fr);
+    grid-template-areas: "top top" "cmp why" "cmp used" "cmp act"; grid-template-rows: auto auto auto 1fr; }
+  .idr__top { grid-area: top; }
+  .idr__compare { grid-area: cmp; margin-top: 0; }
+  .idr > .idr__why { grid-area: why; }
+  .idr__used { grid-area: used; }
+  .idr__actions { grid-area: act; align-self: end; margin-top: var(--space-3xs); }
+  .idr--none { grid-template-areas: "top top" ". why"; grid-template-rows: auto auto; }
+  .idr__note, .idr__how { max-width: 75ch; }
+}
+@media (min-width: 1000px) {
+  .idr { grid-template-columns: minmax(160px, 220px) minmax(280px, 420px) minmax(0, 1fr);
+    grid-template-areas: "top cmp why" "top cmp used" "top cmp act"; grid-template-rows: auto auto 1fr; }
+  .idr--none { grid-template-areas: "top why why"; grid-template-rows: auto; }
+  /* Name above, verdict pill below it, so the pill doesn't crush the name in the narrow first column */
+  .idr__top { flex-wrap: wrap; align-content: flex-start; row-gap: var(--space-xs); }
+  .idr__top .idr__name { flex: 1 1 calc(100% - 12px - var(--space-s)); }
+  .idr__top .idr__verdict { margin-left: calc(12px + var(--space-s)); }
+}
 
 /* ===== WIDE MOUSE TIDY (2.103.2) =====
    A computer screen 1000px and wider, in the mouse layout only (iPhone and iPad never get html[data-input="mouse"], so

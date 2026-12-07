@@ -4,6 +4,14 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.116.1",
+    summary: "Ratio by time of day lays out properly on iPad and computer screens.",
+    changes: [
+      "On a wide screen each time range was squeezed into a narrow column on the left, with the verdict, figures and buttons out of line and a lot of empty space. Now each range reads across the card: name and verdict, then Set now \u2192 Ideal, then the explanation with the Change buttons under it, lined up row to row",
+      "On iPad the name sits on top, with the figures on the left and the explanation and buttons beside them. iPhone is unchanged"
+    ]
+  },
+  {
     version: "2.116.0",
     summary: "Copy one dosing profile into another, for example to put Bologna back to London's ratios.",
     changes: [
