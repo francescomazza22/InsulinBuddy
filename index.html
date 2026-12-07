@@ -655,9 +655,10 @@
       </div>
 
       <div class="filter-panel" id="lib-filter-panel" hidden>
-        <div class="filter-panel__row">
-          <label><input type="checkbox" id="lib-fav-only"> Favorites only</label>
-        </div>
+        <label class="filter-panel__row filter-panel__toggle">
+          <span>Favorites only</span>
+          <span class="switch"><input type="checkbox" id="lib-fav-only"><span class="switch__track"></span></span>
+        </label>
         <div class="filter-panel__row">
           <label for="lib-cat-filter">Category</label>
           <select id="lib-cat-filter">

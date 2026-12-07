@@ -42,7 +42,7 @@ import { parsePortion, parseQuantity, QUANTITY_CHIPS, QUANTITY_WHOLE, FRACTION_C
 import { PALETTES, DEFAULT_PALETTE, paletteId, RATIO_COLOURS, refreshRatioColours } from "./js/palettes.js";
 import { toMinutes, inRange, ratioAt, ratioMatch, bracketDays, daysLabel, DAY_NAMES, autoMealType, formatDuration, clampNum, normalizeTime } from "./js/core/time.js";
 import { readRecipeForm, recipeFingerprint, formHasContent, parseRecipeDraft, RECIPE_DRAFT_KEY, RECIPE_AUTOSAVE_MS } from "./js/recipe-draft.js";
-import { toCsv, parseCsv, recipeTotals as recipeTotalsWith, parseLibraryFile, mergeLibrary, repairRecipe } from "./js/core/library.js";
+import { toCsv, parseCsv, recipeTotals as recipeTotalsWith, parseLibraryFile, mergeLibrary, repairRecipe, sortLibraryItems } from "./js/core/library.js";
 import { buildMealEntry, adjustUsage } from "./js/core/meal-entry.js";
 import { FOOD_SOURCES, foodSource, cleanUnitLabel } from "./js/core/food-fields.js";
 import { linkIngredients, staleIngredients, refreshIngredients, refreshEffect, recipesUsingFood, staleText } from "./js/recipe-check.js";
@@ -1091,9 +1091,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       let r = pickableItems();
       if (q) r = r.filter(i => foodNameMatches(i.name, q));    // searching looks everywhere, whichever tab is open
       else if (tab === "fav") r = r.filter(i => i.favorite);
-      else if (tab === "used") r = r.filter(i => i.usageCount).sort((a, b) => b.usageCount - a.usageCount);
+      else if (tab === "used") r = sortLibraryItems(r.filter(i => i.usageCount), "usage");   // ties by name (2.122.0)
       else if (tab === "recipes") r = r.filter(i => i.refType === "recipe");
-      if (q || tab !== "used") r.sort((a, b) => a.name.localeCompare(b.name));
+      if (q || tab !== "used") r = sortLibraryItems(r, "name");
       return { r, q };
     }
     function paint() {
@@ -6814,7 +6814,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     libFilterPanel.hidden = !libFilterPanel.hidden;
     libFilterBtn.classList.toggle("is-active", !libFilterPanel.hidden);
   });
-  [libSearch, libFavOnly, libCatFilter, libSort].forEach(elx => elx.addEventListener("input", renderLibrary));
+  // A select fires "change" (some browsers no "input"), the switch fires "change": listen to both, a repaint is cheap.
+  [libSearch, libFavOnly, libCatFilter, libSort].forEach(elx => { elx.addEventListener("input", renderLibrary); elx.addEventListener("change", renderLibrary); });
 
   // 2.106.0: Library rows match the Calculator's list: a food icon tile, the name, the figures, then quiet tags (category,
   // GI, times used; Estimate stays a coloured pill so it can't be missed), with the favourite star at the end of the name line.
@@ -6841,12 +6842,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (q) items = items.filter(f => foodNameMatches(f.name, q));
     if (libFavOnly.checked) items = items.filter(f => f.favorite);
     if (libCatFilter.value) items = items.filter(f => f.category === libCatFilter.value);
-    const sort = libSort.value;
-    items.sort((a, b) => {
-      if (sort === "usage") return (b.usageCount || 0) - (a.usageCount || 0);
-      if (sort === "carbs") return (b.carbs || 0) - (a.carbs || 0);
-      return a.name.localeCompare(b.name);
-    });
+    items = sortLibraryItems(items, libSort.value);
 
     libFoodsList.innerHTML = "";
     libEmpty.hidden = items.length > 0;
@@ -7268,10 +7264,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     let items = state.recipes.slice();
     if (q) items = items.filter(r => foodNameMatches(r.name, q));
     if (libFavOnly.checked) items = items.filter(r => r.favorite);
+    // 2.122.0: Category and Sort by now apply to recipes too (before, they were ignored and recipes stayed in saved order).
+    if (libCatFilter.value) items = items.filter(r => (r.category || "other") === libCatFilter.value);
+    const totals = new Map(items.map(r => [r, recipeTotals(r)]));
+    items = sortLibraryItems(items, libSort.value, r => totals.get(r).carbsPer100g);
     libRecipesList.innerHTML = "";
     libEmpty.hidden = items.length > 0;
     items.forEach(r => {
-      const t = recipeTotals(r);
+      const t = totals.get(r);
       const stale = staleIngredients(r, state.library);
       const row = document.createElement("div");
       row.className = "lib-item";
@@ -10255,7 +10255,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
             <button class="sheet-close" id="lg-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
           </div>
           <p class="panel-card__hint">${health.errors} error${health.errors === 1 ? "" : "s"}, ${health.warnings} warning${health.warnings === 1 ? "" : "s"} recorded. Your meals, glucose and tokens are never logged.</p>
-          <label class="log-filter"><input type="checkbox" id="lg-errors" ${errorsOnly ? "checked" : ""}> Problems only</label>
+          <label class="toggle-row log-filter"><span>Problems only</span><span class="switch"><input type="checkbox" id="lg-errors" ${errorsOnly ? "checked" : ""}><span class="switch__track"></span></span></label>
           ${rows.length ? rows.map(r => `
             <div class="log-row log-row--${escapeAttr(r.level)}">
               <div class="log-row__head"><span class="log-row__area">${escapeHtml(r.areaName)}</span>${r.count > 1 ? `<span class="log-row__count">×${r.count}</span>` : ""}<span class="log-row__ago">${escapeHtml(r.ago)}</span></div>

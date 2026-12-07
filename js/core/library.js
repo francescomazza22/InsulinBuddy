@@ -43,6 +43,22 @@ export function parseCsv(text) {
   });
 }
 
+// 2.122.0: one sort for every food/recipe list (Library foods and recipes, Browse "Most used"). Ties always fall back to
+// the name, so the order never depends on the order things were saved in. carbsOf reads a row's carbs per 100 g.
+export function sortLibraryItems(items, sort, carbsOf = x => x.carbs) {
+  const byName = (a, b) => String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base" });
+  const num = v => (v == null || v === "" || !isFinite(Number(v))) ? null : Number(v);
+  return items.slice().sort((a, b) => {
+    if (sort === "usage") return ((b.usageCount || 0) - (a.usageCount || 0)) || byName(a, b);
+    if (sort === "carbs") {
+      const ca = num(carbsOf(a)), cb = num(carbsOf(b));
+      if (ca == null || cb == null) return (ca == null) - (cb == null) || byName(a, b);   // unknown carbs go last
+      return (cb - ca) || byName(a, b);
+    }
+    return byName(a, b);
+  });
+}
+
 // Totals for a recipe. `library` is only used for older recipes saved before ingredients kept their own rates.
 export function recipeTotals(recipe, library) {
   let carbs = 0, kcal = 0;

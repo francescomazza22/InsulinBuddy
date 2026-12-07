@@ -85,7 +85,7 @@ input[type="text"], input[type="email"], input[type="url"], input[type="number"]
 select { width: 100%; max-width: 100%; }
 /* ...except the compact Library filter row, where the select sits beside its
    label rather than stacked full-width underneath it. */
-.filter-panel__row select { width: auto; max-width: none; }
+/* (2.122.0: the Library filter selects now sit in a grid column, see LIBRARY FILTER PANEL) */
 select {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path d='M6 9l6 6 6-6' stroke='%236B7A89' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>");
   background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
@@ -3749,3 +3749,17 @@ button.fd-chip[aria-checked="true"] { border-color: var(--acc-1); background: co
 .dcm-fill { z-index: 1; }
 .dcm-usual { z-index: 2; }
 .dcm-split { display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--space-xs); margin: var(--space-xs) 0 0; font-size: var(--fs-s); color: var(--ink-soft); font-weight: 600; }
+
+/* ===== LIBRARY FILTER PANEL (2.122.0) =====
+   Favorites is the app's switch (it was a bare white checkbox); the two dropdowns share one column, so they start at the
+   same x and have the same width; labels and dropdown text are the same size (--fs-input: 16px on touch, no iOS zoom). */
+.filter-panel__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 13.5em); align-items: center; gap: var(--space-s); font-size: var(--fs-input); }
+.filter-panel__row > label, .filter-panel__toggle > span:first-child { font-size: var(--fs-input); font-weight: 600; color: var(--ink); }
+.filter-panel__row select { width: 100%; max-width: 100%; min-height: 44px; font-size: var(--fs-input); }
+label.filter-panel__toggle { grid-template-columns: minmax(0, 1fr) auto; min-height: 44px; cursor: pointer; }
+/* The Event log's "Problems only" switch: the same row look, a little tighter. */
+label.toggle-row.log-filter { color: var(--ink); cursor: pointer; margin: var(--space-3xs) 0 var(--space-s); }
+label.toggle-row.log-filter > span:first-child { font-size: var(--fs-m); color: var(--ink-soft); }
+/* .toggle-row's "span { flex: 1 }" must not stretch a switch written as a <span> (the whole row is the <label> here). */
+label.toggle-row > span.switch { flex: 0 0 auto; display: inline-block; }
+label.toggle-row > span.switch > .switch__track { display: block; }

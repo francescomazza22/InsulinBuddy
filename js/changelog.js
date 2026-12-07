@@ -5,6 +5,17 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.121.1",
+    date: "2026-12-07",
+    summary: "Library filters fixed: Sort by and Category now work on Recipes too, and the filter panel looks like the rest of Settings.",
+    changes: [
+      "Recipes now follow Sort by (Most used, Name, Carbs per 100g) and the Category filter; before, they stayed in the order they were saved",
+      "Most used puts equal counts in name order, in the Library and in the Calculator's Browse > Most used, so the list no longer shuffles",
+      "Favorites only is now a switch like the other settings, and so is Problems only in the Event log (both were plain white boxes)",
+      "The Category and Sort by boxes line up, are the same width, and their text matches the labels"
+    ]
+  },
+  {
     version: "2.121.0",
     date: "2026-12-07",
     summary: "Today's calories by meal now shows the ideal for each meal, a share of what you need today following the UK or Italian guidance.",
