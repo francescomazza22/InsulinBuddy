@@ -4,6 +4,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.115.0",
+    summary: "Dosing profiles: keep your London ratios and basal doses, and switch to a separate set in Bologna or when travelling.",
+    changes: [
+      "Settings > Dosing has a new Dosing profiles card. Tap \u201cSet up London and Bologna\u201d: both start as a copy of your settings now, with London in use",
+      "Each profile keeps its own time-based ratios (Sunday included), activity ratios and usual basal doses. Correction factor, target and maximum dose are the same in every profile",
+      "Switching is always by hand: in the card, or from the ratio pill on the Calculator. Before switching you see exactly which ratios and basal doses change, and Undo puts the previous profile back",
+      "While a profile other than London is in use, the Calculator's ratio pill shows its name instead of \u201cRatio\u201d, with a brighter outline",
+      "Meals logged with profiles on remember the profile, shown next to the ratio used when you open the meal. Your other devices are told when the profile changes",
+      "Add, rename or remove profiles (up to 6); \u201cStop using profiles\u201d keeps the one in use"
+    ]
+  },
+  {
     version: "2.114.0",
     summary: "Glucose opens faster and uses less battery and data; on the iPad and computer, the last 3 hours sit beside the dose.",
     changes: [

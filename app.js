@@ -62,6 +62,7 @@ import { sportAfterIndex, sportOverride, gapText as sportGapText } from "./js/sp
 import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, tileMeals, carbsPerUnit, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
 import { nutrientSummary, per100Index, compareToGuide, NUTRIENTS, missingReport, CHECKED_FIELDS } from "./js/nutrients.js";
 import { foodNameMatches } from "./js/food-search.js";
+import { profilesOn, activeProfile, profileList, startProfiles, syncActiveProfile, profilePreview, switchProfile, addProfile, renameProfile, removeProfile, stopProfiles, namesInOtherProfiles, profileNameProblem, MAX_PROFILES, STARTING_PROFILES } from "./js/dosing-profiles.js";
 import { foodTileHtml, iconTileHtml, autoFoodIcon, isFoodIcon, FOOD_ICON_LABELS, FOOD_ICON_ORDER } from "./js/food-icons.js";
 import { healthShortcutUrl, healthBatchUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
 import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
@@ -183,6 +184,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         sensor: { ...SENSOR_DEFAULTS },   // 2.95.0: the CGM sensor being worn (js/sensors.js)   // 2.91.0: needles and spare pens per place, with expiry dates (js/supplies.js)
         basalPlan: { ...BASAL_PLAN_DEFAULTS },   // 2.89.1: which basal insulin, twice or once a day (js/basal-insulin.js)   // 2.87.0: the bolus and basal pens in use; units left come from the log (js/pens.js)
         basalBaseline: { ...BASAL_BASELINE_DEFAULTS },   // 2.61.0: his usual morning / evening basal; the basal sheet starts from it   // 2.56.0: suggest a lower basal after activity (his own % in Settings > Dosing; off until he turns it on)
+        dosingProfiles: null,   // 2.115.0: null = off, else { active, list } (js/dosing-profiles.js); the live ratios and basal above are always the ones in use
         reduceBelowTarget: false,   // when glucose is below target, take insulin off the meal dose (off = a low reading changes nothing)
         nightscoutUrl: "",
         nsFormat: "combined",   // "combined" (one Meal Bolus) or "split" (carbs and insulin separately)
@@ -613,6 +615,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   async function saveState() {
     slotUsageCache = null;   // history or ranges may have changed: the food order recounts on its next draw
     if (!stateFp) { stateFp = makeFingerprint(state); diag.log("warn", "state", "saveState ran before the change baseline existed"); }
+    syncActiveProfile(state.settings);          // 2.115.0: the profile in use keeps a copy of its ratios and usual basal
     recordRatioChange(state.settings);          // a changed ratio is kept with its date (2.60.0), for Trends > Ratio over time
     stateFp = stampChanges(state, stateFp);   // notice what changed since the last save
     await saveStateRaw(state, encryptionKey);
@@ -3911,6 +3914,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
     const ratioEntry = activeRatioEntry();
     ratioValueLabel.textContent = ratioEntry ? `${ratioText(ratioEntry.ratio)}` : "—";
+    { // 2.115.0: away from the first profile (London), the pill names the profile in use instead of "Ratio"
+      const prof = activeProfile(state.settings), first = profileList(state.settings)[0];
+      const away = prof && first && prof.id !== first.id;
+      el("cc-ratio-word").textContent = away ? prof.name : "Ratio";
+      ratioPill.classList.toggle("carbs-pill--away", !!away);
+      ratioPill.setAttribute("aria-label", `${prof ? `Profile ${prof.name}, ` : ""}ratio ${ratioEntry ? ratioText(ratioEntry.ratio) : "not set"}. Change`);
+    }
 
     // All the dose maths lives in planDose (js/calc.js); this screen only gathers what was typed and shows the result.
     const typedMeal = draft.eatingOutOn ? parseDecimalInput(el("cc-eating-out-dose").value) : NaN;
@@ -4259,7 +4269,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       ...state.settings.timeRatios.filter(r => { const d = bracketDays(r); return !d.length || d.includes(today) || r.id === draft.manualRatioId; }).map(r => ({ ...r, kind: "time" })),
       ...state.settings.activityRatios.map(r => ({ ...r, kind: "activity" }))
     ];
-    ratioPicker.innerHTML = rows.map(r => `
+    const profs = profileList(state.settings);   // 2.115.0: the dosing profiles first, to switch where you are
+    ratioPicker.innerHTML = (profs.length ? `<div class="ratio-picker__profiles"><span class="ratio-picker__profiles-label">Profile</span><div class="segmented segmented--sub" role="group" aria-label="Dosing profile">${profs.map(p => `<button type="button" class="segmented__btn${p.active ? " is-active" : ""}" aria-pressed="${p.active}" data-profile-switch="${escapeAttr(p.id)}">${escapeHtml(p.name)}</button>`).join("")}</div></div>` : "") + rows.map(r => `
       <button class="ratio-picker__item" data-id="${escapeAttr(r.id)}" type="button">
         <span class="ratio-picker__name"><span class="ratio-picker__dot" style="background:${escapeAttr(r.color)}"></span><span class="ratio-picker__label">${escapeHtml(r.name)}</span>${r.kind === "time" ? (() => { const meta = daysLabel(r) ? `${daysLabel(r)} · ${r.start}–${r.end}` : `${r.start}–${r.end}`; return `<span class="ratio-picker__meta" title="${escapeAttr(meta)}">${escapeHtml(meta)}</span>`; })() : ""}</span>
         <span class="ratio-picker__value">${ratioText(r.ratio)}</span>
@@ -4279,6 +4290,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   });
   ratioPicker.addEventListener("click", e => {
     e.stopPropagation();
+    const pb = e.target.closest("[data-profile-switch]");
+    if (pb) { ratioPicker.hidden = true; askSwitchProfile(pb.dataset.profileSwitch); return; }
     const btn = e.target.closest(".ratio-picker__item");
     if (!btn) return;
     draft.manualRatioId = btn.dataset.id === "__auto__" ? null : btn.dataset.id;
@@ -4565,7 +4578,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const glucoseVal = !isNaN(glucoseRaw) ? round1(convertGlucose(glucoseRaw, draft.glucoseUnit || state.settings.units, state.settings.units)) : null;
     const entry = buildMealEntry({
       now, mealType, periodEntry, ratioEntry, items: draft.items, eatingOut: draft.eatingOutOn, noInsulin: draft.noInsulinOn,
-      computed: draft._computed, glucoseVal, carbsEstimated: !!draft.carbsGuess
+      computed: draft._computed, glucoseVal, carbsEstimated: !!draft.carbsGuess,
+      profile: (activeProfile(state.settings) || {}).name || null
     });
     const typedKcal = draft.eatingOutOn ? eatingOutTypedKcal() : null;   // 2.76.0: calories typed for an eating-out meal
     if (typedKcal != null) entry.knownKcal = typedKcal;
@@ -7638,7 +7652,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
                 const qtyLabel = isUnit ? `${i.portion ? escapeHtml(i.portion) : formatQty(i.quantity)} ${escapeHtml(i.unitLabel)}${i.quantity > 1 ? "s" : ""}` : (i.grams ? escapeHtml(i.grams) + "g" : "");
                 return `<div class="history-entry__item"><span class="history-entry__item-name">${escapeHtml(i.name)}</span><span class="history-entry__item-amt"><span class="history-entry__item-qty">${qtyLabel}</span><span class="history-entry__item-carbs">${round1(i.carbs)}g<span class="history-entry__item-unit"> carbs</span></span>${Number(i.kcal) > 0 ? `<span class="history-entry__item-kcal">${kcalText(Number(i.kcal))}<span class="history-entry__item-unit"> kcal</span></span>` : `<span class="history-entry__item-kcal" aria-hidden="true"></span>`}</span></div>`;
               }).join("")}
-              ${ratioWasApplied(entry) ? `<p class="history-entry__ratio">Ratio used: ${escapeHtml(entry.ratioLabel || "")} ${ratioText(round1(entry.ratioValue))}</p>` : ""}
+              ${ratioWasApplied(entry) ? `<p class="history-entry__ratio">Ratio used: ${escapeHtml(entry.ratioLabel || "")} ${ratioText(round1(entry.ratioValue))}${entry.profile ? ` · ${escapeHtml(entry.profile)} profile` : ""}</p>` : ""}
               ${sportDetailHtml(entry, sport)}
               ${isCarbGuess(entry) ? `<p class="history-entry__ratio">Carbs are a best guess: left out of the ratio and glucose statistics (Trends &gt; Meals used).</p>` : ""}
               ${entry.cappedFrom ? `<p class="history-entry__cap">Capped at your maximum dose (calculated ${entry.cappedFrom}u)</p>` : ""}
@@ -9709,10 +9723,110 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }));
   if (panelRatios) { panelRatios.addEventListener("change", queueDosingSummaries); panelRatios.addEventListener("click", queueDosingSummaries); }
 
+  // ================= Dosing profiles (2.115.0) =================
+  // Meal ratios and usual basal kept per place (London, Bologna…). Switched by hand only: from this card or the Calculator's
+  // ratio pill. Every switch shows what changes and can be undone. Doses still come only from the live settings.
+  function renderProfilesCard() {
+    const body = el("profiles-body");
+    if (!body) return;
+    const list = profileList(state.settings);
+    if (!list.length) {
+      body.innerHTML = `<p class="panel-card__hint">Keep separate meal ratios and usual basal doses for different places, for example London, where you cycle, and Bologna or travelling, where you move less. Correction factor, target and maximum dose stay the same in every profile.</p>
+        <button type="button" class="btn btn--secondary profiles-start" id="profiles-start">Set up ${STARTING_PROFILES.map(escapeHtml).join(" and ")}</button>`;
+      return;
+    }
+    const act = list.find(p => p.active);
+    body.innerHTML = `<div class="segmented segmented--sub profiles-switch" role="group" aria-label="Dosing profile in use">${list.map(p => `<button type="button" class="segmented__btn${p.active ? " is-active" : ""}" aria-pressed="${p.active}" data-profile-switch="${escapeAttr(p.id)}">${escapeHtml(p.name)}</button>`).join("")}</div>
+      <p class="panel-card__hint" role="status">In use: <b>${escapeHtml(act.name)}</b>. The time-based ratios, activity ratios and usual basal doses below belong to ${escapeHtml(act.name)}; changing them changes only this profile. Switching is always by hand.</p>
+      <div class="supply-lots profiles-list">${list.map(p => `<div class="supply-lot"><div class="supply-lot__text"><b>${escapeHtml(p.name)}</b>${p.active ? "<span>In use</span>" : ""}</div>
+        <div class="supply-lot__btns"><button type="button" class="reminder-btn" data-profile-rename="${escapeAttr(p.id)}">Rename</button>${p.active ? "" : `<button type="button" class="reminder-btn" data-profile-remove="${escapeAttr(p.id)}">Remove</button>`}</div></div>`).join("")}</div>
+      ${list.length < MAX_PROFILES ? `<button class="dashed-btn" id="profiles-add" type="button"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Add profile</button>` : ""}
+      <button type="button" class="link-btn profiles-stop" id="profiles-stop">Stop using profiles</button>`;
+  }
+  function afterProfileChange() {
+    draft.manualRatioId = null;   // a range picked by hand belonged to the other profile's ratios
+    recompute();
+    refreshFoodOrderForSlot();
+    saveDraftLocal();
+    if (!el("view-settings").hidden) renderSettings();
+    else renderProfilesCard();
+  }
+  async function askSwitchProfile(id) {
+    const prof = activeProfile(state.settings);
+    const target = profileList(state.settings).find(p => p.id === id);
+    if (!prof || !target || target.active) return;
+    let lines = [];
+    try { lines = dosingChanges(state.settings, profilePreview(state.settings, id), { glucoseUnit: unitLabel() }); } catch (e) { diag.log("warn", "settings", "Couldn't compare profiles: " + ((e && e.message) || e)); }
+    const what = lines.length ? `These change:\n\n${lines.slice(0, 14).join("\n")}${lines.length > 14 ? `\n…and ${lines.length - 14} more` : ""}` : `Nothing changes yet: ${target.name} has the same ratios and basal doses as ${prof.name}. Change them in Settings > Dosing once you've switched.`;
+    const ok = await dialogs.confirm(`${what}\n\nCorrection factor, target and maximum dose stay the same.`, { title: `Switch to ${target.name}?`, confirmText: `Use ${target.name}`, cancelText: "Cancel" });
+    if (!ok) return;
+    const fromId = prof.id;
+    const done = switchProfile(state.settings, id);
+    if (!done) return;
+    diag.log("info", "settings", `Dosing profile ${done.from} → ${done.to}`);
+    await saveState();
+    afterProfileChange();
+    showUndoToast(`Using ${done.to}`, async () => {
+      if (!switchProfile(state.settings, fromId)) return;
+      await saveState();
+      afterProfileChange();
+    });
+  }
+  bind("profiles-card", "click", async e => {
+    if (e.target.closest("#profiles-start")) {
+      if (!startProfiles(state.settings)) return;
+      await saveState();
+      afterProfileChange();
+      return;
+    }
+    const sw = e.target.closest("[data-profile-switch]");
+    if (sw) return askSwitchProfile(sw.dataset.profileSwitch);
+    if (e.target.closest("#profiles-add")) {
+      const act = activeProfile(state.settings);
+      const name = await dialogs.prompt(`Name of the new profile, e.g. Holiday. It starts as a copy of ${act ? act.name : "the one in use"}.`, { title: "Add a profile", confirmText: "Add" });
+      if (name == null) return;
+      const problem = profileNameProblem(state.settings, name);
+      if (problem) return dialogs.alert(problem, { title: "Add a profile" });
+      if (!addProfile(state.settings, name)) return dialogs.alert(`There can be at most ${MAX_PROFILES} profiles.`, { title: "Add a profile" });
+      await saveState(); renderProfilesCard(); renderAfterProfileEdit();
+      return;
+    }
+    const rn = e.target.closest("[data-profile-rename]");
+    if (rn) {
+      const id = rn.dataset.profileRename, cur = profileList(state.settings).find(p => p.id === id);
+      if (!cur) return;
+      const name = await dialogs.prompt("New name for this profile.", { title: "Rename", value: cur.name, confirmText: "Save" });
+      if (name == null) return;
+      const problem = profileNameProblem(state.settings, name, id);
+      if (problem) return dialogs.alert(problem, { title: "Rename" });
+      renameProfile(state.settings, id, name);
+      await saveState(); renderProfilesCard(); renderAfterProfileEdit();
+      return;
+    }
+    const rm = e.target.closest("[data-profile-remove]");
+    if (rm) {
+      const id = rm.dataset.profileRemove, cur = profileList(state.settings).find(p => p.id === id);
+      if (!cur) return;
+      const last = profileList(state.settings).length <= 2;
+      const ok = await dialogs.confirm(`Its ratios and usual basal doses will be deleted.${last ? " With only one profile left, profiles are switched off and the settings in use stay as they are." : ""}`, { title: `Remove ${cur.name}?`, confirmText: "Remove", cancelText: "Cancel" });
+      if (!ok || !removeProfile(state.settings, id)) return;
+      await saveState(); afterProfileChange();
+      return;
+    }
+    if (e.target.closest("#profiles-stop")) {
+      const act = activeProfile(state.settings);
+      const ok = await dialogs.confirm(`You'll keep ${act ? act.name + "'s" : "the"} ratios and usual basal doses; the other profiles are deleted.`, { title: "Stop using profiles?", confirmText: "Stop using", cancelText: "Cancel" });
+      if (!ok || !stopProfiles(state.settings)) return;
+      await saveState(); afterProfileChange();
+    }
+  });
+  function renderAfterProfileEdit() { recompute(); }   // the Calculator's pill shows the profile's name
+
   function renderSettings() {
     if (el("set-check-after")) el("set-check-after").value = String(Number(state.settings.checkAfterHours) || 0);
     showSettingsPanel();
     renderDosingSections();   // 2.92.1
+    renderProfilesCard();     // 2.115.0
     renderTimeline();
     renderTimeRatioList();
     renderActivityRatioList();
@@ -11238,7 +11352,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const taken = [...state.settings.timeRatios, ...state.settings.activityRatios].some(x => x !== r && x.name === name);
     if (taken) { dialogs.alert(`There is already a range called "${name}". Pick a different name.`); return false; }
     r.name = name;
-    const stillUsed = [...state.settings.timeRatios, ...state.settings.activityRatios].some(x => x !== r && x.name === old);
+    const stillUsed = [...state.settings.timeRatios, ...state.settings.activityRatios].some(x => x !== r && x.name === old) || namesInOtherProfiles(state.settings).has(old);   // 2.115.0: another profile's range of that name keeps its meals
     if (!stillUsed) state.history.forEach(e => { if (e && e.ratioLabel === old) e.ratioLabel = name; });
     return true;
   }

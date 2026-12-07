@@ -5,7 +5,7 @@ import { keepGuessFlag } from "../carb-guess.js";
 
 // input: { now:Date, mealType, periodEntry, ratioEntry, items, eatingOut, noInsulin, computed, glucoseVal, carbsEstimated }
 // carbsEstimated (2.104.0): the carbs are a best guess. Kept only with counted food (never for Eating Out), see js/carb-guess.js.
-export function buildMealEntry({ now, mealType, periodEntry, ratioEntry, items, eatingOut, noInsulin, computed, glucoseVal, carbsEstimated = false }) {
+export function buildMealEntry({ now, mealType, periodEntry, ratioEntry, items, eatingOut, noInsulin, computed, glucoseVal, carbsEstimated = false, profile = null }) {
   const kept = eatingOut ? [] : items;   // Eating Out saves no item list: its carbs were never counted
   return {
     id: "h-" + now.getTime(),
@@ -34,7 +34,8 @@ export function buildMealEntry({ now, mealType, periodEntry, ratioEntry, items, 
     noInsulin: !!noInsulin,
     glucose: glucoseVal,
     ratioLabel: ratioEntry ? ratioEntry.name : "",
-    ratioValue: ratioEntry ? ratioEntry.ratio : null
+    ratioValue: ratioEntry ? ratioEntry.ratio : null,
+    ...(profile ? { profile: String(profile) } : {})   // 2.115.0: the dosing profile in use (London, Bologna…), when profiles are on
   };
 }
 

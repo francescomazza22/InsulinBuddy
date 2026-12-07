@@ -260,7 +260,7 @@
             <button class="carbs-pill carbs-pill--ratio mode-chip" id="cc-mode-btn" type="button" aria-expanded="false" aria-controls="cc-mode-controls"><span id="cc-mode-label">Meal</span>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <button class="carbs-pill carbs-pill--ratio" id="cc-ratio-pill" type="button">Ratio <span id="cc-ratio-value">1:15</span></button>
+            <button class="carbs-pill carbs-pill--ratio" id="cc-ratio-pill" type="button"><span id="cc-ratio-word">Ratio</span> <span id="cc-ratio-value">1:15</span></button>
           </div>
         </div>
         <p class="dose-card__breakdown" id="cc-dose-breakdown" role="status" hidden></p>
@@ -741,6 +741,10 @@
 
       <!-- Insulin Ratios -->
       <div class="settings-panel" id="panel-ratios">
+      <div class="panel-card" id="profiles-card">
+        <h2 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span> <span class="panel-card__title-text">Dosing profiles</span></h2>
+        <div id="profiles-body"></div>
+      </div>
       <section class="dose-sec dose-sec--meal" data-sec="meal">
         <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-meal" aria-expanded="true" aria-controls="dose-sec-meal" data-dose-sec="meal"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7M5 3v4.5a2 2 0 0 0 4 0V3M7 10v11M17 21v-8h-2.5V8.5C14.5 5 16 3.5 17 3v18"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Meal and correction insulin</span><span class="dose-sec__sum" id="dose-sum-meal"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
         <div class="dose-sec__body" id="dose-sec-meal" role="region" aria-labelledby="dose-head-meal">

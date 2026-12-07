@@ -36,5 +36,9 @@ export function dosingChanges(before, after, { glucoseUnit = "mg/dL" } = {}) {
     if (x !== y) out.push(`${label}: ${fmt(x)} → ${fmt(y)}${y != null ? " u" : ""}`);
   }
   if ((b.nightscoutUrl || "") && !(a.nightscoutUrl || "")) out.push("Nightscout: the link was removed");
+  // 2.115.0: the dosing profile in use (its ratios and basal changes are listed above)
+  const prof = s => { const p = s.dosingProfiles; const x = p && Array.isArray(p.list) ? p.list.find(y => y && y.id === p.active) : null; return x ? String(x.name || "") : null; };
+  const pb = prof(b), pa = prof(a);
+  if (pb !== pa) out.unshift(pa == null ? "Dosing profiles: switched off" : pb == null ? `Dosing profiles: switched on, using ${pa}` : `Profile in use: ${pb} → ${pa}`);
   return out;
 }

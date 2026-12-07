@@ -3561,3 +3561,15 @@ html[data-input="mouse"] .browse-list > .browse-item:hover { background: color-m
   .side-glu__sum { font-size: var(--fs-xs); color: var(--ink-soft); margin: var(--space-2xs) 0 0; }
 }
 @media (prefers-reduced-transparency: reduce) { .side-glu { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
+
+/* ===== Dosing profiles (2.115.0) ===== */
+.profiles-switch { margin-bottom: var(--space-s); }
+.profiles-start { margin-top: var(--space-xs); }
+.profiles-list { margin-top: var(--space-s); }
+.profiles-stop { margin: var(--space-s) 0 0; }
+.ratio-picker__profiles { display: flex; align-items: center; gap: var(--space-s); padding: var(--space-3xs) var(--space-s) var(--space-s); margin-bottom: var(--space-3xs); border-bottom: 1px solid var(--line); }
+.ratio-picker__profiles .segmented { flex: 1; min-width: 0; margin: 0; }
+.ratio-picker__profiles-label { font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); }
+.dose-card .carbs-pill.carbs-pill--ratio.carbs-pill--away,
+html[data-theme="dark"] .dose-card .carbs-pill.carbs-pill--ratio.carbs-pill--away { box-shadow: inset 0 0 0 1.5px #fff; }
+#profiles-card .panel-card__icon-badge { background: color-mix(in srgb, var(--acc-1) 16%, transparent); color: var(--acc-1); }

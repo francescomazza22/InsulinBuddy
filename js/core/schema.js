@@ -4,6 +4,7 @@
 //   severity "warn"   -> unusual but the app copes (an unknown meal type, a missing optional field).
 // A native app should run the same checks on anything it reads, from a backup, the cloud or another device.
 import { isFoodIcon } from "../food-icons.js";
+import { profileProblems } from "../dosing-profiles.js";
 
 export const CONTRACT_VERSION = 1;
 export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack", "correction", "basal", "activity"];
@@ -120,6 +121,11 @@ export function validateSettings(s, path = "settings") {
     for (const k of ["start", "end"]) if (!/^\d{1,2}:\d{2}$/.test(String(r[k]))) out.push(problem(`${path}.timeRatios[${i}].${k}`, "error", "should look like 07:30"));
     if (r.days !== undefined && (!Array.isArray(r.days) || r.days.some(d => !Number.isInteger(d) || d < 0 || d > 6))) out.push(problem(`${path}.timeRatios[${i}].days`, "error", "should be a list of weekday numbers 0 (Sun) to 6 (Sat)"));
   });
+  // 2.115.0: dosing profiles (optional; null = off). Only warnings: the settings in use never depend on these copies.
+  if (s.dosingProfiles != null) {
+    for (const p of profileProblems(s.dosingProfiles)) out.push(problem(p.path.replace(/^settings/, path), "warn", p.message));
+    if (Array.isArray(s.dosingProfiles.list)) s.dosingProfiles.list.forEach((x, i) => { if (x && typeof x.id === "string" && x.id && !SAFE_ID.test(x.id)) out.push(problem(`${path}.dosingProfiles.list[${i}].id`, "warn", "has characters an id can't contain")); });
+  }
   return out;
 }
 

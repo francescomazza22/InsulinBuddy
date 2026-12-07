@@ -41,6 +41,7 @@ only changes how glucose is shown and typed.
 | `noInsulin` | boolean | Carbs logged with no insulin (treating a low). |
 | `glucose` | number or null | Reading used for the correction, in mg/dL. |
 | `ratioLabel`, `ratioValue` | text, number or null | The carb ratio used (1 unit per `ratioValue` g). |
+| `profile` | text (optional) | 2.115.0: the dosing profile in use when the meal was logged (e.g. "Bologna"), only when profiles are on. Never used for a dose. |
 | `ns` | object | Nightscout sync state: `status` (`synced`/`failed`), `error`, `warn`. |
 | `hk` | object, optional | 2.109.0: Apple Health delivery state, same shape as `ns`; only the iPhone app (docs/IOS-PORT.md) writes it. |
 
@@ -80,6 +81,11 @@ decimals), or null = not set. The basal sheet starts from it (else the last dose
 `perDay` 0–50, optional `proteinPerUnit` / `carbsPerUnit` / `fatPerUnit` / `saltPerUnit` (2.81.0, grams per unit, 0–1000; set when added from the library; one-off items in `dayOneOffs` may carry them too), `meals` (2.75.0; 2.74.0 saved a single `meal`, still read) a list of `breakfast`/`lunch`/`dinner`/`snack`, empty = every logged day; with meals, the amount is split evenly between them and each meal logged with its foods brings its share), `days` (2.78.0, weekday numbers 0=Sunday..6=Saturday, empty or all seven = every day; on other weekdays its usual amount is 0, a count set for that day still wins), optional `notWith` (2.111.0, up to 12 words of 2–40 characters; only used with `meals`: a meal of those types logged that day with a food whose name contains one of them, ignoring case and accents, brings none of it; a count set by hand for the day wins), things eaten daily but never logged. Only drawn in the Trends Calories card; never used for a dose.
 `ratioHistory` (2.60.0, optional): `[{ ts, ratios: [{ id, name, ratio, kind }] }]`, a dated snapshot each time a ratio, bracket name or the set of
 brackets changes (at most 400). Sync keeps both devices' records. Only drawn in Trends; never used for a dose.
+`dosingProfiles` (2.115.0, optional): null = off, or `{ active, list: [{ id, name, timeRatios, activityRatios, basalBaseline }] }`
+(2 to 6 profiles, names unique ignoring case, up to 24 letters). The live `timeRatios`, `activityRatios` and `basalBaseline` are
+always the ones in use and the only ones a dose reads; the active profile's copy is refreshed from them on every save, and switching
+(by hand only) copies the chosen profile into them. Correction factor, target, maximum dose and everything else are shared.
+Rules: js/dosing-profiles.js.
 Secrets (the Nightscout token) are stored per URL outside the state and are never part of a backup.
 
 ### The rest of the settings (2.108)
