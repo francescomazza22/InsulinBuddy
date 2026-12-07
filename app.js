@@ -66,7 +66,7 @@ import { profilesOn, activeProfile, profileList, startProfiles, syncActiveProfil
 import { foodTileHtml, iconTileHtml, autoFoodIcon, isFoodIcon, FOOD_ICON_LABELS, FOOD_ICON_ORDER } from "./js/food-icons.js";
 import { healthShortcutUrl, healthBatchUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
 import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
-import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, mealFoodsForDay, usualMealFoods, NOT_WITH_FOODS_MAX, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
+import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, mealFoodsForDay, usualMealFoods, NOT_WITH_FOODS_MAX, kcalByMeal, usualByMeal, MEAL_SLOTS, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
 
 
   const STORAGE_KEY = "insulinBuddy.v2";
@@ -3434,6 +3434,56 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // Everything counted today, in one list: each meal (food, treated lows, eating out and how its figure was reached), the
   // extras (whole, a share so far, or still waiting for their meal), meals logged for later, activity, and how "needed" and
   // "left" are worked out. Same maths as the bar (js/calories.js); this only lays it out.
+  const DC_VIEW_KEY = "insulinBuddy.dayKcalView";
+  const SLOT_INFO = {
+    breakfast: { label: "Breakfast", type: "breakfast" }, "snack-morning": { label: "Snack \u00b7 morning", type: "snack" },
+    lunch: { label: "Lunch", type: "lunch" }, "snack-afternoon": { label: "Snack \u00b7 afternoon", type: "snack" },
+    dinner: { label: "Dinner", type: "dinner" }, "snack-evening": { label: "Snack \u00b7 evening", type: "snack" }
+  };
+  // 2.120.0: today's calories by meal. Each row: the meal's icon, its kcal (food + the extras that go with it), a bar with a
+  // mark at its usual (the average of the last 4 weeks of logged days) and how far above or below that it is.
+  function dayByMealHtml(d, dx, r, now) {
+    const b = kcalByMeal(d, dx);
+    const u = usualByMeal(calorieSummary(state.history, state.settings, { days: 29, now }).days, r);
+    const hasUsual = u.days >= 3;
+    const shown = MEAL_SLOTS.filter(sl => b.slots[sl].entries.length || !sl.startsWith("snack-") || (hasUsual && u[sl] >= 40));
+    const scale = Math.max(1, ...shown.map(sl => Math.max(b.slots[sl].kcal, hasUsual ? u[sl] || 0 : 0)));
+    const pct = v => `${Math.min(100, v / scale * 100).toFixed(1)}%`;
+    const rows = shown.map(sl => {
+      const x = b.slots[sl], info = SLOT_INFO[sl], mt = MEAL_TYPES[info.type];
+      const eaten = x.entries.length > 0, usual = hasUsual ? Math.round(u[sl] || 0) : null;
+      const foods = x.entries.flatMap(e => e.kind === "eatout" ? ["eating out"] : (e.items || []).map(i => i.name).filter(Boolean));
+      const bits = [];
+      if (foods.length) bits.push(escapeHtml(foods.slice(0, 3).join(", ") + (foods.length > 3 ? ` + ${foods.length - 3} more` : "")));
+      if (x.extraItems.length) bits.push(`+ ${escapeHtml(x.extraItems.map(i => i.name).join(", "))}`);
+      if (x.unknown) bits.push("eating out not counted");
+      let diff = "", cls = "";
+      if (eaten && usual != null) {
+        const dlt = Math.round(x.kcal - usual), band = Math.max(50, usual * 0.15);
+        if (dlt > band) { diff = `<span class="dcm-diff is-over">+${kcalText(dlt)} vs usual</span>`; cls = " is-over"; }
+        else if (dlt < -band) diff = `<span class="dcm-diff is-under">\u2212${kcalText(-dlt)} vs usual</span>`;
+        else diff = `<span class="dcm-diff">about usual</span>`;
+      }
+      const sub = eaten ? bits.join(" \u00b7 ") : `<i>nothing yet</i>`;
+      return `<div class="dcm-row${cls}${eaten ? "" : " is-empty"}" data-slot="${sl}">
+        <span class="dcm-ico" style="--mc:${mt.color}" aria-hidden="true">${mt.icon}</span>
+        <div class="dcm-main">
+          <div class="dcm-top"><span class="dcm-name">${info.label}</span><span class="dcm-kcal">${eaten ? `${kcalText(x.kcal)} kcal` : "\u2014"}</span></div>
+          <div class="dcm-bar" aria-hidden="true"><span class="dcm-fill" style="width:${pct(x.kcal)};--mc:${mt.color}"></span>${usual ? `<span class="dcm-usual" style="left:${pct(usual)}"></span>` : ""}</div>
+          <div class="dcm-sub"><span>${sub}</span>${usual != null ? `<span class="dcm-usual-txt">usual ${kcalText(usual)}${diff ? " \u00b7 " : ""}${diff}</span>` : ""}</div>
+        </div>
+      </div>`;
+    }).join("");
+    const aside = b.aside.kcal > 0 ? `<div class="dcm-row dcm-row--aside">
+        <span class="dcm-ico" style="--mc:var(--ink-soft)" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+        <div class="dcm-main"><div class="dcm-top"><span class="dcm-name">Every-day extras</span><span class="dcm-kcal">${kcalText(b.aside.kcal)} kcal</span></div>
+        <div class="dcm-sub"><span>${escapeHtml(b.aside.items.map(i => i.name).join(", "))} \u00b7 not tied to a meal</span></div></div></div>` : "";
+    const later = d.later.length ? `<p class="panel-card__hint dc-note">Logged for later: ${d.later.slice().sort((p, q) => p.ts - q.ts).map(x => `${MEAL_TYPES[x.mealType] ? MEAL_TYPES[x.mealType].label : "a meal"} at ${formatTime(x.ts)} (${kcalText(x.kcal)} kcal)`).join(", ")}; counted from then.</p>` : "";
+    const note = hasUsual
+      ? `The mark on each bar is that meal's usual: its average over your last ${u.days} logged days (4 weeks), with the extras that go with it. Snacks are split by the time you logged them: before 12:00, before 18:00, then evening.`
+      : "Once you have logged a few more days, each meal shows its usual too. Snacks are split by the time you logged them: before 12:00, before 18:00, then evening.";
+    return `<section class="dcm" aria-label="By meal">${rows}${aside}</section>${later}<p class="panel-card__hint dc-note">${note}</p>`;
+  }
   function openDayCaloriesSheet() {
     const trigger = el("cc-day-kcal");
     const backdrop = document.createElement("div");
@@ -3466,6 +3516,15 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const hasTarget = d.target != null;
     html += `<div class="dc-head"><div class="dc-head__big"><b>${kcalText(d.food + dx.total)}</b> kcal counted so far</div>` +
       (hasTarget ? `<div class="dc-head__sub">${(() => { const left = d.target - d.food - dx.total; return left >= 0 ? `${kcalText(left)} left` : `${kcalText(-left)} over`; })()} of ${kcalText(d.target)} needed today</div>` : `<div class="dc-head__sub">Add your details in Settings > Calories to see what you need.</div>`) + `</div>`;
+    // 2.120.0: two ways to read the day. By meal (breakfast, lunch, dinner and the snacks of the morning, afternoon and
+    // evening, each against its usual) or by kind (food, extras, later), as before. The choice is remembered.
+    let dcView = "meal";
+    try { if (localStorage.getItem(DC_VIEW_KEY) === "kind") dcView = "kind"; } catch (e) { /* storage unavailable: by meal */ }
+    html += `<div class="segmented segmented--sub dc-view" role="tablist" aria-label="Show today's calories">
+      <button type="button" class="segmented__btn" role="tab" data-dcview="meal" id="dc-tab-meal" aria-controls="dc-meal">By meal</button>
+      <button type="button" class="segmented__btn" role="tab" data-dcview="kind" id="dc-tab-kind" aria-controls="dc-kind">By kind</button>
+    </div>`;
+    html += `<div id="dc-meal" role="tabpanel" aria-labelledby="dc-tab-meal">${dayByMealHtml(d, dx, r, now)}</div><div id="dc-kind" role="tabpanel" aria-labelledby="dc-tab-kind">`;
     // food
     const entries = d.entries.slice().sort((a, b) => a.ts - b.ts);
     const foodRows = entries.map(x => {
@@ -3502,6 +3561,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     // later today
     if (d.later.length) html += section("Later today", null, d.later.slice().sort((a, b) => a.ts - b.ts).map(x =>
       row(`${formatTime(x.ts)} \u00b7 ${escapeHtml(mealLabel(x.mealType))}`, "counts from then", kcalText(x.kcal), "is-waiting")).join(""));
+    html += `</div>`;   // end of By kind
     // 2.81.0: protein, carbs, fat and salt so far, against the whole day's guide
     {
       const nd = nutrientSummary(state.history, state.settings, state.library, state.recipes, { days: 1, now }).days[0];
@@ -3519,6 +3579,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       html += `<p class="panel-card__hint dc-note">The bar in the Calculator shows food (and extras that go with meals) against what's left for food once your every-day extras are set aside. Same total, same \u201cleft\u201d. All figures are estimates.</p>`;
     }
     $("#dc-body").innerHTML = html;
+    const setDcView = v => {
+      dcView = v;
+      $("#dc-meal").hidden = v !== "meal"; $("#dc-kind").hidden = v !== "kind";
+      backdrop.querySelectorAll("[data-dcview]").forEach(b => { const on = b.dataset.dcview === v; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+    };
+    setDcView(dcView);
+    backdrop.querySelector(".dc-view").addEventListener("click", e => {
+      const b = e.target.closest("[data-dcview]");
+      if (!b) return;
+      setDcView(b.dataset.dcview);
+      try { localStorage.setItem(DC_VIEW_KEY, b.dataset.dcview); } catch (err) { /* not remembered: fine */ }
+    });
     const close = () => { closeSheet(backdrop); if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true }); };
     $("#dc-close").addEventListener("click", close);
     $("#dc-extras").addEventListener("click", () => { close(); openDayExtrasSheet(); });

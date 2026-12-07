@@ -3719,3 +3719,28 @@ button.fd-chip[aria-checked="true"] { border-color: var(--acc-1); background: co
 @media (prefers-reduced-motion: reduce) { .rc-ing__bar > span { transition: none; } }
 #lib-foods-list .lib-item, #lib-recipes-list .lib-item { cursor: pointer; }   /* 2.119.0: the whole row opens it */
 @media (hover: hover) { #lib-foods-list .lib-item:hover, #lib-recipes-list .lib-item:hover { border-color: color-mix(in srgb, var(--acc-1) 40%, var(--line)); } }
+
+/* 2.120.0: Today's calories by meal */
+.dc-view { margin: var(--space-s) 0 var(--space-2xs); }
+#dc-meal[hidden], #dc-kind[hidden] { display: none; }
+.dcm { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line); padding: var(--space-xs) 0; }
+.dcm-row { display: flex; align-items: flex-start; gap: var(--space-s); padding: 8px 0; }
+.dcm-ico { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--mc); background: color-mix(in srgb, var(--mc) 15%, transparent); }
+.dcm-ico svg { width: 18px; height: 18px; }
+.dcm-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.dcm-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-s); }
+.dcm-name { font-weight: 700; }
+.dcm-kcal { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dcm-bar { position: relative; height: 8px; border-radius: var(--radius-pill); background: var(--surface-2, rgba(128,128,128,0.14)); }
+.dcm-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--mc); transition: width 0.3s ease; }
+.dcm-row.is-over .dcm-fill { background: linear-gradient(to right, var(--mc), var(--amber)); }
+.dcm-usual { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); opacity: 0.55; }
+.dcm-sub { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--space-s); font-size: var(--fs-xs); color: var(--ink-soft); }
+.dcm-sub > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dcm-usual-txt { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dcm-diff { font-weight: 600; }
+.dcm-diff.is-over { color: var(--amber); font-weight: 700; }
+.dcm-diff.is-under { color: var(--green); }
+.dcm-row.is-empty .dcm-name, .dcm-row.is-empty .dcm-kcal { color: var(--ink-soft); }
+.dcm-row--aside { border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .dcm-fill { transition: none; } }

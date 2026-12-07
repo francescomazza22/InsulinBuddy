@@ -625,3 +625,64 @@ export function mealTypesForDay(history, dayKey, now = Date.now()) {
   }
   return out;
 }
+
+// ---- Calories by meal (2.120.0) ----
+// Francesco: besides Today's calories by kind (food, extras), see them split by meal (breakfast, lunch, dinner and the
+// snacks split into morning, afternoon and evening) to find where he went over. Each meal brings its food and the extras
+// that go with it (each meal its share, as everywhere else); extras that go with no meal, and one-off items, are shown
+// apart. "Usual" is the average of each meal over the last 4 weeks of logged days, today left out.
+export const MEAL_SLOTS = ["breakfast", "snack-morning", "lunch", "snack-afternoon", "dinner", "snack-evening"];
+export const SNACK_AFTERNOON_FROM = 12, SNACK_EVENING_FROM = 18;   // local hours
+/** The meal slot an entry belongs to: its meal type for breakfast/lunch/dinner, else (snacks, treated lows, anything
+ * else) a snack by the time it was logged: before 12:00 morning, before 18:00 afternoon, then evening. */
+export function mealSlotOf(e) {
+  const m = e && e.mealType;
+  if (m === "breakfast" || m === "lunch" || m === "dinner") return m;
+  const h = new Date(Number(e && e.ts)).getHours();
+  return h < SNACK_AFTERNOON_FROM ? "snack-morning" : h < SNACK_EVENING_FROM ? "snack-afternoon" : "snack-evening";
+}
+/**
+ * One day split by meal. `day` is a calorieSummary day (entries), `dx` the extrasForDay result for it.
+ * Returns { slots: { [slot]: { kcal, food, extras, entries, extraItems: [{ id, name, kcal }], unknown } }, aside: { kcal,
+ * items }, total } where total = sum of slots + aside (= food + extras counted, as in the headline).
+ */
+export function kcalByMeal(day, dx) {
+  const slots = Object.fromEntries(MEAL_SLOTS.map(s => [s, { kcal: 0, food: 0, extras: 0, entries: [], extraItems: [], unknown: 0 }]));
+  const entries = (day && day.entries ? day.entries : []).slice().sort((a, b) => a.ts - b.ts);
+  for (const x of entries) {
+    const s = slots[mealSlotOf(x)];
+    s.entries.push(x);
+    if (x.kcal == null) s.unknown += 1; else s.food += x.kcal;
+  }
+  // a meal type's slot today: snacks go to the slot of the first snack logged (the extras go with "a snack")
+  const slotForType = m => (m === "snack" ? (MEAL_SLOTS.filter(s => s.startsWith("snack-")).find(s => slots[s].entries.some(e => e.mealType === "snack")) || "snack-afternoon") : m);
+  const aside = { kcal: 0, items: [] };
+  for (const x of (dx && dx.items) || []) {
+    if (!(x.counted > 0)) continue;
+    const ms = Array.isArray(x.meals) ? x.meals : [];
+    if (x.oneOff || !ms.length) { aside.kcal += x.counted; aside.items.push({ id: x.id, name: x.name, kcal: x.counted }); continue; }
+    const each = x.kcal / ms.length;
+    for (const m of x.logged || []) {
+      const s = slots[slotForType(m)];
+      if (!s) continue;
+      s.extras += each; s.extraItems.push({ id: x.id, name: x.name, kcal: each });
+    }
+  }
+  let total = aside.kcal;
+  for (const s of Object.values(slots)) { s.kcal = s.food + s.extras; total += s.kcal; }
+  return { slots, aside, total };
+}
+/** Each slot's average kcal over `days` calorieSummary days (only days with something logged and no meal of unknown
+ * calories; today left out). Returns { [slot]: kcal } plus `days` (how many days it is based on). */
+export function usualByMeal(summaryDays, rule) {
+  const out = Object.fromEntries(MEAL_SLOTS.map(s => [s, 0])); let n = 0;
+  for (const d of summaryDays || []) {
+    if (d.isToday || !d.entries || !d.entries.length || d.unknownMeals) continue;
+    const b = kcalByMeal(d, extrasForDay(rule, dayKeyOf(d.key), d.mealTypes, d.mealFoods));
+    MEAL_SLOTS.forEach(s => { out[s] += b.slots[s].kcal; });
+    n++;
+  }
+  MEAL_SLOTS.forEach(s => { out[s] = n ? out[s] / n : null; });
+  out.days = n;
+  return out;
+}

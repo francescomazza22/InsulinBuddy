@@ -5,6 +5,17 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.120.0",
+    date: "2026-12-07",
+    summary: "Today's calories can now be read by meal, with the snacks split into morning, afternoon and evening, each against its usual.",
+    changes: [
+      "Tap the calories bar in the Calculator: Today's calories now opens By meal. Breakfast, lunch and dinner, and the snacks of the morning (before 12:00), afternoon (before 18:00) and evening, each with its calories, what was in it and the extras that go with it",
+      "Each meal has a bar with a mark at its usual (its average over your last 4 weeks of logged days) and says how far above or below that it is: a meal well over its usual turns amber, for example \u201c+300 vs usual\u201d",
+      "Extras that go with no meal (like a daily flat white) are shown apart, and a meal not eaten yet shows its usual",
+      "By kind shows the old list (food, extras, later). The app remembers which one you picked"
+    ]
+  },
+  {
     version: "2.119.0",
     date: "2026-12-07",
     summary: "The screens for a food and a recipe in Settings > Library are redesigned: clearer, more visual and quicker to fill in.",
