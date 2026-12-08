@@ -50,7 +50,7 @@ if (SHOTS) await dev.shot(`${SHOTS}/basal-plan-sheet-${sfx}.png`);
 await typeDose("13"); await dev.click("#basal-save"); await sleep(600);
 let e = await newest();
 t.check("logged dose saved as Levemir, twice a day", e.basalDose === 13 && e.basalInsulin === "levemir" && e.basalPerDay === 2, JSON.stringify(e));
-t.check("log row says Levemir", /Levemir · long-acting/.test(await dev.text(`[data-id="${e.id}"]`)), await dev.text(`[data-id="${e.id}"]`));
+t.check("log row says Levemir", /Levemir, long-acting/.test(await dev.text(`[data-id="${e.id}"]`)), await dev.text(`[data-id="${e.id}"]`));
 
 t.section("SWITCH TO LANTUS, twice a day");
 await goSettings();
@@ -93,7 +93,7 @@ t.check("no time-of-day question", !(await dialogText()), await dialogText());
 await sleep(200);
 e = await newest();
 t.check("saved once a day in the chosen slot", e.basalPerDay === 1 && e.basalSlot === other && e.basalDose === 18, JSON.stringify(e));
-t.check("log row says once a day", /Lantus · once a day/.test(await dev.text(`[data-id="${e.id}"]`)), await dev.text(`[data-id="${e.id}"]`));
+t.check("log row says once a day", /Lantus, once a day/.test(await dev.text(`[data-id="${e.id}"]`)), await dev.text(`[data-id="${e.id}"]`));
 if (SHOTS) await dev.shot(`${SHOTS}/basal-plan-log-${sfx}.png`);
 
 t.check("no sideways scroll", await dev.eval(`document.documentElement.scrollWidth <= innerWidth + 1`));

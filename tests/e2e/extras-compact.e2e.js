@@ -23,9 +23,9 @@ await dev.eval(`document.getElementById("calories-extras-card").scrollIntoView({
 const rows = () => dev.eval(`[...document.querySelectorAll("#cal-extras .cal-extra")].map(r => ({ id: r.dataset.xid, txt: [".cal-extra__sum-name", ".cal-extra__sum-amt", ".cal-extra__sum-when", ".cal-extra__kcal"].map(q => r.querySelector(q).textContent).join(" | "), h: Math.round(r.getBoundingClientRect().height), open: !r.querySelector(".cal-extra__edit").hidden }))`);
 let r = await rows();
 t.check("three closed summary lines", r.length === 3 && r.every(x => !x.open), JSON.stringify(r));
-t.check("olive oil reads name, amount, meals and the day it's off, kcal", r[0].txt === "Olive oil | 2 tbsp | Lunch, dinner · not Sat | 238 kcal", r[0].txt);
-t.check("flat white says every day", r[1].txt === "Flat white | 1 cup | Breakfast, lunch · every day | 110 kcal", r[1].txt);
-t.check("a generic unit is left out of the summary", r[2].txt === "Chocolate | 1 | Any meal · every day | 80 kcal", r[2].txt);
+t.check("olive oil reads name, amount, meals and the day it's off, kcal", r[0].txt === "Olive oil | 2 tbsp | Lunch, dinner, not Sat | 238 kcal", r[0].txt);
+t.check("flat white says every day", r[1].txt === "Flat white | 1 cup | Breakfast, lunch, every day | 110 kcal", r[1].txt);
+t.check("a generic unit is left out of the summary", r[2].txt === "Chocolate | 1 | Any meal, every day | 80 kcal", r[2].txt);
 const total = await dev.eval(`Math.round(document.getElementById("cal-extras").getBoundingClientRect().height)`);
 t.check("all three take less than 230px (was about 1,000)", total < 230, String(total));
 const head = await dev.eval(`getComputedStyle(document.querySelector(".cal-extras__head")).display`);

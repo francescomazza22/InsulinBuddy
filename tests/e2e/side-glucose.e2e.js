@@ -31,9 +31,9 @@ for (const [name, w, h, mobile, dark, mmol] of [["computer", 1280, 800, false, f
     await dev.waitFor(`!document.getElementById("cc-side-glucose").hidden && /Last 3 hours/.test(document.getElementById("cc-side-glucose").textContent) && document.querySelector("#cc-side-glucose path[stroke='#3B82F6']")`, 20000, 250).catch(() => {});
     const b = await box(dev);
     t.check("shown under the dose", b.shown, JSON.stringify(b));
-    t.check("the meal is marked with its carbs and insulin (meal + correction), the low with its carbs", /52 g · 5 u/.test(b.text) && /15 g/.test(b.text), b.text);
+    t.check("the meal is marked with its carbs and insulin (meal + correction), the low with its carbs", /52 g, 5 u/.test(b.text) && /15 g/.test(b.text), b.text);
     t.check("older meals and the basal are left out", !/80 g/.test(b.text) && !/10 u/.test(b.text), b.text);
-    t.check("totals in words with units", /67 g carbs · 5 u insulin in the last 3 hours/.test(b.text), b.text);
+    t.check("totals in words with units", /67 g carbs, 5 u insulin in the last 3 hours/.test(b.text), b.text);
     t.check("latest glucose with its unit", mmol ? /\d+(\.\d)?mmol\/L/.test(b.text) : /\d+mg\/dL/.test(b.text), b.text);
     t.check("a glucose line is drawn", await dev.eval(`!!document.querySelector("#cc-side-glucose path[stroke='#3B82F6']")`));
     t.check("described for VoiceOver", /Glucose over the last 3 hours/.test(b.label) && /Opens the glucose details/.test(b.label), b.label);

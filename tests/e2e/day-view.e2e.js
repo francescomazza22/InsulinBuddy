@@ -53,21 +53,22 @@ const marks = await dev.eval(`[...document.querySelectorAll(".day-mark")].map(m 
 console.log("  ", JSON.stringify(marks));
 t.check("yesterday: 6 icons (breakfast, ride, lunch, correction, low, basal)", marks.length === 6, String(marks.length));
 t.check("at the right local times", /^7:30 AM Breakfast/.test(marks[0]) && /^8:18 AM Cycling/.test(marks[1]) && /^10:00 PM Basal/.test(marks[5]), marks.map(m => m.split(":")[0] + ":" + m.split(":")[1].slice(0, 5)).join(", "));
-t.check("in time order with what each was", /Breakfast: Porridge, Banana · 45 g carbs · 4.5 u/.test(marks[0]) && /Cycling: 19 min · Moderate/.test(marks[1]) && /Correction: 1.5 u/.test(marks[3]) && /Treated low: Juice · 15 g carbs · no insulin/.test(marks[4]) && /Basal \(evening\): 12 u long-acting/.test(marks[5]), marks.join(" | "));
+t.check("in time order with what each was", /Breakfast: Porridge, Banana, 45 g carbs, 4.5 u/.test(marks[0]) && /Cycling: 19 min, Moderate/.test(marks[1]) && /Correction: 1.5 u/.test(marks[3]) && /Treated low: Juice, 15 g carbs, no insulin/.test(marks[4]) && /Basal \(evening\): 12 u long-acting/.test(marks[5]), marks.join(" | "));
 t.check("the ride is shaded for as long as it lasted", (await dev.eval(`document.querySelectorAll(".day-act-band").length`)) === 1);
 const bandW = await dev.eval(`+document.querySelector(".day-act-band").getAttribute("width")`);
 const plotW = await dev.eval(`+document.querySelector(".day-chart").getAttribute("viewBox").split(" ")[2] - 42`);
 t.check("band width matches 19 minutes of 24 hours", Math.abs(bandW - (plotW * 19 / 1440)) < 0.6, `${bandW} of ${plotW}`);
 t.check("icons don't overlap (breakfast and the ride 48 min apart are in different rows)", await dev.eval(`(() => { const c = [...document.querySelectorAll(".day-mark circle:nth-of-type(2)")].map(c => ({ x: +c.getAttribute("cx"), y: +c.getAttribute("cy") })); return c.every((a, i) => c.every((b, j) => i === j || Math.hypot(a.x - b.x, a.y - b.y) >= 20)); })()`));
-t.check("the glucose line breaks at the sensor gap", (await dev.eval(`(document.querySelector(".day-chart path[stroke='#3B82F6']").getAttribute("d").match(/M/g) || []).length`)) === 2);
+t.check("the glucose line breaks at the sensor gap", (await dev.eval(`(document.querySelector(".day-chart path[stroke='#3B82F6']:not(.glu-gap)").getAttribute("d").match(/M/g) || []).length`)) === 2);
+t.check("the 30-minute gap is joined by one faint dotted line, and the legend says what it means (2.123.0)", await dev.eval(`(() => { const g = document.querySelector(".day-chart .glu-gap"); return !!g && (g.getAttribute("d").match(/M/g) || []).length === 1 && !!g.getAttribute("stroke-dasharray") && /No readings/.test((document.querySelector(".glucose-legend__item--gap") || {}).textContent || ""); })()`));
 const stats = await dev.eval(`[...document.querySelectorAll(".glucose-stats .trend-stat-card")].map(c => c.textContent.replace(/\\s+/g, " ").trim())`);
 console.log("  ", JSON.stringify(stats));
-t.check("totals: carbs and bolus", /^120\s*g\s*Carbs · 12 u bolus$/.test(stats[2]), stats[2]);
-t.check("totals: activity and basal", /^19\s*min\s*Activity · 12 u basal$/.test(stats[3]), stats[3]);
+t.check("totals: carbs and bolus", /^120\s*g\s*Carbs, 12 u bolus$/.test(stats[2]), stats[2]);
+t.check("totals: activity and basal", /^19\s*min\s*Activity, 12 u basal$/.test(stats[3]), stats[3]);
 t.check("in range figure with its range", /^\d+\s*%\s*In range \(70–180 mg\/dL|3\.9–10 mmol\/L\)/.test(stats[0]), stats[0]);
 const rows = await dev.eval(`[...document.querySelectorAll(".day-ev")].map(r => r.textContent.replace(/\\s+/g, " ").trim())`);
 t.check("the list has a row per event", rows.length === 6, String(rows.length));
-t.check("meal rows say the glucose at the time, with its unit", new RegExp(`· glucose ${units === "mmol" ? "\\d+(\\.\\d)? mmol/L" : "\\d+ mg/dL"}$`).test(rows[0]), rows[0]);
+t.check("meal rows say the glucose at the time, with its unit", new RegExp(`, glucose ${units === "mmol" ? "\\d+(\\.\\d)? mmol/L" : "\\d+ mg/dL"}$`).test(rows[0]), rows[0]);
 await dev.eval(`document.querySelectorAll(".day-mark")[4].dispatchEvent(new MouseEvent("click", { bubbles: true }))`); await sleep(300);
 t.check("tapping an icon picks out its row", await dev.eval(`document.querySelector(".day-ev.is-hl") && document.querySelector(".day-ev.is-hl").dataset.dayrow === "4"`));
 if (SHOTS) { await dev.eval(`window.scrollTo(0, 0)`); await dev.eval(`document.querySelector(".day-nav").scrollIntoView({ block: "start" })`); await sleep(300); await dev.shot(`${SHOTS}/day-${units}-${W}${dark ? "-dark" : ""}.png`); }

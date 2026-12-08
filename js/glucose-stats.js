@@ -269,3 +269,19 @@ export function readingAgeShort(ms) {
   if (min < 24 * 60) { const h = Math.floor(min / 60), m = min % 60; return m ? `${h}h ${m}m ago` : `${h}h ago`; }
   return `${Math.floor(min / 1440)}d ago`;
 }
+
+// 2.123.0: glucose line with its gaps. Readings more than `breakMs` apart break the solid line (a gap must not look like
+// a real straight ramp). A gap up to `bridgeMs` is joined by a separate faint dotted segment, so a short sensor drop-out
+// doesn't make the day look broken, while staying visibly "no readings here". Longer gaps stay empty.
+// points: [{ t, v }] sorted by t. Returns SVG path data: { line, bridge } (either may be "").
+export function glucoseGapPaths(points, xFor, yFor, { breakMs = 15 * 60000, bridgeMs = 30 * 60000 } = {}) {
+  let line = "", bridge = "", prev = null;
+  for (const p of points) {
+    const x = xFor(p.t).toFixed(1), y = yFor(p.v).toFixed(1);
+    const gap = prev ? p.t - prev.t : 0;
+    if (prev && gap > breakMs && gap <= bridgeMs) bridge += `M${xFor(prev.t).toFixed(1)},${yFor(prev.v).toFixed(1)}L${x},${y}`;
+    line += `${!prev || gap > breakMs ? "M" : "L"}${x},${y}`;
+    prev = p;
+  }
+  return { line, bridge };
+}

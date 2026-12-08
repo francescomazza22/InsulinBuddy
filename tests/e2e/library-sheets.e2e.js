@@ -62,7 +62,7 @@ await dev.eval(`document.querySelector('#lib-recipes-list [data-act="edit"][data
 let sum = await txt("#rs-summary");
 t.check("summary: 210 g carbs whole dish, 42 g per 100 g, 42 g per slice", /210\s*g carbs/.test(sum) && /42 g\s*per 100 g/.test(sum) && /42 g\s*per slice/.test(sum), sum);
 const shares = await dev.eval(`[...document.querySelectorAll(".rc-ing__carbs")].map(x => x.textContent)`);
-t.check("each ingredient shows its carbs and share", shares.join("|") === "60 g carbs · 29%|150 g carbs · 71%", JSON.stringify(shares));
+t.check("each ingredient shows its carbs and share", shares.join("|") === "60 g carbs, 29%|150 g carbs, 71%", JSON.stringify(shares));
 t.check("cooking loss: 150 g (23%) from the raw weight", /Cooking took off 150 g \(23%\)/.test(await txt("#rs-loss")), await txt("#rs-loss"));
 await dev.eval(`(() => { const i = document.querySelector('#rs-ing-list .ingredient-row__input[data-gidx="1"]'); i.value = "100"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(100);
 sum = await txt("#rs-summary");

@@ -25,7 +25,7 @@ import { mergeMeals, mergeBlockReason, mergeSources } from "./js/merge-meals.js"
 import { dailyCarbsSummary, overBar } from "./js/daily-carbs.js";
 import { modeChipLabel, glucoseSuggestion, logButtonLabel, doseBreakdownText, lowSwitchOffApplies } from "./js/calc-labels.js";
 import { solveSwap, carbsForGrams, canAdjust, setGrams } from "./js/swap.js";
-import { glucoseAxisTicks, percentile, dailyPatternBuckets, daysSpanned, estimatedA1c, extendedGlucoseStats, dailyStats, glucoseSummaryStats, timeInRangeBreakdown, glucoseGuideRows, TIME_IN_RANGE_BANDS, preferLiveReadings, preferLiveEntries, readingAgeShort } from "./js/glucose-stats.js";
+import { glucoseAxisTicks, percentile, dailyPatternBuckets, daysSpanned, estimatedA1c, extendedGlucoseStats, dailyStats, glucoseSummaryStats, timeInRangeBreakdown, glucoseGuideRows, TIME_IN_RANGE_BANDS, preferLiveReadings, preferLiveEntries, readingAgeShort, glucoseGapPaths } from "./js/glucose-stats.js";
 import { randomBytes, toB64, fromB64, deriveKey, encryptString, decryptString, isEncryptedPayload, exportKeyRaw, importKeyRaw } from "./js/crypto.js";
 import { LocalBackups, shouldAutoSnapshot } from "./js/backup.js";
 import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matchesQuery, recentDistinctMeals, mealLabel, dosingSummary, insulinStats, isBasalEntry, basalSlotForTime, basalSlotLabel, lastBasalDose, basalDoseCheck, makeBasalEntry, basalBaseline, basalStartDose, basalVsUsual, BASAL_BASELINE_DEFAULTS, isNonMealEntry, entryCountText, PAGE_SIZE } from "./js/history.js";
@@ -1555,6 +1555,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
 
 
+  // 2.123.0: the glucose line plus a faint dotted bridge over a short gap (js/glucose-stats.js glucoseGapPaths)
+  function glucoseLineSvg({ line, bridge }) {
+    return (bridge ? `<path class="glu-gap" d="${bridge}" fill="none" stroke="#3B82F6" stroke-width="1.6" stroke-dasharray="1.5,4" stroke-linecap="round" opacity="0.55"/>` : "") +
+      (line ? `<path d="${line}" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : "");
+  }
+
   // ---- Statistics view: the figures a FreeStyle Libre (AGP) report and Gluroo show, in one place ----
   const fmtDur = m => m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`;
   function statRow(label, value, hint) {
@@ -1617,7 +1623,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (s.count) {
       const rows = dailyStats(readings).slice(-Math.min(days, 14)).reverse();
       html += `<div class="panel-card"><h2 class="panel-card__title">Daily graphs</h2><p class="panel-card__hint" style="margin-top:-4px;">The most recent ${rows.length} days. The shaded strip is 70\u2013180 mg/dL.</p>
-        ${rows.map(d => `<div class="day-row"><div class="day-row__head"><strong>${new Date(d.day + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</strong><span>avg ${g(d.avgMgdl)} \u00b7 ${Math.round(d.targetPct)}% in range${d.lowPct >= 1 ? ` \u00b7 ${Math.round(d.lowPct)}% low` : ""}</span></div>${sparklineSvg(d.points, unit)}</div>`).join("")}
+        ${rows.map(d => `<div class="day-row"><div class="day-row__head"><strong>${new Date(d.day + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</strong><span>avg ${g(d.avgMgdl)}, ${Math.round(d.targetPct)}% in range${d.lowPct >= 1 ? `, ${Math.round(d.lowPct)}% low` : ""}</span></div>${sparklineSvg(d.points, unit)}</div>`).join("")}
       </div>`;
     }
     html += `<p class="panel-card__hint">Based on ${s.count ? s.count.toLocaleString() + " readings over " + s.days + " days" : "your logged insulin and food"}. Estimated A1c is informational only \u2014 not a lab result. Ranges follow the international consensus (the ones FreeStyle Libre and Gluroo reports use).</p>
@@ -1933,14 +1939,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
   function dayEventDetail(ev) {
     if (ev.kind === "basal") return `${round1(ev.units)} u long-acting`;
-    if (ev.kind === "activity") return [formatMinutes(ev.minutes), ev.intensity, ev.note].filter(Boolean).join(" · ");
+    if (ev.kind === "activity") return [formatMinutes(ev.minutes), ev.intensity, ev.note && String(ev.note).replace(/ · /g, ", ")].filter(Boolean).join(", ");
     const parts = [];
     if (ev.foods.length) parts.push(ev.foods.join(", "));
     if (ev.carbsUnknown) parts.push("carbs not counted (eating out)");
     else if (ev.carbs > 0) parts.push(`${round1(ev.carbs)} g carbs`);
     if (ev.insulin !== 0) parts.push(`${round1(ev.insulin)} u`);
     else if (ev.kind === "low") parts.push("no insulin");
-    return parts.join(" · ");
+    return parts.join(", ");
   }
   // An icon's own SVG, placed inside the chart at (cx, cy), white on a coloured disc.
   const chartIcon = (svg, cx, cy, r) => svg.replace("<svg ", `<svg x="${(cx - r * 0.62).toFixed(1)}" y="${(cy - r * 0.62).toFixed(1)}" width="${(r * 1.24).toFixed(1)}" height="${(r * 1.24).toFixed(1)}" color="#fff" `);
@@ -1958,9 +1964,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const { min: axisMin, max: axisMax } = glucoseAxisRange(vals);
     const yFor = v => padT + plotH - ((v - axisMin) / (axisMax - axisMin)) * plotH;
     const lowY = yFor(70), highY = yFor(180);
-    // The line breaks where readings stop for more than 15 minutes (a sensor gap shouldn't look like a straight ramp).
-    let path = "", prev = null;
-    for (const r of d.readings) { path += `${!prev || r.at - prev.at > 15 * 60000 ? "M" : "L"}${xFor(r.at).toFixed(1)},${yFor(r.mgdl).toFixed(1)}`; prev = r; }
+    // The line breaks where readings stop for more than 15 minutes (a sensor gap shouldn't look like a straight ramp); a gap
+    // up to 30 minutes is joined by a faint dotted line (2.123.0).
+    const gluPaths = glucoseGapPaths(d.readings.map(r => ({ t: r.at, v: r.mgdl })), xFor, yFor);
     const bands = d.events.filter(ev => ev.kind === "activity").map(ev => {
       const x0 = xFor(ev.t), x1 = xFor(ev.t1);
       return `<rect class="day-act-band" x="${x0.toFixed(1)}" y="${padT}" width="${Math.max(2, x1 - x0).toFixed(1)}" height="${plotH}" fill="${ACTIVITY_COLOR}" opacity="0.13"/>`;
@@ -1990,7 +1996,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <text x="${padL - 4}" y="${(highY + 3).toFixed(1)}" font-size="8" fill="#F59E0B" text-anchor="end">${glucoseDisp(180)}</text>
         <text x="${padL + 4}" y="${(padT + 9).toFixed(1)}" font-size="8" fill="var(--ink-soft)">${unitLabel()}</text>
         ${nowLine}
-        <path d="${path}" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        ${glucoseLineSvg(gluPaths)}
         ${noData}
         <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--line)" stroke-width="1"/>
         ${xTicks}
@@ -2109,16 +2115,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const statCard = (value, unit, lbl, warn, icon) => statTile(value, unit, lbl, warn, icon);
     const stats = `<div class="trend-stats glucose-stats">
         ${statCard(st.tir == null ? "—" : Math.round(st.tir), st.tir == null ? "" : "%", `In range (${rangeText()})`, st.tir != null && st.tir < 70, "tir")}
-        ${statCard(st.avg == null ? "—" : glucoseDisp(st.avg), st.avg == null ? "" : u, st.min == null ? "Average glucose" : `Average · ${glucoseDisp(st.min)}–${glucoseDisp(st.max)} ${escapeHtml(u)}`, false, "avgGlucose")}
-        ${statCard(Math.round(st.carbs), "g", `Carbs · ${round1(st.bolus)} u bolus`, false, "carbs")}
-        ${statCard(Math.round(st.activityMinutes), "min", `Activity · ${round1(st.basal)} u basal`, false, "activity")}
+        ${statCard(st.avg == null ? "—" : glucoseDisp(st.avg), st.avg == null ? "" : u, st.min == null ? "Average glucose" : `Average, range ${glucoseDisp(st.min)}–${glucoseDisp(st.max)} ${escapeHtml(u)}`, false, "avgGlucose")}
+        ${statCard(Math.round(st.carbs), "g", `Carbs, ${round1(st.bolus)} u bolus`, false, "carbs")}
+        ${statCard(Math.round(st.activityMinutes), "min", `Activity, ${round1(st.basal)} u basal`, false, "activity")}
       </div>`;
     const sorted = d.readings;
     const list = d.events.length ? `<ul class="day-events">${d.events.map((ev, i) => {
       const look = dayEventLook(ev), g = ev.kind === "activity" ? null : readingNear(sorted, ev.t, 10);
-      return `<li class="day-ev" data-dayrow="${i}"><span class="day-ev__time">${escapeHtml(clockTime(ev.t))}</span><span class="history-entry__icon day-ev__icon" style="background:${look.color}">${look.icon}</span><span class="day-ev__text"><span class="day-ev__title">${escapeHtml(look.title)}</span><span class="day-ev__detail">${escapeHtml(dayEventDetail(ev))}${g != null ? ` · glucose ${escapeHtml(String(glucoseDisp(g)))} ${escapeHtml(u)}` : ""}</span></span></li>`;
+      return `<li class="day-ev" data-dayrow="${i}"><span class="day-ev__time">${escapeHtml(clockTime(ev.t))}</span><span class="history-entry__icon day-ev__icon" style="background:${look.color}">${look.icon}</span><span class="day-ev__text"><span class="day-ev__title">${escapeHtml(look.title)}</span><span class="day-ev__detail">${escapeHtml(dayEventDetail(ev))}${g != null ? `, glucose ${escapeHtml(String(glucoseDisp(g)))} ${escapeHtml(u)}` : ""}</span></span></li>`;
     }).join("")}</ul>` : `<p class="panel-card__hint">Nothing logged on this day.</p>`;
-    const legend = `<div class="glucose-legend">${[["Meal", MEAL_TYPES.breakfast.color], ["Correction", MEAL_TYPES.correction.color], ["Treated low", LOW_TREAT.color], ["Basal", BASAL_COLOR], ["Activity", ACTIVITY_COLOR]].map(([t, c]) => `<span class="glucose-legend__item"><span class="glucose-legend__swatch day-legend__dot" style="background:${c}"></span>${t}</span>`).join("")}</div>`;
+    // 2.123.0: when a short gap is bridged, the legend says what the dotted line means (HIG: don't leave a mark unexplained)
+    const bridged = d.readings.some((r, i) => i > 0 && r.at - d.readings[i - 1].at > 15 * 60000 && r.at - d.readings[i - 1].at <= 30 * 60000);
+    const legend = `<div class="glucose-legend">${[["Meal", MEAL_TYPES.breakfast.color], ["Correction", MEAL_TYPES.correction.color], ["Treated low", LOW_TREAT.color], ["Basal", BASAL_COLOR], ["Activity", ACTIVITY_COLOR]].map(([t, c]) => `<span class="glucose-legend__item"><span class="glucose-legend__swatch day-legend__dot" style="background:${c}"></span>${t}</span>`).join("")}${bridged ? `<span class="glucose-legend__item glucose-legend__item--gap"><span class="glu-gap-swatch" aria-hidden="true"></span>No readings (under 30 min)</span>` : ""}</div>`;
     box.innerHTML = `${nav}<div class="day-swipe">${stats}
       <div class="panel-card">
         ${renderDaySVG(d, now, Math.max(300, Math.min(1400, (box.clientWidth || 360) - 34)))}
@@ -2192,7 +2200,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const xFor = t => padL + ((t - startTime) / span) * plotW;
     const yFor = v => padT + plotH - ((v - axisMin) / (axisMax - axisMin)) * plotH;
 
-    const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${xFor(p.t).toFixed(1)},${yFor(p.sgv).toFixed(1)}`).join(" ");
+    const gluPaths = glucoseGapPaths(points.map(p => ({ t: p.t, v: p.sgv })), xFor, yFor);   // 2.123.0: breaks and dotted bridges, as in the Day view
     const lowY = yFor(70).toFixed(1), highY = yFor(180).toFixed(1);
 
     const fmtTime = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -2224,7 +2232,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <text x="${padL - 4}" y="${(parseFloat(lowY) + 3).toFixed(1)}" font-size="8" fill="#EF4444" text-anchor="end">${fmtVal(70)}</text>
         <text x="${padL - 4}" y="${(parseFloat(highY) + 3).toFixed(1)}" font-size="8" fill="#F59E0B" text-anchor="end">${fmtVal(180)}</text>
         <text x="${padL + 4}" y="${(padT + 9).toFixed(1)}" font-size="8" fill="var(--ink-soft)">${unitLabel()}</text>
-        <path d="${path}" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        ${glucoseLineSvg(gluPaths)}
         <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--line)" stroke-width="1"/>
         ${xTicks}
         ${xLabels}
@@ -2279,7 +2287,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // "Levemir · long-acting" / "Lantus · once a day" (2.89.1); plain "Long-acting insulin" until an insulin is chosen
   function basalRowKind(entry) {
     const k = entryBasalKind(entry, state.settings.basalPlan);
-    return k.name ? `${k.name} \u00b7 ${k.perDay === 1 ? "once a day" : "long-acting"}` : "Long-acting insulin";
+    return k.name ? `${k.name}, ${k.perDay === 1 ? "once a day" : "long-acting"}` : "Long-acting insulin";
   }
   function buildBasalRow(entry) {
     const row = document.createElement("div");
@@ -2340,7 +2348,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       box.className = "reminder-card basal-due basal-due--done";
       const tick = `<span class="basal-due__icon basal-due__icon--done" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
       box.innerHTML = `<div class="basal-due__main" role="status">${tick}
-        <span class="basal-due__text"><b>${basalSlotLabel(e.basalSlot)} basal ${e.basalDose}u logged</b><span>${formatTime(e.ts)}${pen ? ` \u00b7 ${escapeHtml(pen)}` : ""}</span></span></div>
+        <span class="basal-due__text"><b>${basalSlotLabel(e.basalSlot)} basal ${e.basalDose}u logged</b><span>${formatTime(e.ts)}${pen ? `, ${escapeHtml(pen)}` : ""}</span></span></div>
         <button type="button" class="basal-due__undo" id="basal-due-undo">Undo</button>`;
       box.hidden = false;
       return;
@@ -2349,7 +2357,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const d = basalDueNow();
     if (!d) { box.hidden = true; box.innerHTML = ""; return; }
     // Late: the insulin drops out so "Not logged · usually 22:30" fits a phone on one line
-    const what = d.late ? `Not logged \u00b7 usually ${dueClock(d.target)}` : `${d.insulin ? `${escapeHtml(d.insulin)} \u00b7 ` : ""}due about ${dueClock(d.target)}`;
+    const what = d.late ? `Not logged, usually ${dueClock(d.target)}` : `${d.insulin ? `${escapeHtml(d.insulin)}, ` : ""}due about ${dueClock(d.target)}`;
     box.className = "reminder-card basal-due" + (d.late ? " basal-due--late" : "");
     box.innerHTML = `<button type="button" class="basal-due__main" id="basal-due-open" aria-label="${d.label}, ${d.units} units. Open Log basal to change it">${drop}
         <span class="basal-due__text"><b>${d.label}</b><span>${what}</span></span><span class="basal-due__chev" aria-hidden="true">\u203a</span></button>
@@ -2504,8 +2512,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const more = acts.length > 1 ? ` (and ${acts.length - 1} more)` : "";
       // 2.61.4: one short line ("Elliptical + Gym / weights · 47 min"); each piece's own time and effort are in the log.
       const what = a.entries.length > 1
-        ? `${a.entries.map(x => escapeHtml(activityLabel(x))).join(" + ")} · ${escapeHtml(formatMinutes(a.minutes))}`
-        : escapeHtml(describeActivity(a.entry));
+        ? `${a.entries.map(x => escapeHtml(activityLabel(x))).join(" + ")}, ${escapeHtml(formatMinutes(a.minutes))}`
+        : escapeHtml(describeActivity(a.entry).replace(/ · /g, ", "));
       const head = `<p class="basal-activity__head">${ago}</p><p class="basal-activity__what">${what}${more}</p>`;
       const s = basalActivitySuggestion(typed, activityRule, state.settings.rounding);
       let body;
@@ -2544,7 +2552,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const kindName = showInsulin && sheetInsulin ? `${insulinName(sheetInsulin, sheetOtherName)} ${sheetPerDay === 1 ? "once-a-day" : name}` : name;
       // 2.107.0: short, so the hint and the pen fit one line on a phone ("Usual 17u · last Fri 22:27")
       const lastText = last ? `Last ${last.units}u, ${when(last.ts)}.` : `No ${kindName} dose logged yet.`;
-      const usualText = u => last ? `Usual ${u}u \u00b7 last ${last.units === u ? "" : `${last.units}u `}${when(last.ts)}` : `Usual ${u}u \u00b7 no ${kindName} dose logged yet`;
+      const usualText = u => last ? `Usual ${u}u, last ${last.units === u ? "" : `${last.units}u `}${when(last.ts)}` : `Usual ${u}u, no ${kindName} dose logged yet`;
       const typed = parseDecimalInput(unitsInput.value);
       if (usual == null) {
         hintEl.innerHTML = escapeHtml(last ? `Last ${kindName} dose: ${last.units}u, ${when(last.ts)}. Change it if today's differs.` : `No ${kindName} dose logged yet.`) +
@@ -2715,7 +2723,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const mmol = state.settings.units === "mmol", u = mmol ? "mmol/L" : "mg/dL";
     const f = v => mmol ? String(round1(convertGlucose(v, "mgdl", "mmol"))) : String(Math.round(v));
     const ch = g.change === 0 ? "no change" : `${g.change > 0 ? "+" : "−"}${f(Math.abs(g.change))}`;
-    return `Glucose ${f(g.start)} → ${f(g.end)} ${u} during (${ch})${g.lowest != null ? ` · lowest ${f(g.lowest)} ${u} up to ${ACTIVITY_AFTER_HOURS} h after${g.low ? " (low)" : ""}` : ""}`;
+    return `Glucose ${f(g.start)} → ${f(g.end)} ${u} during (${ch})${g.lowest != null ? `, lowest ${f(g.lowest)} ${u} up to ${ACTIVITY_AFTER_HOURS} h after${g.low ? " (low)" : ""}` : ""}`;
   }
   function buildActivityRow(entry) {
     const row = document.createElement("div");
@@ -2728,7 +2736,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <p class="history-entry__title"><span class="history-entry__name">${escapeHtml(activityLabel(entry))}</span> <span class="muted">${formatTime(entry.ts)}${entry.intensity ? `, ${escapeHtml(intensityLabel(entry.intensity).toLowerCase())}` : ""}</span>${nsBadgeHtml(entry)}</p>
         <p class="history-entry__foods"><span class="history-entry__food-names">${entry.note ? escapeHtml(entry.note) : "Activity"}</span></p>
         <div class="history-entry__detail" hidden>
-          <p class="activity-detail">${formatTime(entry.ts)}–${formatTime(ends)} · ${escapeHtml(formatMinutes(entry.durationMin))}${entry.intensity ? ` · ${escapeHtml(intensityLabel(entry.intensity))}` : ""}</p>
+          <p class="activity-detail">${formatTime(entry.ts)}–${formatTime(ends)}, ${escapeHtml(formatMinutes(entry.durationMin))}${entry.intensity ? `, ${escapeHtml(intensityLabel(entry.intensity))}` : ""}</p>
           ${entry.note ? `<p class="activity-detail">${escapeHtml(entry.note)}</p>` : ""}
           <p class="activity-detail activity-detail--glu" hidden></p>
           <div class="history-entry__row-actions">
@@ -3446,9 +3454,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // "left" are worked out. Same maths as the bar (js/calories.js); this only lays it out.
   const DC_VIEW_KEY = "insulinBuddy.dayKcalView";
   const SLOT_INFO = {
-    breakfast: { label: "Breakfast", type: "breakfast" }, "snack-morning": { label: "Snack \u00b7 morning", type: "snack" },
-    lunch: { label: "Lunch", type: "lunch" }, "snack-afternoon": { label: "Snack \u00b7 afternoon", type: "snack" },
-    dinner: { label: "Dinner", type: "dinner" }, "snack-evening": { label: "Snack \u00b7 evening", type: "snack" }
+    breakfast: { label: "Breakfast", type: "breakfast" }, "snack-morning": { label: "Morning snack", type: "snack" },
+    lunch: { label: "Lunch", type: "lunch" }, "snack-afternoon": { label: "Afternoon snack", type: "snack" },
+    dinner: { label: "Dinner", type: "dinner" }, "snack-evening": { label: "Evening snack", type: "snack" }
   };
   // 2.120.0: today's calories by meal. Each row: the meal's icon, its kcal (food + the extras that go with it), a bar with a
   // mark at its usual (the average of the last 4 weeks of logged days) and how far above or below that it is.
@@ -3478,21 +3486,21 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         else if (dlt < -band) diff = `<span class="dcm-diff is-under">\u2212${kcalText(-dlt)} vs ${refName}</span>`;
         else diff = `<span class="dcm-diff">about ${refName}</span>`;
       }
-      const refs = [ideal ? `ideal ${kcalText(ideal[sl])}` : "", usual != null ? `usual ${kcalText(usual)}` : ""].filter(Boolean).join(" \u00b7 ");
-      const sub = eaten ? bits.join(" \u00b7 ") : `<i>nothing yet</i>`;
+      const refs = [ideal ? `ideal ${kcalText(ideal[sl])}` : "", usual != null ? `usual ${kcalText(usual)}` : ""].filter(Boolean).join(", ");
+      const sub = eaten ? bits.join(", ") : `<i>nothing yet</i>`;
       return `<div class="dcm-row${cls}${eaten ? "" : " is-empty"}" data-slot="${sl}">
         <span class="dcm-ico" style="--mc:${mt.color}" aria-hidden="true">${mt.icon}</span>
         <div class="dcm-main">
           <div class="dcm-top"><span class="dcm-name">${info.label}</span><span class="dcm-kcal">${eaten ? `${kcalText(x.kcal)} kcal` : "\u2014"}</span></div>
           <div class="dcm-bar" aria-hidden="true">${ideal && ideal[sl] ? `<span class="dcm-ideal" style="width:${pct(ideal[sl])}"></span>` : ""}<span class="dcm-fill" style="width:${pct(x.kcal)};--mc:${mt.color}"></span>${usual ? `<span class="dcm-usual" style="left:${pct(usual)}"></span>` : ""}</div>
-          <div class="dcm-sub"><span>${sub}</span>${refs || diff ? `<span class="dcm-usual-txt">${refs}${refs && diff ? " \u00b7 " : ""}${diff}</span>` : ""}</div>
+          <div class="dcm-sub"><span>${sub}</span>${refs || diff ? `<span class="dcm-usual-txt">${refs}${refs && diff ? ", " : ""}${diff}</span>` : ""}</div>
         </div>
       </div>`;
     }).join("");
     const aside = b.aside.kcal > 0 ? `<div class="dcm-row dcm-row--aside">
         <span class="dcm-ico" style="--mc:var(--ink-soft)" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
         <div class="dcm-main"><div class="dcm-top"><span class="dcm-name">Every-day extras</span><span class="dcm-kcal">${kcalText(b.aside.kcal)} kcal</span></div>
-        <div class="dcm-sub"><span>${escapeHtml(b.aside.items.map(i => i.name).join(", "))} \u00b7 not tied to a meal</span></div></div></div>` : "";
+        <div class="dcm-sub"><span>${escapeHtml(b.aside.items.map(i => i.name).join(", "))}, not tied to a meal</span></div></div></div>` : "";
     const later = d.later.length ? `<p class="panel-card__hint dc-note">Logged for later: ${d.later.slice().sort((p, q) => p.ts - q.ts).map(x => `${MEAL_TYPES[x.mealType] ? MEAL_TYPES[x.mealType].label : "a meal"} at ${formatTime(x.ts)} (${kcalText(x.kcal)} kcal)`).join(", ")}; counted from then.</p>` : "";
     const sp = MEAL_SPLITS[r.mealSplit] || MEAL_SPLITS.uk, p100 = k => Math.round(sp[k] * 100);
     const idealNote = ideal
@@ -3548,7 +3556,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     // food
     const entries = d.entries.slice().sort((a, b) => a.ts - b.ts);
     const foodRows = entries.map(x => {
-      const when = `${formatTime(x.ts)} \u00b7 ${escapeHtml(mealLabel(x.mealType))}`;
+      const when = `${formatTime(x.ts)}, ${escapeHtml(mealLabel(x.mealType))}`;
       if (x.kind === "eatout") {
         const e = x.est;
         const how = !e || e.kcal == null ? "eating out, not counted (no estimate set)"
@@ -3558,7 +3566,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         return row(when, escapeHtml(how), x.kcal == null ? "\u2014" : `${kcalText(x.kcal)}`);
       }
       const names = (x.items || []).map(i => i.name).filter(Boolean);
-      const sub = (x.kind === "low" ? "treated low \u00b7 " : "") + (names.length ? escapeHtml(names.slice(0, 3).join(", ") + (names.length > 3 ? ` + ${names.length - 3} more` : "")) : "") + (x.missing ? ` \u00b7 ${x.missing} without a calorie figure` : "");
+      const sub = (x.kind === "low" ? "treated low, " : "") + (names.length ? escapeHtml(names.slice(0, 3).join(", ") + (names.length > 3 ? ` + ${names.length - 3} more` : "")) : "") + (x.missing ? `, ${x.missing} without a calorie figure` : "");
       return row(when, sub, kcalText(x.kcal));
     }).join("");
     html += section("Food", entries.length ? `${kcalText(d.food)} kcal` : null, foodRows || `<p class="panel-card__hint">Nothing logged yet today.</p>`);
@@ -3569,18 +3577,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const ms = x.meals || [];
       let sub = amt, val = kcalText(x.counted), cls = "";
       const instead = (x.replaced || []).map(z => `${mn(z.meal)} had ${escapeHtml(z.food)}`).join(", ");   // 2.111.0
-      if (x.oneOff) sub += " \u00b7 today only";
-      else if (ms.length && x.share <= 0 && instead) { sub += ` \u00b7 left out: ${instead}`; val = "\u2014"; cls = "is-waiting"; }
-      else if (ms.length && x.share <= 0) { sub += ` \u00b7 counts once ${ms.map(mn).join(" or ")} is logged`; val = "\u2014"; cls = "is-waiting"; }
-      else if (ms.length && x.share < 1) sub += ` \u00b7 ${x.logged.length ? x.logged.map(mn).join(" + ") + " so far" : ""}${instead ? `${x.logged.length ? "; " : ""}not with ${instead}` : ""} (${Math.round(x.share * 100)}%)`;
-      else if (ms.length) sub += ` \u00b7 with ${ms.map(mn).join(" + ")}`;
-      if (!x.oneOff && x.changed) sub += ` \u00b7 usual ${fmtN(x.usual)}`;
+      if (x.oneOff) sub += ", today only";
+      else if (ms.length && x.share <= 0 && instead) { sub += `, left out: ${instead}`; val = "\u2014"; cls = "is-waiting"; }
+      else if (ms.length && x.share <= 0) { sub += `, counts once ${ms.map(mn).join(" or ")} is logged`; val = "\u2014"; cls = "is-waiting"; }
+      else if (ms.length && x.share < 1) sub += `, ${x.logged.length ? x.logged.map(mn).join(" + ") + " so far" : ""}${instead ? `${x.logged.length ? "; " : ""}not with ${instead}` : ""} (${Math.round(x.share * 100)}%)`;
+      else if (ms.length) sub += `, with ${ms.map(mn).join(" + ")}`;
+      if (!x.oneOff && x.changed) sub += `, usual ${fmtN(x.usual)}`;
       return row(escapeHtml(x.name), sub, val, cls);
     }).join("");
     html += section("Extras", `${kcalText(dx.total)} kcal`, exRows || `<p class="panel-card__hint">No extras today.</p>`);
     // later today
     if (d.later.length) html += section("Later today", null, d.later.slice().sort((a, b) => a.ts - b.ts).map(x =>
-      row(`${formatTime(x.ts)} \u00b7 ${escapeHtml(mealLabel(x.mealType))}`, "counts from then", kcalText(x.kcal), "is-waiting")).join(""));
+      row(`${formatTime(x.ts)}, ${escapeHtml(mealLabel(x.mealType))}`, "counts from then", kcalText(x.kcal), "is-waiting")).join(""));
     html += `</div>`;   // end of By kind
     // 2.81.0: protein, carbs, fat and salt so far, against the whole day's guide
     {
@@ -3591,7 +3599,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     }
     // needed
     if (hasTarget) {
-      const acts = d.activities.map(a => row(`${escapeHtml(activityLabel(a.entry))} \u00b7 ${formatMinutes(Math.round(a.minutes))}`, a.from === "watch" ? "the Watch's active calories" : "estimated from type, minutes and intensity", `+${kcalText(a.kcal)}`)).join("");
+      const acts = d.activities.map(a => row(`${escapeHtml(activityLabel(a.entry))}, ${formatMinutes(Math.round(a.minutes))}`, a.from === "watch" ? "the Watch's active calories" : "estimated from type, minutes and intensity", `+${kcalText(a.kcal)}`)).join("");
       html += section("Needed today", `${kcalText(d.target)} kcal`,
         row("Resting", `from your details (Mifflin-St Jeor)`, kcalText(d.resting)) +
         row("Everyday moving", `\u00d7${r.lifeFactor}`, `+${kcalText(d.life - d.resting)}`) + acts +
@@ -3645,7 +3653,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     backdrop.innerHTML = `
       <div class="sheet day-extras-sheet" role="dialog" aria-modal="true" aria-labelledby="dx-title">
         <div class="sheet-head">
-          <h2 id="dx-title">${isToday ? "Today's extras" : `Extras \u00b7 ${escapeHtml(dayName)}`}</h2>
+          <h2 id="dx-title">${isToday ? "Today's extras" : `Extras for ${escapeHtml(dayName)}`}</h2>
           <button class="sheet-close" id="dx-close" type="button" aria-label="Close">
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
@@ -3698,12 +3706,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         // 2.75.0: an extra split over several meals counts its share for each one logged.
         const instead = (x.replaced || []).map(z => `${mn(z.meal)} had ${z.food}`).join(", ");   // 2.111.0
         const when = !ms.length ? ""
-          : x.share <= 0 && instead ? ` \u00b7 left out: ${instead}`
-          : x.share >= 1 ? ` \u00b7 with ${ms.map(mn).join(" + ")}`
-          : x.share > 0 ? ` \u00b7 ${kcalText(x.counted)} counted (${x.logged.map(mn).join(" + ")}${isToday ? " so far" : " only"})`
-          : ` \u00b7 ${isToday ? `counts once ${ms.map(mn).join(" or ")} is logged` : `no ${ms.map(mn).join(" or ")} logged`}`;
+          : x.share <= 0 && instead ? `, left out: ${instead}`
+          : x.share >= 1 ? `, with ${ms.map(mn).join(" + ")}`
+          : x.share > 0 ? `, ${kcalText(x.counted)} counted (${x.logged.map(mn).join(" + ")}${isToday ? " so far" : " only"})`
+          : `, ${isToday ? `counts once ${ms.map(mn).join(" or ")} is logged` : `no ${ms.map(mn).join(" or ")} logged`}`;
         row.classList.toggle("is-waiting", !x.applies);
-        row.querySelector(".dx-row__sub").textContent = `${fmtN(x.count)}${unitOf(x, x.count)} \u00b7 ${kcalText(x.kcal)} kcal${when}${x.oneOff ? ` \u00b7 ${isToday ? "today" : "that day"} only` : !x.onDay ? ` \u00b7 not usual on ${weekdayPlural(dayKey)}` : x.changed ? ` \u00b7 usual ${fmtN(x.usual)}` : ""}`;
+        row.querySelector(".dx-row__sub").textContent = `${fmtN(x.count)}${unitOf(x, x.count)}, ${kcalText(x.kcal)} kcal${when}${x.oneOff ? `, ${isToday ? "today" : "that day"} only` : !x.onDay ? `, not usual on ${weekdayPlural(dayKey)}` : x.changed ? `, usual ${fmtN(x.usual)}` : ""}`;
         row.classList.toggle("is-off-day", !x.oneOff && !x.onDay && !x.changed);
         row.querySelector('[data-dx="-1"]').setAttribute("aria-label", x.oneOff && x.count <= 1 ? `Remove ${x.name}` : `One less ${x.name}`);
         row.querySelector('[data-dx="-1"]').disabled = !(x.count > 0);
@@ -3795,8 +3803,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const yFor = v => padT + plotH - ((v - axisMin) / (axisMax - axisMin)) * plotH;
     const fmtVal = v => state.settings.units === "mmol" ? round1(convertGlucose(v, "mgdl", "mmol")) : Math.round(v);
     // A break in the line where readings are missing for more than 15 minutes, rather than a straight line across the gap.
-    let path = "";
-    points.forEach((p, i) => { path += `${i === 0 || p.t - points[i - 1].t > 15 * 60000 ? "M" : "L"}${xFor(p.t).toFixed(1)},${yFor(p.sgv).toFixed(1)}`; });
+    const gluPaths = glucoseGapPaths(points.map(p => ({ t: p.t, v: p.sgv })), xFor, yFor);   // 2.123.0: dotted over a short gap
     const lowY = yFor(70), highY = yFor(180);
     let ticks = "";
     for (let h = 1; h <= SIDE_HOURS; h++) {
@@ -3812,7 +3819,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const x = xFor(e.t);
       row = x - lastX < 70 ? 1 - row : 0;
       lastX = x;
-      const label = [e.carbs > 0 ? `${e.guess ? "\u2248" : ""}${e.carbs} g` : "", e.units > 0 ? `${e.units} u` : ""].filter(Boolean).join(" \u00b7 ");
+      const label = [e.carbs > 0 ? `${e.guess ? "\u2248" : ""}${e.carbs} g` : "", e.units > 0 ? `${e.units} u` : ""].filter(Boolean).join(", ");
       const y = row ? 19 : 9;
       const anchor = x < padL + 30 ? "start" : x > padL + plotW - 30 ? "end" : "middle";
       marks += `<line class="side-glu__mark" x1="${x.toFixed(1)}" y1="${y + 2}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="${e.low ? "var(--brick)" : "#D97706"}" stroke-width="1" stroke-dasharray="2,3" opacity="0.8"/>`
@@ -3827,7 +3834,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <text x="${padL - 4}" y="${(lowY + 3).toFixed(1)}" font-size="8" fill="#EF4444" text-anchor="end">${fmtVal(70)}</text>
         <text x="${padL - 4}" y="${(highY + 3).toFixed(1)}" font-size="8" fill="#F59E0B" text-anchor="end">${fmtVal(180)}</text>
         ${marks}
-        ${path ? `<path d="${path}" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : ""}
+        ${glucoseLineSvg(gluPaths)}
         <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--line)" stroke-width="1"/>
         ${ticks}
       </svg>`;
@@ -4374,7 +4381,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const profs = profileList(state.settings);   // 2.115.0: the dosing profiles first, to switch where you are
     ratioPicker.innerHTML = (profs.length ? `<div class="ratio-picker__profiles"><span class="ratio-picker__profiles-label">Profile</span><div class="segmented segmented--sub" role="group" aria-label="Dosing profile">${profs.map(p => `<button type="button" class="segmented__btn${p.active ? " is-active" : ""}" aria-pressed="${p.active}" data-profile-switch="${escapeAttr(p.id)}">${escapeHtml(p.name)}</button>`).join("")}</div></div>` : "") + rows.map(r => `
       <button class="ratio-picker__item" data-id="${escapeAttr(r.id)}" type="button">
-        <span class="ratio-picker__name"><span class="ratio-picker__dot" style="background:${escapeAttr(r.color)}"></span><span class="ratio-picker__label">${escapeHtml(r.name)}</span>${r.kind === "time" ? (() => { const meta = daysLabel(r) ? `${daysLabel(r)} · ${r.start}–${r.end}` : `${r.start}–${r.end}`; return `<span class="ratio-picker__meta" title="${escapeAttr(meta)}">${escapeHtml(meta)}</span>`; })() : ""}</span>
+        <span class="ratio-picker__name"><span class="ratio-picker__dot" style="background:${escapeAttr(r.color)}"></span><span class="ratio-picker__label">${escapeHtml(r.name)}</span>${r.kind === "time" ? (() => { const meta = daysLabel(r) ? `${daysLabel(r)}, ${r.start}–${r.end}` : `${r.start}–${r.end}`; return `<span class="ratio-picker__meta" title="${escapeAttr(meta)}">${escapeHtml(meta)}</span>`; })() : ""}</span>
         <span class="ratio-picker__value">${ratioText(r.ratio)}</span>
       </button>
     `).join("") + `
@@ -4805,8 +4812,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const last = lastTimesFor(state.history, cachedReadings(), { refId: item.refId, name: item.name }, 3);
     if (last.length) {
       const when = ts => new Date(ts).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-      const amount = l => (l.quantity != null && l.unitLabel ? `${l.portion ? escapeHtml(l.portion) : formatQty(l.quantity)} ${escapeHtml(l.unitLabel)}${l.quantity > 1 ? "s" : ""}` : l.grams != null ? `${l.portion ? escapeHtml(l.portion) + " · " : ""}${Math.round(l.grams)} g` : "");
-      html += `<div class="pick-extra__last"><div class="pick-extra__title">Last time you had this</div>` + last.map(l => `<div class="pick-extra__row"><span>${when(l.ts)} · ${amount(l)}${l.alone ? "" : " (with other foods)"}</span><span>${l.noInsulin ? "no insulin" : round1(l.dose) + " u"}${l.after3h != null ? ` · 3 h later ${fmtGluShort(l.after3h)} ${gluUnitShort()}` : ""}</span></div>`).join("") + `</div>`;
+      const amount = l => (l.quantity != null && l.unitLabel ? `${l.portion ? escapeHtml(l.portion) : formatQty(l.quantity)} ${escapeHtml(l.unitLabel)}${l.quantity > 1 ? "s" : ""}` : l.grams != null ? `${l.portion ? escapeHtml(l.portion) + ", " : ""}${Math.round(l.grams)} g` : "");
+      html += `<div class="pick-extra__last"><div class="pick-extra__title">Last time you had this</div>` + last.map(l => `<div class="pick-extra__row"><span>${when(l.ts)}, ${amount(l)}${l.alone ? "" : " (with other foods)"}</span><span>${l.noInsulin ? "no insulin" : round1(l.dose) + " u"}${l.after3h != null ? `, 3 h later ${fmtGluShort(l.after3h)} ${gluUnitShort()}` : ""}</span></div>`).join("") + `</div>`;
     }
     box.innerHTML = html;
     box.hidden = !html;
@@ -4903,7 +4910,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   function penToastText(kind) {
     const s = penStatusFor(kind);
     if (!s.tracking) return "";
-    return s.empty ? " · pen probably empty" : s.low ? ` · pen low: ${leftText(s)}` : ` · pen ${leftText(s)}`;
+    return s.empty ? ", pen probably empty" : s.low ? `, pen low: ${leftText(s)}` : `, pen ${leftText(s)}`;
   }
   function readPenDismissed() { try { return JSON.parse(store.getItem(PEN_DISMISS_KEY) || "{}") || {}; } catch (e) { return {}; } }
   function renderPenNotice() {
@@ -5023,8 +5030,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (!r.enabled) return "";
     const st = supStock().byPlace[r.active];
     if (!st || !st.needles.stocked) return "";
-    if (st.needles.left <= 0) return " · no needles left";
-    return st.needles.daysLeft != null && st.needles.daysLeft < NEEDLE_LOW_DAYS ? ` · ${supCount("needles", st.needles.left)} left` : "";
+    if (st.needles.left <= 0) return ", no needles left";
+    return st.needles.daysLeft != null && st.needles.daysLeft < NEEDLE_LOW_DAYS ? `, ${supCount("needles", st.needles.left)} left` : "";
   }
   // A new pen was started: one spare leaves the place in use (part of the same undo as the pen)
   function supplyUsePen(kind, insulin, at, lot = null) {
@@ -5034,11 +5041,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const stock = supStock();
     if (lot) {
       const l = stock.rp.lots.find(x => x.id === lot);
-      if (l) return ` · ${l.left} left in that box (${placeName(r, l.place)})`;
+      if (l) return `, ${l.left} left in that box (${placeName(r, l.place)})`;
     }
     const st = stock.byPlace[r.active];
     const left = st ? supAvailable(st, kind === "bolus" ? "bolusPen" : "basalPen", kind === "basal" ? insulin : null) : 0;
-    return ` · ${left} spare in ${placeName(r, r.active)}`;
+    return `, ${left} spare in ${placeName(r, r.active)}`;
   }
 
   // Changing supplies: saved, redrawn, and undoable
@@ -5131,11 +5138,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const scale = Math.max(plan.keepDays * 2, ...known.map(i => i.cover));
     el("stash-items").innerHTML = plan.items.map(i => {
       const tone = stashTone(i);
-      if (i.cover == null) return `<div class="stash-item lot-tone--${tone}"><span class="stash-item__icon" aria-hidden="true">${stashIcon(i)}</span><div class="stash-item__main"><span class="stash-item__name">${escapeHtml(stashName(i))}</span><span class="stash-item__sub">${escapeHtml(supCount(i.item, i.have, i.insulin))} · not enough doses logged yet to tell how long they last</span></div></div>`;
+      if (i.cover == null) return `<div class="stash-item lot-tone--${tone}"><span class="stash-item__icon" aria-hidden="true">${stashIcon(i)}</span><div class="stash-item__main"><span class="stash-item__name">${escapeHtml(stashName(i))}</span><span class="stash-item__sub">${escapeHtml(supCount(i.item, i.have, i.insulin))}, not enough doses logged yet to tell how long they last</span></div></div>`;
       const pct = v => Math.min(100, (v / scale) * 100).toFixed(1);
       const held = i.cover >= 2 * MONTH_DAYS ? `${i.months} months` : `${Math.floor(i.cover)} ${Math.floor(i.cover) === 1 ? "day" : "days"}`;
       const waste = i.wasted ? `<span class="stash-item__warn">${escapeHtml(supCount(i.item, i.wasted, i.insulin))} will expire before you get to ${i.wasted === 1 ? "it" : "them"}</span>` : "";
-      const backup = i.backups ? ` · plus ${i.backups} backup` : "";
+      const backup = i.backups ? `, plus ${i.backups} backup` : "";
       return `<div class="stash-item lot-tone--${tone}${i.due ? " is-due" : ""}">
         <span class="stash-item__icon" aria-hidden="true">${stashIcon(i)}</span>
         <div class="stash-item__main">
@@ -5303,7 +5310,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
           const batches = supBatches(g.lots);
           return `<section class="shelf lot-tone--${g.tone}" id="shelf-${g.tone}">
             <div class="shelf__head"><span class="shelf__icon" aria-hidden="true">${g.icon}</span><span class="shelf__name">${escapeHtml(g.name)}</span>
-              <span class="shelf__total"><b>${g.item === "needles" && byBoxes ? g.lots.length : n}</b> ${escapeHtml(g.item === "needles" && byBoxes ? (g.lots.length === 1 ? "box" : "boxes") : g.unit[n === 1 ? 0 : 1])}${g.item === "needles" && byBoxes ? "" : ` · ${g.lots.length} ${g.lots.length === 1 ? "box" : "boxes"}`}</span></div>
+              <span class="shelf__total"><b>${g.item === "needles" && byBoxes ? g.lots.length : n}</b> ${escapeHtml(g.item === "needles" && byBoxes ? (g.lots.length === 1 ? "box" : "boxes") : g.unit[n === 1 ? 0 : 1])}${g.item === "needles" && byBoxes ? "" : `, ${g.lots.length} ${g.lots.length === 1 ? "box" : "boxes"}`}</span></div>
             <div class="shelf__rows">${batches.map((b, i) => {
               const l = b.lots[0], d = exp[l.id];
               const state = d != null && d < 0 ? "bad" : d != null ? "soon" : "";
@@ -5313,7 +5320,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
               const note = state === "bad" ? "Past its date" : state === "soon" ? (d === 0 ? "Expires today" : `Expires in ${d} ${d === 1 ? "day" : "days"}`) : i === 0 && !g.backup ? "Use first" : "";
               return `<button type="button" class="shelf-row${state ? ` shelf-row--${state}` : ""}" data-batch="${escapeAttr(b.lots.map(x => x.id).join(","))}" data-tone="${g.tone}" aria-label="${escapeAttr(`${g.name}, ${l.expiry ? `expires ${fmtDate(l.expiry)}` : "no expiry date"}: ${sub}. Open to change`)}">
                 <span class="cal-chip${state ? ` cal-chip--${state}` : ""}" aria-hidden="true">${l.expiry ? `<span class="cal-chip__m">${escapeHtml(mon)}</span><span class="cal-chip__y">${escapeHtml(yr)}</span>` : `<span class="cal-chip__m">No</span><span class="cal-chip__y">date</span>`}</span>
-                <span class="shelf-row__mid"><span class="shelf-row__tally">${supTallyHtml(l, b.lots.length, byBoxes)}</span><span class="shelf-row__sub">${escapeHtml(sub)}${l.movedFrom ? ` · from ${escapeHtml(placeName(supRule(), l.movedFrom))}` : ""}</span></span>
+                <span class="shelf-row__mid"><span class="shelf-row__tally">${supTallyHtml(l, b.lots.length, byBoxes)}</span><span class="shelf-row__sub">${escapeHtml(sub)}${l.movedFrom ? `, from ${escapeHtml(placeName(supRule(), l.movedFrom))}` : ""}</span></span>
                 <span class="shelf-row__end">${b.lots.length > 1 ? `<span class="shelf-row__x">×${b.lots.length}</span>` : ""}${note ? `<span class="shelf-row__note">${escapeHtml(note)}</span>` : ""}</span>
                 <svg class="shelf-row__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
               </button>`;
@@ -5394,7 +5401,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const l = lots[0], unit = supUnit(l.item), one = unit.replace(/s$/, "");
       const byBoxes = l.item === "needles" && !supRule().countNeedles;
       const d = l.expiry ? Math.round((new Date(l.expiry + "T12:00").getTime() - Date.now()) / 86400000) : null;
-      api.$(".sheet-head h2").textContent = `${lotName(l, supInsulin)}${lots.length > 1 ? ` · ${lots.length} boxes` : ""}`;
+      api.$(".sheet-head h2").textContent = `${lotName(l, supInsulin)}${lots.length > 1 ? `, ${lots.length} boxes` : ""}`;
       api.$("#supbatch-body").innerHTML = `<div class="batch-hero lot-tone--${tone}">
           <span class="cal-chip cal-chip--big${d != null && d < 0 ? " cal-chip--bad" : d != null && d <= EXPIRY_SOON_DAYS ? " cal-chip--soon" : ""}">${l.expiry ? `<span class="cal-chip__m">${escapeHtml(fmtDate(l.expiry).split(" ")[1])}</span><span class="cal-chip__y">${escapeHtml(fmtDate(l.expiry).split(" ")[2])}</span>` : `<span class="cal-chip__m">No</span><span class="cal-chip__y">date</span>`}</span>
           <div class="batch-hero__text"><b>${l.expiry ? `${d != null && d < 0 ? "Expired" : "Expires"} ${escapeHtml(fmtDate(l.expiry))}` : "No expiry date"}</b>
@@ -5653,7 +5660,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const exp = !c.lot.expiry ? "No expiry date" : c.expired ? `Expired ${fmtDate(c.lot.expiry)}` : `Expires ${fmtDate(c.lot.expiry)}${d != null && d <= EXPIRY_SOON_DAYS ? ` (in ${d} ${d === 1 ? "day" : "days"})` : ""}`;
       return `<button type="button" class="supply-pick${c.expired ? " supply-pick--bad" : ""}" data-pen-lot="${escapeAttr(c.lot.id)}">
         <span class="supply-pick__main"><b>${escapeHtml(exp)}</b>${c.suggested ? `<span class="supply-tag">Use first</span>` : ""}</span>
-        <span class="supply-pick__sub">${escapeHtml(`${supCount(item, c.lot.left, c.lot.insulin)} left in this box · ${c.placeName}`)}</span></button>`;
+        <span class="supply-pick__sub">${escapeHtml(`${supCount(item, c.lot.left, c.lot.insulin)} left in this box, ${c.placeName}`)}</span></button>`;
     };
     const here = choices.filter(c => c.here), away = choices.filter(c => !c.here);
     const api = supplySheet({
@@ -5754,7 +5761,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       state.settings.supplies = usePen(r, "sensors", sensorRule(state.settings.sensor).type, at, lot || null);
       const st = supStock();
       const l = lot && st.rp.lots.find(x => x.id === lot);
-      spare = l ? ` · ${l.left} left in that box` : st.byPlace[r.active] ? ` · ${supAvailable(st.byPlace[r.active], "sensors", curSensorType())} spare in ${placeName(r, r.active)}` : "";
+      spare = l ? `, ${l.left} left in that box` : st.byPlace[r.active] ? `, ${supAvailable(st.byPlace[r.active], "sensors", curSensorType())} spare in ${placeName(r, r.active)}` : "";
     }
     saveState(); renderSensorSettings(); renderSupplySettings(); renderPenNotice(); queueDosingSummaries();
     const s = sensorNow();
@@ -5771,7 +5778,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const exp = !c.lot.expiry ? "No expiry date" : c.expired ? `Expired ${fmtDate(c.lot.expiry)}` : `Expires ${fmtDate(c.lot.expiry)}${d != null && d <= EXPIRY_SOON_DAYS ? ` (in ${d} ${d === 1 ? "day" : "days"})` : ""}`;
       return `<button type="button" class="supply-pick${c.expired ? " supply-pick--bad" : ""}" data-pen-lot="${escapeAttr(c.lot.id)}">
         <span class="supply-pick__main"><b>${escapeHtml(exp)}</b>${c.suggested ? `<span class="supply-tag">Use first</span>` : ""}</span>
-        <span class="supply-pick__sub">${escapeHtml(`${supCount("sensors", c.lot.left, c.lot.insulin)} left in this box · ${c.placeName}${c.backup ? " · backup" : ""}`)}</span></button>`;
+        <span class="supply-pick__sub">${escapeHtml(`${supCount("sensors", c.lot.left, c.lot.insulin)} left in this box, ${c.placeName}${c.backup ? ", backup" : ""}`)}</span></button>`;
     };
     const here = choices.filter(c => c.here && !c.backup), away = choices.filter(c => !c.here && !c.backup), backups = choices.filter(c => c.backup);
     const api = supplySheet({
@@ -6547,7 +6554,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (mode !== "nightly") { status.textContent = mode === "each" ? "Uses the Shortcut “Insulin Buddy to Health”." : ""; return; }
     const n = healthPending().length;
     let at = 0; try { at = Number(store.getItem(HEALTH_SENT_AT_KEY)) || 0; } catch (e) { /* none */ }
-    status.textContent = `${n ? `${n} entr${n === 1 ? "y" : "ies"} waiting to be sent` : "Nothing waiting"}${at ? ` · last sent ${new Date(at).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : ""}`;
+    status.textContent = `${n ? `${n} entr${n === 1 ? "y" : "ies"} waiting to be sent` : "Nothing waiting"}${at ? `, last sent ${new Date(at).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : ""}`;
   }
   function syncEntryToNightscout(entry) {
     for (const t of entryTargets) {
@@ -7051,7 +7058,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
   function wireItemHero(root, p, refreshIcon) {
     const $ = sel => root.querySelector(sel);
-    const how = () => { $(`#${p}-icon-how`).textContent = `${$(`#${p}-icon-btn .icon-field__name`).textContent} icon · ${$(`#${p}-icon`).value ? "your choice" : "automatic"}`; };
+    const how = () => { $(`#${p}-icon-how`).textContent = `${$(`#${p}-icon-btn .icon-field__name`).textContent} icon, ${$(`#${p}-icon`).value ? "your choice" : "automatic"}`; };
     const refresh = () => { refreshIcon(); how(); };
     $(`#${p}-name`).addEventListener("input", refresh);
     $(`#${p}-icon`).addEventListener("change", how);
@@ -7142,7 +7149,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
           <label for="fs-notes">Notes <span class="field__optional">(optional)</span></label>
           <textarea id="fs-notes" rows="2" placeholder="e.g. High fibre, good for breakfast…">${escapeHtml(f.notes || "")}</textarea>
         </div>
-        ${isEdit && (f.usageCount || uses) ? `<p class="fd-usage">${[f.usageCount ? `Logged ${f.usageCount}×` : "", uses ? `in ${uses} recipe${uses === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}</p>` : ""}
+        ${isEdit && (f.usageCount || uses) ? `<p class="fd-usage">${[f.usageCount ? `Logged ${f.usageCount}×` : "", uses ? `in ${uses} recipe${uses === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ")}</p>` : ""}
         <div class="sheet-actions">
           <button class="btn btn--secondary" id="fs-cancel" type="button">Cancel</button>
           <button class="btn btn--primary" id="fs-save" type="button">${isEdit ? "Save" : "Add food"}</button>
@@ -7171,10 +7178,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const ex = $("#fs-example");
       if (unit) {
         ex.innerHTML = label && g > 0 && carbs >= 0 && carbs != null
-          ? `1 ${escapeHtml(label)} = ${r1(g)} g → <strong>${r1(carbs * g / 100)} g carbs</strong>${kcal >= 0 && kcal != null ? ` · ${Math.round(kcal * g / 100)} kcal` : ""}`
+          ? `1 ${escapeHtml(label)} = ${r1(g)} g → <strong>${r1(carbs * g / 100)} g carbs</strong>${kcal >= 0 && kcal != null ? `, ${Math.round(kcal * g / 100)} kcal` : ""}`
           : "On the Calculator you add it as 1, 2… pieces. Give the piece a name and its weight.";
       } else {
-        ex.innerHTML = carbs >= 0 && carbs != null ? `e.g. 80 g → <strong>${r1(carbs * 0.8)} g carbs</strong>${kcal >= 0 && kcal != null ? ` · ${Math.round(kcal * 0.8)} kcal` : ""}` : "On the Calculator you type the grams.";
+        ex.innerHTML = carbs >= 0 && carbs != null ? `e.g. 80 g → <strong>${r1(carbs * 0.8)} g carbs</strong>${kcal >= 0 && kcal != null ? `, ${Math.round(kcal * 0.8)} kcal` : ""}` : "On the Calculator you type the grams.";
       }
     }
     // Where the calories come from: carbs and protein 4 kcal/g, fat 9 kcal/g. Shown only with calories and at least one of them.
@@ -7187,7 +7194,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       box.hidden = false;
       const pct = parts.map(x => [x[0], x[1], Math.round(x[2] / sum * 100)]);
       box.innerHTML = `<div class="fd-split__bar" aria-hidden="true">${pct.filter(x => x[2] > 0).map(x => `<span class="fd-split__seg fd-split__seg--${x[0]}" style="flex:${x[2]}"></span>`).join("")}</div>
-        <p class="fd-split__legend">${pct.map(x => `<span class="fd-split__key fd-split__key--${x[0]}">${x[1]} ${x[2]}%</span>`).join("")}<span class="fd-split__what">of the energy${k > 0 ? ` · ${Math.round(k)} kcal` : ""}</span></p>`;
+        <p class="fd-split__legend">${pct.map(x => `<span class="fd-split__key fd-split__key--${x[0]}">${x[1]} ${x[2]}%</span>`).join("")}<span class="fd-split__what">of the energy${k > 0 ? `, ${Math.round(k)} kcal` : ""}</span></p>`;
     }
     backdrop.querySelectorAll("[data-unitmode]").forEach(b => b.addEventListener("click", () => {
       $("#fs-unit-based").checked = b.dataset.unitmode === "unit";
@@ -7448,7 +7455,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         const per = t.carbsPer100g != null;
         const slice = per && slices > 0 ? Math.round(t.totalCarbs / slices * 10) / 10 : null;
         box.innerHTML = `
-          <div class="rc-summary__main"><span class="rc-summary__big">${t.totalCarbs}<small> g carbs</small></span><span class="rc-summary__sub">whole dish${t.totalKcal ? ` · ${t.totalKcal} kcal` : ""}</span></div>
+          <div class="rc-summary__main"><span class="rc-summary__big">${t.totalCarbs}<small> g carbs</small></span><span class="rc-summary__sub">whole dish${t.totalKcal ? `, ${t.totalKcal} kcal` : ""}</span></div>
           <div class="rc-summary__stats">
             <span class="rc-stat${per ? "" : " is-missing"}"><strong>${per ? `${t.carbsPer100g} g` : "–"}</strong><span>per 100 g</span></span>
             ${slices > 0 ? `<span class="rc-stat${slice != null ? "" : " is-missing"}"><strong>${slice != null ? `${slice} g` : "–"}</strong><span>per slice</span></span>` : ""}
@@ -7472,7 +7479,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const all = items.map(carbsOf), sum = all.reduce((a, b) => a + b, 0);
       items.forEach((it, i) => {
         const c = backdrop.querySelector(`[data-carbs="${i}"]`), bar = backdrop.querySelector(`[data-share="${i}"]`);
-        if (c) c.textContent = `${Math.round(all[i] * 10) / 10} g carbs${sum > 0 ? ` \u00b7 ${Math.round(all[i] / sum * 100)}%` : ""}`;
+        if (c) c.textContent = `${Math.round(all[i] * 10) / 10} g carbs${sum > 0 ? `, ${Math.round(all[i] / sum * 100)}%` : ""}`;
         if (bar) bar.style.width = `${sum > 0 ? Math.max(all[i] > 0 ? 2 : 0, all[i] / sum * 100) : 0}%`;
       });
     }
@@ -7834,7 +7841,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (!sport.is(entry)) return "";
     const w = sport.workoutAfter(entry);
     const what = w && entry.sportAfter !== true
-      ? `${w.acts.map(a => escapeHtml(activityLabel(a))).join(" + ")} \u00b7 ${escapeHtml(formatMinutes(Math.round(w.covered / 60000)))}, ${escapeHtml(sportGapText(entry.ts, w.start))}`
+      ? `${w.acts.map(a => escapeHtml(activityLabel(a))).join(" + ")}, ${escapeHtml(formatMinutes(Math.round(w.covered / 60000)))}, ${escapeHtml(sportGapText(entry.ts, w.start))}`
       : "marked by you";
     const counts = sport.retro(entry) && sport.sportName && ratioWasApplied(entry) ? ` Counted with ${escapeHtml(sport.sportName)} in Trends; the ratio used stays as logged.` : "";
     return `<p class="history-entry__ratio history-entry__sport">Sport after this meal: ${what}.${counts}</p>`;
@@ -7904,7 +7911,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
                 const qtyLabel = isUnit ? `${i.portion ? escapeHtml(i.portion) : formatQty(i.quantity)} ${escapeHtml(i.unitLabel)}${i.quantity > 1 ? "s" : ""}` : (i.grams ? escapeHtml(i.grams) + "g" : "");
                 return `<div class="history-entry__item"><span class="history-entry__item-name">${escapeHtml(i.name)}</span><span class="history-entry__item-amt"><span class="history-entry__item-qty">${qtyLabel}</span><span class="history-entry__item-carbs">${round1(i.carbs)}g<span class="history-entry__item-unit"> carbs</span></span>${Number(i.kcal) > 0 ? `<span class="history-entry__item-kcal">${kcalText(Number(i.kcal))}<span class="history-entry__item-unit"> kcal</span></span>` : `<span class="history-entry__item-kcal" aria-hidden="true"></span>`}</span></div>`;
               }).join("")}
-              ${ratioWasApplied(entry) ? `<p class="history-entry__ratio">Ratio used: ${escapeHtml(entry.ratioLabel || "")} ${ratioText(round1(entry.ratioValue))}${entry.profile ? ` · ${escapeHtml(entry.profile)} profile` : ""}</p>` : ""}
+              ${ratioWasApplied(entry) ? `<p class="history-entry__ratio">Ratio used: ${escapeHtml(entry.ratioLabel || "")} ${ratioText(round1(entry.ratioValue))}${entry.profile ? `, ${escapeHtml(entry.profile)} profile` : ""}</p>` : ""}
               ${sportDetailHtml(entry, sport)}
               ${isCarbGuess(entry) ? `<p class="history-entry__ratio">Carbs are a best guess: left out of the ratio and glucose statistics (Trends &gt; Meals used).</p>` : ""}
               ${entry.cappedFrom ? `<p class="history-entry__cap">Capped at your maximum dose (calculated ${entry.cappedFrom}u)</p>` : ""}
@@ -8182,7 +8189,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
             <span class="meal-break-row__vals">${Math.round(r.avgCarbs)} g carbs</span>
           </div>
           <div class="meal-break-row__track"><span class="meal-break-row__fill" style="width:${pct}%;background:${m.color};"></span></div>
-          <div class="meal-break-row__sub">${round1(r.avgDose)} u avg dose${r.gPerU ? ` &middot; ${round1(r.gPerU)} g carbs per unit` : ""}</div>
+          <div class="meal-break-row__sub">${round1(r.avgDose)} u avg dose${r.gPerU ? `, ${round1(r.gPerU)} g carbs per unit` : ""}</div>
         </div>`;
     }).join("");
   }
@@ -8294,7 +8301,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const shown = names.slice(0, 3).map(escapeHtml).join(", ") + (names.length > 3 ? ` and ${names.length - 3} more` : "");
       if (issue === "not linked to a library food") return names.length === 1 ? `${shown}: typed in, so no protein, fat or salt` : `${names.length} ingredients typed in, so no protein, fat or salt (${shown})`;
       return `${shown}: ${escapeHtml(issue)}`;
-    }).join(" \u00b7 ");
+    }).join(", ");
   }
   function openMissingSheet(note) {
     const rep = missingReport(state.history, state.library, state.recipes, calorieRule(state.settings.calories).extras, { days: 30 });
@@ -8302,13 +8309,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     backdrop.className = "sheet-backdrop";
     const when = ts => (ts ? new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "");
     const fieldsText = m => m.map(k => (k === "kcal" ? "calories" : k)).join(", ");
-    const foodRow = f => `<button type="button" class="miss-row" data-miss-food="${escapeAttr(f.id)}"><span class="miss-row__main"><span class="miss-row__name">${escapeHtml(f.name)}</span><span class="miss-row__sub">No ${escapeHtml(fieldsText(f.missing))}${f.times ? ` · eaten ${f.times}× in 30 days` : ""}</span></span><span class="miss-row__go" aria-hidden="true"></span></button>`;
+    const foodRow = f => `<button type="button" class="miss-row" data-miss-food="${escapeAttr(f.id)}"><span class="miss-row__main"><span class="miss-row__name">${escapeHtml(f.name)}</span><span class="miss-row__sub">No ${escapeHtml(fieldsText(f.missing))}${f.times ? `, eaten ${f.times}× in 30 days` : ""}</span></span><span class="miss-row__go" aria-hidden="true"></span></button>`;
     const sec = (title, hint, rows) => `<section class="dc-section"><h3 class="dc-section__title"><span>${title}</span></h3>${hint ? `<p class="panel-card__hint miss-hint">${hint}</p>` : ""}${rows}</section>`;
     let html = "";
     if (!rep.total) html = `<p class="miss-none">Nothing missing: every food, recipe and extra has calories, protein, fat and salt.</p>`;
     if (rep.eatenFoods.length) html += sec(`Eaten in the last 30 days (${rep.eatenFoods.length})`, "These affect your figures now. Tap one to fill in what's on its label.", rep.eatenFoods.map(foodRow).join(""));
     if (rep.recipes.length) html += sec(`Recipes (${rep.recipes.length})`, "Their ingredients need figures (or a link to a library food) for the recipe's protein, fat and salt.", rep.recipes.map(r =>
-      `<button type="button" class="miss-row" data-miss-recipe="${escapeAttr(r.id)}"><span class="miss-row__main"><span class="miss-row__name">${escapeHtml(r.name)}</span><span class="miss-row__sub">${recipeProblemsText(r.problems)}${r.times ? ` · eaten ${r.times}× in 30 days` : ""}</span></span><span class="miss-row__go" aria-hidden="true"></span></button>`).join(""));
+      `<button type="button" class="miss-row" data-miss-recipe="${escapeAttr(r.id)}"><span class="miss-row__main"><span class="miss-row__name">${escapeHtml(r.name)}</span><span class="miss-row__sub">${recipeProblemsText(r.problems)}${r.times ? `, eaten ${r.times}× in 30 days` : ""}</span></span><span class="miss-row__go" aria-hidden="true"></span></button>`).join(""));
     if (rep.extras.length) html += sec(`Daily extras (${rep.extras.length})`, "Typed by hand, so no protein, fat or salt. Add them again with “+ From your library” to include them.", rep.extras.map(x =>
       `<button type="button" class="miss-row" data-miss-extras="1"><span class="miss-row__main"><span class="miss-row__name">${escapeHtml(x.name)}</span><span class="miss-row__sub">Calories only</span></span><span class="miss-row__go" aria-hidden="true"></span></button>`).join(""));
     if (rep.gone.length) html += sec(`Logged but no longer in your library (${rep.gone.length})`, "Their calories were saved with the meal, but protein, fat and salt can't be looked up. Add the food to your library again to count them in future.", rep.gone.map(g =>
@@ -8446,8 +8453,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const fmtDay = ts => new Date(ts).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
     const gap = diff => `${kcalText(Math.abs(diff))} ${diff >= 0 ? "over" : "under"}`;
     const defaultText = hasTarget
-      ? (a.daysUsed ? `On average ${gap(a.diff)} a day · tap a day for details` : "Tap a day for details")
-      : (a.daysUsed ? `Avg ${kcalText(a.eaten)} kcal eaten a day · tap a day for details` : "Tap a day for details");
+      ? (a.daysUsed ? `On average ${gap(a.diff)} a day, tap a day for details` : "Tap a day for details")
+      : (a.daysUsed ? `Avg ${kcalText(a.eaten)} kcal eaten a day, tap a day for details` : "Tap a day for details");
     trendChartCtx["trend-chart-calories"] = {
       defaultText,
       // 2.72.0: with a day picked, a button under the chart opens that day's extras (today included).
@@ -8462,15 +8469,15 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       },
       describe: i => {
         const d = sum.days[i];
-        if (!d.logged) return `${fmtDay(d.key)} · nothing logged`;
+        if (!d.logged) return `${fmtDay(d.key)}, nothing logged`;
         const acts = d.activities.map(x => `${activityLabel(x.entry)} ${kcalText(x.kcal)}${x.from === "watch" ? " (Watch)" : ""}`);
-        let t = `${fmtDay(d.key)}${d.isToday ? " so far" : ""} · ate ${kcalText(d.eaten)} (food ${kcalText(d.food)} + extras ${kcalText(d.extras)}${d.extrasAdjusted ? ", changed that day" : ""})`;
-        if (d.target != null) t += ` · needed ${kcalText(d.target)} (everyday ${kcalText(d.life)}${acts.length ? " + " + acts.join(", ") : ""})` + (d.isToday ? "" : ` · ${gap(d.diff)}`);
+        let t = `${fmtDay(d.key)}${d.isToday ? " so far" : ""}, ate ${kcalText(d.eaten)} (food ${kcalText(d.food)} + extras ${kcalText(d.extras)}${d.extrasAdjusted ? ", changed that day" : ""})`;
+        if (d.target != null) t += `, needed ${kcalText(d.target)} (everyday ${kcalText(d.life)}${acts.length ? " + " + acts.join(", ") : ""})` + (d.isToday ? "" : `, ${gap(d.diff)}`);
         for (const x of d.eatingOutMeals) t += x.from === "insulin"
-          ? ` · eating out \u2248${kcalText(x.kcal)} kcal (${round1(x.units + x.corrUnits)}u${x.corrUnits ? `, incl. ${round1(x.corrUnits)}u correction` : ""} at ${ratioText(round1(x.ratio))} \u2192 ${Math.round(x.carbs)} g carbs \u00d7${KCAL_PER_G_CARB}\u00d7${r.eatingOutMultiplier})`
-          : x.from === "logged" ? ` · eating out ${kcalText(x.kcal)} kcal (as you logged it)` : ` · eating out ${kcalText(x.kcal)} kcal (fixed figure)`;
-        if (d.unknownMeals) t += ` · ${d.unknownMeals} eating-out meal${d.unknownMeals === 1 ? "" : "s"} not counted, so it was really more`;
-        for (const x of d.later || []) t += ` · ${MEAL_TYPES[x.mealType] ? MEAL_TYPES[x.mealType].label.toLowerCase() : "a meal"} at ${formatTime(x.ts)} (${kcalText(x.kcal)} kcal) counts from then`;
+          ? `, eating out \u2248${kcalText(x.kcal)} kcal (${round1(x.units + x.corrUnits)}u${x.corrUnits ? `, incl. ${round1(x.corrUnits)}u correction` : ""} at ${ratioText(round1(x.ratio))} \u2192 ${Math.round(x.carbs)} g carbs \u00d7${KCAL_PER_G_CARB}\u00d7${r.eatingOutMultiplier})`
+          : x.from === "logged" ? `, eating out ${kcalText(x.kcal)} kcal (as you logged it)` : `, eating out ${kcalText(x.kcal)} kcal (fixed figure)`;
+        if (d.unknownMeals) t += `, ${d.unknownMeals} eating-out meal${d.unknownMeals === 1 ? "" : "s"} not counted, so it was really more`;
+        for (const x of d.later || []) t += `, ${MEAL_TYPES[x.mealType] ? MEAL_TYPES[x.mealType].label.toLowerCase() : "a meal"} at ${formatTime(x.ts)} (${kcalText(x.kcal)} kcal) counts from then`;
         return t;
       }
     };
@@ -8527,14 +8534,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (!sum.hasData) { box.innerHTML = ""; return; }
     const fmtDay = ts => new Date(ts).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
     trendChartCtx["trend-chart-basal"] = {
-      defaultText: `Avg ${round1(sum.avg)} u / day \u00b7 tap a day for details`,
+      defaultText: `Avg ${round1(sum.avg)} u / day, tap a day for details`,
       describe: i => {
         const b = buckets[i];
-        if (b.basal <= 0) return `${fmtDay(b.key)} \u00b7 no basal logged`;
+        if (b.basal <= 0) return `${fmtDay(b.key)}, no basal logged`;
         const parts = [];
         if (b.bAm > 0) parts.push(`morning ${round1(b.bAm)} u`);
         if (b.bPm > 0) parts.push(`evening ${round1(b.bPm)} u`);
-        return `${fmtDay(b.key)} \u00b7 ${round1(b.basal)} u basal (${parts.join(" + ")})`;
+        return `${fmtDay(b.key)}, ${round1(b.basal)} u basal (${parts.join(" + ")})`;
       }
     };
     const averages = [];
@@ -8544,7 +8551,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       `<p class="trend-readout">${trendChartCtx["trend-chart-basal"].defaultText}</p>` +
       buildBasalChartSvg(buckets, sum.avg, box.clientWidth || fallbackWidth) +
       `<div class="trend-legend"><span><span class="trend-legend__dot" style="background:#8DB9DE;"></span>Morning</span><span><span class="trend-legend__dot" style="background:#356E9C;"></span>Evening</span></div>` +
-      (averages.length ? `<p class="trend-caption trend-caption--tight">${averages.join(" \u00b7 ")}</p>` : "");
+      (averages.length ? `<p class="trend-caption trend-caption--tight">${averages.join(", ")}</p>` : "");
   }
 
   function renderTrends(days, opts = {}) {
@@ -8606,31 +8613,31 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
     const fmtShort = ts => new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     if (captionBox) {
-      captionBox.textContent = `${fmtShort(buckets[0].key)} \u2013 ${fmtShort(todayKey)} \u00b7 ` +
+      captionBox.textContent = `${fmtShort(buckets[0].key)} \u2013 ${fmtShort(todayKey)}, ` +
         (usingToday ? "averages include today so far" : `averages use ${sum.avgDays} full day${sum.avgDays === 1 ? "" : "s"} with logs`) +
-        (activityFilterNote() ? ` \u00b7 carbs per unit: ${effectiveActivityFilter() === "without" ? "without" : "only"} meals near a workout` : "");
+        (activityFilterNote() ? `, carbs per unit: ${effectiveActivityFilter() === "without" ? "without" : "only"} meals near a workout` : "");
     }
 
     const fmtDay = ts => new Date(ts).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
     const width = chartCarbsBox.clientWidth || 320;
 
     trendChartCtx["trend-chart-carbs"] = {
-      defaultText: `Avg ${Math.round(avgCarbs)} g / day \u00b7 tap a day for details`,
+      defaultText: `Avg ${Math.round(avgCarbs)} g / day, tap a day for details`,
       describe: i => {
         const b = buckets[i];
-        if (b.entries === 0) return `${fmtDay(b.key)} \u00b7 nothing logged`;
+        if (b.entries === 0) return `${fmtDay(b.key)}, nothing logged`;
         const split = b.lowCarbs > 0 ? ` (meals ${Math.round(b.mealCarbs)} + low treatment ${Math.round(b.lowCarbs)})` : "";
         const guess = b.guessCarbs > 0 ? `, \u2248${Math.round(b.guessCarbs)} g a guess` : "";   // 2.104.0
-        return `${fmtDay(b.key)} \u00b7 ${b.carbs > 0 ? Math.round(b.carbs) + " g carbs" + split + guess : "no carbs"} \u00b7 ${b.entries} entr${b.entries === 1 ? "y" : "ies"}`;
+        return `${fmtDay(b.key)}, ${b.carbs > 0 ? Math.round(b.carbs) + " g carbs" + split + guess : "no carbs"}, ${b.entries} entr${b.entries === 1 ? "y" : "ies"}`;
       }
     };
     trendChartCtx["trend-chart-dose"] = {
-      defaultText: `Avg ${round1(avgDose)} u / day \u00b7 tap a day for details`,
+      defaultText: `Avg ${round1(avgDose)} u / day, tap a day for details`,
       describe: i => {
         const b = buckets[i];
-        if (b.entries === 0) return `${fmtDay(b.key)} \u00b7 nothing logged`;
-        if (b.dose <= 0) return `${fmtDay(b.key)} \u00b7 no insulin logged`;
-        return `${fmtDay(b.key)} \u00b7 ${round1(b.dose)} u ` + (b.corr > 0 ? `(meal ${round1(b.meal)} + correction ${round1(b.corr)})` : "(all meal insulin)");
+        if (b.entries === 0) return `${fmtDay(b.key)}, nothing logged`;
+        if (b.dose <= 0) return `${fmtDay(b.key)}, no insulin logged`;
+        return `${fmtDay(b.key)}, ${round1(b.dose)} u ` + (b.corr > 0 ? `(meal ${round1(b.meal)} + correction ${round1(b.corr)})` : "(all meal insulin)");
       }
     };
 
@@ -8885,9 +8892,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const arrow = `<svg class="idr__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
     box.innerHTML = res.rows.map(r => {
       const a = ratioAdvice(r);
-      const hours = r.start ? `${escapeHtml(r.start)}\u2013${escapeHtml(r.end)}${daysLabel(r) ? " \u00b7 " + escapeHtml(daysLabel(r)) : ""}` : (r.kind === "activity" ? "Activity ratio" : "No longer in Settings");
+      const hours = r.start ? `${escapeHtml(r.start)}\u2013${escapeHtml(r.end)}${daysLabel(r) ? ", " + escapeHtml(daysLabel(r)) : ""}` : (r.kind === "activity" ? "Activity ratio" : "No longer in Settings");
       const colour = r.color && /^#[0-9a-fA-F]{3,8}$/.test(r.color) ? r.color : "var(--acc-1)";
-      const meals = r.count > 0 ? ` \u00b7 ${plural(r.count, "meal", "meals")}` : "";
+      const meals = r.count > 0 ? `, ${plural(r.count, "meal", "meals")}` : "";
       const head = `<div class="idr__top"><span class="idr__dot" style="background:${colour};" aria-hidden="true"></span>
           <div class="idr__name"><span class="rtrend__name">${escapeHtml(r.label)}</span><span class="idr__sub">${hours}${meals}</span></div>
           <span class="idr__verdict">${VERDICT[a.state]}</span></div>`;
@@ -8911,7 +8918,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const usedDiffers = a.baseIsSetting && Math.abs(insulinPct(a.base, r.used)) >= 5;
       const usedLine = usedDiffers || range ? `<p class="idr__used">Meals were dosed at ${ratioText(fmt(r.used))} on average${range}.</p>` : "";
       const btn = (v, cls, text) => `<button type="button" class="idr__btn${cls}" data-idr-label="${escapeAttr(r.label)}" data-idr-kind="${r.kind}" data-idr-to="${v}" data-idr-pct="${insulinPct(a.base, v)}" data-idr-meals="${r.count}">${text}</button>`;
-      const actions = a.suggest ? `<div class="idr__actions">${a.halfway ? btn(a.halfway, " idr__btn--soft", `Halfway \u00b7 ${ratioText(fmt(a.halfway))}`) : ""}${btn(a.suggest, "", `Change to ${ratioText(fmt(a.suggest))}`)}</div>` : "";
+      const actions = a.suggest ? `<div class="idr__actions">${a.halfway ? btn(a.halfway, " idr__btn--soft", `Halfway to ${ratioText(fmt(a.halfway))}`) : ""}${btn(a.suggest, "", `Change to ${ratioText(fmt(a.suggest))}`)}</div>` : "";
       return `<div class="idr idr--${a.state}" role="group" aria-label="${escapeAttr(r.label)}">${head}${compare}
         <p class="idr__why">${lead}${escapeHtml(adviceReason(r))}</p>${usedLine}${actions}</div>`;
     }).join("") +
@@ -9036,9 +9043,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     // 2. Outcome by bracket
     const out = outcomeByBracket(entries, readings, { afterHours: 3, skip });
     if (out.total) {
-      const row = r => `<div class="ins-row"><div class="ins-row__head"><span class="rtrend__name">${escapeHtml(r.label)}</span><span class="rtrend__n">${r.n} meal${r.n === 1 ? "" : "s"} · avg ${fmtGlu(r.avgStart)} → ${fmtGluU(r.avgEnd)}</span></div>
+      const row = r => `<div class="ins-row"><div class="ins-row__head"><span class="rtrend__name">${escapeHtml(r.label)}</span><span class="rtrend__n">${r.n} meal${r.n === 1 ? "" : "s"}, avg ${fmtGlu(r.avgStart)} → ${fmtGluU(r.avgEnd)}</span></div>
         <div class="ins-bar" role="img" aria-label="${escapeAttr(r.label)}: ${r.low} low, ${r.inRange} in range, ${r.high} high"><span class="ins-bar__low" style="width:${(r.low / r.n) * 100}%"></span><span class="ins-bar__in" style="width:${(r.inRange / r.n) * 100}%"></span><span class="ins-bar__high" style="width:${(r.high / r.n) * 100}%"></span></div>
-        <div class="rtrend__n">${pctTxt((r.low / r.n) * 100)} low · ${pctTxt((r.inRange / r.n) * 100)} in range · ${pctTxt((r.high / r.n) * 100)} high${r.anyLow ? ` · ${r.anyLow} dipped below 70 at some point` : ""}</div></div>`;
+        <div class="rtrend__n">${pctTxt((r.low / r.n) * 100)} low, ${pctTxt((r.inRange / r.n) * 100)} in range, ${pctTxt((r.high / r.n) * 100)} high${r.anyLow ? `, ${r.anyLow} dipped below 70 at some point` : ""}</div></div>`;
       cards.push(insCard("Where glucose is 3 hours after a meal", "Per ratio bracket: how many meals ended low (under 70 mg/dL), in range, or high (over 180 mg/dL).",
         out.rows.map(row).join("") + (out.rows.length > 1 ? row(out.all) : "") + `<div class="trend-legend"><span><span class="trend-legend__dot" style="background:#FF383C;"></span>Low</span><span><span class="trend-legend__dot" style="background:#34C759;"></span>In range</span><span><span class="trend-legend__dot" style="background:#FF8D28;"></span>High</span></div>`,
         `<b>${pctTxt((out.all.inRange / out.all.n) * 100)}</b> of meals end in range 3 hours later` + (out.all.low ? `, ${pctTxt((out.all.low / out.all.n) * 100)} end low.` : out.all.high ? `, ${pctTxt((out.all.high / out.all.n) * 100)} end high.` : ".")));
@@ -9047,7 +9054,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     // 3. Foods to watch
     const foods = foodImpact(entries, readings, { minMeals: 2, skip });
     if (foods.rows.length) {
-      const li = r => `<li><span class="ins-li__name">${escapeHtml(r.name)}</span><span class="ins-li__val">+${fmtGlu(r.avgRise)} ${gluUnit()}</span><span class="rtrend__n">${r.n} meals · peak ${fmtGluU(r.avgPeak)}${r.lowPct ? ` · low after ${pctTxt(r.lowPct)}` : ""}</span></li>`;
+      const li = r => `<li><span class="ins-li__name">${escapeHtml(r.name)}</span><span class="ins-li__val">+${fmtGlu(r.avgRise)} ${gluUnit()}</span><span class="rtrend__n">${r.n} meals, peak ${fmtGluU(r.avgPeak)}${r.lowPct ? `, low after ${pctTxt(r.lowPct)}` : ""}</span></li>`;
       cards.push(insCard("Foods to watch", "Average rise (highest reading in the 3 hours minus the starting reading) for foods that made up most of a meal's carbs. Needs at least 2 such meals.",
         `<ol class="ins-list">${foods.biggestRise.map(li).join("")}</ol>` + (foods.mostLows.length ? `<p class="trend-caption trend-caption--tight"><b>Lows afterwards:</b> ${foods.mostLows.map(r => `${escapeHtml(r.name)} (${pctTxt(r.lowPct)} of ${r.n})`).join(", ")}.</p>` : ""),
         foods.biggestRise.length ? `<b>${escapeHtml(foods.biggestRise[0].name)}</b> raises glucose the most: +${fmtGluU(foods.biggestRise[0].avgRise)} on average.` : ""));
@@ -9068,7 +9075,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     // 5. Stacking
     const stk = iobStacking(entries, readings, { skip });
     if (stk.stacked.n && stk.clean.n) {
-      const col = (t, s) => `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">${fmtGlu(s.avgEnd)}<span class="ins-col__unit"> ${gluUnit()}</span></div><div class="rtrend__n">avg at 3 h · ${s.n} meals</div><div class="rtrend__n">${pctTxt(s.lowPct)} dipped low · ${pctTxt(s.highPct)} high</div></div>`;
+      const col = (t, s) => `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">${fmtGlu(s.avgEnd)}<span class="ins-col__unit"> ${gluUnit()}</span></div><div class="rtrend__n">avg at 3 h, ${s.n} meals</div><div class="rtrend__n">${pctTxt(s.lowPct)} dipped low, ${pctTxt(s.highPct)} high</div></div>`;
       cards.push(insCard("Meals taken with insulin still active", `Meals eaten within ${stk.windowHours} hours of an earlier dose, compared with meals taken with no recent insulin.`,
         `<div class="ins-cols">${col("Insulin still active", stk.stacked)}${col("No recent insulin", stk.clean)}</div><p class="trend-caption trend-caption--tight">Stacked meals had on average ${round1(stk.stacked.avgPriorUnits)} u from earlier doses still working.</p>`,
         (() => { const d = (stk.stacked.avgEnd ?? NaN) - (stk.clean.avgEnd ?? NaN); if (!Number.isFinite(d)) return ""; return Math.abs(d) < 10 ? "3 hours later glucose ends up about the same either way." : `With insulin still active, glucose ends <b>${fmtGluU(Math.abs(d))} ${d < 0 ? "lower" : "higher"}</b> 3 hours later.`; })()));
@@ -9079,23 +9086,23 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (ov.n) {
       const sign = v => signedChange(v, fmtGlu);   // never "−0" (2.61.2)
       cards.push(insCard("Overnight (00:00–06:00)", "Quiet nights only: no food or mealtime insulin in the 3 hours before midnight or during the night.",
-        `<div class="ins-cols"><div class="ins-col"><div class="ins-col__title">Average drift</div><div class="ins-col__num">${sign(ov.avgDrift)}</div><div class="rtrend__n">${gluUnit()} by 06:00 · ${ov.n} nights</div></div><div class="ins-col"><div class="ins-col__title">Nights with a low</div><div class="ins-col__num">${ov.lowNights}</div><div class="rtrend__n">of ${ov.n}</div></div></div>` +
-        (ov.byBasal.length > 1 ? `<ul class="ins-list ins-list--plain">${ov.byBasal.map(b => `<li><span class="ins-li__name">Basal ${round1(b.dose)} u</span><span class="ins-li__val">${sign(b.avgDrift)} ${gluUnit()}</span><span class="rtrend__n">${b.n} nights${b.lows ? ` · ${b.lows} with a low` : ""}</span></li>`).join("")}</ul>` : `<p class="trend-caption trend-caption--tight">Log basal doses in more than one amount to compare how the night went for each.</p>`),
+        `<div class="ins-cols"><div class="ins-col"><div class="ins-col__title">Average drift</div><div class="ins-col__num">${sign(ov.avgDrift)}</div><div class="rtrend__n">${gluUnit()} by 06:00, ${ov.n} nights</div></div><div class="ins-col"><div class="ins-col__title">Nights with a low</div><div class="ins-col__num">${ov.lowNights}</div><div class="rtrend__n">of ${ov.n}</div></div></div>` +
+        (ov.byBasal.length > 1 ? `<ul class="ins-list ins-list--plain">${ov.byBasal.map(b => `<li><span class="ins-li__name">Basal ${round1(b.dose)} u</span><span class="ins-li__val">${sign(b.avgDrift)} ${gluUnit()}</span><span class="rtrend__n">${b.n} nights${b.lows ? `, ${b.lows} with a low` : ""}</span></li>`).join("")}</ul>` : `<p class="trend-caption trend-caption--tight">Log basal doses in more than one amount to compare how the night went for each.</p>`),
         (Math.abs(ov.avgDrift || 0) < 10 ? "On quiet nights glucose <b>stays steady</b>" : `On quiet nights glucose <b>${ov.avgDrift < 0 ? "falls" : "rises"} ${fmtGluU(Math.abs(ov.avgDrift))}</b> by 06:00`) + (ov.lowNights ? `, and ${ov.lowNights} of ${ov.n} nights went low.` : ", with no lows.")));
     }
 
     // 7. Weekday vs weekend, and activity
     const wk = weekdayWeekend(entries, readings, state.settings, { bracketOf: sportAfterIndex(state.history, state.settings).bracketOf });
     if (wk.weekday.days && wk.weekend.days) {
-      const col = (t, s) => `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">${s.carbsPerDay == null ? "—" : Math.round(s.carbsPerDay)} g</div><div class="rtrend__n">carbs a day · ${s.days} day${s.days === 1 ? "" : "s"}</div><div class="rtrend__n">${s.insulinPerDay == null ? "—" : round1(s.insulinPerDay)} u a day · ${s.mealsPerDay == null ? "—" : round1(s.mealsPerDay)} meals</div><div class="rtrend__n">${s.avgRatio ? "avg ratio " + ratioText(round1(s.avgRatio)) : ""}</div><div class="rtrend__n">${s.n3h ? "3 h after: avg " + fmtGluU(s.avg3h) + ", " + pctTxt(s.lowPct) + " low, " + pctTxt(s.highPct) + " high" : "no glucose data"}</div></div>`;
+      const col = (t, s) => `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">${s.carbsPerDay == null ? "—" : Math.round(s.carbsPerDay)} g</div><div class="rtrend__n">carbs a day, ${s.days} day${s.days === 1 ? "" : "s"}</div><div class="rtrend__n">${s.insulinPerDay == null ? "—" : round1(s.insulinPerDay)} u a day, ${s.mealsPerDay == null ? "—" : round1(s.mealsPerDay)} meals</div><div class="rtrend__n">${s.avgRatio ? "avg ratio " + ratioText(round1(s.avgRatio)) : ""}</div><div class="rtrend__n">${s.n3h ? "3 h after: avg " + fmtGluU(s.avg3h) + ", " + pctTxt(s.lowPct) + " low, " + pctTxt(s.highPct) + " high" : "no glucose data"}</div></div>`;
       const wd = wk.weekday.carbsPerDay, we = wk.weekend.carbsPerDay;
       cards.push(insCard("Weekdays vs weekends", "", `<div class="ins-cols">${col("Weekdays", wk.weekday)}${col("Weekends", wk.weekend)}</div>`,
         wd == null || we == null ? "" : Math.abs(we - wd) < 10 ? `You eat about the same carbs on weekdays and weekends, <b>${Math.round(wd)} g</b> a day.` : `You eat <b>${Math.round(Math.abs(we - wd))} g ${we > wd ? "more" : "less"}</b> carbs a day at weekends.`));
     }
     if (wk.activity.length && wk.everyday.n) {
-      const ar = r => `<li><span class="ins-li__name">${escapeHtml(r.label)}</span><span class="ins-li__val">${ratioText(round1(r.avgRatio))}</span><span class="rtrend__n">${r.n} meals${r.found ? ` (${r.found} followed by a workout)` : ""}${r.n3h ? ` · 3 h after avg ${fmtGluU(r.avg3h)}, ${pctTxt(r.lowPct)} low` : ""}</span></li>`;
+      const ar = r => `<li><span class="ins-li__name">${escapeHtml(r.label)}</span><span class="ins-li__val">${ratioText(round1(r.avgRatio))}</span><span class="rtrend__n">${r.n} meals${r.found ? ` (${r.found} followed by a workout)` : ""}${r.n3h ? `, 3 h after avg ${fmtGluU(r.avg3h)}, ${pctTxt(r.lowPct)} low` : ""}</span></li>`;
       cards.push(insCard("Activity ratios vs everyday", "How meals logged with an activity ratio, or followed by a workout, compare with ones at your everyday time-of-day ratios.",
-        `<ul class="ins-list ins-list--plain"><li><span class="ins-li__name">Everyday</span><span class="ins-li__val">${ratioText(round1(wk.everyday.avgRatio))}</span><span class="rtrend__n">${wk.everyday.n} meals${wk.everyday.n3h ? ` · 3 h after avg ${fmtGluU(wk.everyday.avg3h)}, ${pctTxt(wk.everyday.lowPct)} low` : ""}</span></li>${wk.activity.map(ar).join("")}</ul>`,
+        `<ul class="ins-list ins-list--plain"><li><span class="ins-li__name">Everyday</span><span class="ins-li__val">${ratioText(round1(wk.everyday.avgRatio))}</span><span class="rtrend__n">${wk.everyday.n} meals${wk.everyday.n3h ? `, 3 h after avg ${fmtGluU(wk.everyday.avg3h)}, ${pctTxt(wk.everyday.lowPct)} low` : ""}</span></li>${wk.activity.map(ar).join("")}</ul>`,
         `${escapeHtml(wk.activity[0].label)} meals average <b>${ratioText(round1(wk.activity[0].avgRatio))}</b>, everyday meals ${ratioText(round1(wk.everyday.avgRatio))}.`));
     }
 
@@ -9105,8 +9112,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (acts.length) {
       const sign = v => signedChange(v, fmtGlu);   // never "−0" (2.61.2)
       const row = a => {
-        const ints = a.byIntensity.length > 1 ? `<span class="rtrend__n">${a.byIntensity.map(b => `${escapeHtml(intensityLabel(b.intensity))} ${sign(b.avgChange)} (${b.n})`).join(" · ")}</span>` : "";
-        return `<li><span class="ins-li__name">${escapeHtml(a.label)}</span><span class="ins-li__val">${sign(a.avgChange)} ${gluUnit()}</span><span class="rtrend__n">${a.n} time${a.n === 1 ? "" : "s"} · about ${escapeHtml(formatMinutes(a.avgMinutes))} · started at ${fmtGluU(a.avgStart)}</span><span class="rtrend__n">lowest in the ${ACTIVITY_AFTER_HOURS} h after: ${fmtGluU(a.avgLowest)} on average${a.lows ? ` · ${a.lows} went below ${fmtGluU(70)}` : ""}</span>${ints}</li>`;
+        const ints = a.byIntensity.length > 1 ? `<span class="rtrend__n">${a.byIntensity.map(b => `${escapeHtml(intensityLabel(b.intensity))} ${sign(b.avgChange)} (${b.n})`).join(", ")}</span>` : "";
+        return `<li><span class="ins-li__name">${escapeHtml(a.label)}</span><span class="ins-li__val">${sign(a.avgChange)} ${gluUnit()}</span><span class="rtrend__n">${a.n} time${a.n === 1 ? "" : "s"}, about ${escapeHtml(formatMinutes(a.avgMinutes))}, started at ${fmtGluU(a.avgStart)}</span><span class="rtrend__n">lowest in the ${ACTIVITY_AFTER_HOURS} h after: ${fmtGluU(a.avgLowest)} on average${a.lows ? `, ${a.lows} went below ${fmtGluU(70)}` : ""}</span>${ints}</li>`;
       };
       cards.push(insCard("Activity and glucose", `The change from the start to the end of each logged activity, and the lowest reading up to ${ACTIVITY_AFTER_HOURS} hours after.`,
         `<ul class="ins-list ins-list--plain">${acts.map(row).join("")}</ul>`,
@@ -9117,10 +9124,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const days = lastInsights.days || 14;
     const summ = activitySummary(state.history, readings, { days });
     if (summ.sessions) {
-      const dayCol = (t, s) => `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">${pctTxt(s.tir)}</div><div class="rtrend__n">in range · ${s.days} day${s.days === 1 ? "" : "s"}</div><div class="rtrend__n">${s.readings ? `${pctTxt(s.lowPct)} low · avg ${fmtGluU(s.avg)}` : "not enough readings"}</div><div class="rtrend__n">${s.nights ? `night after: ${s.lowNights} of ${s.nights} went low · lowest avg ${fmtGluU(s.avgNightLowest)}` : "no nights with readings yet"}</div></div>`;
+      const dayCol = (t, s) => `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">${pctTxt(s.tir)}</div><div class="rtrend__n">in range, ${s.days} day${s.days === 1 ? "" : "s"}</div><div class="rtrend__n">${s.readings ? `${pctTxt(s.lowPct)} low, avg ${fmtGluU(s.avg)}` : "not enough readings"}</div><div class="rtrend__n">${s.nights ? `night after: ${s.lowNights} of ${s.nights} went low, lowest avg ${fmtGluU(s.avgNightLowest)}` : "no nights with readings yet"}</div></div>`;
       const types = summ.byType.map(t => `<li><span class="ins-li__name">${escapeHtml(t.label)}</span><span class="ins-li__val">${escapeHtml(formatMinutes(t.minutes))}</span><span class="rtrend__n">${t.n} time${t.n === 1 ? "" : "s"}</span></li>`).join("");
       cards.push(insCard("Activity summary", `Logged activity in the last ${days} days, and glucose on days with activity compared with days without.`,
-        `<div class="ins-cols"><div class="ins-col"><div class="ins-col__title">A week</div><div class="ins-col__num">${Math.round(summ.minutesPerWeek)}<span class="ins-col__unit"> min</span></div><div class="rtrend__n">${summ.sessions} session${summ.sessions === 1 ? "" : "s"} · ${escapeHtml(formatMinutes(summ.totalMinutes))} in all</div></div><div class="ins-col"><div class="ins-col__title">Active days</div><div class="ins-col__num">${summ.activeDays}<span class="ins-col__unit"> of ${summ.days}</span></div><div class="rtrend__n">typical session ${escapeHtml(formatMinutes(summ.medianMinutes || 0))}</div></div></div>` +
+        `<div class="ins-cols"><div class="ins-col"><div class="ins-col__title">A week</div><div class="ins-col__num">${Math.round(summ.minutesPerWeek)}<span class="ins-col__unit"> min</span></div><div class="rtrend__n">${summ.sessions} session${summ.sessions === 1 ? "" : "s"}, ${escapeHtml(formatMinutes(summ.totalMinutes))} in all</div></div><div class="ins-col"><div class="ins-col__title">Active days</div><div class="ins-col__num">${summ.activeDays}<span class="ins-col__unit"> of ${summ.days}</span></div><div class="rtrend__n">typical session ${escapeHtml(formatMinutes(summ.medianMinutes || 0))}</div></div></div>` +
         `<ul class="ins-list ins-list--plain">${types}</ul>` +
         (summ.restDayStats.days ? `<div class="ins-cols">${dayCol("Active days", summ.activeDayStats)}${dayCol("Rest days", summ.restDayStats)}</div>` : "") +
         `<p class="trend-caption trend-caption--tight">Exercise can lower glucose into the night, so the night after each day is shown too (00:00–06:00).</p>`,
@@ -9130,7 +9137,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (actsInPeriod.length) {
       const bf = breakfastByActivity(entries.concat(actsInPeriod), readings);
       if (bf.active.n || bf.quiet.n) {
-        const col = (t, s) => s.n ? `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">${fmtGlu(s.avg3h)}<span class="ins-col__unit"> ${gluUnit()}</span></div><div class="rtrend__n">avg 3 h after · ${s.n} breakfast${s.n === 1 ? "" : "s"}</div><div class="rtrend__n">rise ${s.avgRise == null ? "—" : (s.avgRise >= 0 ? "+" : "−") + fmtGluU(Math.abs(s.avgRise))} · lowest ${fmtGluU(s.avgLowest)}</div><div class="rtrend__n">${s.lows} went below ${fmtGluU(70)}</div><div class="rtrend__n">${s.avgRatio ? `ratio ${ratioText(round1(s.avgRatio))}${s.ratioLabels.length ? " (" + s.ratioLabels.map(escapeHtml).join(", ") + ")" : ""} · ` : ""}${Math.round(s.avgCarbs || 0)} g carbs · ${round1(s.avgDose || 0)} u</div></div>`
+        const col = (t, s) => s.n ? `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">${fmtGlu(s.avg3h)}<span class="ins-col__unit"> ${gluUnit()}</span></div><div class="rtrend__n">avg 3 h after, ${s.n} breakfast${s.n === 1 ? "" : "s"}</div><div class="rtrend__n">rise ${s.avgRise == null ? "—" : (s.avgRise >= 0 ? "+" : "−") + fmtGluU(Math.abs(s.avgRise))}, lowest ${fmtGluU(s.avgLowest)}</div><div class="rtrend__n">${s.lows} went below ${fmtGluU(70)}</div><div class="rtrend__n">${s.avgRatio ? `ratio ${ratioText(round1(s.avgRatio))}${s.ratioLabels.length ? " (" + s.ratioLabels.map(escapeHtml).join(", ") + ")" : ""}, ` : ""}${Math.round(s.avgCarbs || 0)} g carbs, ${round1(s.avgDose || 0)} u</div></div>`
           : `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">—</div><div class="rtrend__n">none in this period yet</div></div>`;
         cards.push(insCard("Breakfast: active vs quiet mornings", `Breakfast is the first meal with insulin from ${String(bf.fromHour).padStart(2, "0")}:00 to ${bf.toHour}:00. Active means a logged activity from ${NEAR_BEFORE_HOURS}\u00a0h before to ${NEAR_AFTER_HOURS}\u00a0h after it.`,
           `<div class="ins-cols">${col("Active mornings", bf.active)}${col("Quiet mornings", bf.quiet)}</div>` +
@@ -9961,23 +9968,23 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   function dosingSummaries() {
     const st = state.settings, u = unitLabel();
     const n = (st.timeRatios || []).length;
-    const out = { meal: { text: `${n} meal ${n === 1 ? "ratio" : "ratios"} · 1u lowers ${st.isf} ${u} · target ${st.target} ${u}` } };
+    const out = { meal: { text: `${n} meal ${n === 1 ? "ratio" : "ratios"}, 1u lowers ${st.isf} ${u}, target ${st.target} ${u}` } };
     const p = basalPlan(st.basalPlan), b = basalBaseline(st.basalBaseline);
     const usual = planSlots(p).map(sl => b[sl]).filter(v => v != null);
-    out.basal = { text: p.insulin ? `${planName(p)}, ${p.perDay === 1 ? "once" : "twice"} a day${usual.length ? ` · usual ${usual.map(v => `${v}u`).join(" + ")}` : ""}` : "Which insulin: not set yet" };
+    out.basal = { text: p.insulin ? `${planName(p)}, ${p.perDay === 1 ? "once" : "twice"} a day${usual.length ? `, usual ${usual.map(v => `${v}u`).join(" + ")}` : ""}` : "Which insulin: not set yet" };
     const pens = ["bolus", "basal"].map(k => ({ k, s: penStatusFor(k) }));
     const tracked = pens.filter(x => x.s.tracking);
-    out.pens = { text: tracked.length ? pens.map(x => `${x.k === "bolus" ? "Bolus" : "Basal"} ${x.s.tracking ? leftText(x.s) : "off"}`).join(" · ") : "Not tracked", warn: tracked.some(x => x.s.reason) };
+    out.pens = { text: tracked.length ? pens.map(x => `${x.k === "bolus" ? "Bolus" : "Basal"} ${x.s.tracking ? leftText(x.s) : "off"}`).join(", ") : "Not tracked", warn: tracked.some(x => x.s.reason) };
     const r = supRule();
     if (!r.enabled) out.supplies = { text: "Not tracked" };
     else {
       const sp = supStock().byPlace[r.active];
       const spare = sp ? sp.bolusPen.left + sp.basalPen.left : 0;
       const stashSum = supStashPlan().plan;   // 2.101.0
-      out.supplies = { text: `${r.holiday ? "On holiday: travel kit" : `In ${placeName(r, r.active)}`}${sp && sp.needles.stocked ? ` · ${supCount("needles", sp.needles.left)}` : ""} ${sp && (sp.bolusPen.stocked || sp.basalPen.stocked) ? ` · ${spare} spare ${spare === 1 ? "pen" : "pens"}` : ""}${sp && sp.sensors.stocked ? ` · ${supCount("sensors", sp.sensors.left)}` : ""}${stashSum.next ? stashSum.due.length ? " · time to ask for more" : ` · ask for more by ${stashDay(stashSum.next)}` : ""}`, warn: stashSum.due.length > 0 || supplyAlertsNow().some(a => a.level === "bad" || a.key.startsWith("needles")) };
+      out.supplies = { text: `${r.holiday ? "On holiday: travel kit" : `In ${placeName(r, r.active)}`}${sp && sp.needles.stocked ? `, ${supCount("needles", sp.needles.left)}` : ""} ${sp && (sp.bolusPen.stocked || sp.basalPen.stocked) ? `, ${spare} spare ${spare === 1 ? "pen" : "pens"}` : ""}${sp && sp.sensors.stocked ? `, ${supCount("sensors", sp.sensors.left)}` : ""}${stashSum.next ? stashSum.due.length ? ", time to ask for more" : `, ask for more by ${stashDay(stashSum.next)}` : ""}`, warn: stashSum.due.length > 0 || supplyAlertsNow().some(a => a.level === "bad" || a.key.startsWith("needles")) };
     }
     const sn = sensorStatus(st.sensor);   // 2.95.0
-    out.sensor = sn.tracking ? { text: `${sensorTypeName(sn.rule.type).replace(/^FreeStyle /, "")} · ${sensorLeftText(sn)}`, warn: !!(sn.soon || sn.inGrace || sn.ended) } : { text: "Not tracked" };
+    out.sensor = sn.tracking ? { text: `${sensorTypeName(sn.rule.type).replace(/^FreeStyle /, "")}, ${sensorLeftText(sn)}`, warn: !!(sn.soon || sn.inGrace || sn.ended) } : { text: "Not tracked" };
     const hrs = Number(st.checkAfterHours) || 0;
     out.reminders = { text: hrs > 0 ? `Glucose check ${hrs} ${hrs === 1 ? "hour" : "hours"} after meals` : "Glucose check off" };
     return out;
@@ -10236,8 +10243,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     box.innerHTML = list.map(b => `
       <div class="backup-row">
         <div class="backup-row__main">
-          <p class="backup-row__title">${escapeHtml(new Date(b.ts).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} · ${escapeHtml(reasonText[b.reason] || b.reason)}</p>
-          <p class="backup-row__sub">${b.meals} meals · ${b.foods} foods${b.encrypted ? " · encrypted" : ""}</p>
+          <p class="backup-row__title">${escapeHtml(new Date(b.ts).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}, ${escapeHtml(reasonText[b.reason] || b.reason)}</p>
+          <p class="backup-row__sub">${b.meals} meals, ${b.foods} foods${b.encrypted ? ", encrypted" : ""}</p>
         </div>
         <button type="button" data-restore="${b.ts}">Restore</button>
       </div>`).join("");
@@ -10371,7 +10378,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     } else if (cloudSyncPending) {
       rows.push(statusRow("Cloud sync", "warn", `Offline — changes saved on this device, will sync automatically.`));
     } else {
-      rows.push(statusRow("Cloud sync", "ok", `Signed in as ${escapeHtml(currentUser.email || "")}${cloudLoadStatus.at ? " · checked " + timeAgo(cloudLoadStatus.at) : ""}<br>Account ID: ${escapeHtml(currentUser.id || "unknown")}<br>${entryCountText(state.history)} loaded · ${state.library.length} food${state.library.length === 1 ? "" : "s"} in library`));
+      rows.push(statusRow("Cloud sync", "ok", `Signed in as ${escapeHtml(currentUser.email || "")}${cloudLoadStatus.at ? ", checked " + timeAgo(cloudLoadStatus.at) : ""}<br>Account ID: ${escapeHtml(currentUser.id || "unknown")}<br>${entryCountText(state.history)} loaded, ${state.library.length} food${state.library.length === 1 ? "" : "s"} in library`));
     }
 
     // Nightscout -- read and write tracked separately, reflecting the most
@@ -10385,29 +10392,29 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         rows.push(statusRow("Nightscout read", "off", `Not checked yet — use "Fetch from Nightscout" on the Calculator, or Test Connection below.`));
       } else if (nightscoutReadStatus.ok) {
         const via = nightscoutReadStatus.via === "proxy" ? "via Supabase proxy" : "via direct request";
-        rows.push(statusRow("Nightscout read", "ok", `Working ${via} · checked ${timeAgo(nightscoutReadStatus.at)}`));
+        rows.push(statusRow("Nightscout read", "ok", `Working ${via}, checked ${timeAgo(nightscoutReadStatus.at)}`));
       } else {
-        rows.push(statusRow("Nightscout read", "error", `${escapeHtml(nightscoutReadStatus.message)} · checked ${timeAgo(nightscoutReadStatus.at)}`));
+        rows.push(statusRow("Nightscout read", "error", `${escapeHtml(nightscoutReadStatus.message)}, checked ${timeAgo(nightscoutReadStatus.at)}`));
       }
 
       const queueLen = nsOutbox.count();
       if (!nightscoutWriteStatus.at) {
         rows.push(statusRow("Nightscout write", "off", "Not checked yet — log a meal, or use Test Connection below."));
       } else if (queueLen > 0) {
-        rows.push(statusRow("Nightscout write", "warn", `${queueLen} entr${queueLen === 1 ? "y" : "ies"} waiting to sync · last attempt ${timeAgo(nightscoutWriteStatus.at)}: ${escapeHtml(nightscoutWriteStatus.message)}`));
+        rows.push(statusRow("Nightscout write", "warn", `${queueLen} entr${queueLen === 1 ? "y" : "ies"} waiting to sync, last attempt ${timeAgo(nightscoutWriteStatus.at)}: ${escapeHtml(nightscoutWriteStatus.message)}`));
       } else if (nightscoutWriteStatus.ok) {
         const via = nightscoutWriteStatus.via === "proxy" ? "via Supabase proxy" : "via direct request";
-        rows.push(statusRow("Nightscout write", "ok", `Working ${via} · last synced ${timeAgo(nightscoutWriteStatus.at)}`));
+        rows.push(statusRow("Nightscout write", "ok", `Working ${via}, last synced ${timeAgo(nightscoutWriteStatus.at)}`));
       } else {
-        rows.push(statusRow("Nightscout write", "error", `${escapeHtml(nightscoutWriteStatus.message)} · checked ${timeAgo(nightscoutWriteStatus.at)}`));
+        rows.push(statusRow("Nightscout write", "error", `${escapeHtml(nightscoutWriteStatus.message)}, checked ${timeAgo(nightscoutWriteStatus.at)}`));
       }
     }
 
     // Apple Health workouts (Health Webhook)
     if (currentUser && healthImportStatus.setUp !== false && healthImportStatus.at) {
-      const last = healthImportStatus.lastAt ? ` · last added ${timeAgo(healthImportStatus.lastAt)}` : "";
+      const last = healthImportStatus.lastAt ? `, last added ${timeAgo(healthImportStatus.lastAt)}` : "";
       if (healthImportStatus.ok) rows.push(statusRow("Apple Health workouts", "ok", `Checked ${timeAgo(healthImportStatus.at)}${last}`));
-      else rows.push(statusRow("Apple Health workouts", "error", `${escapeHtml(healthImportStatus.message)} · checked ${timeAgo(healthImportStatus.at)}`));
+      else rows.push(statusRow("Apple Health workouts", "error", `${escapeHtml(healthImportStatus.message)}, checked ${timeAgo(healthImportStatus.at)}`));
     }
 
     // Offline app cache (service worker)
@@ -10909,7 +10916,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (days.length === 6) d = `not ${dayShort(WEEK_ORDER.find(n => !days.includes(n)))}`;
     else if (days.length) { const t = daysText(days); d = /^(Weekdays|Weekends)$/.test(t) ? t.toLowerCase() : t; }
     const nwn = ms.length ? notWithNames(x) : [];   // 2.118.0: visible without opening the extra
-    return `${meals} \u00b7 ${d}${nwn.length ? ` \u00b7 not with ${nwn[0]}${nwn.length > 1 ? ` +${nwn.length - 1}` : ""}` : ""}`;
+    return `${meals}, ${d}${nwn.length ? `, not with ${nwn[0]}${nwn.length > 1 ? ` +${nwn.length - 1}` : ""}` : ""}`;
   }
   function setExtraOpen(row, open) {
     const id = row.dataset.xid, edit = row.querySelector(".cal-extra__edit"), btn = row.querySelector("[data-xtoggle]");
@@ -11729,7 +11736,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="rdial__tick${h % 6 ? "" : " rdial__tick--major"}"/>`;
     }
     const labels = [0, 6, 12, 18].map(h => { const [x, y] = pt(h * 60, R - W / 2 - 11); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" class="rdial__hour">${String(h).padStart(2, "0")}</text>`; }).join("");
-    const arcs = segs.map(sg => `<g class="rdial__seg${cur && sg.r === cur ? " is-now" : ""}" stroke="${escapeAttr(sg.r.color)}"><title>${escapeHtml(`${sg.r.name} · ${ratioText(sg.r.ratio)} · ${hhmm(sg.start)}–${hhmm(sg.end)}`)}</title>${arc(sg.start, sg.end)}</g>`).join("");
+    const arcs = segs.map(sg => `<g class="rdial__seg${cur && sg.r === cur ? " is-now" : ""}" stroke="${escapeAttr(sg.r.color)}"><title>${escapeHtml(`${sg.r.name}, ${ratioText(sg.r.ratio)}, ${hhmm(sg.start)}–${hhmm(sg.end)}`)}</title>${arc(sg.start, sg.end)}</g>`).join("");
     let hand = "";
     if (onToday) {
       const [hx, hy] = pt(nowMin, R + W / 2 + 2), [ix, iy] = pt(nowMin, R - W / 2 - 2);
@@ -11800,7 +11807,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
           <span class="ratio-row__icon" aria-hidden="true">${ratioTimeIcon(r.start)}${r === inUse ? `<span class="ratio-row__now">Now</span>` : ""}</span>
           <span class="ratio-row__text">
             <span class="ratio-row__name">${escapeHtml(r.name)}</span>
-            <span class="ratio-row__time">${r.start} – ${r.end}${daysLabel(r) ? ` · ${daysLabel(r)}` : ""}</span>
+            <span class="ratio-row__time">${r.start} – ${r.end}${daysLabel(r) ? `, ${daysLabel(r)}` : ""}</span>
           </span>
           <span class="ratio-row__value">${ratioText(r.ratio)}</span>
           <svg class="ratio-row__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -11880,7 +11887,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const top = [...el("time-ratio-list").querySelectorAll("[data-toggle]")].find(x => x.dataset.toggle === r.id);
     if (!top) return;
     top.querySelector(".ratio-row__name").textContent = r.name;
-    top.querySelector(".ratio-row__time").textContent = `${r.start} – ${r.end}${daysLabel(r) ? ` · ${daysLabel(r)}` : ""}`;
+    top.querySelector(".ratio-row__time").textContent = `${r.start} – ${r.end}${daysLabel(r) ? `, ${daysLabel(r)}` : ""}`;
     top.querySelector(".ratio-row__value").textContent = ratioText(r.ratio);
     const ic = top.querySelector(".ratio-row__icon"), svg = ic.querySelector("svg");   // 2.100.0: the icon follows the start time
     if (svg) svg.outerHTML = ratioTimeIcon(r.start);
@@ -12115,7 +12122,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const done = fillMissingFoodDetails(state.library);
     saveState(); renderLibrary(); renderSettings(); renderActivePanel();
     const left = stillBlank(state.library).filter(x => x.missing.includes("gi") && (state.library.find(f => f.id === x.id).carbs || 0) >= 5).length;
-    showUndoToast(`Filled ${done.changes.length} blanks${left ? ` · ${left} foods still need a GI` : ""}`, () => {
+    showUndoToast(`Filled ${done.changes.length} blanks${left ? `, ${left} foods still need a GI` : ""}`, () => {
       state.library = before; saveState(); renderLibrary(); renderSettings(); renderActivePanel();
     }, { ms: 12000 });
   });

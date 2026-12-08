@@ -5,6 +5,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.123.0",
+    date: "2026-12-08",
+    summary: "Short gaps in glucose readings are joined by a faint dotted line, and a second tidy-up brings the rest of the app in line with the new look.",
+    changes: [
+      "Glucose charts (Day view, the Calculator's last hours, the glucose graph): when readings stop for 15 to 30 minutes, a faint dotted line joins them, so the day doesn't look broken while it's still clear nothing was read there. Longer gaps stay empty. The Day view legend explains the dotted line when there is one",
+      "Every dashed button (Add Time Range, Add Activity, + Add an item, Set a passphrase and the rest) is now a soft blue button, as in Settings > Data",
+      "Delete Account & All Data is red text on a soft red, as iOS Settings shows actions that delete things, instead of a big solid red bar",
+      "Settings: single number and choice settings (correction factor, target, safety cap, insulin timing, units, rounding, everyday moving) sit on one line, the name on the left and the value on the right, like iOS Settings",
+      "No more \" · \" strings across the app (Day view tiles and list, supplies, pens, sensors, basal, calories, Trends readouts, Dosing summaries, backups, sync status): facts are joined with commas. Snack rows say Morning snack, Afternoon snack, Evening snack; the ratio card offers \"Halfway to 1u:12g\""
+    ]
+  },
+  {
     version: "2.122.1",
     date: "2026-12-08",
     summary: "Edit meal: the logged date and time sit in the middle of their row on iPhone, level with \"Logged\".",

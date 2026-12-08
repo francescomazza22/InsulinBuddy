@@ -38,5 +38,5 @@ export function sideSummary(events, hours = SIDE_HOURS) {
   const parts = [];
   if (carbs > 0) parts.push(`${carbs} g carbs`);
   if (units > 0) parts.push(`${units} u insulin`);
-  return `${parts.join(" · ")} in the last ${hours} hours`;
+  return `${parts.join(", ")} in the last ${hours} hours`;
 }

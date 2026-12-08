@@ -62,7 +62,7 @@ t.section("AN OPENED ACTIVITY ROW shows its own glucose");
 await dev.click('[data-seg="log"]'); await sleep(400);
 await dev.eval(`document.querySelector(".history-entry--activity .history-entry__main").click()`); await sleep(1500);
 const line = await dev.eval(`(document.querySelector(".history-entry--activity .activity-detail--glu") || {}).textContent || ""`);
-t.check("it reads start → end, the change and the lowest after", new RegExp(mm ? "Glucose 8\\.3 → 3\\.3 mmol/L during \\(−5\\) · lowest 3\\.3 mmol/L up to 6 h after \\(low\\)" : "Glucose 150 → 60 mg/dL during \\(−90\\) · lowest 60 mg/dL up to 6 h after \\(low\\)").test(line), line);
+t.check("it reads start → end, the change and the lowest after", new RegExp(mm ? "Glucose 8\\.3 → 3\\.3 mmol/L during \\(−5\\), lowest 3\\.3 mmol/L up to 6 h after \\(low\\)" : "Glucose 150 → 60 mg/dL during \\(−90\\), lowest 60 mg/dL up to 6 h after \\(low\\)").test(line), line);
 if (SHOTS) await dev.shot(`${SHOTS}/activity-row-open-${units}-${W}${dark ? "-dark" : ""}.png`);
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0 && dev.errors.length === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close(); await app.close();

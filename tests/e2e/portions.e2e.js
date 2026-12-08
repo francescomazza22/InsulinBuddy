@@ -92,7 +92,7 @@ t.check("the log stores ordinary grams and carbs (200 g, 40 g carbs), so trends,
 t.check("and remembers it was 2 slices", e.items[0].portion === "2 slices");
 t.check("the logged dose is 4 units (40 g at 1:10)", e.mealDose === 4, String(e.mealDose));
 await pick("Banana Bread");
-t.check("next time, 'Last time you had this' shows 2 slices", /2 slices · 200 g/.test(await dev.eval(`(document.getElementById("cc-pick-extra") || {}).textContent || ""`)));
+t.check("next time, 'Last time you had this' shows 2 slices", /2 slices, 200 g/.test(await dev.eval(`(document.getElementById("cc-pick-extra") || {}).textContent || ""`)));
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close(); await app.close();
 process.exit(t.summary() ? 0 : 1);

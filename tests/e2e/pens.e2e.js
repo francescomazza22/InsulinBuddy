@@ -74,7 +74,7 @@ t.check("a dose bigger than what's left warns", /less than this dose\.$/.test(aw
 await dev.eval(`(() => { const i = document.getElementById("basal-units"); i.value = "14"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(100);
 await dev.click("#basal-save"); await sleep(600);
 const toast = await dev.text("#undo-toast-message");
-t.check("toast after logging says the pen is low (6u left)", /Basal 14u logged · pen low: 6u left/.test(toast), toast);
+t.check("toast after logging says the pen is low (6u left)", /Basal 14u logged, pen low: 6u left/.test(toast), toast);
 
 t.section("CALCULATOR NOTICE");
 await dev.tab("calculator"); await sleep(300);

@@ -27,7 +27,7 @@ if (SHOTS) await dev.shot(`${SHOTS}/sensor-notice-${sfx}.png`);
 
 t.section("SETTINGS");
 await goDosing();
-t.check("section summary", /^Libre 3s · 1[34] h left$/.test(await dev.text("#dose-sum-sensor")), await dev.text("#dose-sum-sensor"));
+t.check("section summary", /^Libre 3s, 1[34] h left$/.test(await dev.text("#dose-sum-sensor")), await dev.text("#dose-sum-sensor"));
 t.check("status and detail", /^1[34] h left\.$/.test(await dev.text("#sensor-status")) && /FreeStyle Libre 3s, day 15 of 15\. Ends /.test(await dev.text("#sensor-detail")), (await dev.text("#sensor-status")) + " | " + (await dev.text("#sensor-detail")));
 await sleep(1200);
 const arc = await dev.eval(`(() => { const a = document.querySelector("#sensor-dial .sensor-svg__arc"); return [Number(a.dataset.c), parseFloat(a.style.strokeDashoffset)]; })()`);
@@ -39,10 +39,10 @@ if (SHOTS) await dev.shot(`${SHOTS}/sensor-settings-${sfx}.png`);
 
 t.section("NEW SENSOR: from the box expiring first");
 await dev.click("#sensor-new"); await sleep(400);
-t.check("sheet lists both boxes, the earlier one first", /Use first[\s\S]*2 sensors left in this box · London[\s\S]*1 sensor left in this box · London[\s\S]*Not from my supplies/.test(await dev.text(".supply-picks")), await dev.text(".supply-picks"));
+t.check("sheet lists both boxes, the earlier one first", /Use first[\s\S]*2 sensors left in this box, London[\s\S]*1 sensor left in this box, London[\s\S]*Not from my supplies/.test(await dev.text(".supply-picks")), await dev.text(".supply-picks"));
 if (SHOTS) await dev.shot(`${SHOTS}/sensor-sheet-${sfx}.png`);
 await dev.click("#supsens-save"); await sleep(400);
-t.check("toast: ends in 15 days, 1 left in that box", /New sensor started: ends .* · 1 left in that box/.test(await dev.text("#undo-toast-message")), await dev.text("#undo-toast-message"));
+t.check("toast: ends in 15 days, 1 left in that box", /New sensor started: ends .*, 1 left in that box/.test(await dev.text("#undo-toast-message")), await dev.text("#undo-toast-message"));
 let st = await saved();
 t.check("sensor restarted now", Math.abs(st.sensor.startedAt - Date.now()) < 120000);
 t.check("status: 15 days left", /^15 days left\.$|^14 days 23 h left\.$/.test(await dev.text("#sensor-status")), await dev.text("#sensor-status"));
@@ -65,7 +65,7 @@ t.check("Other, 16 days: 1 day 14 h left", (await saved()).sensor.wearDays === 1
 
 t.section("SUPPLIES: sensors as boxes");
 await dev.click('[data-supply-place="london"]'); await sleep(500);
-t.check("a Sensors group with one disc per sensor", /Sensors\s*3 sensors · 2 boxes/.test(await dev.text("#supplace-lots")) && (await dev.eval(`document.querySelectorAll(".lot-tone--sensors .sensor-glyph.is-full").length`)) === 3, await dev.text("#supplace-lots"));
+t.check("a Sensors group with one disc per sensor", /Sensors\s*3 sensors, 2 boxes/.test(await dev.text("#supplace-lots")) && (await dev.eval(`document.querySelectorAll(".lot-tone--sensors .sensor-glyph.is-full").length`)) === 3, await dev.text("#supplace-lots"));
 if (SHOTS) await dev.shot(`${SHOTS}/sensor-boxes-${sfx}.png`);
 await dev.click("#supplace-close"); await sleep(300);
 await dev.click("#supply-holiday-btn"); await sleep(400);
@@ -83,14 +83,14 @@ await dev.click("#supbox-save"); await sleep(400);
 t.check("toast names the type", /Added 2 Libre 2s sensors in London/.test(await dev.text("#undo-toast-message")), await dev.text("#undo-toast-message"));
 t.check("London lists Libre 2 apart from the untyped ones", /Libre 2s sensors\s*2 spare/.test(await dev.text('[data-supply-place="london"]')) && /Sensors\s*3 spare/.test(await dev.text('[data-supply-place="london"]')), await dev.text('[data-supply-place="london"]'));
 await dev.click("#sensor-new"); await sleep(400);
-t.check("wearing Libre 3: the Libre 2 box is offered only as a backup, not picked", /Backup: another sensor[\s\S]*2 Libre 2s sensors left in this box · London · backup/.test(await dev.text(".supply-picks")) && !(await dev.eval(`/Libre 2/.test(document.querySelector(".supply-pick.is-active").textContent)`)), await dev.text(".supply-picks"));
+t.check("wearing Libre 3: the Libre 2 box is offered only as a backup, not picked", /Backup: another sensor[\s\S]*2 Libre 2s sensors left in this box, London, backup/.test(await dev.text(".supply-picks")) && !(await dev.eval(`/Libre 2/.test(document.querySelector(".supply-pick.is-active").textContent)`)), await dev.text(".supply-picks"));
 t.check("London marks the Libre 2 as backup", /Libre 2s sensors\s*2 spare\s*backup/.test(await dev.text('[data-supply-place="london"]')), await dev.text('[data-supply-place="london"]'));
 const l2 = await dev.eval(`[...document.querySelectorAll("[data-pen-lot]")].find(b => /Libre 2/.test(b.textContent)).dataset.penLot`);
 await dev.click(`[data-pen-lot="${l2}"]`); await dev.click("#supsens-save"); await sleep(400);
 t.check("picking the backup makes the new sensor a Libre 2", (await saved()).sensor.type === "libre2" && /FreeStyle Libre 2s, day 1 of 15/.test(await dev.text("#sensor-detail")), await dev.text("#sensor-detail"));
 t.check("taken from the Libre 2 box", /Libre 2s sensors\s*1 spare/.test(await dev.text('[data-supply-place="london"]')), await dev.text('[data-supply-place="london"]'));
 await dev.click('[data-supply-place="london"]'); await sleep(500);
-t.check("boxes sheet: the Libre 2s in its own colour (now the one worn), the untyped ones apart", /Libre 2s sensors\s*1 sensor · 1 box/.test(await dev.text("#supplace-lots")) && (await dev.eval(`document.querySelectorAll(".shelf.lot-tone--sensors").length`)) === 2, await dev.text("#supplace-lots"));
+t.check("boxes sheet: the Libre 2s in its own colour (now the one worn), the untyped ones apart", /Libre 2s sensors\s*1 sensor, 1 box/.test(await dev.text("#supplace-lots")) && (await dev.eval(`document.querySelectorAll(".shelf.lot-tone--sensors").length`)) === 2, await dev.text("#supplace-lots"));
 if (SHOTS) await dev.shot(`${SHOTS}/sensor-types-${sfx}.png`);
 await dev.click("#supplace-close"); await sleep(300);
 

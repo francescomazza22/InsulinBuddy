@@ -84,7 +84,7 @@ await setField("#cal-weight", "75");
 t.section("COMPACT DAILY EXTRAS (2.80.2)");
 const sumOf = id => dev.eval(`(() => { const r = document.querySelector('#cal-extras [data-xid="${id}"]'); const b = r.querySelector("[data-xtoggle]"); return { name: r.querySelector(".cal-extra__sum-name").textContent, amt: r.querySelector(".cal-extra__sum-amt").textContent, when: r.querySelector(".cal-extra__sum-when").textContent, kcal: r.querySelector(".cal-extra__kcal").textContent, open: b.getAttribute("aria-expanded"), editHidden: r.querySelector(".cal-extra__edit").hidden, h: Math.round(r.getBoundingClientRect().height) }; })()`);
 let so = await sumOf("olive-oil");
-t.check("each extra starts as one closed summary line: name, amount, when, kcal", so.name === "Olive oil" && so.amt === "2 tbsp" && so.when === "Any meal \u00b7 every day" && so.kcal === "238 kcal" && so.open === "false" && so.editHidden && so.h > 0 && so.h <= 72, JSON.stringify(so));
+t.check("each extra starts as one closed summary line: name, amount, when, kcal", so.name === "Olive oil" && so.amt === "2 tbsp" && so.when === "Any meal, every day" && so.kcal === "238 kcal" && so.open === "false" && so.editHidden && so.h > 0 && so.h <= 72, JSON.stringify(so));
 const toggleX = id => dev.eval(`document.querySelector('#cal-extras [data-xid="${id}"] [data-xtoggle]').click()`);
 await toggleX("olive-oil"); await sleep(150);
 so = await sumOf("olive-oil");
@@ -240,7 +240,7 @@ t.check("tapping the bar, then Change today's extras, opens today's extras at th
 const tapDx = (id, d) => dev.eval(`document.querySelector('.day-extras-sheet [data-xid="${id}"] [data-dx="${d}"]').click()`);
 await tapDx("flat-white", 1); await tapDx("flat-white", 1); await sleep(250);
 dx = await dxs(); k = await kbar();
-t.check("two more flat whites: 3 today, saved for today only, the total says the usual", dx.rows[1].n === "3" && dx.rows[1].changed && /3 cups · 330 kcal · usual 1/.test(dx.rows[1].sub) &&
+t.check("two more flat whites: 3 today, saved for today only, the total says the usual", dx.rows[1].n === "3" && dx.rows[1].changed && /3 cups, 330 kcal, usual 1/.test(dx.rows[1].sub) &&
   dx.total === "Today 568 kcal of extras (usual 348)" && dx.resetShown && JSON.stringify(await dayExtrasSaved()) === JSON.stringify({ [todayKey]: { "flat-white": 3 } }), JSON.stringify(dx));
 t.check("the bar behind follows at once: 2,178 - 568 extras - 778 food = 832 left", k.target === "832 left", JSON.stringify(k));
 await tapDx("olive-oil", -1); await tapDx("olive-oil", -1); await sleep(250);
@@ -277,7 +277,7 @@ await dev.click("#cal-day-extras-btn"); await sleep(500);
 const sh = () => dev.eval(`(() => { const s = document.querySelector(".day-extras-sheet"); if (!s) return { open: false }; return { open: true, title: s.querySelector("#dx-title").textContent, add: (s.querySelector("#dx-add") || {}).textContent, trends: !!s.querySelector("#dx-trends"),
   rows: [...s.querySelectorAll(".dx-row")].map(r => ({ id: r.dataset.xid, n: r.querySelector(".dx-step__count").textContent, sub: r.querySelector(".dx-row__sub").textContent, once: r.classList.contains("is-once") })), total: s.querySelector("#dx-total").textContent }; })()`);
 let ps = await sh();
-t.check("it opens that day's extras (not today's), with no link back to Trends", ps.open && /^Extras · /.test(ps.title) && ps.add === "+ Add something that day" && !ps.trends && ps.rows.map(r => r.n).join(",") === "2,1", JSON.stringify(ps));
+t.check("it opens that day's extras (not today's), with no link back to Trends", ps.open && /^Extras for /.test(ps.title) && ps.add === "+ Add something that day" && !ps.trends && ps.rows.map(r => r.n).join(",") === "2,1", JSON.stringify(ps));
 await dev.eval(`document.querySelector('.day-extras-sheet [data-xid="flat-white"] [data-dx="1"]').click()`); await sleep(200);
 t.check("a change is saved for that day only", JSON.stringify(((await saved()).dayExtras || {})) === JSON.stringify({ [ydayKey]: { "flat-white": 2 } }), JSON.stringify((await saved()).dayExtras));
 await dev.click("#dx-add"); await sleep(400);
@@ -289,7 +289,7 @@ t.check("the serving says it's for that day only", /^120 g = 107 kcal\. Added fo
 await dev.click("#xlib-add"); await sleep(400);
 ps = await sh();
 const once = ps.rows.find(r => r.once);
-t.check("Banana joins that day as a one-off: 1 × 120 g, 107 kcal, that day only", ps.open && once && once.n === "1" && once.sub === "1 × 120 g · 107 kcal · that day only" && /565 kcal of extras \(usual 348\)/.test(ps.total), JSON.stringify(ps));
+t.check("Banana joins that day as a one-off: 1 × 120 g, 107 kcal, that day only", ps.open && once && once.n === "1" && once.sub === "1 × 120 g, 107 kcal, that day only" && /565 kcal of extras \(usual 348\)/.test(ps.total), JSON.stringify(ps));
 const oo = (await saved()).dayOneOffs || {};
 t.check("stored for that day only, not in the usual list", Array.isArray(oo[ydayKey]) && oo[ydayKey].length === 1 && oo[ydayKey][0].name === "Banana" && (await saved()).extras.every(x => x.name !== "Banana"), JSON.stringify(oo));
 if (SHOTS) await dev.shot(`${SHOTS}/day-extras-past-${W}${dark ? "-dark" : ""}.png`);
@@ -342,7 +342,7 @@ k = await kbar();
 t.check("not that meal's day: mozzarella doesn't count (today 600 kcal, 1,230 left)", k.today === "Today 600 kcal" && k.target === "1,230 left", JSON.stringify(k));
 await dev.click("#cc-day-kcal"); await sleep(400); await dev.click("#dc-extras"); await sleep(400);
 let mrow = await dev.eval(`document.querySelector('.day-extras-sheet [data-xid="${mid}"] .dx-row__sub').textContent`);
-t.check("Today's extras says it counts once that meal is logged", mrow === `1 ball · 250 kcal · counts once ${otherMeal} is logged`, mrow);
+t.check("Today's extras says it counts once that meal is logged", mrow === `1 ball, 250 kcal, counts once ${otherMeal} is logged`, mrow);
 await dev.click("#dx-done"); await sleep(300);
 // 2.75.0: mozzarella with the meal of the moment; flat white (1 cup) split over the meal already logged and this one
 await dev.tab("settings"); await sleep(300); await dev.click('#settings-segmented [data-seg="calories"]'); await sleep(300);
@@ -357,7 +357,7 @@ k = await kbar();
 t.check(`with only ${seedType} logged, half the flat white counts: 655 kcal, 1,285 left`, k.today === "Today 655 kcal" && k.target === "1,285 left", JSON.stringify(k));
 await dev.click("#cc-day-kcal"); await sleep(400); await dev.click("#dc-extras"); await sleep(400);
 mrow = await dev.eval(`document.querySelector('.day-extras-sheet [data-xid="flat-white"] .dx-row__sub').textContent`);
-t.check("Today's extras shows the share so far", mrow === `1 cup · 110 kcal · 55 counted (${seedType} so far)`, mrow);
+t.check("Today's extras shows the share so far", mrow === `1 cup, 110 kcal, 55 counted (${seedType} so far)`, mrow);
 await dev.click("#dx-done"); await sleep(300);
 await dev.waitFor(`document.getElementById("cc-food-list").children.length > 1`, 6000);
 await dev.eval(`[...document.getElementById("cc-food-list").children].find(c => /Banana/.test(c.textContent)).click()`);
@@ -370,7 +370,7 @@ k = await kbar();
 t.check(`once logged: 600 + 178 + 250 + 110 = 1,138`, k.today === "Today 1,138 kcal" && k.target === "802 left", JSON.stringify(k));
 await dev.click("#cc-day-kcal"); await sleep(400); await dev.click("#dc-extras"); await sleep(400);
 const subs = await dev.eval(`[...document.querySelectorAll(".day-extras-sheet .dx-row")].map(r => r.dataset.xid + ": " + r.querySelector(".dx-row__sub").textContent)`);
-t.check("and the sheet says both are with their meals", subs.includes(`${mid}: 1 ball · 250 kcal · with ${curMeal}`) && subs.includes(`flat-white: 1 cup · 110 kcal · with ${order[0]} + ${order[1]}`), JSON.stringify(subs));
+t.check("and the sheet says both are with their meals", subs.includes(`${mid}: 1 ball, 250 kcal, with ${curMeal}`) && subs.includes(`flat-white: 1 cup, 110 kcal, with ${order[0]} + ${order[1]}`), JSON.stringify(subs));
 if (SHOTS) await dev.shot(`${SHOTS}/meal-split-sheet-${W}${dark ? "-dark" : ""}.png`);
 await dev.click("#dx-done"); await sleep(300);
 if (SHOTS) { await dev.tab("settings"); await sleep(300); await dev.click('#settings-segmented [data-seg="calories"]'); await sleep(300); await dev.eval(`document.querySelector('#cal-extras [data-xid="flat-white"]').scrollIntoView({ block: "start" })`); await sleep(300); await dev.shot(`${SHOTS}/meal-split-settings-${W}${dark ? "-dark" : ""}.png`); }
@@ -427,7 +427,7 @@ t.check("each extra has seven day chips, Monday first, every day = all seven lit
 for (const n of [6, 0]) await dev.eval(`document.querySelector('#cal-extras [data-xid="flat-white"] [data-xday="${n}"]').click()`);
 await sleep(200);
 dc = await dayChips("flat-white");
-t.check("Sat and Sun turned off: weekdays saved and described", JSON.stringify((await saved()).extras.find(x => x.id === "flat-white").days) === "[1,2,3,4,5]" && dc.text === "Weekdays only. Counted on those days when you log a meal." && (await sumOf("flat-white")).when === "Any meal \u00b7 weekdays", JSON.stringify(dc));
+t.check("Sat and Sun turned off: weekdays saved and described", JSON.stringify((await saved()).extras.find(x => x.id === "flat-white").days) === "[1,2,3,4,5]" && dc.text === "Weekdays only. Counted on those days when you log a meal." && (await sumOf("flat-white")).when === "Any meal, weekdays", JSON.stringify(dc));
 for (const n of [6, 0]) await dev.eval(`document.querySelector('#cal-extras [data-xid="flat-white"] [data-xday="${n}"]').click()`);
 await sleep(200);
 t.check("all seven back on is saved as every day", JSON.stringify((await saved()).extras.find(x => x.id === "flat-white").days) === "[]");
@@ -438,7 +438,7 @@ for (const n of [0, 1, 2, 4, 5, 6]) await dev.eval(`document.querySelector('#cal
 // now every day except today
 await dev.eval(`document.querySelector('#cal-extras [data-xid="flat-white"] [data-xday="${todayDow}"]').click()`);
 await sleep(200);
-t.check("six days: the summary says which day it's not", (await sumOf("flat-white")).when.startsWith("Any meal \u00b7 not "), (await sumOf("flat-white")).when);
+t.check("six days: the summary says which day it's not", (await sumOf("flat-white")).when.startsWith("Any meal, not "), (await sumOf("flat-white")).when);
 const savedDays = (await saved()).extras.find(x => x.id === "flat-white").days;
 t.check("the total says some only count on the days picked", /^Extras: 348 kcal a day, 110 only on the days you picked\.$/.test(await dev.eval(`document.getElementById("cal-extras-total").textContent`)), await dev.eval(`document.getElementById("cal-extras-total").textContent`));
 t.check("every day but today: six days saved", savedDays.length === 6 && !savedDays.includes(todayDow), JSON.stringify(savedDays));
@@ -588,8 +588,8 @@ t.section("MISSING FIGURES (2.82.0)");
       more: (s.querySelector("details.miss-more summary") || {}).textContent || "" }; })()`);
   console.log("  ", JSON.stringify(ms));
   const msec = n => ((ms && ms.secs) || []).find(x => x.title.startsWith(n)) || { rows: [] };
-  t.check("eaten foods come first, with what's missing and how often", msec("Eaten").rows.length === 1 && msec("Eaten").rows[0] === "Banana | No salt · eaten 3× in 30 days", JSON.stringify(msec("Eaten")));
-  t.check("recipes name the ingredient and the problem", msec("Recipes").rows.length === 4 && msec("Recipes").rows[0] === "Banana Bread | Banana: no salt \u00b7 Walnuts: typed in, so no protein, fat or salt" && msec("Recipes").rows.some(r => /^Classic chicken pad thai \| 11 ingredients typed in, so no protein, fat or salt \(Rice noodles, cooked, Petto di pollo, Egg and 8 more\)$/.test(r)), JSON.stringify(msec("Recipes")));
+  t.check("eaten foods come first, with what's missing and how often", msec("Eaten").rows.length === 1 && msec("Eaten").rows[0] === "Banana | No salt, eaten 3× in 30 days", JSON.stringify(msec("Eaten")));
+  t.check("recipes name the ingredient and the problem", msec("Recipes").rows.length === 4 && msec("Recipes").rows[0] === "Banana Bread | Banana: no salt, Walnuts: typed in, so no protein, fat or salt" && msec("Recipes").rows.some(r => /^Classic chicken pad thai \| 11 ingredients typed in, so no protein, fat or salt \(Rice noodles, cooked, Petto di pollo, Egg and 8 more\)$/.test(r)), JSON.stringify(msec("Recipes")));
   t.check("extras typed by hand are listed", msec("Daily extras").rows.length === 1 && /^Chocolate/.test(msec("Daily extras").rows[0]), JSON.stringify(msec("Daily extras")));
   t.check("logged foods no longer in the library are listed", msec("Logged but").rows.length === 1 && /^Old crackers \| eaten 1×/.test(msec("Logged but").rows[0]), JSON.stringify(msec("Logged but")));
   t.check("library foods not eaten lately are tucked away", ms && ms.more === "Other library foods missing figures (1)", ms && ms.more);

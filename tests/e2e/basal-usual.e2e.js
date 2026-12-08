@@ -45,7 +45,7 @@ if (SHOTS) { await dev.eval(`document.getElementById("basal-usual-card").scrollI
 t.section("BASAL SHEET: starts from the usual dose");
 await open();
 t.check(`prefilled with the usual ${name} dose (10, not the last 9)`, (await units()) === "10", await units());
-t.check("hint names the usual dose and the last one", /Usual 10u · last 9u /.test(await hint()), await hint());
+t.check("hint names the usual dose and the last one", /Usual 10u, last 9u /.test(await hint()), await hint());
 await typeDose("12"); await sleep(150);
 t.check("a different dose says how far off it is", /2u more than your usual 10u\./.test(await hint()) && /Make 12u my usual/.test(await hint()), await hint());
 if (SHOTS) { await dev.shot(`${SHOTS}/basal-usual-sheet-${W}${DARK ? "-dark" : ""}.png`); }

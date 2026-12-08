@@ -37,11 +37,11 @@ t.check("breakfast, morning snack, lunch and dinner are listed (no empty afterno
 const need = await dev.eval(`(() => { const m = document.querySelector(".dc-head__sub").textContent.match(/of ([\\d,]+) needed/); return m ? Number(m[1].replace(/,/g, "")) : null; })()`);
 const fmt = v => Math.round(v).toLocaleString("en-GB");
 const idealOf = (sl, split) => Math.round(need * ({ uk: { breakfast: 0.2, "snack-morning": 0.05, lunch: 0.3, dinner: 0.3 }, it: { breakfast: 0.2, "snack-morning": 0.05, lunch: 0.4, dinner: 0.3 } }[split][sl]));
-t.check("breakfast 420 kcal with its ideal (20% of the need) and usual 400", need > 1000 && by("breakfast").kcal === "420 kcal" && by("breakfast").sub.includes(`ideal ${fmt(idealOf("breakfast", "uk"))} · usual 400`), JSON.stringify({ need, b: by("breakfast") }));
+t.check("breakfast 420 kcal with its ideal (20% of the need) and usual 400", need > 1000 && by("breakfast").kcal === "420 kcal" && by("breakfast").sub.includes(`ideal ${fmt(idealOf("breakfast", "uk"))}, usual 400`), JSON.stringify({ need, b: by("breakfast") }));
 const snackOver = 300 - idealOf("snack-morning", "uk");
 t.check("the morning snack is over its ideal (5%): amber, +N vs ideal", by("snack-morning").over && by("snack-morning").sub.includes(`+${fmt(snackOver)} vs ideal`) && /Biscotti/.test(by("snack-morning").sub), JSON.stringify(by("snack-morning")));
 t.check("each main meal's bar has the ideal band", await dev.eval(`["breakfast","lunch","dinner"].every(s => document.querySelector('#dc-meal [data-slot="' + s + '"] .dcm-ideal'))`));
-t.check("lunch not eaten yet: nothing yet, its ideal (30%) and usual 886 (with the mozzarella)", by("lunch").kcal === "—" && /nothing yet/.test(by("lunch").sub) && by("lunch").sub.includes(`ideal ${fmt(idealOf("lunch", "uk"))} · usual 886`) && by("lunch").mark, JSON.stringify(by("lunch")));
+t.check("lunch not eaten yet: nothing yet, its ideal (30%) and usual 886 (with the mozzarella)", by("lunch").kcal === "—" && /nothing yet/.test(by("lunch").sub) && by("lunch").sub.includes(`ideal ${fmt(idealOf("lunch", "uk"))}, usual 886`) && by("lunch").mark, JSON.stringify(by("lunch")));
 await dev.eval(`document.querySelector('#dc-meal [data-split="it"]').click()`); await sleep(300);
 r = await rows();
 t.check("the Italian guide puts lunch at 40%", by("lunch").sub.includes(`ideal ${fmt(idealOf("lunch", "it"))}`) && (await dev.eval(`document.querySelector('#dc-meal [data-split="it"]').getAttribute("aria-checked")`)) === "true", JSON.stringify(by("lunch")));

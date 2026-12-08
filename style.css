@@ -2566,7 +2566,8 @@ html[data-theme="dark"] .dose-card .carbs-pill.carbs-pill--ratio.mode-chip.is-su
 .cal-extra__sum-what { grid-area: what; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-m); }
 .cal-extra__sum-name { font-weight: 600; }
 .cal-extra__sum-amt { color: var(--ink-soft); }
-.cal-extra__sum-amt::before { content: " \00b7\00a0"; }
+.cal-extra__sum-amt::before { content: none; }
+.cal-extra__sum-amt { margin-left: 0.45em; }   /* 2.123.0: a gap, not a " · " */
 .cal-extra__sum-when { grid-area: when; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); font-size: var(--fs-xs); }
 .cal-extra__sum .cal-extra__kcal { grid-area: kcal; color: var(--ink); font-weight: 500; }
 .cal-extra__chev { grid-area: chev; width: 8px; height: 8px; border-right: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft); transform: rotate(-45deg); justify-self: center; transition: transform var(--motion-fast) var(--motion-ease); }
@@ -2670,7 +2671,7 @@ html[data-input="mouse"] .switch input:checked + .switch__track::before { transf
 
 /* Hover: show what can be clicked. */
 html[data-input="mouse"] .btn--primary:not(:disabled):hover { filter: brightness(1.08); }
-html[data-input="mouse"] .dashed-btn:hover { border-color: var(--acc-1); color: var(--ink); }
+html[data-input="mouse"] .dashed-btn:hover { color: var(--acc-1); }
 html[data-input="mouse"] :is(.segmented__btn:not(.is-active), .tab:not(.is-active)):hover { color: var(--ink); }
 html[data-input="mouse"] .segmented__btn:not(.is-active):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 html[data-input="mouse"] :is(.history-entry, .lib-item, .food-pick-item, button.swap-result, .ratio-picker__item, .cal-extra__sum):hover { background-color: color-mix(in srgb, var(--acc-1) 7%, var(--surface)); }
@@ -3871,9 +3872,6 @@ button.xlib-row .xlib-row__name { flex: 1 1 auto; }
 #panel-data .panel-card > .data-row .data-row__icon[class*="tint--"] { background: var(--sec); color: #fff; }
 #panel-data .panel-card > .data-row:active { background: color-mix(in srgb, var(--acc-1) 8%, transparent); transform: none; }
 @media (hover: hover) { #panel-data .panel-card > .data-row:hover { background: color-mix(in srgb, var(--acc-1) 6%, transparent); } }
-:is(#panel-data, #panel-sync) .dashed-btn { border: none; background: color-mix(in srgb, var(--acc-1) 12%, transparent); color: var(--acc-1); border-radius: var(--radius-s); min-height: 44px; padding: var(--space-s) var(--space-m); }
-@media (hover: hover) { :is(#panel-data, #panel-sync) .dashed-btn:hover { background: color-mix(in srgb, var(--acc-1) 18%, transparent); } }
-:is(#panel-data, #panel-sync) .dashed-btn:disabled { opacity: 0.45; }
 #panel-sync #btn-status-refresh { min-height: 32px; border-radius: var(--radius-pill); }
 
 /* ===== 2.122.0: Glucose insights cards (Apple HIG, Charts) =====
@@ -3895,9 +3893,34 @@ button.xlib-row .xlib-row__name { flex: 1 1 auto; }
 /* 2.122.0: Glucose tab. Bands picker as a compact menu button; report buttons tinted like Settings > Data. */
 #history-glucose-panel .band-preset-row select { flex: none; width: auto; min-height: 36px; height: 36px; padding: 0 32px 0 var(--space-m); border-radius: var(--radius-pill); border: none; background-color: color-mix(in srgb, var(--acc-1) 12%, transparent); color: var(--acc-1); font-weight: 600; font-size: max(16px, calc(0.94 * var(--rem))); }
 #history-glucose-panel .band-preset-row__label { color: var(--ink-soft); font-weight: 600; font-size: var(--fs-s); }
-#history-glucose-panel .dashed-btn { border: none; background: color-mix(in srgb, var(--acc-1) 12%, transparent); color: var(--acc-1); border-radius: var(--radius-s); min-height: 44px; }
-@media (hover: hover) { #history-glucose-panel .dashed-btn:hover { background: color-mix(in srgb, var(--acc-1) 18%, transparent); } }
 /* 2.122.0: the Log bar steps aside while the meal is empty (nothing to log or clear) */
 .sticky-log-bar { transition: opacity 0.2s ease, visibility 0s linear 0s; }
 .sticky-log-bar.is-idle { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s ease, visibility 0s linear 0.2s; }
 @media (prefers-reduced-motion: reduce) { .sticky-log-bar, .sticky-log-bar.is-idle { transition: none; } }
+
+/* 2.123.0: dotted line over a short gap in readings, and its legend swatch */
+.glu-gap-swatch { display: inline-block; width: 18px; height: 0; border-top: 2px dotted #3B82F6; opacity: 0.7; margin-right: 6px; vertical-align: middle; }
+
+/* ===== 2.123.0: second sweep (Apple HIG, Buttons) =====
+   Every dashed button becomes a tinted button in the accent colour (Apple's bordered/tinted style): a dashed outline reads
+   as an empty slot, not something to press. Delete Account is a destructive button in red text on a soft red, as iOS
+   Settings shows destructive actions, instead of a large solid red bar. */
+.dashed-btn { border: none; background: color-mix(in srgb, var(--acc-1) 12%, transparent); color: var(--acc-1); min-height: 44px; }
+@media (hover: hover) { .dashed-btn:hover { background: color-mix(in srgb, var(--acc-1) 18%, transparent); } }
+.dashed-btn:disabled { opacity: 0.45; cursor: default; }
+.btn.btn--danger-solid, html[data-theme="dark"] .btn.btn--danger-solid { background: color-mix(in srgb, var(--brick) 12%, transparent); color: var(--brick); box-shadow: none; }
+html[data-theme="dark"] .btn.btn--danger-solid { color: #FF6961; background: color-mix(in srgb, #FF453A 16%, transparent); }
+html[data-input="mouse"] .dashed-btn { min-height: 34px; }
+/* Settings number and choice fields as rows (iOS Settings style): the label on the leading side, the value box on the
+   trailing side, so each setting reads as one line instead of a label stacked over a full-width box. Only single fields
+   sitting straight in a card; pairs in a .field-grid keep their two columns. */
+#view-settings .panel-card > .field:has(> label + .field__row > .field__unit),
+#view-settings .panel-card > .field:has(> label + select) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-m); }
+#view-settings .panel-card > .field:has(> label + .field__row > .field__unit) > label,
+#view-settings .panel-card > .field:has(> label + select) > label { margin: 0; line-height: 1.3; }
+#view-settings .panel-card > .field:has(> label + .field__row > .field__unit) > .field__row { width: 9.5em; }
+#view-settings .panel-card > .field:has(> label + .field__row > .field__unit) > .field__row input { min-width: 0; width: 100%; text-align: right; }
+#view-settings .panel-card > .field:has(> label + select) > select { width: auto; max-width: 52vw; justify-self: end; }
+#view-settings .panel-card > .field:has(> label + .field__row > .field__unit) > :not(label):not(.field__row),
+#view-settings .panel-card > .field:has(> label + select) > :not(label):not(select) { grid-column: 1 / -1; }
+#view-settings .panel-card > .field .field__optional { display: block; font-weight: 500; font-size: var(--fs-xs); color: var(--ink-soft); }

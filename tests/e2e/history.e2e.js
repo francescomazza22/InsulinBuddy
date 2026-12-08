@@ -1076,8 +1076,8 @@ const count = (dev, sel) => dev.eval(`document.querySelectorAll(${JSON.stringify
   const dev = await device(stateBlob({ history: [...dailyMeals(), ...basalDays()] }), "Basal trend: a chart of the daily basal dose, morning and evening stacked, with an average");
   await openTrends(dev);
   t.check("the Daily basal insulin card is showing, under the insulin dose card", await dev.eval(`(() => { const c = document.getElementById("trend-card-basal"); return !c.hidden && /Daily basal insulin/.test(c.textContent) && c.getBoundingClientRect().top > document.getElementById("trend-card-dose").getBoundingClientRect().top; })()`));
-  t.check("the average is over complete days only: (30 + 32 + 34) / 3 = 32 u, today's half-finished day left out", (await dev.text("#trend-chart-basal .trend-readout")) === "Avg 32 u / day · tap a day for details", await dev.text("#trend-chart-basal .trend-readout"));
-  t.check("morning and evening averages are shown separately (15 and 17)", (await dev.text("#trend-chart-basal .trend-caption")) === "Morning avg 15 u · Evening avg 17 u", await dev.text("#trend-chart-basal .trend-caption"));
+  t.check("the average is over complete days only: (30 + 32 + 34) / 3 = 32 u, today's half-finished day left out", (await dev.text("#trend-chart-basal .trend-readout")) === "Avg 32 u / day, tap a day for details", await dev.text("#trend-chart-basal .trend-readout"));
+  t.check("morning and evening averages are shown separately (15 and 17)", (await dev.text("#trend-chart-basal .trend-caption")) === "Morning avg 15 u, Evening avg 17 u", await dev.text("#trend-chart-basal .trend-caption"));
   t.check("a legend names the two colours", /Morning/.test(await dev.text("#trend-chart-basal .trend-legend")) && /Evening/.test(await dev.text("#trend-chart-basal .trend-legend")));
   t.check("there's a morning segment for each of the 4 days with a morning dose, and an evening one for the 3 with an evening dose", (await count(dev, "#trend-chart-basal .trend-chart__bar--basal-am")) === 4 && (await count(dev, "#trend-chart-basal .trend-chart__bar--basal-pm")) === 3);
   t.check("days with no basal show as the thin empty marker, like the other charts (14-day range: 10 of them)", (await count(dev, "#trend-chart-basal .trend-chart__bar--empty")) === 10);
@@ -1102,7 +1102,7 @@ const count = (dev, sel) => dev.eval(`document.querySelectorAll(${JSON.stringify
   await tapDay(dev, "trend-chart-basal", 0);
   t.check("a day with no basal says so", /no basal logged/.test(await dev.text("#trend-chart-basal .trend-readout")), await dev.text("#trend-chart-basal .trend-readout"));
   await tapDay(dev, "trend-chart-basal", 0);
-  t.check("tapping it again clears the selection everywhere", (await dev.text("#trend-chart-basal .trend-readout")) === "Avg 32 u / day · tap a day for details" && (await count(dev, ".trend-chart__bar.is-selected")) === 0);
+  t.check("tapping it again clears the selection everywhere", (await dev.text("#trend-chart-basal .trend-readout")) === "Avg 32 u / day, tap a day for details" && (await count(dev, ".trend-chart__bar.is-selected")) === 0);
   await tapDay(dev, "trend-chart-basal", 13);                                        // today: morning only
   t.check("today shows just the morning dose so far", /14 u basal \(morning 14 u\)/.test(await dev.text("#trend-chart-basal .trend-readout")), await dev.text("#trend-chart-basal .trend-readout"));
   await noErrors(dev, "device");

@@ -36,7 +36,7 @@ for (const dark of [true, false]) {
   await sleep(300);
   let c = await card(dev);
   t.check("card shows on the Calculator", !c.hidden, JSON.stringify(c));
-  t.check(`says ${name} basal, Levemir, due about…`, new RegExp(`${name} basal.*Levemir · due about \\d\\d:\\d\\d`).test(c.text), c.text);
+  t.check(`says ${name} basal, Levemir, due about…`, new RegExp(`${name} basal.*Levemir, due about \\d\\d:\\d\\d`).test(c.text), c.text);
   t.check("button logs the usual dose", (await dev.text("#basal-due-log")) === "Log 15u", await dev.text("#basal-due-log"));
   t.check("not amber yet", !/late/.test(c.cls));
   if (SHOTS) await dev.shot(`${SHOTS}/basal-due${dark ? "-dark" : ""}.png`);
@@ -68,7 +68,7 @@ t.section("LATE");
 {
   const dev = await openDevice(app, { width: 390, height: 844, mobile: true, inject: seedLocal(stateBlob({ history: dosesAt(-150), settings })), wait: 1500 });
   const c = await card(dev);
-  t.check("amber, 'not logged · usually …'", !c.hidden && /late/.test(c.cls) && /Not logged · usually \d\d:\d\d/.test(c.text), JSON.stringify(c));
+  t.check("amber, 'not logged, usually …'", !c.hidden && /late/.test(c.cls) && /Not logged, usually \d\d:\d\d/.test(c.text), JSON.stringify(c));
   if (SHOTS) await dev.shot(`${SHOTS}/basal-due-late.png`);
   dev.close();
 }

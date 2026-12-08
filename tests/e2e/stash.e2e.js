@@ -46,7 +46,7 @@ t.check("three rows: needles, bolus pens, Libre 3s sensors", r1.length === 3 && 
 // needles: 1400 at 6 a day = 233 days (7.7 months) → ask in 233 − 91 − 7 = 135 days, for 6 × 91 = 546 → 6 boxes
 t.check("needles: 7.7 months, 6 boxes, a date", /1400 needles last 7\.7 months/.test(r1[0]) && /Ask for 6 boxes of needles \(600\)/.test(r1[0]) && !/Ask now/.test(r1[0]), r1[0]);
 // sensors: 10 days left on the one worn + 8 × 15 = 130 days → in 32 days; the Libre 2s is a backup
-t.check("sensors: the one worn counts, the 2s is a backup", /8 Libre 3s sensors last 4\.3 months · plus 1 backup/.test(r1[2]), r1[2]);
+t.check("sensors: the one worn counts, the 2s is a backup", /8 Libre 3s sensors last 4\.3 months, plus 1 backup/.test(r1[2]), r1[2]);
 t.check("bolus pens: due, amber", /Ask now/.test(r1[1]) && await dev.eval(`document.querySelectorAll("#stash-items .stash-item")[1].classList.contains("is-due")`), r1[1]);
 t.check("each bar has the 3-month line", (await dev.eval(`document.querySelectorAll("#stash-items .stash-gauge__mark").length`)) === 3);
 t.check("fields show 3 months and 7 days", (await dev.eval(`[document.getElementById("stash-months").value, document.getElementById("stash-lead").value].join()`)) === "3,7");

@@ -23,7 +23,7 @@ test("marks meals, corrections and treated lows in the last 3 hours; skips basal
     [NOW - 60 * MIN, 0, 1.5, false],
     [NOW - 30 * MIN, 52, 5, false]
   ]);
-  assert.equal(sideSummary(ev), `67 g carbs · 6.5 u insulin in the last ${SIDE_HOURS} hours`);
+  assert.equal(sideSummary(ev), `67 g carbs, 6.5 u insulin in the last ${SIDE_HOURS} hours`);
 });
 
 test("a negative correction lowers the shown insulin but never below 0; a best guess is flagged", () => {

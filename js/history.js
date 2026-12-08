@@ -26,7 +26,7 @@ export function entryCountText(history) {
   const parts = [n(meals, "meal", "meals")];
   if (basal) parts.push(n(basal, "basal dose", "basal doses"));
   if (acts) parts.push(n(acts, "activity", "activities"));
-  return meals || (!basal && !acts) ? parts.join(" \u00b7 ") : parts.slice(1).join(" \u00b7 ");
+  return meals || (!basal && !acts) ? parts.join(", ") : parts.slice(1).join(", ");
 }
 
 /** "am" before 14:00 local, "pm" from 14:00 (the midpoint of a typical morning/evening pair). It is

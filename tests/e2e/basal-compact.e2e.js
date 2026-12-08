@@ -29,7 +29,7 @@ for (const [w, h, dark] of [[375, 667, true], [390, 844, false], [820, 1180, tru
   t.check("the whole sheet shows: nothing to scroll, title and Log dose on screen", g.scroll <= 1 && g.title >= 0 && g.save <= g.vh, JSON.stringify(g));
   t.check("'Taken' chip says Now and the time", /^Now · \d{1,2}[:.]\d{2}/.test(g.chip), g.chip);
   t.check("the full time field is folded away", await dev.eval(`document.getElementById("basal-time-field").hidden`));
-  t.check("hint and pen on one short line", /^Usual 1[57]u · no Levemir (morning|evening) dose logged yet$/.test(await dev.text("#basal-hint")), await dev.text("#basal-hint"));
+  t.check("hint and pen on one short line", /^Usual 1[57]u, no Levemir (morning|evening) dose logged yet$/.test(await dev.text("#basal-hint")), await dev.text("#basal-hint"));
   if (SHOTS) await dev.shot(`${SHOTS}/basal-compact-${w}${dark ? "-dark" : ""}.png`);
   await dev.click("#basal-when-chip"); await sleep(250);
   t.check("tapping the chip opens the date and time field", await dev.eval(`!document.getElementById("basal-time-field").hidden && document.getElementById("basal-when").hidden`));
