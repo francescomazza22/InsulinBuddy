@@ -5,6 +5,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.123.1",
+    date: "2026-12-08",
+    summary: "Glucose > Statistics reads more cleanly: calmer type, figures lined up with their labels, and two columns on a wide screen.",
+    changes: [
+      "Statistics rows: names in regular weight, figures in semibold with even-width digits, units (mg/dL, %, u, g) and the small explanations in the softer grey, so the number itself reads first",
+      "A figure now sits level with the middle of its row when the name has a second line of explanation (it was stuck to the top line)",
+      "Each row is at least 44 points tall, as Apple's guidelines ask, and the first row starts right under the card title",
+      "On a computer or iPad in landscape, the Glucose, Low and high events and Insulin and food cards sit two to a row, so a name and its figure are no longer a whole screen apart",
+      "Night mode: the amber for variability above 36% and the green for on-target figures are brighter, so they stay readable on the dark card"
+    ]
+  },
+  {
     version: "2.123.0",
     date: "2026-12-08",
     summary: "Short gaps in glucose readings are joined by a faint dotted line, and a second tidy-up brings the rest of the app in line with the new look.",

@@ -1575,20 +1575,22 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
   function renderStatsView(box, readings, days) {
     const unit = state.settings.units, u = unit === "mmol" ? "mmol/L" : "mg/dL";
-    const g = v => v == null ? "\u2014" : `${unit === "mmol" ? round1(convertGlucose(v, "mgdl", "mmol")) : Math.round(v)} ${u}`;
-    const pc = v => `${Math.round(v * 10) / 10}%`;
+    // 2.123.1: the unit sits in its own softer span so the figure itself reads first.
+    const un = t => `<span class="stat-row__unit">${t}</span>`;
+    const g = v => v == null ? "\u2014" : `${unit === "mmol" ? round1(convertGlucose(v, "mgdl", "mmol")) : Math.round(v)} ${un(u)}`;
+    const pc = v => `${Math.round(v * 10) / 10}${un("%")}`;
     const s = extendedGlucoseStats(readings);
     const ins = insulinStats(state.history, Date.now() - days * 86400_000);
     let html = "";
     if (!s.count) {
       html += `<div class="empty-state">${emptyIcon("pattern")}<p>No glucose readings in these ${days} days.</p><p class="empty-state__sub">Connect Nightscout / Gluroo in Settings, or import history, and the glucose figures fill in here. Insulin and food figures are below.</p></div>`;
     } else {
-      html += `<div class="panel-card"><h2 class="panel-card__title">Glucose</h2>
+      html += `<div class="stats-cols"><div class="panel-card"><h2 class="panel-card__title">Glucose</h2>
         ${statRow("Average glucose", g(s.avgMgdl))}
-        ${statRow("Estimated A1c (GMI)", `${s.gmi.toFixed(1)}%`, "from your sensor average")}
-        ${statRow("eA1c", `${s.eA1c.toFixed(1)}%`, "the older ADAG estimate Gluroo shows")}
+        ${statRow("Estimated A1c (GMI)", `${s.gmi.toFixed(1)}${un("%")}`, "from your sensor average")}
+        ${statRow("eA1c", `${s.eA1c.toFixed(1)}${un("%")}`, "the older ADAG estimate Gluroo shows")}
         ${statRow("Median", g(s.medianMgdl))}
-        ${statRow("Standard deviation", `${unit === "mmol" ? round1(convertGlucose(s.sdMgdl, "mgdl", "mmol")) : Math.round(s.sdMgdl)} ${u}`)}
+        ${statRow("Standard deviation", `${unit === "mmol" ? round1(convertGlucose(s.sdMgdl, "mgdl", "mmol")) : Math.round(s.sdMgdl)} ${un(u)}`)}
         ${statRow("Variability (CV)", `<span class="${s.cvOnTarget ? "stat--ok" : "stat--warn"}">${pc(s.cvPct)}</span>`, "steady is 36% or lower")}
         ${statRow("Lowest / highest", `${g(s.minMgdl)} / ${g(s.maxMgdl)}`)}
         ${statRow("Average daily range", g(s.meanDailyRangeMgdl), "highest minus lowest, each day")}
@@ -1607,19 +1609,21 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         ${statRow("Time above range", pc(s.pct.aboveRange))}
       </div>`;
     }
+    if (!s.count) html += `<div class="stats-cols">`;
     if (ins.tdd > 0 || ins.lowsTreated) {
       html += `<div class="panel-card"><h2 class="panel-card__title">Insulin and food</h2>
-        ${statRow("Total daily insulin", `${round1(ins.tdd)} u`, ins.basalPct == null ? "bolus only: log basal to include it" : "basal plus bolus")}
-        ${ins.basalPct == null ? "" : statRow("Basal / bolus", `${Math.round(ins.basalPct)}% / ${Math.round(ins.bolusPct)}%`, `${round1(ins.avgDailyBasal)} u and ${round1(ins.avgDailyBolus)} u a day`)}
+        ${statRow("Total daily insulin", `${round1(ins.tdd)} ${un("u")}`, ins.basalPct == null ? "bolus only: log basal to include it" : "basal plus bolus")}
+        ${ins.basalPct == null ? "" : statRow("Basal / bolus", `${Math.round(ins.basalPct)}${un("%")} / ${Math.round(ins.bolusPct)}${un("%")}`, `${round1(ins.avgDailyBasal)} u and ${round1(ins.avgDailyBolus)} u a day`)}
         ${statRow("Meals a day", `${round1(ins.mealsPerDay)}`)}
-        ${ins.avgMealBolus == null ? "" : statRow("Average meal bolus", `${round1(ins.avgMealBolus)} u`)}
-        ${ins.avgMealCarbs == null ? "" : statRow("Average carbs a meal", `${Math.round(ins.avgMealCarbs)} g`)}
-        ${ins.effectiveCarbRatio == null ? "" : statRow("Carbs per unit used", `${round1(ins.effectiveCarbRatio)} g`, "meals only, across the period")}
+        ${ins.avgMealBolus == null ? "" : statRow("Average meal bolus", `${round1(ins.avgMealBolus)} ${un("u")}`)}
+        ${ins.avgMealCarbs == null ? "" : statRow("Average carbs a meal", `${Math.round(ins.avgMealCarbs)} ${un("g")}`)}
+        ${ins.effectiveCarbRatio == null ? "" : statRow("Carbs per unit used", `${round1(ins.effectiveCarbRatio)} ${un("g")}`, "meals only, across the period")}
         ${statRow("Corrections", `${ins.correctionCount}${ins.reductionCount ? ` up, ${ins.reductionCount} down` : ""}`, ins.correctionSharePct == null ? "" : `${Math.round(ins.correctionSharePct)}% of bolus insulin`)}
-        ${ins.largestDose == null ? "" : statRow("Largest dose", `${round1(ins.largestDose)} u`)}
+        ${ins.largestDose == null ? "" : statRow("Largest dose", `${round1(ins.largestDose)} ${un("u")}`)}
         ${statRow("Lows treated", `${ins.lowsTreated}`, ins.avgLowCarbs == null ? "" : `about ${Math.round(ins.avgLowCarbs)} g each`)}
       </div>`;
     }
+    html += `</div>`;   // .stats-cols
     if (s.count) {
       const rows = dailyStats(readings).slice(-Math.min(days, 14)).reverse();
       html += `<div class="panel-card"><h2 class="panel-card__title">Daily graphs</h2><p class="panel-card__hint" style="margin-top:-4px;">The most recent ${rows.length} days. The shaded strip is 70\u2013180 mg/dL.</p>
