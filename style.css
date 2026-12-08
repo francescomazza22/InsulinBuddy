@@ -3841,7 +3841,10 @@ label.toggle-row > span.switch > .switch__track { display: block; }
 .em-num--glu .fd-num__label { color: #8944AB; }
 html[data-theme="dark"] .em-num--glu .fd-num__label { color: #DA8FFF; }
 @media (prefers-reduced-motion: reduce) { .sheet button.em-meal, .em-meal__icon { transition: none; } .sheet button.em-meal:active { transform: none; } }
-.sheet input.em-row__value[type="datetime-local"] { font-size: max(16px, calc(0.94 * var(--rem))); }
+/* 2.122.1: iPhone Safari puts a plain date box's text at the top of the box when it has a set height; a line height equal to
+   the height centres it, level with "Logged" */
+.sheet input.em-row__value[type="datetime-local"] { font-size: max(16px, calc(0.94 * var(--rem))); height: 40px; min-height: 40px; line-height: 40px; padding-top: 0; padding-bottom: 0; align-self: center; }
+.sheet input.em-row__value[type="datetime-local"]::-webkit-date-and-time-value { text-align: right; line-height: 40px; margin: 0; }
 .sheet input.em-row__value::-webkit-calendar-picker-indicator { margin-left: 2px; opacity: 0.55; }
 
 /* ===== 2.122.0: food icons in the last plain lists (Swap foods, Add from your library) ===== */

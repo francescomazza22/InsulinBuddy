@@ -5,6 +5,14 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.122.1",
+    date: "2026-12-08",
+    summary: "Edit meal: the logged date and time sit in the middle of their row on iPhone, level with \"Logged\".",
+    changes: [
+      "On iPhone the date and time in the Logged row sat at the top of the row; they are now centred, level with the label"
+    ]
+  },
+  {
     version: "2.122.0",
     date: "2026-12-08",
     summary: "A fresh, Apple-style look for the screens that still looked old: Edit meal, Settings > Data, the glucose insights, the Glucose tab and the food pickers.",
