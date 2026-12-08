@@ -9,7 +9,8 @@ export const PEN_KINDS = ["bolus", "basal"];
 export const PEN_SIZES = [300, 450, 600, 900];   // 3 mL U-100, 1.5 mL U-300, 3 mL U-200, 3 mL U-300
 export const PEN_MAX_UNITS = 3000;
 export const PEN_PRIME_MAX = 10;
-export const PEN_DEFAULT = { enabled: false, capacity: 300, prime: 0, startedAt: null, startUnits: null, discardDays: null, insulin: null };
+export const PEN_ALERT_MAX = 30;   // 2.124.0: warn when fewer than this many days are left (0 = no days warning)
+export const PEN_DEFAULT = { enabled: false, capacity: 300, prime: 0, startedAt: null, startUnits: null, discardDays: null, insulin: null, alertDays: 3 };
 export const PENS_DEFAULTS = { bolus: { ...PEN_DEFAULT }, basal: { ...PEN_DEFAULT } };
 
 const DAY = 86400000;
@@ -19,7 +20,7 @@ const r2 = n => Math.round(n * 100) / 100;
 /** A pen setting cleaned up: odd or missing values fall back to the defaults, so nothing strange can reach the maths. */
 export function penRule(p) {
   const o = p && typeof p === "object" ? p : {};
-  const cap = num(o.capacity), prime = num(o.prime), started = num(o.startedAt), su = num(o.startUnits), dd = num(o.discardDays);
+  const cap = num(o.capacity), prime = num(o.prime), started = num(o.startedAt), su = num(o.startUnits), dd = num(o.discardDays), ad = num(o.alertDays);
   const capacity = cap >= 1 && cap <= PEN_MAX_UNITS ? Math.round(cap) : PEN_DEFAULT.capacity;
   return {
     enabled: o.enabled === true,
@@ -28,6 +29,7 @@ export function penRule(p) {
     startedAt: started > 0 ? started : null,
     startUnits: su >= 0 && su <= capacity ? r2(su) : null,   // null means a full pen (the size)
     discardDays: dd >= 1 && dd <= 365 ? Math.round(dd) : null,
+    alertDays: Number.isInteger(ad) && ad >= 0 && ad <= PEN_ALERT_MAX ? ad : PEN_DEFAULT.alertDays,
     insulin: typeof o.insulin === "string" && /^[a-z-]{1,20}$/.test(o.insulin) ? o.insulin : null   // 2.89.1: the basal insulin in this pen
   };
 }
@@ -76,7 +78,7 @@ export function setUnitsLeft(rule, units, at = Date.now()) {
  * nobody said so); `empty` is then true. `perDay` is the average use (priming included) over the last 7 days of the log,
  * whichever pen it came from; `daysLeft` is null until there is something to average. `typical` is the dose to expect
  * next (the usual basal if given, else the median of the last 10 doses). `low` when the pen can't cover the typical dose
- * plus priming, or has under 3 days left.
+ * plus priming, or has fewer days left than `alertDays` (3 unless set; 0 = only the can't-cover warning).
  */
 export function penStatus(rule, history, { kind = "bolus", now = Date.now(), usual = null, match = null } = {}) {
   const r = penRule(rule);
@@ -110,7 +112,7 @@ export function penStatus(rule, history, { kind = "bolus", now = Date.now(), usu
   const daysInUse = Math.max(0, Math.floor((now - r.startedAt) / DAY));
   const empty = left <= 0;
   const short = typical != null && left < typical + r.prime;
-  const fewDays = daysLeft != null && daysLeft < 3;
+  const fewDays = r.alertDays > 0 && daysLeft != null && daysLeft < r.alertDays;   // 2.124.0: his own number of days
   const expired = r.discardDays != null && now - r.startedAt >= r.discardDays * DAY;
   const reason = empty ? "empty" : short ? "short" : fewDays ? "days" : expired ? "expired" : null;
   return {

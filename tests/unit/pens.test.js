@@ -13,7 +13,7 @@ test("pen settings: odd values fall back to defaults; decimal commas read", () =
   assert.deepEqual(penRule(null), PEN_DEFAULT);
   assert.deepEqual(penRule({ enabled: "yes", capacity: -5, prime: 50, startedAt: "x", startUnits: 9999, discardDays: 0 }), PEN_DEFAULT);
   const r = penRule({ enabled: true, capacity: "450", prime: "1,5", startedAt: NOW, startUnits: "120,5", discardDays: "28" });
-  assert.deepEqual(r, { enabled: true, capacity: 450, prime: 1.5, startedAt: NOW, startUnits: 120.5, discardDays: 28, insulin: null });
+  assert.deepEqual(r, { enabled: true, capacity: 450, prime: 1.5, startedAt: NOW, startUnits: 120.5, discardDays: 28, insulin: null, alertDays: 3 });
   assert.equal(penRule({ capacity: 300, startUnits: 301 }).startUnits, null, "can't hold more than the pen size");
   assert.deepEqual(Object.keys(pensRule({})), ["bolus", "basal"]);
 });
@@ -129,4 +129,24 @@ test("same minute as New pen: decided by when the dose was logged", () => {
   const mealBefore = meal(start - 10000, 5);   // exact times: before the start is the old pen
   mealBefore.id = `h-${start - 10000}`;
   assert.equal(penStatus(pen, [mealBefore], { now: start + 60000 }).left, 300);
+});
+
+test("2.124.0: the days-left warning uses the user's own number of days (0 = off); default stays 3", () => {
+  assert.equal(penRule({}).alertDays, 3);
+  assert.equal(penRule({ alertDays: "7" }).alertDays, 7);
+  assert.equal(penRule({ alertDays: "0" }).alertDays, 0);
+  assert.equal(penRule({ alertDays: 99 }).alertDays, 3);   // out of range: the default
+  assert.equal(penRule({ alertDays: "2,5" }).alertDays, 3); // whole days only
+  // 73u left, 28u a day over the last week: about 2.6 days
+  const hist = []; for (let d = 1; d <= 7; d++) hist.push(basal(NOW - d * DAY + 3600000, 28));
+  const pen = { ...newPen({ capacity: 300 }, NOW - 8 * DAY), startUnits: 269 };
+  const at = days => penStatus({ ...pen, alertDays: days }, hist, { kind: "basal", now: NOW, usual: 28 });
+  assert.equal(at(3).reason, "days");
+  assert.equal(at(2).reason, null);
+  assert.equal(at(2).low, false);
+  assert.equal(at(0).reason, null);
+  assert.equal(at(5).reason, "days");
+  // a pen that can't cover the next dose still warns, whatever the setting
+  const short = penStatus({ ...pen, startUnits: 220, alertDays: 0 }, hist, { kind: "basal", now: NOW, usual: 28 });
+  assert.equal(short.reason, "short");
 });

@@ -29,7 +29,7 @@ import { glucoseAxisTicks, percentile, dailyPatternBuckets, daysSpanned, estimat
 import { randomBytes, toB64, fromB64, deriveKey, encryptString, decryptString, isEncryptedPayload, exportKeyRaw, importKeyRaw } from "./js/crypto.js";
 import { LocalBackups, shouldAutoSnapshot } from "./js/backup.js";
 import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matchesQuery, recentDistinctMeals, mealLabel, dosingSummary, insulinStats, isBasalEntry, basalSlotForTime, basalSlotLabel, lastBasalDose, basalDoseCheck, makeBasalEntry, basalBaseline, basalStartDose, basalVsUsual, BASAL_BASELINE_DEFAULTS, isNonMealEntry, entryCountText, PAGE_SIZE } from "./js/history.js";
-import { PENS_DEFAULTS, PEN_SIZES, penRule, pensRule, newPen, setUnitsLeft, penStatus, penSummary, afterDose, leftText } from "./js/pens.js";
+import { PENS_DEFAULTS, PEN_SIZES, penRule, pensRule, newPen, setUnitsLeft, penStatus, penSummary, afterDose, leftText, PEN_ALERT_MAX } from "./js/pens.js";
 import { SENSOR_TYPES, SENSOR_DEFAULTS, sensorRule, sensorStatus, sensorLeftText, newSensor, sensorTypeName, sensorShortName, latestSensorChange, sensorGaps, sensorStartAdvice } from "./js/sensors.js";
 import { SUPPLIES_DEFAULTS, SUPPLY_ITEMS, TRAVEL_ID, MAX_PLACES, NEEDLE_LOW_DAYS, suppliesRule, homePlaces, shownPlaces, placeName, replay, placeStock, supplyAlerts, needlesPerDay, dayText, lotName, fmtDate, addBox, moveStock, fixLot, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday, addPlace, renamePlace, removePlace, penChoices, EXPIRY_SOON_DAYS, hasVariant, usageRates, stashPlan, MONTH_DAYS } from "./js/supplies.js";
 import { basalDue, dueClock } from "./js/basal-due.js";
@@ -10649,6 +10649,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       set(`pen-${kind}-other`, String(r.capacity));
       set(`pen-${kind}-started`, r.startedAt ? toDatetimeLocalValue(r.startedAt) : "");
       set(`pen-${kind}-discard`, r.discardDays == null ? "" : String(r.discardDays));
+      set(`pen-${kind}-alert`, String(r.alertDays));   // 2.124.0
       const s = penStatusFor(kind);
       const statusEl = el(`pen-${kind}-status`), det = el(`pen-${kind}-detail`);
       statusEl.classList.toggle("pen-status--low", !!(s.tracking && s.reason));
@@ -10687,11 +10688,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       renderPenSettings(e.target);   // the iPhone wheel fires change while open: leave this field alone until it is left
     });
     // Leaving a box always shows what is saved (a cleared or invalid value is never kept, 2.45.4)
-    for (const f of ["other", "started", "discard"]) bind(`pen-${kind}-${f}`, "focusout", () => renderPenSettings());
+    for (const f of ["other", "started", "discard", "alert"]) bind(`pen-${kind}-${f}`, "focusout", () => renderPenSettings());
     bind(`pen-${kind}-discard`, "change", e => {
       const raw = e.target.value.trim(), n = parseDecimalInput(raw);
       const ok = raw === "" || (n >= 1 && n <= 365);
       if (ok) savePen(kind, { discardDays: raw === "" ? null : n });
+      renderPenSettings(ok && document.activeElement === e.target ? e.target : null);
+    });
+    // 2.124.0: how many days ahead the "running low" notice comes up (whole days, 0 to 30; 0 = no days warning)
+    bind(`pen-${kind}-alert`, "change", e => {
+      const raw = e.target.value.trim(), n = parseDecimalInput(raw);
+      const ok = Number.isInteger(n) && n >= 0 && n <= PEN_ALERT_MAX;
+      if (ok) savePen(kind, { alertDays: n });
       renderPenSettings(ok && document.activeElement === e.target ? e.target : null);
     });
     bind(`pen-${kind}-new`, "click", () => startNewPen(kind));

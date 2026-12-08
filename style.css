@@ -1530,6 +1530,7 @@ button.basal-usual-link { appearance: none; background: none; border: none; padd
 #calories-card > .field { margin-top: var(--space-m); }
 #calories-card select { width: 100%; box-sizing: border-box; }
 .panel-card__hint.cal-status { margin: var(--space-s) 0 0; }
+.panel-card__hint.pen-alert-hint { margin: var(--space-xs) 0 0; }   /* 2.124.0: under the "Warn me when fewer than" box, clear of its border */
 .cal-subtitle { font-size: var(--fs-m); font-weight: 600; margin: var(--space-l) 0 var(--space-2xs); }
 .cal-extra { border-top: 1px solid var(--line); padding: var(--space-s) 0; }
 .cal-extra:first-child { border-top: none; }

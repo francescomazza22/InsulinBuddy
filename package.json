@@ -1,6 +1,6 @@
 {
   "name": "insulin-buddy",
-  "version": "2.123.1",
+  "version": "2.124.0",
   "private": true,
   "type": "module",
   "description": "Insulin Buddy: a dependency-free insulin & carb calculator PWA",

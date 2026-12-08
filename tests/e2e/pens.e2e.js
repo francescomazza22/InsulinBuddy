@@ -94,6 +94,18 @@ t.check("Undo puts the old pen back", (await saved()).basal.startUnits === 20, J
 
 t.check("bolus pen untouched by the basal work", (await dev.text("#pen-bolus-status")).startsWith("284u left"), await dev.text("#pen-bolus-status"));
 
+t.section("2.124.0: WARN WHEN FEWER THAN N DAYS ARE LEFT");
+t.check("alert boxes show the default 3", (await val("pen-bolus-alert")) === "3" && (await val("pen-basal-alert")) === "3", `${await val("pen-bolus-alert")} / ${await val("pen-basal-alert")}`);
+await setBox("pen-bolus-alert", "10"); await sleep(200);
+t.check("10 is saved for the bolus pen only", (await saved()).bolus.alertDays === 10 && (await saved()).basal.alertDays === 3, JSON.stringify(await saved()));
+await setBox("pen-bolus-alert", "0"); await sleep(200);
+t.check("0 is saved (days warning off)", (await saved()).bolus.alertDays === 0);
+for (const bad of ["31", "2,5", "abc", ""]) {
+  await setBox("pen-bolus-alert", bad); await sleep(150);
+  t.check(`"${bad}" is refused and the box shows 0 again`, (await saved()).bolus.alertDays === 0 && (await val("pen-bolus-alert")) === "0", await val("pen-bolus-alert"));
+}
+if (SHOTS) { await dev.eval(`document.getElementById("pen-bolus-alert").scrollIntoView({ block: "center" })`); await sleep(200); await dev.shot(`${SHOTS}/pen-alert-${sfx}.png`); }
+
 t.check("no sideways scroll", await dev.eval(`document.documentElement.scrollWidth <= innerWidth + 1`));
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close(); await app.close();

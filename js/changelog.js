@@ -5,6 +5,15 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.124.0",
+    date: "2026-12-08",
+    summary: "You choose how many days ahead the \"pen running low\" notice comes up, for each pen.",
+    changes: [
+      "Settings > Dosing > Insulin pens: new \"Warn me when fewer than … days are left\" box for the bolus pen and the basal pen. It starts at 3, as before; 0 turns the days warning off",
+      "Whatever you set, the Calculator still warns when a pen can't cover your next usual dose, is probably empty or is past its throw-away day"
+    ]
+  },
+  {
     version: "2.123.1",
     date: "2026-12-08",
     summary: "Glucose > Statistics reads more cleanly: calmer type, figures lined up with their labels, and two columns on a wide screen.",
