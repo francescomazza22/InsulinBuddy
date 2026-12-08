@@ -5,6 +5,19 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.122.0",
+    date: "2026-12-08",
+    summary: "A fresh, Apple-style look for the screens that still looked old: Edit meal, Settings > Data, the glucose insights, the Glucose tab and the food pickers.",
+    changes: [
+      "Edit meal opens with the result in big figures (insulin and carbs), then the meal type as four icon tiles, the ratio as a row, each food with its icon, its carbs and its amount, and the options as switches. The dose shown is the dose saved",
+      "Settings > Data: each card is one tidy list with icons and a chevron, and buttons are soft blue instead of dashed boxes",
+      "Glucose insights: each card starts with one plain sentence saying what it shows (for example where glucose peaks after meals), with no more dot-separated strings",
+      "Glucose tab: the Daily pattern says when glucose is highest and lowest; shorter view names (Pattern, In range, Stats, Day); a compact Bands button",
+      "Swap foods and Add from your library show each food's icon, like every other food list",
+      "On an empty Calculator the greyed Log bar steps aside until there is something to log"
+    ]
+  },
+  {
     version: "2.121.1",
     date: "2026-12-07",
     summary: "Library filters fixed: Sort by and Category now work on Recipes too, and the filter panel looks like the rest of Settings.",

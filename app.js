@@ -1685,6 +1685,15 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       return;
     }
 
+    // 2.122.0 (Apple HIG, Charts): the chart's main message in one sentence above it
+    const patternLead = bs => {
+      const ok = bs.filter(b => b.p50 != null);
+      if (ok.length < 4) return "";
+      const hi = ok.reduce((a, b) => (b.p50 > a.p50 ? b : a)), lo = ok.reduce((a, b) => (b.p50 < a.p50 ? b : a));
+      const at = m => new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      const u = unit === "mmol" ? "mmol/L" : "mg/dL";
+      return `<p class="ins-lead">Highest around <b>${at(hi.minute)}</b> (${fmtG(hi.p50)} ${u} typical), lowest around ${at(lo.minute)} (${fmtG(lo.p50)} ${u}).</p>`;
+    };
     const preset = GLUCOSE_BAND_PRESETS[glucoseBandPreset];
     const buckets = dailyPatternBuckets(readings, 30);
     lastPatternBuckets = buckets;
@@ -1702,7 +1711,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       ${statsHtml}
       <div class="panel-card">
         <h2 class="panel-card__title">${titleBadge("Daily pattern")}Daily pattern</h2>
-        <p class="panel-card__hint" style="margin-top:-4px;">Every day over the last ${days} days folded into one.</p>
+        ${patternLead(buckets)}
+        <p class="ins-how">Every day over the last ${days} days folded into one.</p>
         ${bandPicker}
         <div class="glu-pattern-chart">${svg}</div>
         ${renderGlucoseLegend(preset)}
@@ -4120,6 +4130,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     // clear, not only when there is a dose: food with no insulin, a switched-on Correction or a typed glucose count too.
     const hasAnythingToClear = draft.items.length > 0 || draft.correctionOn || draft.noInsulinOn || draft.eatingOutOn || !!draft.extraOn || glucoseInput.value.trim() !== "";
     clearAllBtn.hidden = !(hasSomethingToLog || hasAnythingToClear);
+    // 2.122.0 (Apple HIG: show controls when they can act): with nothing in the meal the greyed Log bar slides away instead
+    // of sitting there disabled; it comes back as soon as there is something to log or clear, or a reason to show.
+    el("cc-sticky-log-bar").classList.toggle("is-idle", !hasSomethingToLog && !hasAnythingToClear && !why);
 
     const glIndicator = el("cc-gl-indicator");
     const giInfo = compoundGiInfo(draft.items);
@@ -8957,7 +8970,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   const gluUnit = () => (state.settings.units === "mmol" ? "mmol/L" : "mg/dL");
   const pctTxt = v => (v == null ? "—" : Math.round(v) + "%");
   const INS_WIDE = new Set(["Glucose after meals", "Where glucose is 3 hours after a meal", "Activity summary"]);   // full width in the two-column wide layout (2.73.2)
-  const insCard = (title, hint, body) => `<div class="panel-card ins-card${INS_WIDE.has(title) ? " ins-card--wide" : ""}"><h2 class="panel-card__title">${titleBadge(title)}${title}</h2>${hint ? `<p class="trend-caption trend-caption--tight" style="margin-top:-4px;">${hint}</p>` : ""}${body}</div>`;
+  // 2.122.0 (Apple HIG, Charts: "summarize the main message"): each card opens with one plain sentence saying what the data
+  // shows (lead, already escaped), then what the card measures (hint), then the figures. Facts in the figures are joined
+  // with commas or put on their own line, never " · " strings.
+  const insCard = (title, hint, body, lead = "") => `<div class="panel-card ins-card${INS_WIDE.has(title) ? " ins-card--wide" : ""}"><h2 class="panel-card__title">${titleBadge(title)}${title}</h2>${lead ? `<p class="ins-lead">${lead}</p>` : ""}${hint ? `<p class="ins-how">${hint}</p>` : ""}${body.replace(/ \u00B7 | · /g, ", ")}</div>`;
+  const hoursText = min => { const h = Math.round(min / 30) / 2; return h === 1 ? "1 hour" : `${h} hours`; };
 
   async function renderInsights(inRange, days) {
     const box = el("trend-insights");
@@ -8993,6 +9010,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Typical glucose after a meal, ${escapeAttr(group.label)}">${target}${yt.join("")}${area}${line}${xt.join("")}${yUnit}</svg>`;
   }
 
+  function curveLead(g) {
+    const pts = g.points.filter(p => p.p50 != null);
+    if (pts.length < 2) return "";
+    const peak = pts.reduce((a, b) => (b.p50 > a.p50 ? b : a)), last = pts[pts.length - 1];
+    return `${escapeHtml(g.label)}: glucose typically peaks at <b>${fmtGluU(peak.p50)}</b> about ${hoursText(peak.minute)} after eating, and is at ${fmtGluU(last.p50)} by ${hoursText(last.minute)}.`;
+  }
   function drawInsights() {
     const box = el("trend-insights");
     if (!box || !lastInsights) return;
@@ -9007,7 +9030,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const g = cur.groups.find(x => x.label === insightsCurveGroup);
       const btns = cur.groups.map(x => `<button type="button" class="glucose-range-btn${x.label === insightsCurveGroup ? " is-active" : ""}" data-insgroup="${escapeAttr(x.label)}">${escapeHtml(x.label)} <small>${x.count}</small></button>`).join("");
       cards.push(insCard("Glucose after meals", "The typical curve for the 4 hours after an injection: the line is the median, the shaded band the middle half of meals, the green strip your target range.",
-        `<div class="ideal-window ins-groups">${btns}</div>${insCurveSvg(g, cur.hours)}<p class="trend-caption trend-caption--tight">${g.count} meal${g.count === 1 ? "" : "s"}${g.enough ? "" : " — too few to trust the shape yet"}. Starting reading: ${fmtGlu(g.points[0].p50)} ${gluUnit()}; highest typical reading ${fmtGlu(Math.max(...g.points.map(p => p.p50 || 0)))} ${gluUnit()}.</p>`));
+        `<div class="ideal-window ins-groups">${btns}</div>${insCurveSvg(g, cur.hours)}<p class="trend-caption trend-caption--tight">${g.count} meal${g.count === 1 ? "" : "s"}${g.enough ? "" : " — too few to trust the shape yet"}. Starting reading: ${fmtGlu(g.points[0].p50)} ${gluUnit()}; highest typical reading ${fmtGlu(Math.max(...g.points.map(p => p.p50 || 0)))} ${gluUnit()}.</p>`, curveLead(g)));
     }
 
     // 2. Outcome by bracket
@@ -9017,7 +9040,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <div class="ins-bar" role="img" aria-label="${escapeAttr(r.label)}: ${r.low} low, ${r.inRange} in range, ${r.high} high"><span class="ins-bar__low" style="width:${(r.low / r.n) * 100}%"></span><span class="ins-bar__in" style="width:${(r.inRange / r.n) * 100}%"></span><span class="ins-bar__high" style="width:${(r.high / r.n) * 100}%"></span></div>
         <div class="rtrend__n">${pctTxt((r.low / r.n) * 100)} low · ${pctTxt((r.inRange / r.n) * 100)} in range · ${pctTxt((r.high / r.n) * 100)} high${r.anyLow ? ` · ${r.anyLow} dipped below 70 at some point` : ""}</div></div>`;
       cards.push(insCard("Where glucose is 3 hours after a meal", "Per ratio bracket: how many meals ended low (under 70 mg/dL), in range, or high (over 180 mg/dL).",
-        out.rows.map(row).join("") + (out.rows.length > 1 ? row(out.all) : "") + `<div class="trend-legend"><span><span class="trend-legend__dot" style="background:#FF383C;"></span>Low</span><span><span class="trend-legend__dot" style="background:#34C759;"></span>In range</span><span><span class="trend-legend__dot" style="background:#FF8D28;"></span>High</span></div>`));
+        out.rows.map(row).join("") + (out.rows.length > 1 ? row(out.all) : "") + `<div class="trend-legend"><span><span class="trend-legend__dot" style="background:#FF383C;"></span>Low</span><span><span class="trend-legend__dot" style="background:#34C759;"></span>In range</span><span><span class="trend-legend__dot" style="background:#FF8D28;"></span>High</span></div>`,
+        `<b>${pctTxt((out.all.inRange / out.all.n) * 100)}</b> of meals end in range 3 hours later` + (out.all.low ? `, ${pctTxt((out.all.low / out.all.n) * 100)} end low.` : out.all.high ? `, ${pctTxt((out.all.high / out.all.n) * 100)} end high.` : ".")));
     }
 
     // 3. Foods to watch
@@ -9025,7 +9049,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (foods.rows.length) {
       const li = r => `<li><span class="ins-li__name">${escapeHtml(r.name)}</span><span class="ins-li__val">+${fmtGlu(r.avgRise)} ${gluUnit()}</span><span class="rtrend__n">${r.n} meals · peak ${fmtGluU(r.avgPeak)}${r.lowPct ? ` · low after ${pctTxt(r.lowPct)}` : ""}</span></li>`;
       cards.push(insCard("Foods to watch", "Average rise (highest reading in the 3 hours minus the starting reading) for foods that made up most of a meal's carbs. Needs at least 2 such meals.",
-        `<ol class="ins-list">${foods.biggestRise.map(li).join("")}</ol>` + (foods.mostLows.length ? `<p class="trend-caption trend-caption--tight"><b>Lows afterwards:</b> ${foods.mostLows.map(r => `${escapeHtml(r.name)} (${pctTxt(r.lowPct)} of ${r.n})`).join(", ")}.</p>` : "")));
+        `<ol class="ins-list">${foods.biggestRise.map(li).join("")}</ol>` + (foods.mostLows.length ? `<p class="trend-caption trend-caption--tight"><b>Lows afterwards:</b> ${foods.mostLows.map(r => `${escapeHtml(r.name)} (${pctTxt(r.lowPct)} of ${r.n})`).join(", ")}.</p>` : ""),
+        foods.biggestRise.length ? `<b>${escapeHtml(foods.biggestRise[0].name)}</b> raises glucose the most: +${fmtGluU(foods.biggestRise[0].avgRise)} on average.` : ""));
     }
 
     // 4. Correction effectiveness
@@ -9035,8 +9060,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const eff = cor.medianPerUnit;
       cards.push(insCard("How well corrections work", "Corrections given on their own, with no food or other insulin within the following 4 hours: how far glucose fell per unit by 3 hours later.",
         `<div class="ins-big"><span class="ins-big__num">${fmtGlu(eff)}</span><span class="ins-big__unit">${gluUnit()} per unit (median of ${cor.n})</span></div>
-         <p class="trend-caption trend-caption--tight">Your correction factor is set to ${fmtGlu(isf)} ${gluUnit()} per unit${isf && eff != null ? `, so corrections have been ${eff > isf * 1.15 ? "stronger" : eff < isf * 0.85 ? "weaker" : "close to"} than set${eff > isf * 1.15 || eff < isf * 0.85 ? ` (${Math.round((eff / isf) * 100)}% of it)` : ""}` : ""}.</p>
-         <ul class="ins-list ins-list--plain">${cor.events.slice(0, 5).map(ev => `<li><span class="ins-li__name">${new Date(ev.ts).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · ${round1(ev.units)} u</span><span class="ins-li__val">${fmtGlu(ev.start)} → ${fmtGluU(ev.end)}</span></li>`).join("")}</ul>`));
+         <p class="trend-caption trend-caption--tight">Your correction factor is set to ${fmtGlu(isf)} ${gluUnit()} per unit${isf && eff != null ? `, so corrections have been ${eff > isf * 1.15 ? "stronger than set" : eff < isf * 0.85 ? "weaker than set" : "close to what's set"}${eff > isf * 1.15 || eff < isf * 0.85 ? ` (${Math.round((eff / isf) * 100)}% of it)` : ""}` : ""}.</p>
+         <ul class="ins-list ins-list--plain">${cor.events.slice(0, 5).map(ev => `<li><span class="ins-li__name">${new Date(ev.ts).toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${round1(ev.units)} u</span><span class="ins-li__val">${fmtGlu(ev.start)} → ${fmtGluU(ev.end)}</span></li>`).join("")}</ul>`,
+        eff == null || !isf ? "" : eff > isf * 1.15 ? "Corrections have worked <b>stronger</b> than your correction factor expects." : eff < isf * 0.85 ? "Corrections have worked <b>weaker</b> than your correction factor expects." : "Corrections have worked <b>as expected</b> from your correction factor."));
     }
 
     // 5. Stacking
@@ -9044,7 +9070,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (stk.stacked.n && stk.clean.n) {
       const col = (t, s) => `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">${fmtGlu(s.avgEnd)}<span class="ins-col__unit"> ${gluUnit()}</span></div><div class="rtrend__n">avg at 3 h · ${s.n} meals</div><div class="rtrend__n">${pctTxt(s.lowPct)} dipped low · ${pctTxt(s.highPct)} high</div></div>`;
       cards.push(insCard("Meals taken with insulin still active", `Meals eaten within ${stk.windowHours} hours of an earlier dose, compared with meals taken with no recent insulin.`,
-        `<div class="ins-cols">${col("Insulin still active", stk.stacked)}${col("No recent insulin", stk.clean)}</div><p class="trend-caption trend-caption--tight">Stacked meals had on average ${round1(stk.stacked.avgPriorUnits)} u from earlier doses still working.</p>`));
+        `<div class="ins-cols">${col("Insulin still active", stk.stacked)}${col("No recent insulin", stk.clean)}</div><p class="trend-caption trend-caption--tight">Stacked meals had on average ${round1(stk.stacked.avgPriorUnits)} u from earlier doses still working.</p>`,
+        (() => { const d = (stk.stacked.avgEnd ?? NaN) - (stk.clean.avgEnd ?? NaN); if (!Number.isFinite(d)) return ""; return Math.abs(d) < 10 ? "3 hours later glucose ends up about the same either way." : `With insulin still active, glucose ends <b>${fmtGluU(Math.abs(d))} ${d < 0 ? "lower" : "higher"}</b> 3 hours later.`; })()));
     }
 
     // 6. Overnight
@@ -9053,19 +9080,23 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const sign = v => signedChange(v, fmtGlu);   // never "−0" (2.61.2)
       cards.push(insCard("Overnight (00:00–06:00)", "Quiet nights only: no food or mealtime insulin in the 3 hours before midnight or during the night.",
         `<div class="ins-cols"><div class="ins-col"><div class="ins-col__title">Average drift</div><div class="ins-col__num">${sign(ov.avgDrift)}</div><div class="rtrend__n">${gluUnit()} by 06:00 · ${ov.n} nights</div></div><div class="ins-col"><div class="ins-col__title">Nights with a low</div><div class="ins-col__num">${ov.lowNights}</div><div class="rtrend__n">of ${ov.n}</div></div></div>` +
-        (ov.byBasal.length > 1 ? `<ul class="ins-list ins-list--plain">${ov.byBasal.map(b => `<li><span class="ins-li__name">Basal ${round1(b.dose)} u</span><span class="ins-li__val">${sign(b.avgDrift)} ${gluUnit()}</span><span class="rtrend__n">${b.n} nights${b.lows ? ` · ${b.lows} with a low` : ""}</span></li>`).join("")}</ul>` : `<p class="trend-caption trend-caption--tight">Log basal doses in more than one amount to compare how the night went for each.</p>`)));
+        (ov.byBasal.length > 1 ? `<ul class="ins-list ins-list--plain">${ov.byBasal.map(b => `<li><span class="ins-li__name">Basal ${round1(b.dose)} u</span><span class="ins-li__val">${sign(b.avgDrift)} ${gluUnit()}</span><span class="rtrend__n">${b.n} nights${b.lows ? ` · ${b.lows} with a low` : ""}</span></li>`).join("")}</ul>` : `<p class="trend-caption trend-caption--tight">Log basal doses in more than one amount to compare how the night went for each.</p>`),
+        (Math.abs(ov.avgDrift || 0) < 10 ? "On quiet nights glucose <b>stays steady</b>" : `On quiet nights glucose <b>${ov.avgDrift < 0 ? "falls" : "rises"} ${fmtGluU(Math.abs(ov.avgDrift))}</b> by 06:00`) + (ov.lowNights ? `, and ${ov.lowNights} of ${ov.n} nights went low.` : ", with no lows.")));
     }
 
     // 7. Weekday vs weekend, and activity
     const wk = weekdayWeekend(entries, readings, state.settings, { bracketOf: sportAfterIndex(state.history, state.settings).bracketOf });
     if (wk.weekday.days && wk.weekend.days) {
       const col = (t, s) => `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">${s.carbsPerDay == null ? "—" : Math.round(s.carbsPerDay)} g</div><div class="rtrend__n">carbs a day · ${s.days} day${s.days === 1 ? "" : "s"}</div><div class="rtrend__n">${s.insulinPerDay == null ? "—" : round1(s.insulinPerDay)} u a day · ${s.mealsPerDay == null ? "—" : round1(s.mealsPerDay)} meals</div><div class="rtrend__n">${s.avgRatio ? "avg ratio " + ratioText(round1(s.avgRatio)) : ""}</div><div class="rtrend__n">${s.n3h ? "3 h after: avg " + fmtGluU(s.avg3h) + ", " + pctTxt(s.lowPct) + " low, " + pctTxt(s.highPct) + " high" : "no glucose data"}</div></div>`;
-      cards.push(insCard("Weekdays vs weekends", "", `<div class="ins-cols">${col("Weekdays", wk.weekday)}${col("Weekends", wk.weekend)}</div>`));
+      const wd = wk.weekday.carbsPerDay, we = wk.weekend.carbsPerDay;
+      cards.push(insCard("Weekdays vs weekends", "", `<div class="ins-cols">${col("Weekdays", wk.weekday)}${col("Weekends", wk.weekend)}</div>`,
+        wd == null || we == null ? "" : Math.abs(we - wd) < 10 ? `You eat about the same carbs on weekdays and weekends, <b>${Math.round(wd)} g</b> a day.` : `You eat <b>${Math.round(Math.abs(we - wd))} g ${we > wd ? "more" : "less"}</b> carbs a day at weekends.`));
     }
     if (wk.activity.length && wk.everyday.n) {
       const ar = r => `<li><span class="ins-li__name">${escapeHtml(r.label)}</span><span class="ins-li__val">${ratioText(round1(r.avgRatio))}</span><span class="rtrend__n">${r.n} meals${r.found ? ` (${r.found} followed by a workout)` : ""}${r.n3h ? ` · 3 h after avg ${fmtGluU(r.avg3h)}, ${pctTxt(r.lowPct)} low` : ""}</span></li>`;
       cards.push(insCard("Activity ratios vs everyday", "How meals logged with an activity ratio, or followed by a workout, compare with ones at your everyday time-of-day ratios.",
-        `<ul class="ins-list ins-list--plain"><li><span class="ins-li__name">Everyday</span><span class="ins-li__val">${ratioText(round1(wk.everyday.avgRatio))}</span><span class="rtrend__n">${wk.everyday.n} meals${wk.everyday.n3h ? ` · 3 h after avg ${fmtGluU(wk.everyday.avg3h)}, ${pctTxt(wk.everyday.lowPct)} low` : ""}</span></li>${wk.activity.map(ar).join("")}</ul>`));
+        `<ul class="ins-list ins-list--plain"><li><span class="ins-li__name">Everyday</span><span class="ins-li__val">${ratioText(round1(wk.everyday.avgRatio))}</span><span class="rtrend__n">${wk.everyday.n} meals${wk.everyday.n3h ? ` · 3 h after avg ${fmtGluU(wk.everyday.avg3h)}, ${pctTxt(wk.everyday.lowPct)} low` : ""}</span></li>${wk.activity.map(ar).join("")}</ul>`,
+        `${escapeHtml(wk.activity[0].label)} meals average <b>${ratioText(round1(wk.activity[0].avgRatio))}</b>, everyday meals ${ratioText(round1(wk.everyday.avgRatio))}.`));
     }
 
     // 8. Logged physical activity (2.48.0): what glucose did during and after each kind of activity
@@ -9078,7 +9109,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         return `<li><span class="ins-li__name">${escapeHtml(a.label)}</span><span class="ins-li__val">${sign(a.avgChange)} ${gluUnit()}</span><span class="rtrend__n">${a.n} time${a.n === 1 ? "" : "s"} · about ${escapeHtml(formatMinutes(a.avgMinutes))} · started at ${fmtGluU(a.avgStart)}</span><span class="rtrend__n">lowest in the ${ACTIVITY_AFTER_HOURS} h after: ${fmtGluU(a.avgLowest)} on average${a.lows ? ` · ${a.lows} went below ${fmtGluU(70)}` : ""}</span>${ints}</li>`;
       };
       cards.push(insCard("Activity and glucose", `The change from the start to the end of each logged activity, and the lowest reading up to ${ACTIVITY_AFTER_HOURS} hours after.`,
-        `<ul class="ins-list ins-list--plain">${acts.map(row).join("")}</ul>`));
+        `<ul class="ins-list ins-list--plain">${acts.map(row).join("")}</ul>`,
+        (() => { const a = acts.reduce((x, y) => ((y.avgChange ?? 0) < (x.avgChange ?? 0) ? y : x)); return a.avgChange < 0 ? `<b>${escapeHtml(a.label)}</b> lowers glucose the most: ${sign(a.avgChange)} ${gluUnit()} on average.` : `Glucose changes ${sign(a.avgChange)} ${gluUnit()} on average during ${escapeHtml(a.label.toLowerCase())}.`; })()));
     }
 
     // 9. Activity summary and breakfast comparison (2.50.0)
@@ -9091,7 +9123,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         `<div class="ins-cols"><div class="ins-col"><div class="ins-col__title">A week</div><div class="ins-col__num">${Math.round(summ.minutesPerWeek)}<span class="ins-col__unit"> min</span></div><div class="rtrend__n">${summ.sessions} session${summ.sessions === 1 ? "" : "s"} · ${escapeHtml(formatMinutes(summ.totalMinutes))} in all</div></div><div class="ins-col"><div class="ins-col__title">Active days</div><div class="ins-col__num">${summ.activeDays}<span class="ins-col__unit"> of ${summ.days}</span></div><div class="rtrend__n">typical session ${escapeHtml(formatMinutes(summ.medianMinutes || 0))}</div></div></div>` +
         `<ul class="ins-list ins-list--plain">${types}</ul>` +
         (summ.restDayStats.days ? `<div class="ins-cols">${dayCol("Active days", summ.activeDayStats)}${dayCol("Rest days", summ.restDayStats)}</div>` : "") +
-        `<p class="trend-caption trend-caption--tight">Exercise can lower glucose into the night, so the night after each day is shown too (00:00–06:00).</p>`));
+        `<p class="trend-caption trend-caption--tight">Exercise can lower glucose into the night, so the night after each day is shown too (00:00–06:00).</p>`,
+        `<b>${Math.round(summ.minutesPerWeek)} min</b> of activity a week, on ${summ.activeDays} of ${summ.days} days.`));
     }
     const actsInPeriod = state.history.filter(e => isActivityEntry(e) && e.ts >= since);
     if (actsInPeriod.length) {
@@ -9101,7 +9134,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
           : `<div class="ins-col"><div class="ins-col__title">${t}</div><div class="ins-col__num">—</div><div class="rtrend__n">none in this period yet</div></div>`;
         cards.push(insCard("Breakfast: active vs quiet mornings", `Breakfast is the first meal with insulin from ${String(bf.fromHour).padStart(2, "0")}:00 to ${bf.toHour}:00. Active means a logged activity from ${NEAR_BEFORE_HOURS}\u00a0h before to ${NEAR_AFTER_HOURS}\u00a0h after it.`,
           `<div class="ins-cols">${col("Active mornings", bf.active)}${col("Quiet mornings", bf.quiet)}</div>` +
-          `<p class="trend-caption trend-caption--tight">${bf.active.n && bf.quiet.n ? (bf.active.n < 3 || bf.quiet.n < 3 ? "Too few breakfasts on one side to read much into yet. " : "") + "If quiet mornings run clearly higher than active ones at the same ratio, that is worth talking through with your care team." : "Needs breakfasts on both kinds of morning to compare."}</p>`));
+          `<p class="trend-caption trend-caption--tight">${bf.active.n && bf.quiet.n ? (bf.active.n < 3 || bf.quiet.n < 3 ? "Too few breakfasts on one side to read much into yet. " : "") + "If quiet mornings run clearly higher than active ones at the same ratio, that is worth talking through with your care team." : "Needs breakfasts on both kinds of morning to compare."}</p>`,
+          bf.active.n && bf.quiet.n ? `3 hours after breakfast: <b>${fmtGluU(bf.active.avg3h)}</b> on active mornings, ${fmtGluU(bf.quiet.avg3h)} on quiet ones.` : `${bf.active.n ? "Only active" : "Only quiet"} mornings so far.`));
       }
     }
 
@@ -9336,102 +9370,120 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const backdrop = document.createElement("div");
     backdrop.className = "sheet-backdrop";
     backdrop.innerHTML = `
-      <div class="sheet">
+      <div class="sheet em-sheet">
         <div class="sheet-head">
           <h2 id="em-title">Edit meal</h2>
           <button class="sheet-close" id="em-close" type="button" aria-label="Close">
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <label class="block-label">This entry is</label>
-        <div class="segmented" id="em-kind" role="group" aria-label="What this entry is">
+        <div class="em-summary" id="em-summary">
+          <div class="em-sum__fig em-sum__fig--dose"><span class="em-sum__icon tint--blue" aria-hidden="true">${iconSvg("drop")}</span><span class="em-sum__num" id="em-sum-dose">–</span><span class="em-sum__lbl" id="em-sum-dose-lbl">insulin</span></div>
+          <div class="em-sum__fig em-sum__fig--carbs"><span class="em-sum__icon tint--green" aria-hidden="true">${iconSvg("grain")}</span><span class="em-sum__num" id="em-sum-carbs">–</span><span class="em-sum__lbl" id="em-sum-carbs-lbl">carbs</span></div>
+          <p class="em-sum__line" id="em-preview" aria-live="polite"></p>
+        </div>
+        <div class="segmented em-kind" id="em-kind" role="group" aria-label="What this entry is">
           <button type="button" class="segmented__btn" data-kind="meal">Meal dose</button>
           <button type="button" class="segmented__btn" data-kind="correction">Correction</button>
           <button type="button" class="segmented__btn" data-kind="low">Treated low</button>
           ${wasEatOut ? `<button type="button" class="segmented__btn" data-kind="eatout">Eating out</button>` : ""}
         </div>
-        <p class="panel-card__hint" id="em-kind-hint" style="margin-top:-6px;margin-bottom:14px;"></p>
-        <div class="field">
-          <label for="em-logged-time">Logged time</label>
-          <input type="datetime-local" id="em-logged-time" value="${toDatetimeLocalValue(entry.ts)}" style="padding:12px 14px; border:1.5px solid var(--line); border-radius:var(--radius-s); font-size:16px; background:var(--surface); color:var(--ink); font-family:var(--font-ui);">
-          <p class="panel-card__hint" style="margin-top:6px;">Changing this updates Active insulin &amp; carbs and Trends to match.</p>
-        </div>
-        <div class="field" id="em-eatout-field" hidden>
-          <label for="em-eatout-dose">Insulin taken</label>
-          <div class="field__row"><input type="text" id="em-eatout-dose" inputmode="decimal" autocomplete="off" value="${round1(Number(entry.mealDose) || 0)}"><span class="field__unit">units</span></div>
-        </div>
-        <div class="field" id="em-eatout-kcal-field" hidden>
-          <label for="em-eatout-kcal">Calories, if you know them</label>
-          <div class="field__row"><input type="text" id="em-eatout-kcal" inputmode="numeric" autocomplete="off" placeholder="Estimated from the insulin" value="${Number(entry.knownKcal) > 0 ? Math.round(Number(entry.knownKcal)) : ""}"><span class="field__unit">kcal</span></div>
-        </div>
-        <div class="field" id="em-corr-field" hidden>
-          <label for="em-corr-dose">Correction dose</label>
-          <div class="field__row"><input type="number" id="em-corr-dose" min="0" step="0.5" inputmode="decimal" value="${round1(entry.mealType === "correction" ? (Number(entry.correctionDose) || 0) : entryTotalDose)}"><span class="field__unit">units</span></div>
-        </div>
-        <div id="em-meal-part">
-        <label class="block-label">Meal type</label>
-        <div class="field-grid" id="em-meal-types" style="margin-bottom:18px;">
-          ${Object.entries(MEAL_TYPES).map(([key, m]) => `
-            <button class="btn btn--secondary" data-meal="${escapeAttr(key)}" type="button" style="display:flex;align-items:center;gap:8px;justify-content:center;${key === mealType ? `border-color:${m.color};font-weight:700;background:${m.color}1a;` : ""}">
-              <span style="color:${m.color};width:18px;height:18px;">${m.icon}</span>${m.label}
-            </button>
-          `).join("")}
-        </div>
-        <label class="block-label" id="em-ratio-label">Insulin ratio</label>
-        <select id="em-ratio" style="width:100%; padding:12px 14px; border:1.5px solid var(--line); border-radius:var(--radius-s); font-size:calc(0.96 * var(--rem)); margin-bottom:18px; background:var(--surface); color:var(--ink);">
-          ${!matchedRatio ? `<option value="__original__" selected>Original: ${escapeHtml(entry.ratioLabel || "—")} (${ratioText(entry.ratioValue)})</option>` : ""}
-          ${allRatios.map(r => `<option value="${escapeAttr(r.id)}" ${matchedRatio && matchedRatio.id === r.id ? "selected" : ""}>${escapeHtml(r.name)} (${ratioText(r.ratio)})</option>`).join("")}
-        </select>
-        <div id="em-items-part">
-        <label class="block-label">Items</label>
-        <div id="em-items" class="ingredient-list" style="margin-bottom:16px;"></div>
-        </div>
-        <label class="guess-tick" id="em-guess-row" style="margin-bottom:var(--space-m);">
-          <input type="checkbox" id="em-guess"${entry.carbsEstimated === true ? " checked" : ""}>
-          <span class="guess-tick__box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 12.5l4 4 8-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          <span class="guess-tick__text">Not sure of the carbs<span class="guess-tick__sub">A best guess: left out of ratio and glucose stats</span></span>
-        </label>
-        <label class="guess-tick" id="em-sport-row" style="margin-bottom:var(--space-m);">
-          <input type="checkbox" id="em-sport"${emSport.is(entry) ? " checked" : ""}>
-          <span class="guess-tick__box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 12.5l4 4 8-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          <span class="guess-tick__text">Sport after this meal<span class="guess-tick__sub">${emSport.sportName ? `Counts with ${escapeHtml(emSport.sportName)} in Trends. ` : ""}${emSport.workoutAfter(entry) ? "A logged workout followed it" : "Ticks itself when a workout follows"}</span></span>
-        </label>
-        <div class="field" id="em-extra-field">
-          <label for="em-extra-dose">Adjusted by hand <span class="field__optional">(− takes off)</span></label>
-          <div class="field__row"><input type="text" id="em-extra-dose" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0" value="${cleanExtraUnits(entry.extraDose) !== 0 ? escapeAttr(cleanExtraUnits(entry.extraDose)) : ""}"><span class="field__unit">units</span></div>
-        </div>
-        </div>
-        ${entry.glucose != null ? `
-          <div class="field">
-            <label for="em-glucose">Glucose at the time</label>
-            <div class="field__row"><input type="number" id="em-glucose" value="${entry.glucose}" step="0.1" inputmode="decimal"><span class="field__unit">${unitLabel()}</span></div>
+        <p class="em-hint" id="em-kind-hint"></p>
+
+        <section class="em-group" id="em-meal-part" aria-label="Meal">
+          <div class="em-meals" id="em-meal-types" role="radiogroup" aria-label="Meal type">
+            ${Object.entries(MEAL_TYPES).map(([key, m]) => `
+              <button class="em-meal" data-meal="${escapeAttr(key)}" type="button" role="radio" aria-checked="${key === mealType}" style="--mc:${m.color}">
+                <span class="em-meal__icon" aria-hidden="true">${m.icon}</span><span class="em-meal__name">${m.label}</span>
+              </button>`).join("")}
           </div>
-        ` : ""}
-        <p class="disclaimer" id="em-preview" style="margin:14px 0 16px;"></p>
+          <div class="em-card" id="em-ratio-card">
+            <label class="em-row" for="em-ratio">
+              <span class="em-row__icon tint--orange" aria-hidden="true">${iconSvg("ratio")}</span>
+              <span class="em-row__label" id="em-ratio-label">Ratio</span>
+              <select id="em-ratio" class="em-row__value">
+                ${!matchedRatio ? `<option value="__original__" selected>Original: ${escapeHtml(entry.ratioLabel || "—")} (${ratioText(entry.ratioValue)})</option>` : ""}
+                ${allRatios.map(r => `<option value="${escapeAttr(r.id)}" ${matchedRatio && matchedRatio.id === r.id ? "selected" : ""}>${escapeHtml(r.name)} (${ratioText(r.ratio)})</option>`).join("")}
+              </select>
+              <span class="em-row__chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 10l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </label>
+          </div>
+          <div id="em-items-part">
+            <div class="em-group__head"><h3>Foods</h3><span id="em-items-count"></span></div>
+            <div id="em-items" class="em-card em-items"></div>
+          </div>
+          <div class="em-card">
+            <label class="em-row em-toggle" id="em-guess-row">
+              <span class="em-row__icon tint--yellow" aria-hidden="true">${iconSvg("sparkle")}</span>
+              <span class="em-row__text"><span class="em-row__label">Not sure of the carbs</span><span class="em-row__sub">A best guess: left out of ratio and glucose stats</span></span>
+              <span class="switch"><input type="checkbox" id="em-guess"${entry.carbsEstimated === true ? " checked" : ""}><span class="switch__track"></span></span>
+            </label>
+            <label class="em-row em-toggle" id="em-sport-row">
+              <span class="em-row__icon tint--teal" aria-hidden="true">${iconSvg("stopwatch")}</span>
+              <span class="em-row__text"><span class="em-row__label">Sport after this meal</span><span class="em-row__sub">${emSport.sportName ? `Counts with ${escapeHtml(emSport.sportName)} in Trends. ` : ""}${emSport.workoutAfter(entry) ? "A logged workout followed it" : "Ticks itself when a workout follows"}</span></span>
+              <span class="switch"><input type="checkbox" id="em-sport"${emSport.is(entry) ? " checked" : ""}><span class="switch__track"></span></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="em-group" id="em-dose-group" aria-label="Insulin and glucose">
+          <div class="em-group__head"><h3>Insulin and glucose</h3></div>
+          <div class="fd-nums em-nums">
+            <label class="fd-num em-num em-num--dose" id="em-eatout-field" hidden><span class="fd-num__label">Insulin taken</span><span class="fd-num__row"><input type="text" id="em-eatout-dose" inputmode="decimal" autocomplete="off" data-noclear value="${round1(Number(entry.mealDose) || 0)}"><span class="fd-num__unit">u</span></span></label>
+            <label class="fd-num em-num" id="em-eatout-kcal-field" hidden><span class="fd-num__label">Calories</span><span class="fd-num__row"><input type="text" id="em-eatout-kcal" inputmode="numeric" autocomplete="off" data-noclear placeholder="auto" value="${Number(entry.knownKcal) > 0 ? Math.round(Number(entry.knownKcal)) : ""}"><span class="fd-num__unit">kcal</span></span></label>
+            <label class="fd-num em-num em-num--dose" id="em-corr-field" hidden><span class="fd-num__label">Correction</span><span class="fd-num__row"><input type="number" id="em-corr-dose" min="0" step="0.5" inputmode="decimal" data-noclear value="${round1(entry.mealType === "correction" ? (Number(entry.correctionDose) || 0) : entryTotalDose)}"><span class="fd-num__unit">u</span></span></label>
+            <label class="fd-num em-num" id="em-extra-field"><span class="fd-num__label">Adjusted by hand</span><span class="fd-num__row"><input type="text" id="em-extra-dose" inputmode="text" autocomplete="off" spellcheck="false" data-noclear placeholder="0" value="${cleanExtraUnits(entry.extraDose) !== 0 ? escapeAttr(cleanExtraUnits(entry.extraDose)) : ""}"><span class="fd-num__unit">u</span></span></label>
+            ${entry.glucose != null ? `<label class="fd-num em-num em-num--glu" id="em-glucose-field"><span class="fd-num__label">Glucose then</span><span class="fd-num__row"><input type="number" id="em-glucose" value="${entry.glucose}" step="0.1" inputmode="decimal" data-noclear><span class="fd-num__unit">${unitLabel()}</span></span></label>` : ""}
+          </div>
+          <p class="em-group__foot" id="em-eatout-note" hidden>Leave Calories empty to estimate them from the insulin.</p>
+          <p class="em-group__foot" id="em-extra-note">Adjusted by hand adds units to the ratio dose; a minus takes them off.</p>
+        </section>
+
+        <section class="em-group" aria-label="When">
+          <div class="em-card">
+            <label class="em-row" for="em-logged-time">
+              <span class="em-row__icon tint--indigo" aria-hidden="true">${iconSvg("clock")}</span>
+              <span class="em-row__label">Logged</span>
+              <input type="datetime-local" id="em-logged-time" class="em-row__value" value="${toDatetimeLocalValue(entry.ts)}">
+            </label>
+          </div>
+          <p class="em-group__foot">Changing the time updates Active insulin, carbs and Trends to match.</p>
+        </section>
         <div class="sheet-actions">
           <button class="btn btn--secondary" id="em-cancel" type="button">Cancel</button>
-          <button class="btn btn--primary" id="em-save" type="button">Save Changes</button>
+          <button class="btn btn--primary" id="em-save" type="button">Save</button>
         </div>
       </div>
     `;
     openSheet(backdrop);
 
+    // 2.122.0: each food as a list row (icon, name, its carbs, the amount in a box), as in the Library and Calculator.
+    function itemSub(it) {
+      const c = round1(Number(it.carbs) || 0), k = Math.round(Number(it.kcal) || 0);
+      return `${c} g carbs` + (k > 0 ? `, ${k} kcal` : "");
+    }
+    function itemTile(it) {
+      const src = it.refType === "recipe" ? state.recipes.find(r => r.id === it.refId) : it.refType === "food" ? state.library.find(f => f.id === it.refId) : null;
+      return foodTileHtml(it.name, (src && src.category) || "other", it.refType === "recipe", "em-item__tile", src ? src.icon : null);
+    }
     function renderItems() {
-      backdrop.querySelector("#em-items").innerHTML = items.map((it, idx) => {
+      const box = backdrop.querySelector("#em-items");
+      box.innerHTML = items.length ? items.map((it, idx) => {
         const isUnit = it.quantity != null && it.unitLabel;
         const val = isUnit ? formatQty(it.quantity) : it.grams;
         const suffix = isUnit ? escapeHtml(it.unitLabel) + (it.quantity > 1 ? "s" : "") : "g";
         return `
-        <div class="ingredient-row">
-          <span class="ingredient-row__name">${escapeHtml(it.name)}</span>
-          <input type="number" min="0" step="${isUnit ? "0.5" : "1"}" value="${val}" data-idx="${idx}" class="em-grams-input" style="width:70px;padding:6px 8px;text-align:right;">
-          <span style="width:34px;font-size:calc(0.8 * var(--rem));color:var(--ink-soft);">${suffix}</span>
-          <button type="button" data-idx="${idx}" class="em-remove" aria-label="Remove item">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <div class="em-item">
+          ${itemTile(it)}
+          <span class="em-item__main"><span class="em-item__name">${escapeHtml(it.name)}</span><span class="em-item__sub">${itemSub(it)}</span></span>
+          <label class="em-item__amt"><input type="number" min="0" step="${isUnit ? "0.5" : "1"}" value="${val}" data-idx="${idx}" class="em-grams-input" data-noclear aria-label="Amount of ${escapeAttr(it.name)}"><span class="em-item__unit">${suffix}</span></label>
+          <button type="button" data-idx="${idx}" class="em-remove" aria-label="Remove ${escapeAttr(it.name)}">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </button>
-        </div>
-      `;
-      }).join("");
+        </div>`;
+      }).join("") : `<p class="em-items__empty">No foods on this entry</p>`;
+      const n = backdrop.querySelector("#em-items-count");
+      n.textContent = items.length ? `${items.length} ${items.length === 1 ? "food" : "foods"}` : "";
       updatePreview();
     }
 
@@ -9472,47 +9524,64 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       backdrop.querySelector("#em-items-part").hidden = kind === "eatout";
       backdrop.querySelector("#em-guess-row").hidden = kind === "eatout";   // 2.104.0 (a correction hides the whole meal part)
       backdrop.querySelector("#em-sport-row").hidden = kind === "low";      // 2.110.0: a treated low isn't a meal dosed for sport
-      backdrop.querySelectorAll("#em-meal-types button").forEach(b => {
-        const m = MEAL_TYPES[b.dataset.meal], on = b.dataset.meal === mealType;
-        // The meal's colour is in the border, tint and icon; the label stays ink so it is readable (2.52.6: yellow text was 1.7:1).
-        b.style.borderColor = on ? m.color : ""; b.style.fontWeight = on ? "700" : ""; b.style.background = on ? m.color + "1a" : "";
+      backdrop.querySelectorAll("#em-meal-types [data-meal]").forEach(b => {
+        // The meal's colour is in the outline, tint and icon (CSS, --mc); the label stays ink so it is readable (2.52.6).
+        b.setAttribute("aria-checked", b.dataset.meal === mealType ? "true" : "false");
         b.hidden = b.dataset.meal === "correction";             // "Correction" is now picked above, not as a meal type
       });
       backdrop.querySelector("#em-extra-field").hidden = kind !== "meal";
-      const ratioLabel = backdrop.querySelector("#em-ratio-label"), ratioSel = backdrop.querySelector("#em-ratio");
-      if (ratioLabel) ratioLabel.hidden = kind !== "meal"; ratioSel.hidden = kind !== "meal";
+      backdrop.querySelector("#em-ratio-card").hidden = kind !== "meal";
+      backdrop.querySelector("#em-eatout-note").hidden = kind !== "eatout";
+      backdrop.querySelector("#em-extra-note").hidden = kind !== "meal";
+      // The Insulin and glucose group shows only when it has a box to show (a treated low without glucose has none).
+      backdrop.querySelector("#em-dose-group").hidden = ![...backdrop.querySelectorAll("#em-dose-group .em-num")].some(el => !el.hidden);
       updatePreview();
     }
 
+    // 2.122.0: the result first, in big figures (HIG: most important at the top); the sentence under it says the rest.
+    function setSummary(units, unitsLbl, carbs, carbsLbl) {
+      const fmtU = u => u == null ? "\u2013" : `${round1(u).toFixed(1)} u`;
+      backdrop.querySelector("#em-sum-dose").textContent = fmtU(units);
+      backdrop.querySelector("#em-sum-dose-lbl").textContent = unitsLbl;
+      backdrop.querySelector("#em-sum-carbs").textContent = carbs == null ? "\u2013" : `${round1(carbs)} g`;
+      backdrop.querySelector("#em-sum-carbs-lbl").textContent = carbsLbl;
+      backdrop.querySelector(".em-sum__fig--dose").classList.toggle("is-off", units == null || units === 0);
+      backdrop.querySelector(".em-sum__fig--carbs").classList.toggle("is-off", carbs == null);
+    }
     function updatePreview() {
+      const carbsNow = items.reduce((s, i) => s + (Number(i.carbs) || 0), 0);
       if (kind === "eatout") {
         const u = eatOutUnits();
-        if (isNaN(u)) { backdrop.querySelector("#em-preview").textContent = "That isn't a number I can read. Try something like 1.5 or 1,5"; return; }
+        if (isNaN(u)) { setSummary(null, "insulin", null, "not counted"); backdrop.querySelector("#em-preview").textContent = "That isn't a number I can read. Try something like 1.5 or 1,5"; return; }
         const parts = eatOutParts();
+        setSummary(parts.total, "insulin", null, "not counted");
         const capText = parts.capped ? ` — capped at your ${state.settings.maxDose} u maximum (entered ${parts.requested} u)` : "";
         backdrop.querySelector("#em-preview").textContent = `Saved as eating out: ${unitsText(parts.total)}, carbs not logged.${capText}`;
         return;
       }
       if (kind === "correction") {
         const d = parseDecimalInput(backdrop.querySelector("#em-corr-dose").value) || 0;
+        setSummary(d, "correction", null, "no food");
         backdrop.querySelector("#em-preview").textContent = `Saved as a correction of ${unitsText(d)}, no food.`;
         return;
       }
       if (kind === "low") {
         const c = round1(items.reduce((s, i) => s + i.carbs, 0));
+        setSummary(0, "no insulin", c, "to treat a low");
         backdrop.querySelector("#em-preview").textContent = `Saved as treating a low: ${c}g carbs, no insulin.`;
         return;
       }
-      if (extraUnreadable()) { backdrop.querySelector("#em-preview").textContent = "Adjusted by hand: that isn't a number I can read. Try something like 0.5, 0,5 or -0.5"; return; }
+      if (extraUnreadable()) { setSummary(null, "insulin", carbsNow, "carbs"); backdrop.querySelector("#em-preview").textContent = "Adjusted by hand: that isn't a number I can read. Try something like 0.5, 0,5 or -0.5"; return; }
       const totalCarbs = round1(items.reduce((s, i) => s + i.carbs, 0));
       // The dose comes from the exact carb total, as in the Calculator; only the shown/saved total is rounded (2.52.4:
       // rounding first made a meal logged at 2.0 u re-save as 2.5 u when its carbs sat on a rounding boundary).
       const parts = editDoseParts(items.reduce((s, i) => s + (Number(i.carbs) || 0), 0));
+      setSummary(parts.total, parts.capped ? "insulin, capped" : "insulin", totalCarbs, "carbs");
       const capText = parts.capped ? ` — capped at your ${state.settings.maxDose} u maximum (calculated ${parts.requested} u)`
         : parts.overMax ? ` — above your ${state.settings.maxDose} u maximum` : "";
       backdrop.querySelector("#em-preview").textContent =
         `New total: ${round1(totalCarbs)}g carbs → ${unitsText(parts.total)}` +
-        (selectedRatioValue ? ` (using ${selectedRatioLabel ? escapeHtml(selectedRatioLabel) + " " : ""}${ratioText(selectedRatioValue)})` : "") +
+        (selectedRatioValue ? ` (using ${selectedRatioLabel ? selectedRatioLabel + " " : ""}${ratioText(selectedRatioValue)})` : "") +
         (parts.extra > 0 ? `, including ${unitsText(parts.extra)} extra` : parts.extra < 0 ? `, with ${unitsText(-parts.extra)} taken off by hand` : "") + capText;
     }
 
@@ -9549,6 +9618,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       it.grams = grams;
       it.carbs = it.carbsPer100g != null ? Math.round(it.carbsPer100g * grams) / 100 : it.carbs;
       it.kcal = it.kcalPer100g ? Math.round(it.kcalPer100g * grams) / 100 : it.kcal;
+      const sub = e.target.closest(".em-item")?.querySelector(".em-item__sub");   // in place: rebuilding would drop the keyboard
+      if (sub) sub.textContent = itemSub(it);
       updatePreview();
     });
     backdrop.querySelector("#em-items").addEventListener("click", e => {
@@ -9667,6 +9738,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       entry.mealType !== "correction" && (Number(entry.mealDose) || 0) > 0 && (Number(entry.totalCarbs) || 0) > 0 &&
       Array.isArray(entry.items) && entry.items.some(canAdjust);
   }
+  // 2.122.0: the food's icon, as in every other food list
+  function swapTile(it) {
+    const src = it.refType === "recipe" ? state.recipes.find(r => r.id === it.refId) : it.refType === "food" ? state.library.find(f => f.id === it.refId) : null;
+    return foodTileHtml(it.name, (src && src.category) || it.category || "other", it.refType === "recipe", "swap-row__tile", src ? src.icon : (it.icon || null));
+  }
   function openSwapSheet(entry) {
     const target = Number(entry.totalCarbs) || 0;
     const units = round1(Number(entry.mealDose) || 0);
@@ -9711,6 +9787,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         const isAdj = idx === adjustIdx, adjustable = canAdjust(it);
         const per = it.carbsPer100g != null ? `${round1(it.carbsPer100g)} g carbs / 100 g` : "carbs as entered";
         return `<div class="swap-row${isAdj ? " is-adjusting" : ""}" data-idx="${idx}">
+            ${swapTile(it)}
             <div class="swap-row__main"><span class="swap-row__name">${escapeHtml(it.name)}</span><span class="swap-row__per">${escapeHtml(per)}</span></div>
             <div class="swap-row__amt">
               <input class="swap-row__grams" type="text" inputmode="decimal" autocomplete="off" aria-label="Grams of ${escapeAttr(it.name)}" data-idx="${idx}" value="${escapeAttr(String(Math.round(Number(it.grams) || 0)))}"${isAdj || it.carbsPer100g == null ? " readonly" : ""}><span class="swap-row__g">g</span>
@@ -9788,7 +9865,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         .slice(0, 6);
       resultsEl.hidden = false;
       resultsEl.innerHTML = found.length
-        ? found.map(p => `<button type="button" class="swap-result" data-pick="${escapeAttr(p.id)}"><span>${escapeHtml(p.name)}</span><span class="swap-result__per">${round1(p.carbsPer100g)} g / 100 g</span></button>`).join("")
+        ? found.map(p => `<button type="button" class="swap-result" data-pick="${escapeAttr(p.id)}">${foodTileHtml(p.name, p.category, p.refType === "recipe", "swap-result__tile", p.icon)}<span class="swap-result__name">${escapeHtml(p.name)}</span><span class="swap-result__per">${round1(p.carbsPer100g)} g carbs per 100 g</span></button>`).join("")
         : `<p class="panel-card__hint">No food matches “${escapeHtml(searchEl.value.trim())}”.</p>`;
     }
     searchEl.addEventListener("input", renderResults);
@@ -11061,7 +11138,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const q = $("#xlib-search").value.trim().toLowerCase();
       const shown = items.filter(it => !q || foodNameMatches(it.name, q)).slice(0, 40);
       $("#xlib-list").innerHTML = shown.length
-        ? shown.map(it => `<button type="button" class="xlib-row" role="listitem" data-xlib="${escapeAttr(it.id)}"><span class="xlib-row__name">${escapeHtml(it.name)}</span><span class="xlib-row__kcal">${per(it)}</span></button>`).join("")
+        ? shown.map(it => `<button type="button" class="xlib-row" role="listitem" data-xlib="${escapeAttr(it.id)}">${foodTileHtml(it.name, it.category, it.refType === "recipe", "xlib-row__tile", it.icon)}<span class="xlib-row__name">${escapeHtml(it.name)}</span><span class="xlib-row__kcal">${per(it)}</span></button>`).join("")
         : `<p class="panel-card__hint">Nothing in your library matches \u201c${escapeHtml($("#xlib-search").value.trim())}\u201d. Search in English or Italian, or add it in Settings > Library first.</p>`;
     }
     function preview() {

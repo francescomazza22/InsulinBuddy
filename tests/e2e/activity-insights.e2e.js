@@ -50,9 +50,9 @@ const mm = units === "mmol";
 t.check("Run comes first (4 times), then Walk (2)", card.length === 2 && card[0].name === "Run" && card[1].name === "Walk", card.map(c => c.name).join(","));
 t.check("Run's average change is −60 (one hard −90, three −50)", card[0].val === (mm ? "−3.3 mmol/L" : "−60 mg/dL"), card[0].val);
 t.check("Walk's is −15", card[1].val === (mm ? "−0.8 mmol/L" : "−15 mg/dL"), card[1].val);
-t.check("Run says 4 times, about 40 min", /^4 times · about 40 min · started at/.test(card[0].sub[0]), card[0].sub[0]);
+t.check("Run says 4 times, about 40 min", /^4 times, about 40 min, started at/.test(card[0].sub[0]), card[0].sub[0]);
 t.check("the hard run that dipped low is counted", new RegExp(`1 went below ${mm ? "3.9 mmol/L" : "70 mg/dL"}`).test(card[0].sub[1]), card[0].sub[1]);
-t.check("Run is split by intensity", /Moderate −.*\(3\) · Hard −.*\(1\)/.test(card[0].sub[2] || ""), card[0].sub[2]);
+t.check("Run is split by intensity", /Moderate −.*\(3\), Hard −.*\(1\)/.test(card[0].sub[2] || ""), card[0].sub[2]);
 if (SHOTS) {
   await dev.eval(`[...document.querySelectorAll("#trend-insights .ins-card")].find(x => x.querySelector(".panel-card__title").textContent === "Activity and glucose").scrollIntoView({ block: "center" })`); await sleep(300);
   await dev.shot(`${SHOTS}/activity-card-${units}-${W}${dark ? "-dark" : ""}.png`);

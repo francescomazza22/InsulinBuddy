@@ -3763,3 +3763,138 @@ label.toggle-row.log-filter > span:first-child { font-size: var(--fs-m); color: 
 /* .toggle-row's "span { flex: 1 }" must not stretch a switch written as a <span> (the whole row is the <label> here). */
 label.toggle-row > span.switch { flex: 0 0 auto; display: inline-block; }
 label.toggle-row > span.switch > .switch__track { display: block; }
+
+/* ===== 2.122.0: Edit Meal sheet, laid out the Apple way =====
+   Following Apple's Human Interface Guidelines (Layout, Lists and tables, Sheets): the result first in big figures; the
+   rest grouped in inset cards with a leading icon per row, the value on the trailing side and separators inset past the
+   icon; options as switches, not ticks. Same soft cards and number tiles as the Library sheets (2.119.0). */
+.em-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-s) var(--space-l); margin: 0 0 var(--space-m); padding: 14px var(--space-l); border-radius: var(--radius-m); background: linear-gradient(135deg, color-mix(in srgb, #007AFF 12%, var(--surface)), color-mix(in srgb, var(--green) 10%, var(--surface))); border: 1px solid color-mix(in srgb, #007AFF 22%, var(--line)); }
+.em-sum__fig { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: var(--space-xs); align-items: center; }
+.em-sum__icon { grid-row: 1 / span 2; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--sec) 16%, transparent); color: var(--sec-ink); }
+.em-sum__icon svg { width: 19px; height: 19px; }
+.em-sum__num { font-family: var(--font-display); font-size: calc(1.6 * var(--rem)); font-weight: 800; line-height: 1.05; color: var(--sec-ink, var(--ink)); font-variant-numeric: tabular-nums; }
+.em-sum__fig--dose .em-sum__num { color: var(--acc-1); }
+.em-sum__fig--carbs .em-sum__num { color: var(--green); }
+.em-sum__lbl { font-size: var(--fs-xs); color: var(--ink-soft); font-weight: 600; }
+.em-sum__fig.is-off .em-sum__num { color: var(--ink-soft); }
+.em-sum__fig.is-off .em-sum__icon { background: color-mix(in srgb, var(--ink-soft) 12%, transparent); color: var(--ink-soft); }
+.em-sum__line { flex: 1 0 100%; margin: 0; font-size: var(--fs-s); color: var(--ink-soft); line-height: 1.35; }
+.em-kind { margin: 0; }
+.em-hint { margin: var(--space-2xs) var(--space-3xs) var(--space-m); font-size: var(--fs-xs); color: var(--ink-soft); }
+
+.em-group { margin: 0 0 var(--space-m); }
+.em-group[hidden], #em-items-part[hidden], .em-card[hidden], .em-row[hidden], .em-num[hidden], .em-meal[hidden] { display: none; }
+.em-group__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-s); margin: var(--space-s) var(--space-3xs) var(--space-2xs); }
+.em-group__head h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-s); font-weight: 700; color: var(--ink-soft); }
+#em-items-count { font-size: var(--fs-xs); color: var(--ink-soft); }
+.em-group__foot { margin: var(--space-2xs) var(--space-3xs) 0; font-size: var(--fs-xs); color: var(--ink-soft); }
+
+/* Meal type: four equal tiles, the meal's icon in its own colour above the name (a radio group); fits a phone */
+.em-meals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-xs); margin: 0 0 var(--space-s); }
+.sheet button.em-meal { width: auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 68px; padding: var(--space-2xs) 2px; border-radius: var(--radius-m); border: 1.5px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--ink); font: inherit; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease; }
+.sheet button.em-meal:active { transform: scale(0.96); }
+.em-meal__icon { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--mc); background: color-mix(in srgb, var(--mc) 15%, transparent); transition: background-color 0.15s ease, color 0.15s ease; }
+.em-meal__icon svg { width: 18px; height: 18px; }
+.em-meal__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet button.em-meal[aria-checked="true"] { border-color: var(--mc); background: color-mix(in srgb, var(--mc) 12%, var(--surface)); font-weight: 700; }
+.sheet button.em-meal[aria-checked="true"] .em-meal__icon { background: var(--mc); color: #fff; }
+
+/* Inset grouped card with rows */
+.em-card { border: 1px solid var(--line); border-radius: var(--radius-m); background: color-mix(in srgb, var(--surface) 70%, transparent); overflow: hidden; margin: 0 0 var(--space-s); }
+.em-row { position: relative; display: flex; align-items: center; gap: var(--space-s); min-height: 52px; padding: 6px 14px; cursor: pointer; }
+.em-row + .em-row::before, .em-item + .em-item::before { content: ""; position: absolute; top: 0; right: 0; left: 58px; border-top: 1px solid var(--line); }
+.em-row__icon { flex: none; width: 30px; height: 30px; border-radius: var(--radius-xs); display: grid; place-items: center; background: var(--sec); color: #fff; }
+.em-row__icon svg { width: 17px; height: 17px; }
+.em-row__label { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.em-row__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.em-row__sub { font-size: var(--fs-xs); color: var(--ink-soft); line-height: 1.3; }
+.sheet .em-row__value { flex: 0 1 auto; min-width: 0; max-width: 72%; width: auto; height: 40px; min-height: 40px; padding: 0 var(--space-3xs); border: none; border-radius: var(--radius-xs); background: transparent; box-shadow: none; color: var(--ink-soft); font: inherit; font-size: max(16px, var(--rem)); text-align: right; text-align-last: right; -webkit-appearance: none; appearance: none; text-overflow: ellipsis; cursor: pointer; }
+.sheet .em-row__value:focus { outline: none; box-shadow: none; color: var(--acc-1); }
+.em-row:focus-within { background: color-mix(in srgb, var(--acc-1) 7%, transparent); }
+.em-row__chev { flex: none; width: 18px; height: 18px; margin-left: -6px; color: var(--ink-soft); }
+.em-row__chev svg { width: 18px; height: 18px; }
+.em-toggle .switch { margin-left: auto; }
+.em-toggle.is-on .em-row__label { color: var(--ink); }
+
+/* Foods */
+.em-item { position: relative; display: flex; align-items: center; gap: var(--space-s); padding: var(--space-xs) var(--space-xs) var(--space-xs) 14px; min-height: 56px; }
+.em-item .food-tile.em-item__tile { width: 32px; height: 32px; flex: none; }
+.em-item .food-tile.em-item__tile svg { width: 19px; height: 19px; }
+.em-item__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.em-item__name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.em-item__sub { font-size: var(--fs-xs); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.em-item__amt { flex: none; display: flex; align-items: baseline; gap: 3px; padding: 0 var(--space-xs); min-height: 40px; align-items: center; border-radius: var(--radius-s); background: var(--surface); border: 1.5px solid var(--line); cursor: text; }
+.em-item__amt:focus-within { border-color: var(--acc-1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc-1) 18%, transparent); }
+.sheet .em-item__amt input.em-grams-input { width: 4.2ch; min-width: 0; height: 36px; min-height: 36px; padding: 0; border: none; background: transparent; box-shadow: none; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; font-size: max(16px, var(--rem)); }
+.sheet .em-item__amt input.em-grams-input:focus { outline: none; box-shadow: none; }
+.em-item__unit { font-size: var(--fs-xs); color: var(--ink-soft); max-width: 5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet button.em-remove { position: relative; flex: none; width: 26px; height: 26px; min-height: 0; padding: 0; border: none; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--brick) 14%, transparent); color: var(--brick); cursor: pointer; }
+.sheet button.em-remove::after { content: ""; position: absolute; inset: -9px; }
+.sheet button.em-remove svg { width: 14px; height: 14px; }
+.em-items__empty { margin: 0; padding: 14px; font-size: var(--fs-s); color: var(--ink-soft); text-align: center; }
+
+/* Insulin and glucose: number tiles */
+.em-nums { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.sheet .em-num input { flex: 1 1 auto; width: 100%; min-width: 0; }
+.em-num--dose { border-color: color-mix(in srgb, var(--acc-1) 40%, var(--line)); background: color-mix(in srgb, var(--acc-1) 6%, var(--surface)); }
+.em-num--dose .fd-num__label, .em-num--dose input { color: var(--acc-1); }
+.em-num--glu .fd-num__label { color: #8944AB; }
+html[data-theme="dark"] .em-num--glu .fd-num__label { color: #DA8FFF; }
+@media (prefers-reduced-motion: reduce) { .sheet button.em-meal, .em-meal__icon { transition: none; } .sheet button.em-meal:active { transform: none; } }
+.sheet input.em-row__value[type="datetime-local"] { font-size: max(16px, calc(0.94 * var(--rem))); }
+.sheet input.em-row__value::-webkit-calendar-picker-indicator { margin-left: 2px; opacity: 0.55; }
+
+/* ===== 2.122.0: food icons in the last plain lists (Swap foods, Add from your library) ===== */
+.swap-row { grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; }
+.swap-row .food-tile.swap-row__tile, button.swap-result .food-tile.swap-result__tile, button.xlib-row .food-tile.xlib-row__tile { width: 30px; height: 30px; flex: none; }
+.swap-row .food-tile.swap-row__tile svg, button.swap-result .food-tile.swap-result__tile svg, button.xlib-row .food-tile.xlib-row__tile svg { width: 18px; height: 18px; }
+button.swap-result { justify-content: flex-start; gap: var(--space-s); }
+.swap-result__name { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.xlib-row { justify-content: flex-start; }
+button.xlib-row .xlib-row__name { flex: 1 1 auto; }
+@media (max-width: 380px) { .swap-row .food-tile.swap-row__tile { width: 26px; height: 26px; } .swap-row .food-tile.swap-row__tile svg { width: 16px; height: 16px; } }
+
+/* ===== 2.122.0: Settings > Data as grouped lists (Apple HIG, Lists and tables / Buttons) =====
+   The actions in a card were separate bordered boxes stacked inside the card. Now each card is one inset list: rows
+   share the card, separators start after the icon, a chevron shows the row does something. The dashed buttons become
+   tinted buttons in the accent colour (Apple's bordered-tinted style), so they read as buttons, not empty slots. */
+#panel-data .panel-card > .data-row { position: relative; margin: 0 -14px; width: calc(100% + 28px); border: none; border-radius: 0; background: transparent; box-shadow: none; padding: 11px 14px; min-height: 58px; }
+#panel-data .panel-card > .data-row + .data-row::before { content: ""; position: absolute; top: 0; right: 0; left: 60px; border-top: 1px solid var(--line); }
+#panel-data .panel-card > .data-row:last-child { margin-bottom: -6px; }
+#panel-data .panel-card > .data-row::after { content: ""; flex: none; margin-left: auto; width: 8px; height: 8px; border-top: 2px solid var(--ink-soft); border-right: 2px solid var(--ink-soft); transform: rotate(45deg); opacity: 0.6; }
+#panel-data .panel-card > .data-row .data-row__title { font-size: var(--fs-body); }
+#panel-data .panel-card > .data-row .data-row__text { min-width: 0; }
+#panel-data .panel-card > .data-row .data-row__icon { width: 30px; height: 30px; border-radius: var(--radius-xs); }
+#panel-data .panel-card > .data-row .data-row__icon[class*="tint--"] { background: var(--sec); color: #fff; }
+#panel-data .panel-card > .data-row:active { background: color-mix(in srgb, var(--acc-1) 8%, transparent); transform: none; }
+@media (hover: hover) { #panel-data .panel-card > .data-row:hover { background: color-mix(in srgb, var(--acc-1) 6%, transparent); } }
+:is(#panel-data, #panel-sync) .dashed-btn { border: none; background: color-mix(in srgb, var(--acc-1) 12%, transparent); color: var(--acc-1); border-radius: var(--radius-s); min-height: 44px; padding: var(--space-s) var(--space-m); }
+@media (hover: hover) { :is(#panel-data, #panel-sync) .dashed-btn:hover { background: color-mix(in srgb, var(--acc-1) 18%, transparent); } }
+:is(#panel-data, #panel-sync) .dashed-btn:disabled { opacity: 0.45; }
+#panel-sync #btn-status-refresh { min-height: 32px; border-radius: var(--radius-pill); }
+
+/* ===== 2.122.0: Glucose insights cards (Apple HIG, Charts) =====
+   The main message first, in plain words and a little larger; what the card measures under it, smaller; then the
+   figures. Number tiles get a soft card look; list rows line up their values on the right. */
+.ins-lead { margin: -2px 0 var(--space-2xs); font-size: var(--fs-m); line-height: 1.4; color: var(--ink); }
+.ins-lead b { font-family: var(--font-display); font-weight: 800; color: var(--acc-1); font-variant-numeric: tabular-nums; }
+.ins-how { margin: 0 0 var(--space-s); font-size: var(--fs-xs); line-height: 1.4; color: var(--ink-soft); }
+.ins-card .ins-col { background: color-mix(in srgb, var(--surface) 75%, transparent); border: 1px solid var(--line); border-radius: var(--radius-m); padding: var(--space-s) var(--space-m) var(--space-m); }
+.ins-card .ins-col__title { text-transform: none; letter-spacing: 0; }
+.ins-card .ins-col .rtrend__n { line-height: 1.4; }
+.ins-card .ins-list li { padding: var(--space-xs) 0; }
+.ins-card .ins-li__val { color: var(--acc-1); }
+.ins-card .ins-bar { height: 10px; border-radius: var(--radius-pill); gap: 2px; }
+.ins-card .ins-bar > span { border-radius: var(--radius-pill); }
+.ins-card .ins-bar > span[style*="width:0%"] { display: none; }
+.ins-card .ins-row { padding: var(--space-xs) 0; margin: 0; border-top: 1px solid var(--line); }
+.ins-card .ins-row:first-of-type { border-top: 0; }
+/* 2.122.0: Glucose tab. Bands picker as a compact menu button; report buttons tinted like Settings > Data. */
+#history-glucose-panel .band-preset-row select { flex: none; width: auto; min-height: 36px; height: 36px; padding: 0 32px 0 var(--space-m); border-radius: var(--radius-pill); border: none; background-color: color-mix(in srgb, var(--acc-1) 12%, transparent); color: var(--acc-1); font-weight: 600; font-size: max(16px, calc(0.94 * var(--rem))); }
+#history-glucose-panel .band-preset-row__label { color: var(--ink-soft); font-weight: 600; font-size: var(--fs-s); }
+#history-glucose-panel .dashed-btn { border: none; background: color-mix(in srgb, var(--acc-1) 12%, transparent); color: var(--acc-1); border-radius: var(--radius-s); min-height: 44px; }
+@media (hover: hover) { #history-glucose-panel .dashed-btn:hover { background: color-mix(in srgb, var(--acc-1) 18%, transparent); } }
+/* 2.122.0: the Log bar steps aside while the meal is empty (nothing to log or clear) */
+.sticky-log-bar { transition: opacity 0.2s ease, visibility 0s linear 0s; }
+.sticky-log-bar.is-idle { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s ease, visibility 0s linear 0.2s; }
+@media (prefers-reduced-motion: reduce) { .sticky-log-bar, .sticky-log-bar.is-idle { transition: none; } }
