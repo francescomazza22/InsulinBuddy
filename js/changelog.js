@@ -5,6 +5,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.127.0",
+    date: "2026-12-09",
+    summary: "Active insulin & carbs: a switch to show glucose in mg/dL or mmol/L.",
+    changes: [
+      "Under the Now / Today / Glucose tabs: \"Glucose in mg/dL | mmol/L\". Every number, chart axis and explanation in the sheet follows it",
+      "It only changes what this sheet shows, and it's remembered on this device. Your dosing unit in Settings, and the target and correction factor stored in it, stay exactly as they are",
+      "The explanations now give your correction factor in the unit shown"
+    ]
+  },
+  {
     version: "2.126.0",
     date: "2026-12-09",
     summary: "Needles: opening a box now puts it \"In use\", and the box you were using is marked finished for you.",

@@ -446,6 +446,12 @@ input.meal-item__grams-input:focus { outline: none; }
 .graph-tabs { display: flex; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius-pill); padding: var(--space-3xs); margin: 14px 0; }
 .graph-tab { flex: 1; border: none; background: none; padding: var(--space-xs) var(--space-s); border-radius: var(--radius-pill); font-size: var(--fs-m); font-weight: 600; color: var(--ink-soft); cursor: pointer; font-family: var(--font-ui); }
 .graph-tab.is-active { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1.5px var(--line) inset; }
+/* 2.127.0: Active insulin & carbs: which unit glucose is shown in (display only) */
+.aiog-units { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-xs); margin: -6px 0 10px; }
+.aiog-units__label { font-size: var(--fs-s); color: var(--ink-soft); }
+.aiog-units__switch { display: inline-flex; border: 1.5px solid var(--line); border-radius: var(--radius-pill); padding: 2px; background: var(--surface); }
+.aiog-units__btn { border: none; background: none; min-height: 32px; padding: 4px var(--space-s); border-radius: var(--radius-pill); font: inherit; font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); cursor: pointer; touch-action: manipulation; }
+.aiog-units__btn.is-active { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1.5px var(--line) inset; }
 
 .search-row { display: flex; gap: var(--space-xs); margin-bottom: var(--space-s); }
 .search-row input { flex: 1; padding: var(--space-m) 14px; font-size: var(--fs-input); }

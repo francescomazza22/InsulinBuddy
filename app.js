@@ -760,11 +760,16 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
   // ================= Time helpers =================
   function currentTimeRatio(atDate) { return ratioAt(state.settings.timeRatios, atDate); }
-  function unitLabel(unit) { return (unit || state.settings.units) === "mmol" ? "mmol/L" : "mg/dL"; }
+  // 2.127.0: the Active insulin & carbs sheet can show glucose in the other unit. Display only: while one of its views is
+  // drawn, glucoseViewUnits holds the unit picked there; the dosing setting (state.settings.units, which also says what
+  // unit the target and correction factor are stored in) is never changed by it.
+  let glucoseViewUnits = null;
+  function dispUnits() { return glucoseViewUnits || state.settings.units; }
+  function unitLabel(unit) { return (unit || dispUnits()) === "mmol" ? "mmol/L" : "mg/dL"; }
   // A carb ratio with its units, so it's never a bare "1:10": 1 unit of insulin per 10 g of carbs.
   function ratioText(v) { return `1u:${v}g`; }
   // The target range (70–180 mg/dL, or 3.9–10 mmol/L) with its unit.
-  function rangeText() { return state.settings.units === "mmol" ? "3.9–10 mmol/L" : "70–180 mg/dL"; }
+  function rangeText() { return dispUnits() === "mmol" ? "3.9–10 mmol/L" : "70–180 mg/dL"; }
 
   function activeRatioEntry() {
     if (draft.manualRatioId) {
@@ -1864,7 +1869,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // the gridline stops short of the unit label printed there.
   function glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT) {
     const avoid = [yFor(70), yFor(180)];
-    return glucoseAxisTicks(axisMin, axisMax, state.settings.units)
+    return glucoseAxisTicks(axisMin, axisMax, dispUnits())
       .filter(t => avoid.every(a => Math.abs(yFor(t.mgdl) - a) >= 9))
       .map(t => {
         const y = yFor(t.mgdl), x1 = y < padT + 12 ? padL + 34 : padL;
@@ -2198,7 +2203,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const startTime = points[0].t, endTime = points[points.length - 1].t;
     const span = Math.max(1, endTime - startTime);
     const { min: axisMin, max: axisMax } = glucoseAxisRange(points.map(p => p.sgv));
-    const unit = state.settings.units;
+    const unit = dispUnits();
     const toDisplay = v => unit === "mmol" ? convertGlucose(v, "mgdl", "mmol") : v;
     const fmtVal = v => unit === "mmol" ? round1(toDisplay(v)) : Math.round(toDisplay(v));
 
@@ -2246,6 +2251,19 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
 
 
+  // 2.127.0: the unit this sheet shows glucose in (this device only); by default the one in Settings
+  const AIOG_UNITS_KEY = "insulinBuddy.aiogUnits";
+  let aiogUnitsPick = null;
+  function aiogUnits() {
+    if (aiogUnitsPick == null) { try { aiogUnitsPick = store.getItem(AIOG_UNITS_KEY) || ""; } catch (e) { aiogUnitsPick = ""; } }
+    return aiogUnitsPick === "mmol" || aiogUnitsPick === "mgdl" ? aiogUnitsPick : state.settings.units;
+  }
+  // Builds the sheet's HTML with glucose in the sheet's unit; anything drawn elsewhere keeps the Settings unit
+  function inAiogUnits(fn) {
+    const prev = glucoseViewUnits;
+    glucoseViewUnits = aiogUnits();
+    try { return fn(); } finally { glucoseViewUnits = prev; }
+  }
   const AIOG_TABS = [
     { key: "now", label: "Now" },
     { key: "today", label: "Today" },
@@ -2268,12 +2286,25 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <div class="graph-tabs" id="aiog-tabs">
           ${tabs.map(t => `<button class="graph-tab${t.key === startTab ? " is-active" : ""}" data-tab="${escapeAttr(t.key)}" type="button">${t.label}</button>`).join("")}
         </div>
+        <div class="aiog-units" role="group" aria-label="Show glucose in">
+          <span class="aiog-units__label">Glucose in</span>
+          <span class="aiog-units__switch">${["mgdl", "mmol"].map(u => `<button type="button" class="aiog-units__btn${u === aiogUnits() ? " is-active" : ""}" data-aiog-units="${u}" aria-pressed="${u === aiogUnits()}">${u === "mmol" ? "mmol/L" : "mg/dL"}</button>`).join("")}</span>
+        </div>
         <div id="aiog-content"></div>
       </div>
     `;
     openSheet(backdrop);   // not appendChild: every sheet goes through openSheet so the page behind is pinned and the count is right
     backdrop.addEventListener("click", e => {
       if (e.target === backdrop || e.target.closest("#aiog-close")) closeSheet(backdrop);
+      const ub = e.target.closest("[data-aiog-units]");
+      if (ub && ub.dataset.aiogUnits !== aiogUnits()) {
+        // Display only: the dosing unit in Settings is left as it is
+        try { store.setItem(AIOG_UNITS_KEY, ub.dataset.aiogUnits); } catch (err) { /* shown for now anyway */ }
+        aiogUnitsPick = ub.dataset.aiogUnits;
+        backdrop.querySelectorAll("[data-aiog-units]").forEach(b => { const on = b === ub; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
+        const cur = backdrop.querySelector("#aiog-content").dataset.tab;
+        renderAiogTab(backdrop, cur);
+      }
     });
     backdrop.querySelectorAll(".graph-tab").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -2985,8 +3016,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     return { isfMgdl: isfToMgdl(state.settings.isf, state.settings.units), peak: state.settings.insulinModel.peakMinutes, dia: state.settings.insulinModel.diaMinutes };
   }
   function modelSettings() { return { ...modelParams(), absMinutes: absorptionMinutesForEntry, fallbackRatio: 10 }; }
-  const glucoseDisp = v => state.settings.units === "mmol" ? round1(convertGlucose(v, "mgdl", "mmol")) : Math.round(v);
-  const mgUnitText = () => state.settings.units === "mmol" ? "mmol/L" : "mg/dL";
+  const glucoseDisp = v => dispUnits() === "mmol" ? round1(convertGlucose(v, "mgdl", "mmol")) : Math.round(v);
+  const mgUnitText = () => dispUnits() === "mmol" ? "mmol/L" : "mg/dL";
   const clockTime = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
   /** A small multi-line glucose chart. lines: [{ pts:[{t,v}], stroke, dash?, width? }] or a shaded band { band:[{t,lo,hi}], fill },
@@ -3127,7 +3158,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const pts = eff.points, t0 = pts[0].t, t1 = pts[pts.length - 1].t;
     const vals = pts.flatMap(p => [p.insulin, p.carbs, p.net]);
-    const mmol = state.settings.units === "mmol";
+    const mmol = dispUnits() === "mmol";
     const steps = (mmol ? [0.5, 1, 2, 2.5, 5, 10] : [10, 20, 25, 50, 100, 200]).map(v => mmol ? v * 18.016 : v);
     let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
     const step = steps.find(st => (Math.ceil(hi / st) - Math.floor(lo / st)) <= 5) || steps[steps.length - 1];
@@ -3228,7 +3259,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   function infoText(key) {
     const im = state.settings.insulinModel, ca = effectiveCarbAbsorption(), u = glucoseUnitLabel_();
     const learned = state.settings.useLearnedAbsorption && state.settings.learnedAbsorption ? "your learned times" : "your timers in Settings";
-    const isf = state.settings.isf;
+    const isf = glucoseDisp(isfToMgdl(state.settings.isf, state.settings.units));   // 2.127.0: in the unit shown, which may not be the one it's stored in
     const T = {
       iobcob: `<p>Insulin and carbs are put in the same terms, <b>glucose</b>, so you can see which is winning. The chart starts at zero now and shows how much each will still move your glucose from here.</p>
         <p><b>Insulin (blue, down).</b> Every meal and correction dose logged in the last ${Math.round(im.diaMinutes / 60)} hours, along a curve that peaks about ${im.peakMinutes} minutes after the injection and is spent after ${im.diaMinutes} minutes (Settings &gt; Insulin). What is still to act &times; your correction factor (${isf} ${u} per unit) gives the line. Basal is left out: taken as usual, it holds glucose steady.</p>
@@ -3244,11 +3275,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <p>A gap within 15 ${u} is called "tracking".</p>
         <p><b>Basal:</b> taken as usual, basal is assumed to cancel what your liver releases, so it leaves the line alone &mdash; that is why the dashed line looks like glucose falling with nothing to hold it up. Only a basal dose that differs from your usual (the median of your last logged doses in that slot, at least 3 needed) changes the line, spread evenly over 12 or 24 hours. A teal triangle marks each basal dose logged in the window. The dashed line stops at ${glucoseDisp(EXPECTED_FLOOR)} ${u}. Exercise is not modelled.</p>`,
       today: `<p>The same insulin and carb curves as the Now tab, replayed for each moment since midnight using what you logged. Nothing here is predicted &mdash; it shows how much was active at each time. Carb times come from ${learned}.</p>`,
-      glucose: `<p>Your real glucose readings from Nightscout for the chosen window. The green band is the standard 70&ndash;180 mg/dL range; dashed lines mark its edges.</p>`
+      glucose: `<p>Your real glucose readings from Nightscout for the chosen window. The green band is the standard ${escapeHtml(rangeText())} range; dashed lines mark its edges.</p>`
     };
     return T[key] || "";
   }
-  const glucoseUnitLabel_ = () => state.settings.units === "mmol" ? "mmol/L" : "mg/dL";
+  const glucoseUnitLabel_ = () => dispUnits() === "mmol" ? "mmol/L" : "mg/dL";
   function secHead(title, key, top = 0) {
     return `<div class="aiog-head" style="margin-top:${top}px;"><h3 class="aiog-h">${title}</h3><button type="button" class="info-btn" aria-expanded="false" aria-label="How is ${escapeAttr(title)} worked out?">i</button></div><div class="info-panel" hidden>${infoText(key)}</div>`;
   }
@@ -3278,7 +3309,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (!entry || typeof entry.sgv !== "number") {
       return `<div class="glucose-banner glucose-banner--unknown"><div class="glucose-banner__label">NO RECENT GLUCOSE</div></div>`;
     }
-    const unit = state.settings.units;
+    const unit = dispUnits();
     const value = unit === "mmol" ? round1(convertGlucose(entry.sgv, "mgdl", "mmol")) : Math.round(entry.sgv);
     const rangeClass = glucoseRangeClass(entry.sgv);
     const arrow = glucoseTrendArrow(entry.direction);
@@ -3297,15 +3328,15 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const content = backdrop.querySelector("#aiog-content");
     content.dataset.tab = tab;
     if (tab === "now") {
-      const plain = () => renderOnBoardHtml(null);
+      const plain = () => inAiogUnits(() => renderOnBoardHtml(null));
       if (!nightscoutConfigured()) { content.innerHTML = plain(); return; }
       const L = state.settings.learnedAbsorption;
       if (state.settings.useLearnedAbsorption && (!L || Date.now() - L.at > 86400_000)) refreshLearnedAbsorption().catch(() => {});
       // Paint at once from the saved readings; only redraw when the refresh brings something new (and never while an explanation is open).
       const cached = glucoseEntriesWithin(8);
       const live = () => content.isConnected && content.dataset.tab === "now";
-      const repaint = () => { if (live() && !content.querySelector(".info-panel:not([hidden])")) content.innerHTML = renderNowWithReadings(nsToReadings(glucoseEntriesWithin(8))); };
-      if (cached.length) content.innerHTML = renderNowWithReadings(nsToReadings(cached));
+      const repaint = () => { if (live() && !content.querySelector(".info-panel:not([hidden])")) content.innerHTML = inAiogUnits(() => renderNowWithReadings(nsToReadings(glucoseEntriesWithin(8)))); };
+      if (cached.length) content.innerHTML = inAiogUnits(() => renderNowWithReadings(nsToReadings(cached)));
       else { content.innerHTML = plain(); content.insertAdjacentHTML("beforeend", `<p class="panel-card__hint" id="aiog-live-note" style="margin-top:12px;">Checking your glucose readings…</p>`); }
       const unsub = onGlucoseUpdate(() => { if (!live()) { unsub(); return; } repaint(); });
       loadForecastHistory().then(changed => { if (changed && glucoseEntriesWithin(8).length) repaint(); }).catch(() => {});
@@ -3314,12 +3345,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       if (!r.ok && !cached.length) { const n = el("aiog-live-note"); if (n) n.textContent = `Couldn't load glucose to adjust this: ${r.reason}`; }
     } else if (tab === "today") {
       const series = buildTodaySeries();
-      content.innerHTML = `
+      content.innerHTML = inAiogUnits(() => `
         ${secHead("Today so far", "today")}
         <p class="panel-card__hint">What actually happened today, from midnight to now.</p>
         ${renderActiveGraphSVG(series)}
         ${aiogLegendHtml()}
-      `;
+      `);
     } else if (tab === "glucose") {
       const live = () => content.isConnected && content.dataset.tab === "glucose";
       const picker = `
@@ -3331,16 +3362,16 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         const list = glucoseEntriesWithin(glucoseWindowHours);
         const entries = list.slice().sort((a, b) => a.date - b.date);
         const latest = entries[entries.length - 1];
-        const svg = renderGlucoseGraphSVG(list);
-        content.innerHTML = `
+        const svg = inAiogUnits(() => renderGlucoseGraphSVG(list));
+        content.innerHTML = inAiogUnits(() => `
           ${renderGlucoseBannerHtml(latest)}
           ${picker}
           ${note}
           ${secHead("Your glucose", "glucose")}
           ${svg ? svg : `<p class="panel-card__hint">No recent glucose data found.</p>`}
-          ${svg ? `<p class="panel-card__hint" style="margin-top:10px;">Dashed lines mark the standard 70&ndash;180 range.</p>` : ""}
+          ${svg ? `<p class="panel-card__hint" style="margin-top:10px;">Dashed lines mark the standard ${escapeHtml(rangeText())} range.</p>` : ""}
           ${renderExpectedVsObservedHtml(nsToReadings(list))}
-        `;
+        `);
         bindPicker();
       };
       const bindPicker = () => content.querySelectorAll(".glucose-range-btn").forEach(btn => {
