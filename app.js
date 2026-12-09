@@ -1376,65 +1376,6 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     return { points, startTime, endTime: now, now };
   }
 
-  function renderActiveGraphSVG(series) {
-    const { points, startTime, endTime, now } = series;
-    const W = 320, H = 165, padL = 26, padR = 30, padT = 10, padB = 22;
-    const plotW = W - padL - padR, plotH = H - padT - padB;
-    const maxIob = Math.max(0.5, ...points.map(p => p.iob));
-    const maxCob = Math.max(5, ...points.map(p => p.cob));
-    const xFor = t => padL + ((t - startTime) / (endTime - startTime)) * plotW;
-    const yForIob = v => padT + plotH - (v / maxIob) * plotH;
-    const yForCob = v => padT + plotH - (v / maxCob) * plotH;
-
-    const iobPath = points.map((p, i) => `${i === 0 ? "M" : "L"}${xFor(p.t).toFixed(1)},${yForIob(p.iob).toFixed(1)}`).join(" ");
-    const cobPath = points.map((p, i) => `${i === 0 ? "M" : "L"}${xFor(p.t).toFixed(1)},${yForCob(p.cob).toFixed(1)}`).join(" ");
-    const nowX = xFor(now).toFixed(1);
-    const showStartLabel = (parseFloat(nowX) - padL) > 34;
-    const nowIsAtEnd = (endTime - now) < ((endTime - startTime) * 0.02); // e.g. the Today tab, where "now" IS the right edge
-
-    const fmtTime = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-
-    // Three horizontal reference lines (0%, 50%, 100% of plot height). Since
-    // both curves are scaled to their own max, the same height fractions map
-    // to meaningful values on both axes at once -- just different numbers.
-    const fracs = [0, 0.5, 1];
-    const gridlines = fracs.map(f => {
-      const y = padT + plotH * (1 - f);
-      const iobVal = (maxIob * f).toFixed(maxIob < 2 ? 2 : 1);
-      const cobVal = Math.round(maxCob * f);
-      return `
-        <line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1" ${f === 0 ? "" : 'stroke-dasharray="2,3"'}/>
-        <text x="${padL - 4}" y="${(y + 3).toFixed(1)}" font-size="8" fill="#3B82F6" text-anchor="end">${iobVal}</text>
-        <text x="${padL + plotW + 4}" y="${(y + 3).toFixed(1)}" font-size="8" fill="#D97706" text-anchor="start">${cobVal}</text>
-      `;
-    }).join("");
-
-    // Small hourly tick marks along the X-axis for a sense of time scale,
-    // in addition to the start/now/end text labels.
-    const hourMs = 60 * 60000;
-    const firstTick = Math.ceil(startTime / hourMs) * hourMs;
-    let xTicks = "";
-    for (let t = firstTick; t < endTime; t += hourMs) {
-      const x = xFor(t).toFixed(1);
-      xTicks += `<line x1="${x}" y1="${padT + plotH}" x2="${x}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/>`;
-    }
-
-    return `
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
-        ${gridlines}
-        ${nowIsAtEnd ? "" : `<line x1="${nowX}" y1="${padT}" x2="${nowX}" y2="${padT + plotH}" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/>`}
-        <path d="${cobPath}" fill="none" stroke="#D97706" stroke-width="2" stroke-linejoin="round"/>
-        <path d="${iobPath}" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linejoin="round"/>
-        ${xTicks}
-        ${nowIsAtEnd
-          ? `<text x="${padL}" y="${H - 4}" font-size="9" fill="var(--ink-soft)">${fmtTime(startTime)}</text>`
-          : (showStartLabel ? `<text x="${padL}" y="${H - 4}" font-size="9" fill="var(--ink-soft)">${fmtTime(startTime)}</text>` : "")}
-        ${nowIsAtEnd ? "" : `<text x="${nowX}" y="${H - 4}" font-size="9" fill="var(--ink-soft)" text-anchor="${showStartLabel ? "middle" : "start"}">now</text>`}
-        <text x="${padL + plotW}" y="${H - 4}" font-size="9" fill="var(--ink-soft)" text-anchor="end">${nowIsAtEnd ? "now" : fmtTime(endTime)}</text>
-      </svg>
-    `;
-  }
-
   // A "daily pattern" band chart: every day in the selected range folded into one 24h view,
   // showing the median (bold line) and the 25-75 / 10-90 percentile spread (shaded bands) at
   // each time of day -- the shape of a typical day, not just one line through raw points.
@@ -1562,9 +1503,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
 
   // 2.123.0: the glucose line plus a faint dotted bridge over a short gap (js/glucose-stats.js glucoseGapPaths)
-  function glucoseLineSvg({ line, bridge }) {
-    return (bridge ? `<path class="glu-gap" d="${bridge}" fill="none" stroke="#3B82F6" stroke-width="1.6" stroke-dasharray="1.5,4" stroke-linecap="round" opacity="0.55"/>` : "") +
-      (line ? `<path d="${line}" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : "");
+  function glucoseLineSvg({ line, bridge }, color = "#3B82F6") {   // 2.129.0: colour, so the Active insulin & carbs sheet can keep blue for insulin
+    return (bridge ? `<path class="glu-gap" d="${bridge}" fill="none" stroke="${color}" stroke-width="1.6" stroke-dasharray="1.5,4" stroke-linecap="round" opacity="0.55"/>` : "") +
+      (line ? `<path class="glu-line" d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : "");
   }
 
   // ---- Statistics view: the figures a FreeStyle Libre (AGP) report and Gluroo show, in one place ----
@@ -2191,7 +2132,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     row.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
-  function renderGlucoseGraphSVG(entries) {
+  // overlay (2.129.0): { pts: [{t, v}] in mg/dL, markers: [{t, label}] } -- the "Expected" line drawn on the same scale, kept to the window
+  function renderGlucoseGraphSVG(entries, { color = "#3B82F6", overlay = null } = {}) {
     const points = entries
       .filter(e => typeof e.sgv === "number")
       .map(e => ({ t: e.date, sgv: e.sgv }))
@@ -2202,7 +2144,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const startTime = points[0].t, endTime = points[points.length - 1].t;
     const span = Math.max(1, endTime - startTime);
-    const { min: axisMin, max: axisMax } = glucoseAxisRange(points.map(p => p.sgv));
+    const over = overlay ? (overlay.pts || []).filter(p => Number.isFinite(p.v) && p.t >= startTime && p.t <= endTime) : [];
+    const { min: axisMin, max: axisMax } = glucoseAxisRange(points.map(p => p.sgv).concat(over.map(p => p.v)));
     const unit = dispUnits();
     const toDisplay = v => unit === "mmol" ? convertGlucose(v, "mgdl", "mmol") : v;
     const fmtVal = v => unit === "mmol" ? round1(toDisplay(v)) : Math.round(toDisplay(v));
@@ -2226,8 +2169,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     // rather than the old approach of separately placing the two edge labels at the raw
     // fetch start/end time, which rarely lined up with the hourly tick marks at all.
     let xTicks = "", xLabels = "";
+    let lastRight = -99;
     for (let t = firstTick; t <= endTime; t += tickMs) {
       const x = xFor(t).toFixed(1);
+      // 2.129.0: skip a label that would run into the one before (long "4:00 PM" labels; an edge label hangs to one side)
+      const w = fmtTime(t).length * 5.2, a0 = parseFloat(x) < padL + 14 ? "start" : parseFloat(x) > padL + plotW - 14 ? "end" : "middle";
+      const left = a0 === "start" ? +x : a0 === "end" ? +x - w : +x - w / 2;
+      if (left < lastRight + 4) continue;
+      lastRight = left + w;
       xTicks += `<line x1="${x}" y1="${padT + plotH}" x2="${x}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/>`;
       const anchor = parseFloat(x) < padL + 14 ? "start" : parseFloat(x) > padL + plotW - 14 ? "end" : "middle";
       xLabels += `<text x="${x}" y="${H - 4}" font-size="9" fill="var(--ink-soft)" text-anchor="${anchor}">${fmtTime(t)}</text>`;
@@ -2242,7 +2191,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <text x="${padL - 4}" y="${(parseFloat(lowY) + 3).toFixed(1)}" font-size="8" fill="#EF4444" text-anchor="end">${fmtVal(70)}</text>
         <text x="${padL - 4}" y="${(parseFloat(highY) + 3).toFixed(1)}" font-size="8" fill="#F59E0B" text-anchor="end">${fmtVal(180)}</text>
         <text x="${padL + 4}" y="${(padT + 9).toFixed(1)}" font-size="8" fill="var(--ink-soft)">${unitLabel()}</text>
-        ${glucoseLineSvg(gluPaths)}
+        ${over.length > 1 ? `<path class="glu-expected" d="${over.map((p, i) => `${i ? "L" : "M"}${xFor(p.t).toFixed(1)},${yFor(p.v).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--ink-soft)" stroke-width="1.8" stroke-dasharray="5,4" stroke-linejoin="round" stroke-linecap="round"/>` : ""}
+        ${glucoseLineSvg(gluPaths, color)}
+        ${overlay ? (overlay.markers || []).filter(m => m.t >= startTime && m.t <= endTime).map(m => `<path class="glu-basal-mark" d="M${xFor(m.t).toFixed(1)},${padT + plotH - 1} l-4,-8 h8 z" fill="#3B82F6"><title>${escapeHtml(m.label)}</title></path>`).join("") : ""}
         <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--line)" stroke-width="1"/>
         ${xTicks}
         ${xLabels}
@@ -2264,6 +2215,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     glucoseViewUnits = aiogUnits();
     try { return fn(); } finally { glucoseViewUnits = prev; }
   }
+  // The unit on screen; data-aiog-units is the one a tap switches to
+  function aiogUnitChipHtml() {
+    const cur = aiogUnits(), next = cur === "mmol" ? "mgdl" : "mmol", name = u => u === "mmol" ? "mmol/L" : "mg/dL";
+    return `<button type="button" class="aiog-unit-chip" data-aiog-units="${next}" data-aiog-unit-now="${cur}" aria-label="Glucose in ${name(cur)}. Switch to ${name(next)}">${name(cur)}<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 5.5h9.5M10 3l2.5 2.5L10 8M13 10.5H3.5M6 8l-2.5 2.5L6 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  }
   const AIOG_TABS = [
     { key: "now", label: "Now" },
     { key: "today", label: "Today" },
@@ -2276,19 +2232,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const tabs = nightscoutConfigured() ? AIOG_TABS : AIOG_TABS.filter(t => t.key !== "glucose");
     const startTab = tabs.some(t => t.key === initialTab) ? initialTab : "now";
     backdrop.innerHTML = `
-      <div class="sheet">
+      <div class="sheet sheet--aiog">
         <div class="sheet-head">
           <h2>Active insulin &amp; carbs</h2>
-          <button class="sheet-close" id="aiog-close" type="button" aria-label="Close">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          </button>
+          <span class="sheet-head__end">
+            ${aiogUnitChipHtml()}
+            <button class="sheet-close" id="aiog-close" type="button" aria-label="Close">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+          </span>
         </div>
         <div class="graph-tabs" id="aiog-tabs">
           ${tabs.map(t => `<button class="graph-tab${t.key === startTab ? " is-active" : ""}" data-tab="${escapeAttr(t.key)}" type="button">${t.label}</button>`).join("")}
-        </div>
-        <div class="aiog-units" role="group" aria-label="Show glucose in">
-          <span class="aiog-units__label">Glucose in</span>
-          <span class="aiog-units__switch">${["mgdl", "mmol"].map(u => `<button type="button" class="aiog-units__btn${u === aiogUnits() ? " is-active" : ""}" data-aiog-units="${u}" aria-pressed="${u === aiogUnits()}">${u === "mmol" ? "mmol/L" : "mg/dL"}</button>`).join("")}</span>
         </div>
         <div id="aiog-content"></div>
       </div>
@@ -2298,10 +2253,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       if (e.target === backdrop || e.target.closest("#aiog-close")) closeSheet(backdrop);
       const ub = e.target.closest("[data-aiog-units]");
       if (ub && ub.dataset.aiogUnits !== aiogUnits()) {
-        // Display only: the dosing unit in Settings is left as it is
+        // Display only: the dosing unit in Settings is left as it is. 2.129.0: one chip in the header, showing the unit on screen;
+        // a tap swaps to the other one.
         try { store.setItem(AIOG_UNITS_KEY, ub.dataset.aiogUnits); } catch (err) { /* shown for now anyway */ }
         aiogUnitsPick = ub.dataset.aiogUnits;
-        backdrop.querySelectorAll("[data-aiog-units]").forEach(b => { const on = b === ub; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
+        ub.outerHTML = aiogUnitChipHtml();
         const cur = backdrop.querySelector("#aiog-content").dataset.tab;
         renderAiogTab(backdrop, cur);
       }
@@ -3038,9 +2994,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     let ticks = "", lastX = -99;
     for (let t = Math.ceil(t0 / tickMs) * tickMs; t <= t1; t += tickMs) {
       const x = xFor(t).toFixed(1);
-      if (x - lastX < 40) continue;   // never let two time labels run into each other
-      lastX = Number(x);
       const anchor = x < padL + 14 ? "start" : x > padL + plotW - 14 ? "end" : "middle";
+      // never let two time labels run into each other (2.129.0: by label length and which way it hangs)
+      const w = clockTime(t).length * 5.2, left = anchor === "start" ? +x : anchor === "end" ? x - w : x - w / 2;
+      if (left < lastX + 4) continue;
+      lastX = left + w;
       ticks += `<line x1="${x}" y1="${padT + plotH}" x2="${x}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/><text x="${x}" y="${H - 4}" font-size="9" fill="var(--ink-soft)" text-anchor="${anchor}">${clockTime(t)}</text>`;
     }
     const bands = lines.filter(l => l.band && l.band.length > 1).map(l => `<path class="glu-band" d="${[...l.band.map(b => [b.t, b.hi]), ...l.band.slice().reverse().map(b => [b.t, b.lo])].map(([t, v], i) => `${i ? "L" : "M"}${xFor(t).toFixed(1)},${yFor(v).toFixed(1)}`).join(" ")} Z" fill="${l.fill}" stroke="none"/>`).join("");
@@ -3059,7 +3017,6 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         ${ticks}
       </svg>`;
   }
-  const keyDot = (color, dashed, text) => `<span style="display:flex; align-items:center; gap:6px; font-size:calc(0.8 * var(--rem)); color:var(--ink-soft);"><span style="width:16px; height:0; border-top:2px ${dashed ? "dashed" : "solid"} ${color}; display:inline-block;"></span>${text}</span>`;
 
   function basalLine(b) {
     const un = v => round1(v);
@@ -3067,30 +3024,6 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (b.status === "missing") return `<b>No basal dose logged in the last ${b.last ? Math.round((Date.now() - b.last.ts) / 3600000) + " h" : "while"}</b>, so this assumes it was taken as usual. If it was missed, expect glucose to sit above the dashed line.`;
     if (b.status === "adjusted") return `Your logged basal differs from your usual by <b>${b.extraUnits > 0 ? "+" : ""}${un(b.extraUnits)} u</b>, and that is included in the dashed line.`;
     return "Your logged basal is your usual dose, so it holds glucose steady and does not move the dashed line.";
-  }
-
-  /** Glucose tab: your readings next to where the logged insulin alone would have taken you from your last meal or dose. */
-  function renderExpectedVsObservedHtml(readings) {
-    const params = modelParams();
-    if (!(params.isfMgdl > 0)) return `${secHead("Observed vs expected", "expected")}<p class="panel-card__hint">Set your correction factor in Settings to see this.</p>`;
-    const exp = expectedFromInsulin(modelEntries(), readings, { ...params, now: Date.now(), basalEntries: state.history.filter(isBasalEntry) });
-    if (!exp) return `${secHead("Observed vs expected", "expected")}<p class="panel-card__hint">No recent meal or insulin dose with a glucose reading beside it, so there is nothing to compare yet.</p>`;
-    const pts = exp.points.filter(p => Number.isFinite(p.actual) && Number.isFinite(p.expected));
-    const chart = renderGlucoseLinesSVG([
-      { pts: pts.map(p => ({ t: p.t, v: p.expected })), stroke: "#6B7280", dash: "5,4", width: 1.8 },
-      { pts: pts.map(p => ({ t: p.t, v: p.actual })), stroke: "#3B82F6" }
-    ], null, exp.basal.markers.map(d => ({ t: d.ts, label: `Basal ${round1(d.units)} u` })));
-    const gap = exp.now.gap, g = gapSummary(gap), u = mgUnitText(), amt = glucoseDisp(Math.abs(gap));
-    const msg = g.kind === "above" ? `Your glucose is about <b>${amt} ${u} above</b> where the insulin alone would have it. The likely reason is carbs still absorbing — but food you didn't log, stress, illness or a sensor error would look the same.`
-      : g.kind === "below" ? `Your glucose is about <b>${amt} ${u} below</b> where the insulin alone would have it — the carbs were absorbed faster than the insulin needed, or something else (activity, a stronger correction factor than the one in Settings) is lowering it.`
-      : `Your glucose is <b>tracking</b> where the insulin alone would have it (within ${glucoseDisp(15)} ${u}).`;
-    return `
-      ${secHead("Observed vs expected", "expected", 18)}
-      <p class="panel-card__hint">From ${clockTime(exp.anchor.t)} (your reading then: ${glucoseDisp(exp.anchor.mgdl)} ${u}), what your logged meal and correction insulin alone would do, using your Settings. ${basalLine(exp.basal)}</p>
-      ${chart}
-      <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:8px;">${keyDot("#3B82F6", false, "Your readings")}${keyDot("#6B7280", true, "Expected from insulin alone")}${exp.basal.markers.length ? `<span style="display:flex; align-items:center; gap:6px; font-size:calc(0.8 * var(--rem)); color:var(--ink-soft);"><span style="color:#0D9488;">&#9650;</span>Basal dose</span>` : ""}</div>
-      ${exp.capped ? `<p class="panel-card__hint" style="margin-top:8px;">The dashed line stops at ${glucoseDisp(EXPECTED_FLOOR)} ${u}: that is only what the insulin would do with nothing else going on, and real glucose does not keep falling. Your liver, basal insulin and food all push back.</p>` : ""}
-      <p class="panel-card__hint" style="margin-top:12px;">${msg}</p>`;
   }
 
   // ---- Next 2 hours (2.55.0): a likely range from what your glucose did next at similar past moments ----
@@ -3114,40 +3047,6 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     }
     return forecastMemo;
   }
-  function renderForecastHtml(liveReadings, now, ms) {
-    const head = secHead("Next 2 hours", "projection", 18);
-    const u = mgUnitText();
-    if (!(ms.isfMgdl > 0)) return `${head}<p class="panel-card__hint">Set your correction factor in Settings to see this.</p>`;
-    if (!forecastStore) return `${head}<p class="panel-card__hint">Looking at your last ${FORECAST_DAYS} days of readings…</p>`;
-    if (forecastStore.error) return `${head}<p class="panel-card__hint">This range is built from your stored glucose history. ${escapeHtml(forecastStore.error)}</p>`;
-    const stored = forecastStore.readings;
-    const lastStored = stored.length ? stored[stored.length - 1].at : 0;
-    const readings = stored.concat(liveReadings.filter(r => r.at > lastStored).map(r => ({ at: r.at, mgdl: r.mgdl })));
-    const { library, record } = forecastLibrary(ms);
-    const fc = glucoseForecast(state.history, readings, ms, now, { library });
-    if (!fc) {
-      const latest = readings.length ? readings[readings.length - 1].at : 0;
-      const why = now - latest > 10 * 60000 ? "No glucose reading in the last 10 minutes." : "Not enough history yet: this needs about two weeks of glucose readings to compare with.";
-      return `${head}<p class="panel-card__hint">${why}</p>`;
-    }
-    const sum = forecastSummary(fc);
-    const recent = liveReadings.filter(r => r.at >= fc.start.t - 60 * 60000 && r.at <= fc.start.t);
-    const chart = renderGlucoseLinesSVG([
-      { band: fc.points.map(p => ({ t: p.t, lo: p.low, hi: p.high })), fill: "rgba(139, 92, 246, 0.22)" },
-      { pts: recent.map(r => ({ t: r.at, v: r.mgdl })), stroke: "#3B82F6" },
-      { pts: fc.points.map(p => ({ t: p.t, v: p.mid })), stroke: "#8B5CF6", dash: "5,4" }
-    ], fc.start.t);
-    const bandKey = `<span style="display:flex; align-items:center; gap:6px; font-size:calc(0.8 * var(--rem)); color:var(--ink-soft);"><span style="width:16px; height:10px; border-radius:3px; background:rgba(139, 92, 246, 0.3); display:inline-block;"></span>Likely range</span>`;
-    const low = sum.lowRisk ? `<p class="panel-card__hint" style="color:#B91C1C;">At least 1 in 10 similar moments went below ${glucoseDisp(70)} ${u} within 2 hours.</p>` : "";
-    const rec = record && record.checked >= 30 ? `<p class="panel-card__hint">Checked on ${record.checked} moments from your last 14 days, the range held the real 2-hour value ${Math.round(record.held * 100)}% of the time.</p>` : "";
-    return `
-      ${head}
-      <p class="panel-card__hint">From your reading of ${glucoseDisp(fc.start.mgdl)} ${u} at ${clockTime(fc.start.t)}: what your glucose did next at the ${fc.used} most similar moments of the last ${FORECAST_DAYS} days (similar level, trend, insulin and carbs still active) when you <b>didn't eat or dose again</b>. Not a measurement and not dosing advice.</p>
-      ${chart}
-      <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:8px;">${keyDot("#3B82F6", false, "Your readings")}${keyDot("#8B5CF6", true, "Middle")}${bandKey}</div>
-      <p class="panel-card__hint" style="margin-top:12px;">By ${clockTime(sum.end.t)}: usually between <b>${glucoseDisp(sum.end.low)} and ${glucoseDisp(sum.end.high)} ${u}</b>, middle about ${glucoseDisp(sum.end.mid)}.</p>${low}${rec}`;
-  }
-
   // ---- Still on board (2.57.0) ----
   // The Now tab used to draw insulin (u) and carbs (g) on two axes each stretched to its own maximum, so a 4 u : 7 g moment looked
   // even. Now both are in glucose terms from now on (js/glucose-model.js onBoardEffect): how far the insulin still pulls down,
@@ -3195,44 +3094,6 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         ${endLabels}${ticks}
       </svg>`;
   }
-  function renderOnBoardHtml(obs, { readingsNote = "", forecastBelow = false } = {}) {
-    const head = secHead("Still on board", "iobcob");
-    const ms = modelSettings(), now = Date.now();
-    if (!(ms.isfMgdl > 0)) return `${head}<p class="panel-card__hint">Set your correction factor in Settings to see this.</p>`;
-    const entries = modelEntries();
-    const eff = onBoardEffect(entries, ms, now, obs || observedCarbs(entries, [], ms, now));
-    const u = mgUnitText();
-    if (eff.iobUnits < 0.05 && eff.cobGrams < 0.5) return `${head}<p class="panel-card__hint">No logged insulin or carbs are still acting.</p>`;
-    const parts = [];
-    if (eff.iobUnits >= 0.05) parts.push(`<b>${round1(eff.iobUnits)} u insulin</b> (about ${glucoseDisp(Math.abs(eff.insulinTotal))} ${u} still to lower)`);
-    if (eff.cobGrams >= 0.5) parts.push(`<b>${Math.round(eff.cobGrams)} g carbs</b> (about ${glucoseDisp(eff.carbsTotal)} ${u} still to raise)`);
-    const dir = Math.abs(eff.net) < 5 ? `they roughly cancel out` : `about <b>${glucoseDisp(Math.abs(eff.net))} ${u} ${eff.net < 0 ? "lower" : "higher"}</b> than now by ${clockTime(eff.end)}`;
-    const key = (color, dashed, text, w = 2) => `<span style="display:flex; align-items:center; gap:6px; font-size:calc(0.8 * var(--rem)); color:var(--ink-soft);"><span style="width:16px; height:0; border-top:${w}px ${dashed ? "dashed" : "solid"} ${color}; display:inline-block;"></span>${text}</span>`;
-    return `
-      ${head}
-      <p class="panel-card__hint">${parts.join(" and ")}.${readingsNote}</p>
-      ${renderOnBoardSVG(eff)}
-      <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:8px;">${eff.insulinTotal <= -0.5 ? key("#3B82F6", false, "Insulin") : ""}${eff.carbsTotal >= 0.5 ? key("#D97706", false, "Carbs") : ""}${key("var(--ink)", true, "Net", 2.5)}</div>
-      <p class="panel-card__hint" style="margin-top:12px;">Together, ${dir}, counting only what you logged. Real glucose usually moves less: basal, your liver and anything not logged push back${forecastBelow ? " (Next 2 hours, below, shows what usually happens)" : ""}.</p>`;
-  }
-
-  /** Now tab, once readings are in: what is still on board (carbs adjusted to the readings), plus the likely range for the next 2 hours. */
-  function renderNowWithReadings(readings) {
-    const now = Date.now();
-    const entries = modelEntries(), ms = modelSettings();
-    const ok = ms.isfMgdl > 0 && readings.length > 0;
-    const obs = ok ? observedCarbs(entries, readings, ms, now) : null;
-    const u = mgUnitText();
-    let note = "";
-    if (obs && obs.observed && Math.round(obs.cob) !== Math.round(obs.modelCob)) note = ` Carbs follow your glucose readings (the fixed timers alone would say ${Math.round(obs.modelCob)} g).`;
-    else if (obs && obs.observed) note = " Carbs follow your glucose readings.";
-    else if (obs && obs.cob > 0) note = ` Not enough readings since your last meal to adjust the carbs, so they use your ${state.settings.useLearnedAbsorption && state.settings.learnedAbsorption ? "learned" : "fixed"} absorption times.`;
-    const proj = renderForecastHtml(readings, now, ms);
-    return `
-      ${renderOnBoardHtml(obs, { readingsNote: note, forecastBelow: true })}
-      ${proj}`;
-  }
-
   /** Learns how long carbs really take (per GI group) from past meals and stores the result; used when "Use my learned times" is on. */
   async function refreshLearnedAbsorption() {
     let readings = null, reason = "";
@@ -3261,7 +3122,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const learned = state.settings.useLearnedAbsorption && state.settings.learnedAbsorption ? "your learned times" : "your timers in Settings";
     const isf = glucoseDisp(isfToMgdl(state.settings.isf, state.settings.units));   // 2.127.0: in the unit shown, which may not be the one it's stored in
     const T = {
-      iobcob: `<p>Insulin and carbs are put in the same terms, <b>glucose</b>, so you can see which is winning. The chart starts at zero now and shows how much each will still move your glucose from here.</p>
+      iobcob: `<p>Insulin and carbs are put in the same terms, <b>glucose</b>, so you can see which is winning. The bar under the figures shows how much each will still move your glucose from here; without a range for the next 2 hours, the chart shows the same over time, starting at zero now.</p>
         <p><b>Insulin (blue, down).</b> Every meal and correction dose logged in the last ${Math.round(im.diaMinutes / 60)} hours, along a curve that peaks about ${im.peakMinutes} minutes after the injection and is spent after ${im.diaMinutes} minutes (Settings &gt; Insulin). What is still to act &times; your correction factor (${isf} ${u} per unit) gives the line. Basal is left out: taken as usual, it holds glucose steady.</p>
         <p><b>Carbs (orange, up).</b> Carbs not yet absorbed &times; your correction factor &divide; the ratio you used for that meal. They are counted down over how long that food takes, from ${learned} (high GI ${ca.high} min, medium ${ca.medium}, low ${ca.low}, unknown ${ca.unknown}). With glucose readings, the amount left is <b>adjusted to them</b>: the rise the insulin doesn't explain is put down to carbs, so faster absorption leaves fewer.</p>
         <p><b>Net (dashed).</b> The two added together. The chart ends when both have under ${glucoseDisp(3)} ${u} left to give.</p>
@@ -3274,15 +3135,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <p>The blue line is your real readings. The <b>gap</b> between them is what the insulin doesn't explain &mdash; usually carbs still being absorbed (or absorbed faster or slower than the dose assumed), but also unlogged food, stress, illness, activity or sensor error.</p>
         <p>A gap within 15 ${u} is called "tracking".</p>
         <p><b>Basal:</b> taken as usual, basal is assumed to cancel what your liver releases, so it leaves the line alone &mdash; that is why the dashed line looks like glucose falling with nothing to hold it up. Only a basal dose that differs from your usual (the median of your last logged doses in that slot, at least 3 needed) changes the line, spread evenly over 12 or 24 hours. A teal triangle marks each basal dose logged in the window. The dashed line stops at ${glucoseDisp(EXPECTED_FLOOR)} ${u}. Exercise is not modelled.</p>`,
-      today: `<p>The same insulin and carb curves as the Now tab, replayed for each moment since midnight using what you logged. Nothing here is predicted &mdash; it shows how much was active at each time. Carb times come from ${learned}.</p>`,
+      today: `<p>Insulin on board (top, in units) and carbs on board (bottom, in grams) at each moment since midnight, from what you logged, using the same curves as the rest of the app. Each has its own scale, marked on the left. Nothing here is predicted &mdash; it shows how much was active at each time. Carb times come from ${learned}.</p>
+        <p>The figures at the top add up what you logged today: carbs, meal and correction insulin, and basal.</p>`,
       glucose: `<p>Your real glucose readings from Nightscout for the chosen window. The green band is the standard ${escapeHtml(rangeText())} range; dashed lines mark its edges.</p>`
     };
     return T[key] || "";
   }
   const glucoseUnitLabel_ = () => dispUnits() === "mmol" ? "mmol/L" : "mg/dL";
-  function secHead(title, key, top = 0) {
-    return `<div class="aiog-head" style="margin-top:${top}px;"><h3 class="aiog-h">${title}</h3><button type="button" class="info-btn" aria-expanded="false" aria-label="How is ${escapeAttr(title)} worked out?">i</button></div><div class="info-panel" hidden>${infoText(key)}</div>`;
-  }
   document.addEventListener("click", e => {
     const btn = e.target.closest && e.target.closest(".info-btn");
     if (!btn) return;
@@ -3292,100 +3151,251 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     btn.setAttribute("aria-expanded", String(!panel.hidden));
   });
 
-  function aiogLegendHtml() {
-    return `
-      <div style="display:flex; gap:16px; justify-content:center; margin-top:8px;">
-        <span style="display:flex; align-items:center; gap:6px; font-size:calc(0.8 * var(--rem)); color:var(--ink-soft);"><span style="width:10px; height:10px; border-radius:50%; background:#3B82F6; display:inline-block;"></span>Insulin (u)</span>
-        <span style="display:flex; align-items:center; gap:6px; font-size:calc(0.8 * var(--rem)); color:var(--ink-soft);"><span style="width:10px; height:10px; border-radius:50%; background:#D97706; display:inline-block;"></span>Carbs (g)</span>
-      </div>
-    `;
-  }
-
   const GLUCOSE_WINDOWS_HOURS = [3, 6, 12, 24];
   let glucoseWindowHours = 6; // remembered for as long as the app stays open, not persisted
 
-  // A FreeStyle-Libre-style colored banner: big number, trend arrow, how old the reading is.
-  function renderGlucoseBannerHtml(entry) {
-    if (!entry || typeof entry.sgv !== "number") {
-      return `<div class="glucose-banner glucose-banner--unknown"><div class="glucose-banner__label">NO RECENT GLUCOSE</div></div>`;
-    }
-    const unit = dispUnits();
-    const value = unit === "mmol" ? round1(convertGlucose(entry.sgv, "mgdl", "mmol")) : Math.round(entry.sgv);
-    const rangeClass = glucoseRangeClass(entry.sgv);
-    const arrow = glucoseTrendArrow(entry.direction);
-    const ageMin = Math.round((Date.now() - entry.date) / 60000);
-    const ageText = ageMin <= 0 ? "Just now" : ageMin === 1 ? "1 minute ago" : ageMin < 60 ? `${ageMin} minutes ago` : "Over an hour ago";
+  // ---- Active insulin & carbs sheet (2.129.0): one frame for Now, Today and Glucose ----
+  // Francesco: the three panels were all different sizes and full of text. Every tab now has the same slots in the same place,
+  // so switching never makes the sheet jump: three figures, one row of controls, one chart, its key, one sentence, and the full
+  // explanation folded away under "How this is worked out". Colours keep one meaning each: glucose teal, insulin blue, carbs
+  // amber, the likely range purple.
+  const AIOG_GLUCOSE = "#14B8A6", AIOG_INSULIN = "#3B82F6", AIOG_CARBS = "#D97706", AIOG_FORECAST = "#8B5CF6";
+  function aiogTile({ label, value, unit = "", cls = "" }, big = false) {
+    return `<div class="aiog-tile${big ? " aiog-tile--big" : ""}${cls ? ` ${cls}` : ""}"><div class="aiog-tile__label">${label}</div><div class="aiog-tile__value">${value}${unit ? ` <span class="aiog-tile__unit">${unit}</span>` : ""}</div></div>`;
+  }
+  function aiogFrame({ main, a, b, controls = "", chart = "", empty = "", legend = "", say = "", notes = "", how = "" }) {
     return `
-      <div class="glucose-banner glucose-banner--${rangeClass}">
-        <div class="glucose-banner__label">${escapeHtml(glucoseRangeLabel(rangeClass))}</div>
-        <div class="glucose-banner__value">${value}${arrow ? ` <span class="glucose-banner__arrow">${arrow}</span>` : ""}</div>
-        <div class="glucose-banner__meta">${unit === "mmol" ? "mmol/L" : "mg/dL"} &middot; ${ageText}</div>
-      </div>
-    `;
+      <div class="aiog-tiles">${aiogTile(main, true)}<div class="aiog-tiles__side">${aiogTile(a)}${aiogTile(b)}</div></div>
+      <div class="aiog-controls">${controls}</div>
+      <div class="aiog-chart">${chart || `<p class="aiog-chart__empty">${empty}</p>`}</div>
+      <div class="aiog-legend">${legend}</div>
+      <p class="aiog-say">${say}</p>${notes}
+      <details class="aiog-how"><summary>How this is worked out</summary><div class="aiog-how__body">${how}</div></details>`;
+  }
+  const aiogNote = (html, warn = false, id = "") => `<p class="aiog-note${warn ? " aiog-note--warn" : ""}"${id ? ` id="${id}"` : ""}>${html}</p>`;
+  const aiogKey = (color, text, kind = "line") => `<span class="aiog-key"><span class="aiog-key__${kind}" style="${kind === "swatch" ? `background:${color}` : `border-top-color:${color}`}"></span>${text}</span>`;
+  const aiogDashKey = (color, text) => `<span class="aiog-key"><span class="aiog-key__line aiog-key__line--dash" style="border-top-color:${color}"></span>${text}</span>`;
+
+  // -- Now: what is still on board (tug of war) and the likely range for the next 2 hours --
+  function forecastState(liveReadings, now, ms) {
+    if (!forecastStore) return { wait: `Looking at your last ${FORECAST_DAYS} days of readings for the next 2 hours…` };
+    if (forecastStore.error) return { why: `The next-2-hours range is built from your stored glucose history. ${escapeHtml(forecastStore.error)}` };
+    const stored = forecastStore.readings;
+    const lastStored = stored.length ? stored[stored.length - 1].at : 0;
+    const readings = stored.concat(liveReadings.filter(r => r.at > lastStored).map(r => ({ at: r.at, mgdl: r.mgdl })));
+    const { library, record } = forecastLibrary(ms);
+    const fc = glucoseForecast(state.history, readings, ms, now, { library });
+    if (!fc) {
+      const latest = readings.length ? readings[readings.length - 1].at : 0;
+      return { why: now - latest > 10 * 60000 ? "No glucose reading in the last 10 minutes, so there is no range for the next 2 hours." : "Not enough history yet for the next-2-hours range: it needs about two weeks of glucose readings to compare with." };
+    }
+    return { fc, sum: forecastSummary(fc), record, recent: liveReadings.filter(r => r.at >= fc.start.t - 60 * 60000 && r.at <= fc.start.t) };
+  }
+  function nowTabHtml(readings, { loading = false } = {}) {
+    const ms = modelSettings(), now = Date.now(), u = mgUnitText();
+    const entries = modelEntries();
+    const ok = ms.isfMgdl > 0;
+    const obs = ok && readings.length ? observedCarbs(entries, readings, ms, now) : null;
+    const eff = ok ? onBoardEffect(entries, ms, now, obs || observedCarbs(entries, [], ms, now)) : null;
+    const iob = eff ? eff.iobUnits : calcActiveInsulinAndCarbs(now).iob, cob = eff ? eff.cobGrams : calcActiveInsulinAndCarbs(now).cob;
+    const a = { label: "Insulin on board", value: round1(iob >= 0.05 ? iob : 0), unit: "u" };
+    const b = { label: "Carbs on board", value: Math.round(cob >= 0.5 ? cob : 0), unit: "g" };
+    if (!ok) return aiogFrame({ main: { label: "Next 2 hours", value: "–" }, a, b, empty: "Set your correction factor in Settings to see this.", how: infoText("iobcob") });
+    const onBoard = eff.iobUnits >= 0.05 || eff.cobGrams >= 0.5;
+    const fs = nightscoutConfigured() ? forecastState(readings, now, ms) : {};
+    const { fc, sum } = fs;
+    const main = fc ? { label: `Likely by ${clockTime(sum.end.t)}`, value: `${glucoseDisp(sum.end.low)}–${glucoseDisp(sum.end.high)}`, unit: u }
+      : onBoard ? { label: `Net effect by ${clockTime(eff.end)}`, value: fmtChange(eff.net), unit: u }
+      : { label: "On board", value: "Nothing" };
+    // the tug of war: how far the insulin still pulls down against how far the carbs still push up, in glucose terms
+    const ins = onBoard ? Math.abs(eff.insulinTotal) : 0, carb = onBoard ? Math.max(0, eff.carbsTotal) : 0;
+    const controls = ins + carb >= 0.5 ? `
+      <div class="aiog-tug" role="img" aria-label="Still to act: insulin about ${glucoseDisp(ins)} ${u} down, carbs about ${glucoseDisp(carb)} ${u} up">
+        <span class="aiog-tug__end aiog-tug__end--insulin">Insulin ${fmtChange(-ins)} ${u}</span>
+        <span class="aiog-tug__end aiog-tug__end--carbs">Carbs ${fmtChange(carb)} ${u}</span>
+        <span class="aiog-tug__bar">${ins >= 0.5 ? `<span class="aiog-tug__ins" style="flex:${ins.toFixed(1)}"></span>` : ""}${carb >= 0.5 ? `<span class="aiog-tug__carb" style="flex:${carb.toFixed(1)}"></span>` : ""}</span>
+      </div>` : `<span class="aiog-controls__text">No logged insulin or carbs are still acting.</span>`;
+    let chart = "", legend = "", say = "", notes = "";
+    if (fc) {
+      chart = renderGlucoseLinesSVG([
+        { band: fc.points.map(p => ({ t: p.t, lo: p.low, hi: p.high })), fill: "rgba(139, 92, 246, 0.22)" },
+        { pts: fs.recent.map(r => ({ t: r.at, v: r.mgdl })), stroke: AIOG_GLUCOSE },
+        { pts: fc.points.map(p => ({ t: p.t, v: p.mid })), stroke: AIOG_FORECAST, dash: "5,4" }
+      ], fc.start.t);
+      legend = `${aiogKey(AIOG_GLUCOSE, "Your readings")}${aiogDashKey(AIOG_FORECAST, "Middle")}${aiogKey("rgba(139, 92, 246, 0.35)", "Likely range", "swatch")}`;
+      say = `By ${clockTime(sum.end.t)}, if you don't eat or dose again: usually between <b>${glucoseDisp(sum.end.low)} and ${glucoseDisp(sum.end.high)} ${u}</b>, middle about ${glucoseDisp(sum.end.mid)}.`;
+      if (sum.lowRisk) notes += aiogNote(`At least 1 in 10 similar moments went below ${glucoseDisp(70)} ${u} within 2 hours.`, true);
+    } else if (onBoard) {
+      chart = renderOnBoardSVG(eff);
+      legend = `${eff.insulinTotal <= -0.5 ? aiogKey(AIOG_INSULIN, "Insulin") : ""}${eff.carbsTotal >= 0.5 ? aiogKey(AIOG_CARBS, "Carbs") : ""}${aiogDashKey("var(--ink)", "Net")}`;
+      const dir = Math.abs(eff.net) < 5 ? "they roughly cancel out" : `about <b>${glucoseDisp(Math.abs(eff.net))} ${u} ${eff.net < 0 ? "lower" : "higher"}</b> than now by ${clockTime(eff.end)}`;
+      say = `Together, ${dir}, counting only what you logged. Real glucose usually moves less.`;
+    } else {
+      say = "Nothing logged is still acting.";
+    }
+    if (fs.wait) notes += aiogNote(fs.wait);
+    else if (fs.why) notes += aiogNote(fs.why);
+    if (loading) notes += aiogNote("Checking your glucose readings…", false, "aiog-live-note");
+    // the details that used to fill the tab, now under "How this is worked out"
+    const parts = [];
+    if (eff.iobUnits >= 0.05) parts.push(`<b>${round1(eff.iobUnits)} u insulin</b> (about ${glucoseDisp(Math.abs(eff.insulinTotal))} ${u} still to lower)`);
+    if (eff.cobGrams >= 0.5) parts.push(`<b>${Math.round(eff.cobGrams)} g carbs</b> (about ${glucoseDisp(eff.carbsTotal)} ${u} still to raise)`);
+    let carbNote = "";
+    if (obs && obs.observed && Math.round(obs.cob) !== Math.round(obs.modelCob)) carbNote = ` Carbs follow your glucose readings (the fixed timers alone would say ${Math.round(obs.modelCob)} g).`;
+    else if (obs && obs.observed) carbNote = " Carbs follow your glucose readings.";
+    else if (obs && obs.cob > 0) carbNote = ` Not enough readings since your last meal to adjust the carbs, so they use your ${state.settings.useLearnedAbsorption && state.settings.learnedAbsorption ? "learned" : "fixed"} absorption times.`;
+    let how = "";
+    if (parts.length) how += `<p>Still on board: ${parts.join(" and ")}.${carbNote}</p>`;
+    if (fc) {
+      how += `<p>From your reading of ${glucoseDisp(fc.start.mgdl)} ${u} at ${clockTime(fc.start.t)}: what your glucose did next at the ${fc.used} most similar moments of the last ${FORECAST_DAYS} days (similar level, trend, insulin and carbs still active) when you didn't eat or dose again. Not a measurement and not dosing advice.</p>`;
+      if (fs.record && fs.record.checked >= 30) how += `<p>Checked on ${fs.record.checked} moments from your last 14 days, the range held the real 2-hour value ${Math.round(fs.record.held * 100)}% of the time.</p>`;
+    }
+    how += `<h4 class="aiog-how__h">Insulin against carbs</h4>${infoText("iobcob")}`;
+    if (nightscoutConfigured()) how += `<h4 class="aiog-how__h">Next 2 hours</h4>${infoText("projection")}`;
+    return aiogFrame({ main, a, b, controls, chart, empty: "No logged insulin or carbs are still acting.", legend, say, notes, how });
+  }
+
+  // -- Today: insulin and carbs active at each moment since midnight, each on its own scale (the old single chart put units
+  //    and grams on two axes stretched to their own maximum, so they could not be compared) --
+  const niceTop = v => { const mag = 10 ** Math.floor(Math.log10(Math.max(v, 1e-6))); return [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => s >= v - 1e-9) || 10 * mag; };
+  function renderTodayStackSVG({ points, startTime, endTime }) {
+    const W = 320, H = 170, padL = 30, padR = 10, top = 8, axis = 18, gap = 16;
+    const plotW = W - padL - padR, panelH = (H - top - axis - gap) / 2;
+    const xFor = t => padL + ((t - startTime) / Math.max(1, endTime - startTime)) * plotW;
+    const panel = (key, y0, color, unit, floor) => {
+      const max = niceTop(Math.max(floor, ...points.map(p => p[key])));
+      const yFor = v => y0 + panelH - (Math.max(0, v) / max) * panelH;
+      const line = points.map((p, i) => `${i ? "L" : "M"}${xFor(p.t).toFixed(1)},${yFor(p[key]).toFixed(1)}`).join(" ");
+      const base = (y0 + panelH).toFixed(1);
+      const area = `${line} L${xFor(points[points.length - 1].t).toFixed(1)},${base} L${xFor(points[0].t).toFixed(1)},${base} Z`;
+      return `<line x1="${padL}" y1="${y0}" x2="${padL + plotW}" y2="${y0}" stroke="var(--line)" stroke-width="0.75" stroke-dasharray="2,3"/>
+        <text x="${padL - 4}" y="${y0 + 3}" font-size="8" fill="${color}" text-anchor="end">${round1(max)}${unit}</text>
+        <text x="${padL - 4}" y="${(+base + 3).toFixed(1)}" font-size="8" fill="var(--ink-soft)" text-anchor="end">0</text>
+        <path class="today-${key}-area" d="${area}" fill="${color}" opacity="0.16"/>
+        <path class="today-${key}" d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="${padL}" y1="${base}" x2="${padL + plotW}" y2="${base}" stroke="var(--line)" stroke-width="1"/>`;
+    };
+    const spanH = (endTime - startTime) / 3600000;
+    const every = [1, 2, 3, 4, 6].find(h => spanH / h <= 5) || 6;
+    let ticks = "", lastX = -99;
+    for (let t = Math.ceil(startTime / (every * 3600000)) * every * 3600000; t <= endTime; t += every * 3600000) {
+      const d = new Date(t); d.setMinutes(0, 0, 0);
+      const x = xFor(d.getTime());
+      if (x < padL || x - lastX < 36) continue;
+      lastX = x;
+      const anchor = x < padL + 14 ? "start" : x > padL + plotW - 14 ? "end" : "middle";
+      ticks += `<text x="${x.toFixed(1)}" y="${H - 4}" font-size="9" fill="var(--ink-soft)" text-anchor="${anchor}">${clockTime(d.getTime())}</text>`;
+    }
+    return `
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;" role="img" aria-label="Insulin and carbs active since midnight">
+        ${panel("iob", top, AIOG_INSULIN, " u", 0.5)}
+        ${panel("cob", top + panelH + gap, AIOG_CARBS, " g", 5)}
+        ${ticks}
+      </svg>`;
+  }
+  function todayTabHtml() {
+    const series = buildTodaySeries();
+    const sum = dosingSummary(state.history, series.startTime);
+    const main = { label: "Carbs today", value: Math.round(sum.totalCarbs), unit: "g" };
+    const a = { label: "Insulin today", value: round1(sum.totalInsulin), unit: "u" };
+    const b = sum.basalDoses ? { label: "Basal today", value: round1(sum.totalBasal), unit: "u" } : { label: "Basal today", value: "Not logged", cls: "aiog-tile--muted" };
+    const peak = key => series.points.reduce((best, p) => p[key] > best[key] ? p : best, series.points[0]);
+    const pi = peak("iob"), pc = peak("cob");
+    const any = pi.iob >= 0.05 || pc.cob >= 0.5;
+    const bits = [];
+    if (pi.iob >= 0.05) bits.push(`insulin peaked at <b>${round1(pi.iob)} u</b> on board around ${clockTime(pi.t)}`);
+    if (pc.cob >= 0.5) bits.push(`carbs at <b>${Math.round(pc.cob)} g</b> around ${clockTime(pc.t)}`);
+    return aiogFrame({
+      main, a, b,
+      controls: `<span class="aiog-controls__text">Active at each moment, midnight to ${clockTime(series.now)}</span>`,
+      chart: any ? renderTodayStackSVG(series) : "", empty: "Nothing logged today yet.",
+      legend: any ? `${aiogKey(AIOG_INSULIN, "Insulin on board (u)", "swatch")}${aiogKey(AIOG_CARBS, "Carbs on board (g)", "swatch")}` : "",
+      say: any ? `${bits.join(", and ")}.`.replace(/^./, c => c.toUpperCase()) : "Insulin and carbs you log today show up here.",
+      how: infoText("today")
+    });
+  }
+
+  // -- Glucose: readings for the chosen window, with "Expected" (what the logged insulin alone would do) as a line to switch on --
+  let aiogShowExpected = false;   // for as long as the app stays open
+  function glucoseTabHtml(list, { note = "" } = {}) {
+    const u = mgUnitText(), h = glucoseWindowHours;
+    const sorted = list.filter(e => typeof e.sgv === "number").sort((x, y) => x.date - y.date);
+    const latest = sorted[sorted.length - 1];
+    const readings = nsToReadings(list);
+    const st = glucoseSummaryStats(readings);
+    let main;
+    if (latest) {
+      const ageMin = Math.round((Date.now() - latest.date) / 60000);
+      const ageText = ageMin <= 0 ? "just now" : ageMin < 60 ? `${ageMin} min ago` : "over an hour ago";
+      const arrow = glucoseTrendArrow(latest.direction);
+      main = { label: `Now, ${ageText}`, value: `${glucoseDisp(latest.sgv)}${arrow ? ` <span class="aiog-tile__arrow">${arrow}</span>` : ""}`, unit: u, cls: `aiog-tile--${glucoseRangeClass(latest.sgv)}` };
+    } else main = { label: "Now", value: "No reading" };
+    const a = { label: `Average, ${h} h`, value: st.count ? glucoseDisp(st.avgMgdl) : "–", unit: st.count ? u : "" };
+    const b = { label: `In range, ${h} h`, value: st.count ? Math.round(st.timeInRangePct) : "–", unit: st.count ? "%" : "" };
+    const params = modelParams();
+    const exp = params.isfMgdl > 0 && readings.length ? expectedFromInsulin(modelEntries(), readings, { ...params, now: Date.now(), basalEntries: state.history.filter(isBasalEntry) }) : null;
+    const showExp = !!(exp && aiogShowExpected);
+    const controls = `${GLUCOSE_WINDOWS_HOURS.map(x => `<button type="button" class="aiog-pill glucose-range-btn${x === h ? " is-active" : ""}" data-hours="${x}" aria-pressed="${x === h}">${x}h</button>`).join("")}${exp ? `<button type="button" class="aiog-pill aiog-pill--toggle${showExp ? " is-active" : ""}" data-aiog-expected aria-pressed="${showExp}">${showExp ? "Expected ✓" : "+ Expected"}</button>` : ""}`;
+    const overlay = showExp ? { pts: exp.points.filter(p => Number.isFinite(p.expected)).map(p => ({ t: p.t, v: p.expected })), markers: exp.basal.markers.map(d => ({ t: d.ts, label: `Basal ${round1(d.units)} u` })) } : null;
+    const chart = renderGlucoseGraphSVG(list, { color: AIOG_GLUCOSE, overlay }) || "";
+    const legend = chart ? `${aiogKey(AIOG_GLUCOSE, "Your readings")}${aiogKey("rgba(34, 197, 94, 0.3)", escapeHtml(rangeText()), "swatch")}${showExp ? aiogDashKey("var(--ink-soft)", "Expected from insulin alone") : ""}${showExp && exp.basal.markers.length ? `<span class="aiog-key"><span class="aiog-key__tri">&#9650;</span>Basal</span>` : ""}` : "";
+    let say, notes = note;
+    if (exp) {
+      const g = gapSummary(exp.now.gap), amt = glucoseDisp(Math.abs(exp.now.gap));
+      say = g.kind === "above" ? `About <b>${amt} ${u} above</b> where the logged insulin alone would have you: most likely carbs still absorbing.`
+        : g.kind === "below" ? `About <b>${amt} ${u} below</b> where the logged insulin alone would have you: carbs absorbed faster, or something else is lowering it.`
+        : `<b>Tracking</b> where the logged insulin alone would have you (within ${glucoseDisp(15)} ${u}).`;
+      if (exp.basal.status === "missing") notes += aiogNote(basalLine(exp.basal));
+    } else if (st.count) {
+      const hi = readings.reduce((m, r) => r.mgdl > m.mgdl ? r : m, readings[0]), lo = readings.reduce((m, r) => r.mgdl < m.mgdl ? r : m, readings[0]);
+      say = `Over ${h} h: highest <b>${glucoseDisp(hi.mgdl)}</b> at ${clockTime(hi.at)}, lowest <b>${glucoseDisp(lo.mgdl)}</b> at ${clockTime(lo.at)} ${u}.`;
+    } else say = note ? "" : "No recent glucose data found.";
+    let how = `<h4 class="aiog-how__h">Your glucose</h4>${infoText("glucose")}`;
+    if (exp) {
+      how += `<h4 class="aiog-how__h">Expected</h4><p>From ${clockTime(exp.anchor.t)} (your reading then: ${glucoseDisp(exp.anchor.mgdl)} ${u}), what your logged meal and correction insulin alone would do, using your Settings. ${basalLine(exp.basal)}</p>`;
+      if (exp.capped) how += `<p>The dashed line stops at ${glucoseDisp(EXPECTED_FLOOR)} ${u}: that is only what the insulin would do with nothing else going on, and real glucose does not keep falling. Your liver, basal insulin and food all push back.</p>`;
+      how += `<p>Above the line can also mean food you didn't log, stress, illness or a sensor error; below it can mean activity or a stronger correction factor than the one in Settings.</p>${infoText("expected")}`;
+    } else if (!(params.isfMgdl > 0)) how += "<p>Set your correction factor in Settings to compare with what the insulin alone would do.</p>";
+    return aiogFrame({ main, a, b, controls, chart, empty: note ? "" : "No recent glucose data found.", legend, say, notes, how });
   }
 
   async function renderAiogTab(backdrop, tab, { fresh = false } = {}) {   // fresh: the sheet was just opened, so always catch up on new readings (a tiny request)
     const content = backdrop.querySelector("#aiog-content");
     content.dataset.tab = tab;
+    const howOpen = () => !!content.querySelector("details.aiog-how[open]");   // never redraw under an open explanation
     if (tab === "now") {
-      const plain = () => inAiogUnits(() => renderOnBoardHtml(null));
-      if (!nightscoutConfigured()) { content.innerHTML = plain(); return; }
+      const paint = (readings, opts) => { content.innerHTML = inAiogUnits(() => nowTabHtml(readings, opts)); };
+      if (!nightscoutConfigured()) { paint([]); return; }
       const L = state.settings.learnedAbsorption;
       if (state.settings.useLearnedAbsorption && (!L || Date.now() - L.at > 86400_000)) refreshLearnedAbsorption().catch(() => {});
-      // Paint at once from the saved readings; only redraw when the refresh brings something new (and never while an explanation is open).
+      // Paint at once from the saved readings; only redraw when the refresh brings something new.
       const cached = glucoseEntriesWithin(8);
       const live = () => content.isConnected && content.dataset.tab === "now";
-      const repaint = () => { if (live() && !content.querySelector(".info-panel:not([hidden])")) content.innerHTML = inAiogUnits(() => renderNowWithReadings(nsToReadings(glucoseEntriesWithin(8)))); };
-      if (cached.length) content.innerHTML = inAiogUnits(() => renderNowWithReadings(nsToReadings(cached)));
-      else { content.innerHTML = plain(); content.insertAdjacentHTML("beforeend", `<p class="panel-card__hint" id="aiog-live-note" style="margin-top:12px;">Checking your glucose readings…</p>`); }
+      const repaint = () => { if (live() && !howOpen()) paint(nsToReadings(glucoseEntriesWithin(8))); };
+      paint(nsToReadings(cached), { loading: !cached.length });
       const unsub = onGlucoseUpdate(() => { if (!live()) { unsub(); return; } repaint(); });
-      loadForecastHistory().then(changed => { if (changed && glucoseEntriesWithin(8).length) repaint(); }).catch(() => {});
+      loadForecastHistory().then(changed => { if (changed) repaint(); }).catch(() => {});
       const r = await refreshGlucoseStore({ maxAgeMs: fresh ? 0 : 15000 });
       if (!live()) { unsub(); return; }
-      if (!r.ok && !cached.length) { const n = el("aiog-live-note"); if (n) n.textContent = `Couldn't load glucose to adjust this: ${r.reason}`; }
+      const n = el("aiog-live-note");
+      if (n) { if (!r.ok) n.textContent = `Couldn't load glucose to adjust this: ${r.reason}`; else n.remove(); }
     } else if (tab === "today") {
-      const series = buildTodaySeries();
-      content.innerHTML = inAiogUnits(() => `
-        ${secHead("Today so far", "today")}
-        <p class="panel-card__hint">What actually happened today, from midnight to now.</p>
-        ${renderActiveGraphSVG(series)}
-        ${aiogLegendHtml()}
-      `);
+      content.innerHTML = inAiogUnits(todayTabHtml);
     } else if (tab === "glucose") {
       const live = () => content.isConnected && content.dataset.tab === "glucose";
-      const picker = `
-        <div class="glucose-range-picker">
-          ${GLUCOSE_WINDOWS_HOURS.map(h => `<button type="button" class="glucose-range-btn${h === glucoseWindowHours ? " is-active" : ""}" data-hours="${h}">${h}h</button>`).join("")}
-        </div>
-      `;
       const paint = (note = "") => {
-        const list = glucoseEntriesWithin(glucoseWindowHours);
-        const entries = list.slice().sort((a, b) => a.date - b.date);
-        const latest = entries[entries.length - 1];
-        const svg = inAiogUnits(() => renderGlucoseGraphSVG(list));
-        content.innerHTML = inAiogUnits(() => `
-          ${renderGlucoseBannerHtml(latest)}
-          ${picker}
-          ${note}
-          ${secHead("Your glucose", "glucose")}
-          ${svg ? svg : `<p class="panel-card__hint">No recent glucose data found.</p>`}
-          ${svg ? `<p class="panel-card__hint" style="margin-top:10px;">Dashed lines mark the standard ${escapeHtml(rangeText())} range.</p>` : ""}
-          ${renderExpectedVsObservedHtml(nsToReadings(list))}
-        `);
-        bindPicker();
+        content.innerHTML = inAiogUnits(() => glucoseTabHtml(glucoseEntriesWithin(glucoseWindowHours), { note }));
+        content.querySelectorAll(".glucose-range-btn").forEach(btn => btn.addEventListener("click", () => { glucoseWindowHours = Number(btn.dataset.hours); renderAiogTab(backdrop, "glucose"); }));
+        const t = content.querySelector("[data-aiog-expected]");
+        if (t) t.addEventListener("click", () => { aiogShowExpected = !aiogShowExpected; paint(note); });
       };
-      const bindPicker = () => content.querySelectorAll(".glucose-range-btn").forEach(btn => {
-        btn.addEventListener("click", () => { glucoseWindowHours = Number(btn.dataset.hours); renderAiogTab(backdrop, "glucose"); });
-      });
       const hadCache = glucoseEntriesWithin(glucoseWindowHours).length > 0;
-      if (hadCache) paint(); else content.innerHTML = `<p class="panel-card__hint">Loading recent glucose…</p>`;
-      const unsub = onGlucoseUpdate(() => { if (!live()) { unsub(); return; } if (!content.querySelector(".info-panel:not([hidden])")) paint(); });
+      paint(hadCache ? "" : aiogNote("Loading recent glucose…"));
+      const unsub = onGlucoseUpdate(() => { if (!live()) { unsub(); return; } if (!howOpen()) paint(); });
       const r = await refreshGlucoseStore({ maxAgeMs: fresh ? 0 : 15000 });
       if (!live()) { unsub(); return; }
-      if (!r.ok) {
-        if (hadCache) paint(`<p class="panel-card__hint" style="color:#B45309;">Showing saved readings &mdash; couldn't reach Nightscout (${escapeHtml(r.reason)}).</p>`);
-        else { content.innerHTML = `${picker}<p class="panel-card__hint" style="color:#B91C1C;">Couldn't load glucose: ${escapeHtml(r.reason)}</p>`; bindPicker(); }
-      } else if (!hadCache) paint();
+      if (!r.ok) paint(aiogNote(hadCache ? `Showing saved readings: couldn't reach Nightscout (${escapeHtml(r.reason)}).` : `Couldn't load glucose: ${escapeHtml(r.reason)}`, true));
+      else if (!hadCache) paint();
     }
   }
   bind("active-panel", "click", () => openActiveDetailSheet("now"));

@@ -55,15 +55,11 @@ t.check("legend names the band", /Likely range/.test(txt) && /Middle/.test(txt))
 t.check("track record on the last 14 days is shown", /Checked on \d+ moments from your last 14 days, the range held the real 2-hour value \d+% of the time/.test(txt), txt.slice(-300));
 
 t.section("EXPLANATION");
-const n = await dev.eval(`[...document.querySelectorAll("#aiog-content .aiog-head")].findIndex(h => /Next 2 hours/.test(h.textContent))`);
-await dev.eval(`document.querySelectorAll("#aiog-content .aiog-head")[${n}].querySelector(".info-btn").click()`); await sleep(200);
-const info = await dev.eval(`document.querySelectorAll("#aiog-content .aiog-head")[${n}].nextElementSibling.textContent`);
-t.check("the i explains the method in the user's numbers and why not the old maths", /40 moments most like now/.test(info) && /logged nothing/.test(info) && /correction factor \((50|2.8)/.test(info) && /further off than simply assuming no change/.test(info), info.slice(0, 300));
-if (SHOTS) {
-  await dev.eval(`document.querySelectorAll("#aiog-content .aiog-head")[${n}].querySelector(".info-btn").click()`); await sleep(150);
-  await dev.eval(`document.querySelectorAll("#aiog-content .aiog-head")[${n}].scrollIntoView({ block: "start" })`); await sleep(200);
-  await dev.shot(`${SHOTS}/forecast-${W}${DARK ? "-dark" : ""}${MMOL ? "-mmol" : ""}.png`);
-}
+// 2.129.0: the explanation is folded under "How this is worked out"
+await dev.eval(`document.querySelector("#aiog-content details.aiog-how > summary").click()`); await sleep(200);
+const info = await dev.text("#aiog-content details.aiog-how");
+t.check("the explanation gives the method in the user's numbers and why not the old maths", /40 moments most like now/.test(info) && /logged nothing/.test(info) && /correction factor \((50|2.8)/.test(info) && /further off than simply assuming no change/.test(info), info.slice(0, 300));
+if (SHOTS) await dev.shot(`${SHOTS}/forecast-${W}${DARK ? "-dark" : ""}${MMOL ? "-mmol" : ""}.png`);
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0 && dev.errors.length === 0, JSON.stringify(dev.errors).slice(0, 300));
 dev.close(); await app.close();
 process.exit(t.summary() ? 0 : 1);

@@ -447,11 +447,6 @@ input.meal-item__grams-input:focus { outline: none; }
 .graph-tab { flex: 1; border: none; background: none; padding: var(--space-xs) var(--space-s); border-radius: var(--radius-pill); font-size: var(--fs-m); font-weight: 600; color: var(--ink-soft); cursor: pointer; font-family: var(--font-ui); }
 .graph-tab.is-active { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1.5px var(--line) inset; }
 /* 2.127.0: Active insulin & carbs: which unit glucose is shown in (display only) */
-.aiog-units { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-xs); margin: -6px 0 10px; }
-.aiog-units__label { font-size: var(--fs-s); color: var(--ink-soft); }
-.aiog-units__switch { display: inline-flex; border: 1.5px solid var(--line); border-radius: var(--radius-pill); padding: 2px; background: var(--surface); }
-.aiog-units__btn { border: none; background: none; min-height: 32px; padding: 4px var(--space-s); border-radius: var(--radius-pill); font: inherit; font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); cursor: pointer; touch-action: manipulation; }
-.aiog-units__btn.is-active { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1.5px var(--line) inset; }
 
 .search-row { display: flex; gap: var(--space-xs); margin-bottom: var(--space-s); }
 .search-row input { flex: 1; padding: var(--space-m) 14px; font-size: var(--fs-input); }
@@ -3966,3 +3961,65 @@ html[data-input="mouse"] .dashed-btn { min-height: 34px; }
 .ns-detail__btn:active { background: color-mix(in srgb, var(--acc-1) 12%, transparent); }
 .ns-detail__btn.is-done { color: var(--green); }
 .ns-details .ns-details__all { border-radius: 0; border-top: 1px solid var(--line); background: none; }
+
+/* ---------- Active insulin & carbs sheet (2.129.0): one frame for Now, Today and Glucose ----------
+   Same slots in the same place on every tab, so switching tabs never makes the sheet jump. */
+.sheet-head__end { display: flex; align-items: center; gap: var(--space-2xs); }
+.aiog-unit-chip { min-height: 32px; padding: 4px 10px 4px 12px; border: 1.5px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-soft); font: 600 var(--fs-s) var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; touch-action: manipulation; white-space: nowrap; }
+.aiog-unit-chip svg { width: 13px; height: 13px; }
+.aiog-unit-chip:active { transform: scale(0.97); }
+.aiog-tiles { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-xs); height: 112px; margin: 0 0 var(--space-xs); }
+.aiog-tiles__side { display: grid; grid-template-rows: 1fr 1fr; gap: var(--space-xs); min-height: 0; }
+.aiog-tile { background: rgba(127, 127, 127, 0.1); border-radius: var(--radius-m); padding: 6px 12px; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 0; }
+.aiog-tile__label { font-size: var(--fs-2xs); font-weight: 600; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aiog-tile__value { font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 700; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aiog-tile--big .aiog-tile__value { font-size: var(--fs-h1); }
+.aiog-tile__unit { font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: 600; color: var(--ink-soft); }
+.aiog-tile__arrow { font-size: 0.7em; }
+.aiog-tile--in-range .aiog-tile__value { color: #15803D; }
+.aiog-tile--low .aiog-tile__value { color: #B91C1C; }
+.aiog-tile--high .aiog-tile__value { color: #B45309; }
+html[data-theme="dark"] .aiog-tile--in-range .aiog-tile__value { color: #4ADE80; }
+html[data-theme="dark"] .aiog-tile--low .aiog-tile__value { color: #F87171; }
+html[data-theme="dark"] .aiog-tile--high .aiog-tile__value { color: #FBBF24; }
+.aiog-controls { min-height: 40px; display: flex; align-items: center; gap: 6px; margin-bottom: var(--space-2xs); }
+.aiog-controls__text { font-size: var(--fs-s); color: var(--ink-soft); }
+button.aiog-pill { min-height: 32px; padding: 4px 11px; border: 1.5px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-soft); font: 600 var(--fs-s) var(--font-ui); cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+button.aiog-pill.is-active { background: var(--acc-fill); border-color: var(--acc-fill); color: var(--on-acc); }
+button.aiog-pill--toggle { margin-left: auto; }
+button.aiog-pill--toggle.is-active { background: color-mix(in srgb, var(--ink) 12%, transparent); border-color: var(--ink-soft); color: var(--ink); }
+.aiog-tug { display: grid; grid-template-columns: auto auto; justify-content: space-between; row-gap: 4px; width: 100%; }
+.aiog-tug__end--carbs { text-align: right; }
+.aiog-tug__end { font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.aiog-tug__end--insulin { color: #2563EB; }
+.aiog-tug__end--carbs { color: #B45309; }
+html[data-theme="dark"] .aiog-tug__end--insulin { color: #60A5FA; }
+html[data-theme="dark"] .aiog-tug__end--carbs { color: #FBBF24; }
+.aiog-tug__bar { grid-column: 1 / -1; display: flex; gap: 2px; height: 10px; border-radius: var(--radius-pill); overflow: hidden; background: rgba(127, 127, 127, 0.15); }
+.aiog-tug__ins { background: #3B82F6; transition: flex var(--motion-base) var(--motion-ease); }
+.aiog-tug__carb { background: #D97706; transition: flex var(--motion-base) var(--motion-ease); }
+.aiog-chart { aspect-ratio: 320 / 170; display: flex; flex-direction: column; justify-content: center; }
+.aiog-chart__empty { font-size: var(--fs-s); color: var(--ink-soft); text-align: center; margin: 0; padding: 0 var(--space-l); }
+.aiog-legend { min-height: 24px; display: flex; gap: 6px 14px; justify-content: center; flex-wrap: wrap; align-items: center; margin-top: var(--space-3xs); }
+.aiog-key { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-2xs); color: var(--ink-soft); white-space: nowrap; }
+.aiog-key__line { width: 16px; height: 0; border-top: 2px solid; }
+.aiog-key__line--dash { border-top-style: dashed; }
+.aiog-key__swatch { width: 12px; height: 10px; border-radius: 3px; }
+.aiog-key__tri { color: #3B82F6; font-size: 9px; }
+.aiog-say { font-size: var(--fs-m); color: var(--ink); line-height: 1.4; margin: var(--space-xs) 0 0; min-height: 2.8em; }
+.aiog-note { font-size: var(--fs-s); color: var(--ink-soft); margin: var(--space-2xs) 0 0; }
+.aiog-note--warn { color: #B91C1C; }
+html[data-theme="dark"] .aiog-note--warn { color: #F87171; }
+.aiog-how { margin-top: var(--space-s); border-top: 1px solid var(--line); }
+.aiog-how > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); }
+.aiog-how > summary::-webkit-details-marker { display: none; }
+.aiog-how > summary::after { content: ""; width: 7px; height: 7px; margin: 0 6px 4px 0; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform var(--motion-fast) var(--motion-ease); }
+.aiog-how[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+.aiog-how__body { font-size: var(--fs-s); color: var(--ink-soft); padding-bottom: var(--space-xs); }
+.aiog-how__body p { margin: 0 0 var(--space-2xs); }
+.aiog-how__h { font-size: var(--fs-s); color: var(--ink); margin: var(--space-s) 0 var(--space-3xs); }
+.aiog-how__body > .aiog-how__h:first-child { margin-top: 0; }
+#aiog-tabs { margin-bottom: var(--space-s); }
+.aiog-tile--muted .aiog-tile__value { font-family: var(--font-ui); font-size: var(--fs-m); color: var(--ink-soft); }
+/* the sheet keeps one height whichever tab is open (Today is shorter than Now with its explanation open) */
+.sheet.sheet--aiog { height: min(85vh, calc(var(--vv-height, 100vh) - 16px)); }

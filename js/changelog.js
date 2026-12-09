@@ -5,6 +5,19 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.129.0",
+    date: "2026-12-09",
+    summary: "Active insulin & carbs: Now, Today and Glucose share one tidy layout, so the sheet no longer changes size or fills with text.",
+    changes: [
+      "Every tab has the same slots in the same place: three figures at the top, one row of controls, one chart with its key, and one sentence. The sheet keeps one height whichever tab is open",
+      "The long explanations are folded under \"How this is worked out\" at the bottom of each tab",
+      "Now: the likely range by a time, insulin and carbs on board, and a bar showing insulin pulling down against carbs pushing up (in mg/dL or mmol/L). The chart is the next 2 hours; without one, the insulin and carbs chart takes its place",
+      "Today: carbs, insulin and basal logged today, and insulin (u) and carbs (g) on board since midnight as two charts, each on its own scale, so they can be compared",
+      "Glucose: the latest reading in colour, the average and time in range for the window. Expected (what the logged insulin alone would do) is now a dashed line you switch on, on the same chart, instead of a second chart",
+      "mg/dL / mmol/L is a small chip next to the close button. Glucose is teal in this sheet, so blue always means insulin; time labels no longer run into each other"
+    ]
+  },
+  {
     version: "2.128.0",
     date: "2026-12-09",
     summary: "Insulin pens are shown in boxes of 5: 12 pens with one date is 2 full boxes and an open box with 2.",

@@ -42,8 +42,8 @@ be.ns.entries = [
   { sgv: 76, date: Date.now() - 2 * MIN, direction: "Flat", type: "sgv" },
 ];
 await dev.click("#cc-live-glucose");
-await dev.waitFor(`(() => { const b = document.querySelector(".glucose-banner__value"); return !!b && b.textContent.trim().startsWith("76"); })()`, 8000).catch(() => {});
-const banner = await dev.eval(`(document.querySelector(".glucose-banner__value") || {}).textContent || ""`);
+await dev.waitFor(`(() => { const b = document.querySelector("#aiog-content .aiog-tile--big .aiog-tile__value"); return !!b && b.textContent.trim().startsWith("76"); })()`, 8000).catch(() => {});
+const banner = await dev.eval(`(document.querySelector("#aiog-content .aiog-tile--big .aiog-tile__value") || {}).textContent || ""`);
 t.check("the sheet shows the new reading, 76", banner.trim().startsWith("76"), banner);
 await sleep(200);
 p = await pill();

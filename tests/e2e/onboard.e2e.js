@@ -49,11 +49,12 @@ t.section(`STILL ON BOARD (${W}px${DARK ? ", dark" : ""}${MMOL ? ", mmol/L" : ""
   const ends = await dev.eval(`(() => { const p = document.querySelector("#aiog-content path.onboard-net").getAttribute("d").match(/[ML][-\\d.]+,[-\\d.]+/g); return p.length; })()`);
   t.check("the chart stops once the effect is spent (well under the 6 h insulin time)", ends > 12 && ends < 60, `${ends} points of 5 min`);
   t.check("legend: Insulin, Carbs, Net", /Insulin\s*Carbs\s*Net/.test(txt.replace(/\s+/g, " ")));
-  const n = await dev.eval(`[...document.querySelectorAll("#aiog-content .aiog-head")].findIndex(h => /Still on board/.test(h.textContent))`);
-  await dev.eval(`document.querySelectorAll("#aiog-content .aiog-head")[${n}].querySelector(".info-btn").click()`); await sleep(200);
-  const info = await dev.eval(`document.querySelectorAll("#aiog-content .aiog-head")[${n}].nextElementSibling.textContent`);
-  t.check("the i explains it in his numbers and says it isn't where glucose ends up", /same terms, glucose/.test(info) && /correction factor \((50|2.8)/.test(info) && /not where your glucose will end up/.test(info) && /Basal is left out/.test(info), info.slice(0, 200));
-  if (SHOTS) { await dev.eval(`document.querySelectorAll("#aiog-content .aiog-head")[${n}].querySelector(".info-btn").click()`); await sleep(150); await dev.shot(`${SHOTS}/onboard-${W}${DARK ? "-dark" : ""}${MMOL ? "-mmol" : ""}.png`); }
+  // 2.129.0: the explanation is folded under "How this is worked out"
+  t.check("tug of war under the figures: insulin down against carbs up", await dev.eval(`!!document.querySelector("#aiog-content .aiog-tug .aiog-tug__ins") && !!document.querySelector("#aiog-content .aiog-tug .aiog-tug__carb")`));
+  await dev.eval(`document.querySelector("#aiog-content details.aiog-how > summary").click()`); await sleep(200);
+  const info = await dev.text("#aiog-content details.aiog-how");
+  t.check("the explanation is in his numbers and says it isn't where glucose ends up", /same terms, glucose/.test(info) && /correction factor \((50|2.8)/.test(info) && /not where your glucose will end up/.test(info) && /Basal is left out/.test(info), info.slice(0, 200));
+  if (SHOTS) await dev.shot(`${SHOTS}/onboard-${W}${DARK ? "-dark" : ""}${MMOL ? "-mmol" : ""}.png`);
   t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0 && dev.errors.length === 0, JSON.stringify(dev.errors).slice(0, 300));
   dev.close(); await app.close();
 }

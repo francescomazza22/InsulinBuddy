@@ -35,15 +35,15 @@ let carbsDown = 0; for (let k = 1; k < cy.length; k++) carbsDown = Math.max(carb
 let insulinUp = 0; for (let k = 1; k < iy.length; k++) insulinUp = Math.max(insulinUp, iy[k - 1] - iy[k]);
 t.check("carbs line only rises, insulin line only falls, both from the same zero", cy.length > 5 && iy.length > 5 && carbsDown < 0.05 && insulinUp < 0.05 && Math.abs(cy[0] - iy[0]) < 0.05, `carbs ${cy.length} pts, insulin ${iy.length} pts`);
 
-t.section("INFO BUTTONS");
-const nInfo = await dev.eval(`document.querySelectorAll("#aiog-content .info-btn").length`);
-t.check("an i beside each of the Now tab's graphs", nInfo >= 2, String(nInfo));
-await dev.eval(`document.querySelectorAll("#aiog-content .info-btn")[1].click()`); await sleep(200);
-const open1 = await dev.eval(`(() => { const b = document.querySelectorAll("#aiog-content .info-btn")[1]; const p = b.parentElement.nextElementSibling; return { hidden: p.hidden, txt: p.textContent, ex: b.getAttribute("aria-expanded") }; })()`);
-t.check("tapping it opens an explanation using the user's own numbers", !open1.hidden && /correction factor \(50/.test(open1.txt) && open1.ex === "true", JSON.stringify(open1).slice(0, 200));
+t.section("HOW THIS IS WORKED OUT");
+// 2.129.0: one folded "How this is worked out" per tab instead of an i beside each graph
+t.check("the explanation is folded away under the chart", await dev.eval(`(() => { const d = document.querySelector("#aiog-content details.aiog-how"); return !!d && !d.open; })()`));
+await dev.eval(`document.querySelector("#aiog-content details.aiog-how > summary").click()`); await sleep(200);
+const how1 = await dev.text("#aiog-content details.aiog-how");
+t.check("opening it explains, using the user's own numbers", /correction factor \(50/.test(how1), how1.slice(0, 200));
 await dev.shot("/tmp/shots/gm-info.png");
-await dev.eval(`document.querySelectorAll("#aiog-content .info-btn")[1].click()`); await sleep(100);
-t.check("tapping again closes it", await dev.eval(`document.querySelectorAll("#aiog-content .info-panel")[1].hidden`));
+await dev.eval(`document.querySelector("#aiog-content details.aiog-how > summary").click()`); await sleep(100);
+t.check("tapping again closes it", await dev.eval(`!document.querySelector("#aiog-content details.aiog-how").open`));
 
 t.section("SHARED STORE: reopening is instant and does not re-download");
 await dev.click("#aiog-close"); await sleep(300);
@@ -58,9 +58,11 @@ t.check("switching tabs inside the sheet needs no new Nightscout read", be.log.f
 const stored = await dev.eval(`(JSON.parse(localStorage.getItem("insulinBuddy.glucoseRecent2") || "{}").entries || []).length`);
 t.check("the readings are kept on the device", stored > 20, String(stored));
 
-t.section("GLUCOSE TAB: observed vs expected");
+t.section("GLUCOSE TAB: readings against the insulin alone");
 await dev.click('[data-tab="glucose"]');
-await dev.waitFor(`/Observed vs expected/.test(document.getElementById("aiog-content").textContent)`, 20000, 300);
+await dev.waitFor(`!!document.querySelector("[data-aiog-expected]")`, 20000, 300);
+await dev.click("[data-aiog-expected]"); await sleep(300);
+t.check("the Expected line is drawn on the readings chart", await dev.eval(`!!document.querySelector("#aiog-content path.glu-expected")`));
 const gt = await dev.text("#aiog-content");
 t.check("shows the comparison with an explanation of the gap", /above|below|tracking/.test(gt) && /insulin alone/.test(gt), gt.slice(-400));
 await dev.click("#aiog-close"); await sleep(300);

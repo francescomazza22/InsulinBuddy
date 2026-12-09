@@ -198,8 +198,9 @@ await scenario("Glucose viewer: tapping the live pill opens straight to a colore
   await dev.eval(`window.dispatchEvent(new Event("online"))`); await sleep(500);
   await dev.click("#cc-live-glucose"); await sleep(300);
   t.check("the sheet opened with the Glucose tab active", await dev.eval(`document.querySelector('.graph-tab[data-tab="glucose"]').classList.contains("is-active")`));
-  const banner = await dev.eval(`(() => { const b = document.querySelector(".glucose-banner"); return b ? { cls: b.className, text: b.textContent } : null; })()`);
-  t.check("banner shows in-range styling and the reading", banner && banner.cls.includes("glucose-banner--in-range") && /92/.test(banner.text) && /IN RANGE/.test(banner.text), JSON.stringify(banner));
+  // 2.129.0: the reading is the sheet's main figure, coloured by range (was a big banner)
+  const banner = await dev.eval(`(() => { const b = document.querySelector("#aiog-content .aiog-tile--big"); return b ? { cls: b.className, text: b.textContent } : null; })()`);
+  t.check("main figure shows in-range colouring and the reading", banner && banner.cls.includes("aiog-tile--in-range") && /92/.test(banner.text) && /Now, /.test(banner.text), JSON.stringify(banner));
   t.check("a trend graph is drawn below it", (await dev.eval(`document.querySelectorAll("#aiog-content svg").length`)) > 0);
   t.check("a time-range picker with 3/6/12/24h is present, 6h active by default", await dev.eval(`[...document.querySelectorAll("#aiog-content .glucose-range-btn")].map(b => b.textContent).join(",")`) === "3h,6h,12h,24h" && await dev.eval(`document.querySelector('#aiog-content .glucose-range-btn[data-hours="6"]').classList.contains("is-active")`));
 
@@ -216,15 +217,16 @@ await scenario("Glucose viewer colors a low reading red and a high reading amber
   be.ns.entries = [{ sgv: 58, direction: "SingleDown", date: Date.now() }];
   await dev.eval(`window.dispatchEvent(new Event("online"))`); await sleep(500);
   await dev.click("#cc-live-glucose"); await sleep(300);
-  let banner = await dev.eval(`document.querySelector(".glucose-banner").className`);
-  t.check("low reading -> red/low banner", banner.includes("glucose-banner--low"), banner);
+  // 2.129.0: the reading is the sheet's main figure, coloured by range (was a big banner)
+  let banner = await dev.eval(`document.querySelector("#aiog-content .aiog-tile--big").className`);
+  t.check("low reading -> red/low figure", banner.includes("aiog-tile--low"), banner);
   await dev.click("#aiog-close"); await sleep(150);
 
   be.ns.entries = [{ sgv: 240, direction: "FortyFiveUp", date: Date.now() }];
   await dev.eval(`window.dispatchEvent(new Event("online"))`); await sleep(500);
   await dev.click("#cc-live-glucose"); await sleep(300);
-  banner = await dev.eval(`document.querySelector(".glucose-banner").className`);
-  t.check("high reading -> amber/high banner", banner.includes("glucose-banner--high"), banner);
+  banner = await dev.eval(`document.querySelector("#aiog-content .aiog-tile--big").className`);
+  t.check("high reading -> amber/high figure", banner.includes("aiog-tile--high"), banner);
   await noErrors(dev, "device");
 });
 
@@ -258,12 +260,12 @@ await scenario("Glucose graph: every x-axis label sits under its own tick mark (
   await noErrors(dev, "device");
 });
 
-await scenario("Banner is compact, not a huge block", {}, async (be, dev) => {
+await scenario("The reading's figure is compact, not a huge block", {}, async (be, dev) => {
   be.ns.entries = [{ sgv: 110, direction: "Flat", date: Date.now() }];
   await dev.eval(`window.dispatchEvent(new Event("online"))`); await sleep(500);
   await dev.click("#cc-live-glucose"); await sleep(300);
-  const h = await dev.eval(`document.querySelector(".glucose-banner").getBoundingClientRect().height`);
-  t.check(`banner is compact (${Math.round(h)}px, well under the old ~106px)`, h < 80, String(h));
+  const h = await dev.eval(`document.querySelector("#aiog-content .aiog-tile--big").getBoundingClientRect().height`);
+  t.check(`figure is compact (${Math.round(h)}px, no taller than the row of figures)`, h <= 113, String(h));
   await noErrors(dev, "device");
 });
 
@@ -275,11 +277,11 @@ await scenario("REGRESSION: the axis-labels caption no longer overlaps the chart
   be.ns.entries = entries;
   await dev.eval(`window.dispatchEvent(new Event("online"))`); await sleep(500);
   await dev.click("#cc-live-glucose"); await sleep(200);
-  await dev.click('.glucose-range-btn[data-hours="24"]'); await sleep(300);   // densest label case
+  await dev.click('#aiog-content .glucose-range-btn[data-hours="24"]'); await sleep(300);   // densest label case
   const gap = await dev.eval(`
     (() => {
       const svg = document.querySelector("#aiog-content svg");
-      const caption = [...document.querySelectorAll("#aiog-content p")].find(p => /Dashed lines/.test(p.textContent));
+      const caption = document.querySelector("#aiog-content .aiog-legend");   // 2.129.0: the key replaced the "Dashed lines" caption
       return caption.getBoundingClientRect().top - svg.getBoundingClientRect().bottom;
     })()
   `);

@@ -18,7 +18,8 @@ be.ns.entries = entries;
 be.row = { user_id: "user-1", data: stateBlob({ history: [m], settings: { units: "mgdl", isf: 54, target: 110, nightscoutUrl: "https://demo.ns.example.com/?token=tok-abcdef-123456" } }), updated_at: be.stamp() };
 const dev = await openDevice(app, { width: W, height: 900, mobile: W < 700, dark: DARK, inject: fakeSupabaseSource({ userId: "user-1" }), wait: 2500 });
 const content = () => dev.text("#aiog-content");
-const pressed = () => dev.eval(`[...document.querySelectorAll("[data-aiog-units]")].filter(b => b.classList.contains("is-active")).map(b => b.dataset.aiogUnits).join(",")`);
+// 2.129.0: one chip in the sheet's header shows the unit on screen (data-aiog-unit-now); a tap swaps to the other one
+const pressed = () => dev.eval(`document.querySelector(".aiog-unit-chip")?.dataset.aiogUnitNow || ""`);
 
 t.section(`GLUCOSE TAB (${W}px${DARK ? ", dark" : ""})`);
 await dev.click(".active-panel"); await sleep(400);
@@ -28,7 +29,7 @@ await dev.waitFor(`/150/.test(document.getElementById("aiog-content").textConten
 t.check("banner in mg/dL: 150", /150/.test(await content()) && /mg\/dL/.test(await content()), (await content()).slice(0, 200));
 await dev.click('[data-aiog-units="mmol"]'); await sleep(400);
 t.check("switched: 8.3 mmol/L, no mg/dL left on the tab", /8\.3/.test(await content()) && /mmol\/L/.test(await content()) && !/mg\/dL/.test(await content()), (await content()).slice(0, 300));
-t.check("range line in mmol/L", /3\.9–10 mmol\/L range/.test(await content()), await content());
+t.check("range key in mmol/L", /3\.9–10 mmol\/L/.test(await content()), await content());
 t.check("graph axis labelled mmol/L", await dev.eval(`[...document.querySelectorAll("#aiog-content svg text")].some(x => x.textContent === "mmol/L")`));
 t.check("the switch shows mmol/L picked", (await pressed()) === "mmol");
 if (SHOTS) await dev.shot(`${SHOTS}/aiog-units-glucose-${sfx}.png`);
@@ -36,7 +37,7 @@ if (SHOTS) await dev.shot(`${SHOTS}/aiog-units-glucose-${sfx}.png`);
 t.section("NOW TAB follows the switch");
 await dev.click('#aiog-tabs [data-tab="now"]'); await sleep(800);
 t.check("Now tab speaks mmol/L", /mmol\/L/.test(await content()) && !/mg\/dL/.test(await content()), (await content()).slice(0, 300));
-await dev.eval(`document.querySelector("#aiog-content .info-btn").click()`); await sleep(200);
+await dev.eval(`document.querySelector("#aiog-content details.aiog-how").open = true`); await sleep(200);
 t.check("the explainer gives the correction factor converted (54 mg/dL -> 3 mmol/L)", /\(3 mmol\/L per unit\)/.test(await content()), (await content()).match(/correction factor \([^)]*\)/)?.[0]);
 if (SHOTS) await dev.shot(`${SHOTS}/aiog-units-now-${sfx}.png`);
 
