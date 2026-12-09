@@ -23,6 +23,22 @@ export function nsConfigured(url) {
   return !!(url && nsToken(url));
 }
 
+/** A token shown hidden: dots plus its last 4 characters ("••••••••3f9a"), so you can tell which one it is. */
+export function nsMaskToken(token) {
+  const t = String(token || "");
+  if (!t) return "";
+  const tail = t.length > 8 ? t.slice(-4) : "";
+  return "\u2022".repeat(8) + tail;
+}
+
+/** The parts of the saved Nightscout link, for Settings to show and copy. Null when no token is on it. */
+export function nsDetails(url) {
+  const token = nsToken(url);
+  if (!token) return null;
+  const baseUrl = nsBaseUrl(url);
+  return { baseUrl, token, fullUrl: `${baseUrl}?token=${encodeURIComponent(token)}` };
+}
+
 /** The `_id` Nightscout assigned, from a POST/PUT response (object, array, or wrapped). */
 export function extractNsId(body) {
   const doc = Array.isArray(body) ? body[0] : body;

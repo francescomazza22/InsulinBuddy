@@ -5,6 +5,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.125.0",
+    date: "2026-12-09",
+    summary: "Settings > Data > Nightscout sync now shows your site address and token, with Copy buttons and a Show button for the token.",
+    changes: [
+      "Under the Nightscout URL box: your site address and your token (API secret), each with its own Copy button, plus \"Copy full link\" for the site and token together",
+      "The token shows as dots with its last 4 characters until you tap Show, and hides itself again after 30 seconds or when you change the link",
+      "Appears only once a link with a token is saved"
+    ]
+  },
+  {
     version: "2.124.0",
     date: "2026-12-08",
     summary: "You choose how many days ahead the \"pen running low\" notice comes up, for each pen.",

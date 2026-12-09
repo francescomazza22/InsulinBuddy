@@ -1205,6 +1205,21 @@
             <label>Nightscout URL</label>
             <input type="text" id="ns-url" placeholder="https://yoursite.ns.example.com?token=..." autocomplete="off" autocorrect="off">
           </div>
+          <!-- 2.125.0: the saved site and token, to view and copy (the token stays hidden until Show) -->
+          <div class="ns-details" id="ns-details" hidden>
+            <div class="ns-detail">
+              <span class="ns-detail__label">Site address</span>
+              <code class="ns-detail__value" id="ns-detail-site"></code>
+              <button class="ns-detail__btn" type="button" data-ns-copy="site" aria-label="Copy site address">Copy</button>
+            </div>
+            <div class="ns-detail">
+              <span class="ns-detail__label">Token (API secret)</span>
+              <code class="ns-detail__value" id="ns-detail-token"></code>
+              <button class="ns-detail__btn" type="button" id="ns-token-show" aria-pressed="false" aria-label="Show token">Show</button>
+              <button class="ns-detail__btn" type="button" data-ns-copy="token" aria-label="Copy token">Copy</button>
+            </div>
+            <button class="dashed-btn ns-details__all" type="button" data-ns-copy="link">Copy full link (site and token)</button>
+          </div>
           <div class="field">
             <label for="ns-format">Send each meal as</label>
             <select id="ns-format">

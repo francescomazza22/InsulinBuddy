@@ -476,3 +476,23 @@ test("a basal entry never falls through to the generic content-free note or to a
   assert.notEqual(t.notes, "Logged in Insulin Buddy");
   assert.ok(!/Bolus|Correction/.test(t.eventType));
 });
+
+// ---------------------------------------------------- details shown in Settings (2.125.0)
+import { nsMaskToken, nsDetails } from "../../js/nightscout.js";
+
+test("nsDetails splits the saved link into site, token and a clean full link", () => {
+  const d = nsDetails("https://f1b1.ns.example.com/?token=abc-123%2Bx&foo=1");
+  assert.equal(d.baseUrl, "https://f1b1.ns.example.com");
+  assert.equal(d.token, "abc-123+x");
+  assert.equal(d.fullUrl, "https://f1b1.ns.example.com?token=abc-123%2Bx");
+  assert.equal(nsDetails(d.fullUrl).token, "abc-123+x");   // the copied link reads back to the same token
+  assert.equal(nsDetails("https://x.ns.example.com"), null);
+  assert.equal(nsDetails(""), null);
+});
+
+test("nsMaskToken hides the token, keeping only the last 4 characters of a long one", () => {
+  assert.equal(nsMaskToken("readable-1a2b3c4d5e6f"), "•".repeat(8) + "5e6f");
+  assert.equal(nsMaskToken("short"), "•".repeat(8));   // a short token shows no part of itself
+  assert.equal(nsMaskToken(""), "");
+  assert.ok(!nsMaskToken("tok-secret-123").includes("secret"));
+});

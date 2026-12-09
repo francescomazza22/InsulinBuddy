@@ -4,7 +4,7 @@ import { escapeHtml, escapeAttr, round1, formatQty, dayKeyFromTs, timeAgo, makeI
 import { convertGlucose, convertDosingSetting, roundDose as roundDoseWith, roundSignedDose as roundSignedDoseWith, activeAt, compoundGiInfo, computeDose, checkDoseConsistency, planDose, planEditDose, capDoseParts, giBand, niceScale, buildTrendBuckets, summarizeTrends, mealTypeBreakdown, absorptionMinutesForEntry as absorptionForEntry, iobFraction, cobGrams, glucoseTrendArrow, glucoseRangeClass, glucoseRangeLabel, basalByDay, summarizeBasal, ratioWasApplied, ratioByBracket, idealRatioByBracket, cleanExtraUnits, EXTRA_MAX_UNITS, BASAL_ACTIVITY_DEFAULTS, BASAL_ACTIVITY_LIMITS, basalActivityRule, activitiesBeforeBasal, basalActivitySuggestion } from "./js/calc.js";
 import { dosingChanges } from "./js/dosing-changes.js";
 import { SCHEMA_VERSION, normalizeState as normalizeStateWith, makeFingerprint, stampChanges, mergeStates, statesEquivalent, prepareRestoredState, neverSyncedHere } from "./js/state.js";
-import { NightscoutClient, NsOutbox, nsToken, nsBaseUrl, nsConfigured, treatmentsForEntry, entriesToGlucoseRows } from "./js/nightscout.js";
+import { NightscoutClient, NsOutbox, nsToken, nsBaseUrl, nsConfigured, nsDetails, nsMaskToken, treatmentsForEntry, entriesToGlucoseRows } from "./js/nightscout.js";
 import { createDiag, hookGlobalErrors } from "./js/diag.js";
 import { postMealCurves, outcomeByBracket, foodImpact, correctionEffectiveness, iobStacking, overnightStats, weekdayWeekend, lowTreatmentUsual, lastTimesFor, isfToMgdl, activityGlucose, activityImpact, ACTIVITY_AFTER_HOURS } from "./js/insights.js";
 import { expectedFromInsulin, EXPECTED_FLOOR, observedCarbs, cobAt, learnAbsorption, gapSummary, onBoardEffect } from "./js/glucose-model.js";
@@ -778,6 +778,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
   // ================= Calculator =================
   const el = id => document.getElementById(id);
+  let nsTokenShown = false, nsTokenHideTimer = null;   // Settings > Sync > Nightscout token view (2.125.0); declared early, start-up can render that card
   // Hooks a listener onto an element by id. A missing element (say an older index.html is still on the site) is skipped and noted in
   // the diagnostics log instead of stopping the whole app from starting.
   function bind(id, type, handler, options) {
@@ -11407,7 +11408,47 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       renderNsStatus("Connected — meals will sync automatically when logged.");
     }
     el("btn-ns-backfill").hidden = !(currentUser && nightscoutConfigured());
+    renderNsDetails();
   }
+
+  // 2.125.0: the saved site address and token, to view and copy. The token shows as dots plus its last 4
+  // characters until Show is tapped, and hides itself again after 30 seconds.
+  function setNsTokenShown(on) {
+    nsTokenShown = !!on;
+    clearTimeout(nsTokenHideTimer);
+    if (nsTokenShown) nsTokenHideTimer = setTimeout(() => setNsTokenShown(false), 30000);
+    renderNsDetails();
+  }
+  function renderNsDetails() {
+    const box = el("ns-details");
+    const d = nsDetails(state.settings.nightscoutUrl);
+    box.hidden = !d;
+    if (!d) return;
+    el("ns-detail-site").textContent = d.baseUrl;
+    el("ns-detail-token").textContent = nsTokenShown ? d.token : nsMaskToken(d.token);
+    el("ns-detail-token").classList.toggle("is-hidden", !nsTokenShown);
+    const showBtn = el("ns-token-show");
+    showBtn.textContent = nsTokenShown ? "Hide" : "Show";
+    showBtn.setAttribute("aria-pressed", String(nsTokenShown));
+    showBtn.setAttribute("aria-label", nsTokenShown ? "Hide token" : "Show token");
+  }
+  bind("ns-token-show", "click", () => setNsTokenShown(!nsTokenShown));
+  bind("ns-details", "click", async e => {
+    const btn = e.target.closest("[data-ns-copy]");
+    if (!btn) return;
+    const d = nsDetails(state.settings.nightscoutUrl);
+    if (!d) return;
+    const what = btn.dataset.nsCopy;
+    const text = what === "site" ? d.baseUrl : what === "token" ? d.token : d.fullUrl;
+    let ok = false;
+    try { ok = (await copyText(text)) !== false; } catch { ok = false; }
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    btn.textContent = ok ? "Copied" : "Couldn't copy";
+    btn.classList.toggle("is-done", ok);
+    clearTimeout(btn._resetTimer);
+    btn._resetTimer = setTimeout(() => { btn.textContent = btn.dataset.label; btn.classList.remove("is-done"); }, 1800);
+    if (!ok) diag.log("warn", "nightscout", "Copying the Nightscout " + what + " failed");
+  });
 
   bind("btn-ns-backfill", "click", async () => {
     const statusEl = el("ns-backfill-status");
@@ -12263,6 +12304,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   bind("ns-url", "input", e => {
     state.settings.nightscoutUrl = e.target.value.trim();
     saveState();
+    if (nsTokenShown) setNsTokenShown(false);   // a new link starts hidden again
     renderNightscoutSection();
     // The cached reading belongs to whatever server was configured before -- once the
     // URL changes it may be stale or from a different site entirely, so drop it rather
