@@ -48,6 +48,8 @@ import { FOOD_SOURCES, foodSource, cleanUnitLabel } from "./js/core/food-fields.
 import { linkIngredients, staleIngredients, refreshIngredients, refreshEffect, recipesUsingFood, staleText } from "./js/recipe-check.js";
 import { validateState, validateEntry, validateFood, validateRecipe, hasErrors, summarizeProblems } from "./js/core/schema.js";
 import { createCloudSync, supabaseCloudTarget } from "./js/core/cloud-sync.js";
+import { createHeartbeat } from "./js/heartbeat.js";
+import { sensorGap, nextPollAt, needsFullRefresh } from "./js/glucose-poll.js";
 import { groupEvents, logHealth, isSyncStuck } from "./js/core/problems.js";
 import { createWebPlatform, assertPlatform } from "./js/core/platform.js";
 import { createCapacitorPlatform, isCapacitorNative } from "./js/core/platform-capacitor.js";
@@ -439,7 +441,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       if (!entry) for (const h of state.history) { const src = Array.isArray(h.mergedFrom) && h.mergedFrom.find(x => x && x.id === entryId); if (src) { entry = src; break; } }
       if (!entry) return;
       Object.assign(entry, patch);
-      saveState();
+      saveState({ cloudDefer: true });   // 2.129.1: a delivery receipt rides along with the next upload instead of sending the whole copy again
     },
     onChange: () => refreshNsUi()
   });
@@ -479,9 +481,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     log: (level, msg) => diag.log(level, "sync", msg)
   });
   const loadStateCloud = prefetched => cloud.fetch(prefetched);
-  async function saveStateCloud(force) {
+  async function saveStateCloud(force, opts) {
     if (!supabaseClient || !currentUser) return;
-    await cloud.save(force);
+    await cloud.save(force, opts);
   }
   // Escape hatch for the rare genuine case (someone really did delete all their
   // history) — bypasses the guard above exactly once, on explicit request.
@@ -600,7 +602,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     }
   }
   window.addEventListener("online", attemptReconnectSync);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) attemptReconnectSync(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) attemptReconnectSync(); else cloud.flush(); });   // 2.129.1: a waiting upload goes before iOS freezes the app
+  window.addEventListener("pagehide", () => cloud.flush());
 
   async function saveStateRaw(s, key) {
     if (key) {
@@ -612,7 +615,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
   let slotUsageCache = null;   // the Calculator food order's counts per time slot (see slotUsageFor)
   let mergeSel = null;   // 2.83.0: the ids of the meals picked to merge in Insights > Meals, while picking (null otherwise). Up here: renderHistory can run during start-up
-  async function saveState() {
+  // opts.cloudDefer (2.129.1, battery): the change can wait up to 15 s to travel with the next upload (cloud.save's defer).
+  async function saveState(opts = {}) {
     slotUsageCache = null;   // history or ranges may have changed: the food order recounts on its next draw
     if (!stateFp) { stateFp = makeFingerprint(state); diag.log("warn", "state", "saveState ran before the change baseline existed"); }
     syncActiveProfile(state.settings);          // 2.115.0: the profile in use keeps a copy of its ratios and usual basal
@@ -620,7 +624,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     stateFp = stampChanges(state, stateFp);   // notice what changed since the last save
     await saveStateRaw(state, encryptionKey);
     maybeAutoSnapshot();
-    if (currentUser) await saveStateCloud();
+    if (currentUser) await saveStateCloud(false, opts.cloudDefer ? { defer: true } : undefined);
   }
 
   // ---------- draft (in-progress calculator entry, not persisted) ----------
@@ -783,6 +787,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
   // ================= Calculator =================
   const el = id => document.getElementById(id);
+  // 2.129.1: the one clock everything that repeats runs on (js/heartbeat.js): one 30-second wake-up instead of five timers.
+  const heartbeat = createHeartbeat({ isHidden: () => document.hidden, onError: (e, name) => { try { diag.log("warn", "tick", `${name || "task"}: ${(e && e.message) || e}`); } catch (e2) { /* diag not ready */ } } });
   let nsTokenShown = false, nsTokenHideTimer = null;   // Settings > Sync > Nightscout token view (2.125.0); declared early, start-up can render that card
   // Hooks a listener onto an element by id. A missing element (say an older index.html is still on the site) is skipped and noted in
   // the diagnostics log instead of stopping the whole app from starting.
@@ -2380,7 +2386,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (t.id === "basal-due-open") { const d = basalDueNow(); return openBasalSheet(null, d ? { slot: d.slot } : {}); }
     if (t.id === "basal-due-undo" && basalDoneShown) { const u = basalDoneShown.undo; basalDoneShown = null; u(); }
   });
-  setInterval(() => { if (!document.hidden) renderBasalDue(); }, 30000);
+  heartbeat.add(() => renderBasalDue(), { perMinute: true, name: "basal due" });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderBasalDue(); });
 
   function openBasalSheet(existing = null, { slot: presetSlot = null } = {}) {
@@ -4932,7 +4938,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (e.target.closest && e.target.closest("#reminder-done")) { const r0 = readReminder(); try { store.removeItem(REMINDER_KEY); } catch { /* */ } if (r0) platform.notifications.cancel(`reminder-${r0.mealTs}`); renderReminder(); return; }
     if (e.target.closest && e.target.closest("#reminder-ics")) { const r = readReminder(); if (r) downloadText("check-glucose.ics", reminderIcs(r), "text/calendar"); }
   });
-  setInterval(() => { if (!document.hidden) renderReminder(); }, 30000);
+  heartbeat.add(() => renderReminder(), { perMinute: true, name: "reminder" });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderReminder(); });
 
   // ================= Insulin pens (2.87.0) =================
@@ -6468,8 +6474,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // redraw only if a refresh actually brought something new. If Nightscout can't be reached the saved readings stay on show.
   const GLUCOSE_STORE_KEY = "insulinBuddy.glucoseRecent2";
   const GLUCOSE_STORE_SPAN_MS = 26 * 3600_000;
-  const GLUCOSE_FULL_REFRESH_MS = 20 * 60_000;   // every so often re-read the whole day, to catch gaps and edited readings
-  const glucoseStore = { entries: [], at: 0, fullAt: 0, inflight: null, listeners: new Set() };   // entries newest-first: { sgv, date, direction }
+  const glucoseStore = { entries: [], at: 0, fullAt: 0, askedAt: 0, inflight: null, listeners: new Set() };   // entries newest-first: { sgv, date, direction }
   try {
     const saved = JSON.parse(store.getItem(GLUCOSE_STORE_KEY) || "null");
     if (saved && Array.isArray(saved.entries)) { glucoseStore.entries = saved.entries.filter(e => e && typeof e.sgv === "number" && Number.isFinite(e.date)); glucoseStore.at = saved.at || 0; glucoseStore.fullAt = saved.fullAt || 0; }
@@ -6478,6 +6483,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const from = Date.now() - hours * 3600_000;
     return preferLiveEntries(glucoseStore.entries.filter(e => e.date >= from));
   }
+  // Readings this device has already put in the database (this session), so a re-read doesn't send them again. Kept small: only
+  // the last 26 hours can come back from Nightscout.
+  const glucoseSavedKeys = new Set();
+  let glucoseRetry = [];
+  const glucoseKey = e => `${e.date}:${e.sgv}:${e.direction || ""}`;
   function persistGlucoseStore() {
     try { store.setItem(GLUCOSE_STORE_KEY, JSON.stringify({ entries: glucoseStore.entries, at: glucoseStore.at, fullAt: glucoseStore.fullAt })); } catch (e) { /* storage full or blocked: still works in memory */ }
   }
@@ -6493,10 +6503,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (!nightscoutConfigured()) return Promise.resolve({ ok: false, changed: false, reason: "Nightscout isn't set up yet." });
     if (glucoseStore.inflight) return glucoseStore.inflight;
     if (!force && glucoseStore.entries.length && Date.now() - glucoseStore.at < maxAgeMs) return Promise.resolve({ ok: true, changed: false });
+    glucoseStore.askedAt = Date.now();
     glucoseStore.inflight = (async () => {
       try {
         const latest = glucoseStore.entries[0];
-        const full = !latest || Date.now() - glucoseStore.fullAt > GLUCOSE_FULL_REFRESH_MS || Date.now() - latest.date > 6 * 3600_000;
+        // 2.129.1: the whole day is re-read every 20 minutes only while it has a hole to fill; otherwise every 2 hours
+        const full = needsFullRefresh({ entries: glucoseStore.entries, fullAt: glucoseStore.fullAt, now: Date.now(), spanMs: GLUCOSE_STORE_SPAN_MS });
         // A full read must reach back the whole span. Some sensors report every minute or two, and one request holds at most 1000
         // readings (about 17 hours at one a minute), so keep paging backwards until the span is covered (up to 4 pages).
         let got = [];
@@ -6516,19 +6528,35 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         const incoming = (Array.isArray(got) ? got : []).filter(e => e && typeof e.sgv === "number" && Number.isFinite(e.date));
         const before = glucoseStore.entries.length ? `${glucoseStore.entries[0].date}:${glucoseStore.entries.length}` : "";
         const byDate = new Map(glucoseStore.entries.map(e => [e.date, e]));
-        for (const e of incoming) byDate.set(e.date, { sgv: e.sgv, date: e.date, direction: e.direction || null });
+        // 2.129.1: "changed" means a reading is new or different. Old readings simply ageing out of the 26 hours used to count
+        // too, so every request redrew the glucose screens and rewrote the saved copy even when nothing had arrived.
+        let fresh = false;
+        for (const e of incoming) {
+          const was = byDate.get(e.date);
+          if (!was || was.sgv !== e.sgv || (was.direction || null) !== (e.direction || null)) fresh = true;
+          byDate.set(e.date, { sgv: e.sgv, date: e.date, direction: e.direction || null });
+        }
         const from = Date.now() - GLUCOSE_STORE_SPAN_MS;
         glucoseStore.entries = [...byDate.values()].filter(e => e.date >= from).sort((a, b) => b.date - a.date);
         glucoseStore.at = Date.now();
         if (full) glucoseStore.fullAt = glucoseStore.at;
         const top = glucoseStore.entries[0];
-        if (top) {
+        if (top && !(liveGlucose && liveGlucose.at === top.date && liveGlucose.mgdl === top.sgv && liveGlucose.direction === (top.direction || null))) {
           liveGlucose = { mgdl: top.sgv, direction: top.direction || null, at: top.date };
           try { store.setItem(LIVE_GLUCOSE_CACHE_KEY, JSON.stringify(liveGlucose)); } catch (e) { /* ignore */ }
         }
-        if (incoming.length) saveGlucoseReadings(incoming); // fire-and-forget: the database that History reads keeps accumulating
-        persistGlucoseStore();
-        const changed = before !== (glucoseStore.entries.length ? `${glucoseStore.entries[0].date}:${glucoseStore.entries.length}` : "");
+        // 2.129.1: only readings the database hasn't had from this device yet are sent (a full re-read used to send all 26 hours again)
+        // (a failed send is tried again with the next request, not left for the next full re-read)
+        const unsentMap = new Map(glucoseRetry.map(e => [glucoseKey(e), e]));
+        for (const e of incoming) { const k = glucoseKey(e); if (!glucoseSavedKeys.has(k)) unsentMap.set(k, e); }
+        const unsent = [...unsentMap.values()];
+        glucoseRetry = [];
+        if (unsent.length) saveGlucoseReadings(unsent).then(r => {
+          if (r && r.ok) { if (glucoseSavedKeys.size > 6000) glucoseSavedKeys.clear(); unsent.forEach(e => glucoseSavedKeys.add(glucoseKey(e))); }
+          else glucoseRetry = unsent.filter(e => e.date >= Date.now() - GLUCOSE_STORE_SPAN_MS).slice(0, 2000);
+        }).catch(() => {}); // fire-and-forget: the database that History reads keeps accumulating
+        const changed = fresh || (before === "") !== (glucoseStore.entries.length === 0);
+        if (changed || full) persistGlucoseStore();   // 2.129.1: an empty answer leaves the saved copy as it was
         if (changed) for (const fn of [...glucoseStore.listeners]) { try { fn(); } catch (e) { /* a listener must never break the refresh */ } }
         // 2.100.4: the dose card's pill follows every new reading, whoever fetched it (the glucose sheet showed 76 over a pill still reading 168)
         try { renderLiveGlucosePill(); } catch (e) { diag.log("warn", "glucose", `pill redraw: ${e && e.message}`); }
@@ -6540,8 +6568,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     return glucoseStore.inflight;
   }
 
-  async function refreshLiveGlucose(force = false) {
+  async function refreshLiveGlucose(force = false, { background = false } = {}) {
     if (!nightscoutConfigured() || awaitingCloud) return;   // 2.84.2: after start-up has signed in (cloudSettled runs it)
+    // 2.129.1: the 30-second tick asks only once a newer reading could exist (js/glucose-poll.js). Everything else asks as before.
+    if (background && !force && glucoseStore.entries.length) {
+      const now = Date.now();
+      if (now < nextPollAt({ latestAt: glucoseStore.entries[0].date, lastPollAt: glucoseStore.askedAt, gapMs: sensorGap(glucoseStore.entries, now), now })) return;
+    }
     await refreshGlucoseStore({ force, maxAgeMs: 55000 });   // a sensor reports every 1 to 5 minutes, so asking more often than once a minute only wakes the radio   // a failed background poll just leaves the last known reading showing
     renderLiveGlucosePill();
   }
@@ -6601,7 +6634,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // offline-safe outbox as Nightscout; the entry records delivery in `hk`. On the web available() is false: nothing is added.
   const hkOutbox = platform.health.available() ? new Outbox({
     storage: store, target: healthTarget(platform), diag, getConfig: () => ({}),
-    onEntryPatch: (entryId, patch) => { const entry = state.history.find(h => h.id === entryId); if (!entry) return; Object.assign(entry, patch); saveState(); },
+    onEntryPatch: (entryId, patch) => { const entry = state.history.find(h => h.id === entryId); if (!entry) return; Object.assign(entry, patch); saveState({ cloudDefer: true }); },
     onChange: () => renderSyncChip()
   }) : null;
   if (hkOutbox) entryTargets.push({
@@ -6724,7 +6757,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       chip.setAttribute("aria-label", `${sum.title}. Tap for details.`);
       chip.hidden = false;
       const body = document.getElementById("sync-sheet-body");
-      if (body) body.innerHTML = syncSheetBodyHtml(sum);
+      if (body) { const html = syncSheetBodyHtml(sum); if (body.__html !== html) { body.innerHTML = html; body.__html = html; } }   // 2.129.1: unchanged = untouched
       updateSettingsDot(sum);
     } catch (e) { /* not ready yet */ }
   }
@@ -6741,7 +6774,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       tab.setAttribute("aria-label", syncStuckNow ? "Settings. Sync needs attention." : "Settings");
     });
   }
-  setInterval(() => { try { if (state && !document.hidden) renderSyncChip(); } catch (e) { /* not ready */ } }, 60000);   // a long wait turns the dot on by itself
+  // (the sync chip is redrawn every minute by the main tick below: a long wait turns the dot on by itself)
   function syncSheetBodyHtml(sum) {
     const dot = { ok: "ok", pending: "warn", problem: "error", off: "off" };
     return `<p class="panel-card__hint" style="margin-top:0;"><b>${escapeHtml(sum.title)}.</b></p>` +
@@ -12032,7 +12065,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (t && e.target === t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); t.click(); }
   });
   // The dial's hand and the Now mark move on: redrawn every minute while Dosing is on screen, and on coming back
-  setInterval(() => { if (!document.hidden && el("timeline-bar") && el("timeline-bar").offsetParent) { renderTimeline(); refreshNowMark(); } }, 60000);
+  heartbeat.add(() => { if (state && el("timeline-bar") && el("timeline-bar").offsetParent) { renderTimeline(); refreshNowMark(); } }, { perMinute: true, name: "dosing dial" });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && el("timeline-bar") && el("timeline-bar").offsetParent) { renderTimeline(); refreshNowMark(); } });
   function refreshNowMark() {
     const now = new Date(), inUse = ratioMatch(state.settings.timeRatios, now.getHours() * 60 + now.getMinutes(), now.getDay());
@@ -12627,21 +12660,22 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     refreshLiveGlucose();
     importHealthWorkouts({ force: true });
     diag.log("info", "boot", `App started (v${CHANGELOG[0].version}); ${state.history.length} meals; cloud ${currentUser ? "signed in" : "off"}`);
-    let tick = 0;
-    const everyThirtySeconds = () => {
-      if (document.hidden) return;   // nothing is showing, so nothing needs redrawing or fetching; coming back runs it straight away (below)
+    // 2.129.1: what is redrawn (times, insulin on board, the sync chip) runs once per clock minute: nothing on screen shows
+    // seconds. Fetching and sending keep the 30-second rhythm (each has its own rule about when a request is worth it).
+    heartbeat.add(() => {
       expireOldGlucose();
       if (!draft.manualRatioId) recompute();
       refreshFoodOrderForSlot();   // a new time range has begun: its usual foods move to the top
       if (!el("view-settings").hidden && !panelRatios.hidden) renderTimeline();
       if (!el("view-calculator").hidden) renderActivePanel();
-      if (currentUser && !cloudSyncPending && !document.hidden && ++tick % 4 === 0) pullAndMerge("periodic").catch(() => {});
-      flushNightscoutQueue();
-      refreshLiveGlucose();
-      if (tick % 20 === 0) importHealthWorkouts();   // about every 10 minutes while open
       renderSyncChip();   // keeps "oldest waiting 5 min" and "checked 2 min ago" honest
-    };
-    setInterval(everyThirtySeconds, 30000);
+    }, { perMinute: true, name: "redraw" });
+    heartbeat.add(tick => {
+      if (currentUser && !cloudSyncPending && tick % 4 === 0) pullAndMerge("periodic").catch(() => {});
+      if (nsOutbox.jobs.length) flushNightscoutQueue();   // 2.129.1: an empty queue has nothing to send or redraw
+      refreshLiveGlucose(false, { background: true });   // only once a newer reading could exist (js/glucose-poll.js)
+      if (tick % 20 === 0) importHealthWorkouts();   // about every 10 minutes while open
+    }, { name: "sync" });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return;
       expireOldGlucose();   // 2.83.2: the app left open in the background for hours kept the old glucose too

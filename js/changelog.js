@@ -5,6 +5,19 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.129.1",
+    date: "2026-12-09",
+    summary: "Lighter on the battery: the app wakes the phone far less often while it's open, and sends much less over the network. Nothing you see has changed.",
+    changes: [
+      "One clock instead of five: the app used to wake the phone about 8 times a minute to redraw and check things; now it's twice a minute at most, and on-screen times and active insulin are redrawn once a minute (nothing on screen shows seconds)",
+      "Glucose is fetched only once a new reading could exist. Your sensor reads every 2 to 3 minutes, so asking every minute mostly came back empty; the app now learns the sensor's rhythm and skips those requests (a one-minute sensor is still asked every minute). A new reading never shows later than before, and opening the app, a glucose screen or Fetch still asks straight away",
+      "The last 26 hours of glucose are re-read in full every 2 hours instead of every 20 minutes, unless there's a gap to fill; readings go to your glucose history once instead of all 26 hours again each time",
+      "Logging a meal sends your data to the cloud once, not again a second later when Nightscout confirms it: the confirmation goes with the next upload, or as you leave the app",
+      "The saved glucose copy and the diagnostics log are no longer rewritten every minute when nothing has changed",
+      "Glass surfaces sitting on other glass (switch thumbs, range buttons, pills on the dose card) no longer run a second live blur, which made scrolling heavier for no visible difference (checked pixel by pixel on phone, tablet and PC, light and dark)"
+    ]
+  },
+  {
     version: "2.129.0",
     date: "2026-12-09",
     summary: "Active insulin & carbs: Now, Today and Glucose share one tidy layout, so the sheet no longer changes size or fills with text.",

@@ -169,8 +169,8 @@ export function createBackend() {
       else if (r.startsWith("fn/")) out = { error: { message: "Requested function was not found", context: { status: 404 } } };
       else if (r === "control") { Object.assign(be.mode, body.mode || {}); if (body.entries) be.ns.entries = body.entries; out = { ok: true }; }
       else if (r === "dump") out = { row: be.row, ns: be.ns, log: be.log };
-      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify(out));
+      const send = () => { res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(out)); };
+      if (r.startsWith("fn/") && be.mode.nsDelayMs) setTimeout(send, be.mode.nsDelayMs); else send();   // a slow Nightscout (2.129.1)
     });
     return true;
   };

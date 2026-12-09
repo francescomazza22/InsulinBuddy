@@ -22,6 +22,24 @@ export function createCloudSync({ target, getState, mergeRemote, onPending = () 
   let timer = null;
   let waiters = [];             // every caller waiting on the debounced upload; all are released when it finishes
 
+  async function upload() {
+    timer = null;
+    const w = waiters; waiters = [];   // callers that arrive during this upload wait for the next one, which has their change
+    try {
+      await engine.pull("before save");           // fold in other devices' changes BEFORE uploading
+      const current = getState();
+      const updatedAt = await target.push(current);
+      lastUpdatedAt = updatedAt ?? null;
+      blocked = null;
+      historyIds = new Set(current.history.map(h => h.id));
+      onSynced();
+    } catch (e) {
+      log("warn", "Cloud save failed, will retry: " + ((e && e.message) || e));
+      onPending();
+    }
+    w.forEach(r => r());
+  }
+
   const engine = {
     get lastUpdatedAt() { return lastUpdatedAt; },
     get blocked() { return blocked; },
@@ -34,7 +52,7 @@ export function createCloudSync({ target, getState, mergeRemote, onPending = () 
       historyIds = new Set(history.map(h => h.id));
     },
     /** Forget everything (signing out, deleting all data). */
-    reset() { lastUpdatedAt = null; historyIds = null; blocked = null; clearTimeout(timer); const w = waiters; waiters = []; w.forEach(r => r()); },
+    reset() { lastUpdatedAt = null; historyIds = null; blocked = null; clearTimeout(timer); timer = null; const w = waiters; waiters = []; w.forEach(r => r()); },
     unblock() { blocked = null; },
     fetch: pre => target.fetch(pre),
 
@@ -51,8 +69,11 @@ export function createCloudSync({ target, getState, mergeRemote, onPending = () 
       return mergeRemote(full.state, reason);
     },
 
-    /** Upload (debounced). `force` bypasses the data-loss guard exactly once, on explicit request. */
-    async save(force) {
+    /** Upload (debounced). `force` bypasses the data-loss guard exactly once, on explicit request.
+     *  `defer` (2.129.1, battery): a change nobody is waiting to see on another device (a delivery receipt from Nightscout)
+     *  waits up to `deferMs` so it travels with the next upload instead of sending the whole copy again on its own. It never
+     *  pushes back an upload that is already waiting; a normal save meanwhile takes it along; flush() sends it at once. */
+    async save(force, { defer = false, deferMs = 15000 } = {}) {
       const state = getState();
       if (!force && state.history.length === 0 && historyIds && historyIds.size > 0) {
         const unexplained = unexplainedEmptying(state, historyIds);
@@ -64,27 +85,21 @@ export function createCloudSync({ target, getState, mergeRemote, onPending = () 
           return;
         }
       }
-      clearTimeout(timer);
       // A save that arrives while another is waiting replaces it. (Before 2.28.1 the replaced callers waited forever.)
       await new Promise(resolve => {
         waiters.push(resolve);
-        timer = setTimeout(async () => {
-          try {
-            await engine.pull("before save");           // fold in other devices' changes BEFORE uploading
-            const current = getState();
-            const updatedAt = await target.push(current);
-            lastUpdatedAt = updatedAt ?? null;
-            blocked = null;
-            historyIds = new Set(current.history.map(h => h.id));
-            onSynced();
-          } catch (e) {
-            log("warn", "Cloud save failed, will retry: " + ((e && e.message) || e));
-            onPending();
-          }
-          const w = waiters; waiters = [];
-          w.forEach(r => r());
-        }, delayMs);
+        if (defer && timer) return;           // something is already going: this change rides along
+        clearTimeout(timer);
+        timer = setTimeout(upload, defer ? deferMs : delayMs);
       });
+    },
+    /** True while an upload is waiting to go. */
+    get waiting() { return timer != null; },
+    /** Sends a waiting upload now (the app is being hidden: iOS may freeze it before a timer fires). */
+    flush() {
+      if (timer == null) return;
+      clearTimeout(timer);
+      upload();
     }
   };
   return engine;

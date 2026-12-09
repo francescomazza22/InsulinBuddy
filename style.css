@@ -4023,3 +4023,26 @@ html[data-theme="dark"] .aiog-note--warn { color: #F87171; }
 .aiog-tile--muted .aiog-tile__value { font-family: var(--font-ui); font-size: var(--fs-m); color: var(--ink-soft); }
 /* the sheet keeps one height whichever tab is open (Today is shorter than Now with its explanation open) */
 .sheet.sheet--aiog { height: min(85vh, calc(var(--vv-height, 100vh) - 16px)); }
+
+/* ===== Battery: one live blur per stack (2.129.1) =====
+   A glass surface inside another glass surface (a segmented thumb in its track, a range button in its card, a pill on the
+   dose card) blurs only its parent's own tint, so the extra blur adds a GPU layer and a per-frame blur pass while scrolling
+   but changes nothing you can see (checked pixel by pixel at 390, 820 and 1280px, light and dark). The outer surface keeps
+   its live blur; inner ones keep their tint, edge and shadow. Settings cards on a wide screen have no blur of their own
+   (see the CSS columns note above), so what sits in them keeps its blur there. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :root :is(.segmented, .active-panel, .filter-panel, .ratio-picker, .version-card, .trend-stat-card, .graph-tabs, .sheet, .dialog, .dose-card, .side-glu)
+        :is(.segmented, .segmented__btn, .trend-stat-card, .glucose-range-btn, .insulin-preset-btn, .icon-btn, .btn--ghost-full,
+            .history-search input, .gl-indicator, .sync-chip, .pill-btn, .carbs-pill, input.add-row__search, input.add-row__grams,
+            .graph-tabs, .glucose-banner--unknown, .filter-panel, .ratio-picker, .version-card, .active-panel, .panel-card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  @media (max-width: 999px) {
+    :root .panel-card :is(.segmented, .segmented__btn, .trend-stat-card, .glucose-range-btn, .insulin-preset-btn, .icon-btn, .btn--ghost-full,
+            .history-search input, .gl-indicator, .sync-chip, .pill-btn, .carbs-pill, input.add-row__search, input.add-row__grams,
+            .graph-tabs, .glucose-banner--unknown, .filter-panel, .ratio-picker, .version-card, .active-panel, .panel-card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (min-width: 1000px) {
+    :root .panel-card:not(#view-settings .settings-panel .panel-card) :is(.segmented, .segmented__btn, .trend-stat-card, .glucose-range-btn, .insulin-preset-btn, .icon-btn, .btn--ghost-full,
+            .history-search input, .gl-indicator, .sync-chip, .pill-btn, .carbs-pill, input.add-row__search, input.add-row__grams,
+            .graph-tabs, .glucose-banner--unknown, .filter-panel, .ratio-picker, .version-card, .active-panel, .panel-card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+}

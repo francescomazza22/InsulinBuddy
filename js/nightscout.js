@@ -181,7 +181,9 @@ export class NightscoutClient {
       const err = e instanceof NsError ? e : new NsError("network", (e && e.message) || "Request failed");
       if (!err.via) err.via = proxyProblem ? "none" : "direct";
       if (proxyProblem && err.kind === "network") err.message = `${err.message} (proxy: ${proxyProblem})`;
+      if (op === "read") this._lastOk = null;
       if (quiet) { this._log("info", `${op} failed (${err.kind}${err.status ? " " + err.status : ""})`); throw err; }
+      if (op === "read") this._lastOk = null;
       this._log("error", `${op} failed (${err.kind}${err.status ? " " + err.status : ""}): ${redact(err.message, [cfg.token])}`);
       this._status(op, false, err.via, redact(err.message, [cfg.token]));
       throw err;
@@ -189,7 +191,11 @@ export class NightscoutClient {
   }
 
   _done(op, via, body) {
-    this._log("info", `${op} ok via ${via}`);
+    // 2.129.1: a read that works the same way as the last one isn't news. Logging each one (every minute) rewrote the whole log
+    // on the phone every minute and pushed real problems out of it. A first success, a recovery or a change of route still shows.
+    const key = `${op}:${via}`;
+    if (op !== "read" || this._lastOk !== key) this._log("info", `${op} ok via ${via}`);
+    if (op === "read") this._lastOk = key;
     this._status(op, true, via, `${op === "read" ? "Read" : "Write"} succeeded via ${via === "proxy" ? "the Supabase proxy" : "a direct request"}.`);
     return { via, body };
   }
