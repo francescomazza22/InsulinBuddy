@@ -5,6 +5,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.128.0",
+    date: "2026-12-09",
+    summary: "Insulin pens are shown in boxes of 5: 12 pens with one date is 2 full boxes and an open box with 2.",
+    changes: [
+      "Each row in Boxes draws its pens in boxes of 5. An open box has a dashed outline and an OPEN tag, and the pens already taken from it show empty",
+      "Rows say it in words, e.g. \"2 full boxes + an open box with 2 (12 pens)\". The headings and place card show the total as boxes too, e.g. \"47 pens, 9 boxes + 1 open\"",
+      "Add a box for pens: quick picks of 5, 10, 15 and 20, and a note that a box holds 5 pens, so you can put in all the pens with one date at once"
+    ]
+  },
+  {
     version: "2.127.0",
     date: "2026-12-09",
     summary: "Active insulin & carbs: a switch to show glucose in mg/dL or mmol/L.",

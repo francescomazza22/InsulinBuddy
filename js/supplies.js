@@ -24,6 +24,12 @@ export const TRAVEL_FACTOR = 2;         // packing suggests twice what the trip 
 export const STASH_DEFAULTS = { months: 3, leadDays: 7 };   // 2.101.0: keep 3 months; a prescription takes about a week
 export const MONTH_DAYS = 30.44;
 export const NEEDLE_BOX = 100;
+export const PEN_BOX = 5;   // 2.128.0: insulin pens come 5 to a box
+/** 2.128.0: `left` pens as boxes of PEN_BOX: { full, open } where `open` is the pens in an opened box (0 = none). */
+export function penBoxes(left, size = PEN_BOX) {
+  const n = Number.isFinite(left) && left > 0 ? Math.floor(left) : 0;
+  return { full: Math.floor(n / size), open: n % size };
+}
 export const SUPPLIES_DEFAULTS = {
   enabled: false,
   countNeedles: true,

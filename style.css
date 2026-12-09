@@ -3014,6 +3014,10 @@ html[data-theme="dark"] .lot-tone--sensors2 { --t: #A1A1A6; --t-ink: #C7C7CC; }
 .pen-glyph::before { content: ""; position: absolute; left: 50%; top: -5px; width: 1.5px; height: 4px; margin-left: -0.75px; background: var(--ink-soft); opacity: 0.6; }
 .pen-glyph::after { content: ""; position: absolute; left: -1.5px; right: -1.5px; bottom: -1.5px; height: 7px; border-radius: 0 0 4px 4px; background: color-mix(in srgb, var(--t) 40%, var(--line)); }
 .pen-glyph.is-full { background: var(--t); border-color: var(--t); }
+/* 2.128.0: pens grouped in their boxes of 5; an open box is dashed, its taken pens empty */
+.pen-box { position: relative; display: inline-flex; align-items: flex-end; gap: 3px; padding: 7px 4px 3px; border: 1.5px solid color-mix(in srgb, var(--t) 45%, var(--line)); border-radius: 5px; margin-right: 4px; }
+.pen-box.is-open { border-style: dashed; }
+.pen-box__tag { position: absolute; top: -8px; right: 3px; font-size: 9px; font-weight: 800; line-height: 1; padding: 1px 3px; border-radius: 3px; background: var(--t); color: var(--t-on, #fff); text-transform: uppercase; letter-spacing: 0.03em; }
 .pen-glyph.is-full::after { background: color-mix(in srgb, var(--t) 70%, #000); }
 .pen-tally__more { font-size: var(--fs-s); color: var(--ink-soft); align-self: center; }
 .needle-bar { display: block; position: relative; height: 10px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--t) 14%, transparent); overflow: hidden; }
