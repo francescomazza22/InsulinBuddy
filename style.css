@@ -3110,6 +3110,15 @@ button.shelf-row:active { transform: scale(0.985); }
 .box-glyph { position: relative; width: 18px; height: 15px; border-radius: 3px; border: 1.5px solid var(--t); background: transparent; }
 .box-glyph::before { content: ""; position: absolute; left: -1.5px; right: -1.5px; top: 3px; height: 1.5px; background: color-mix(in srgb, var(--t) 60%, #000); }
 .box-glyph.is-full { background: var(--t); }
+/* 2.126.0: the box of needles in use: full width at the top of its shelf, a stronger tint and border, an "In use" pill, an open box */
+button.shelf-row--inuse { grid-column: 1 / -1; border: 1.5px solid var(--t); background: color-mix(in srgb, var(--t) 16%, var(--surface)); }
+button.shelf-row--inuse.shelf-row--soon { border-color: var(--amber); }
+button.shelf-row--inuse.shelf-row--bad { border-color: var(--brick); }
+.shelf-row__inuse { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--fs-s); color: var(--ink-soft); }
+.inuse-pill { display: inline-block; font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.02em; color: var(--t-on, #fff); background: var(--t); border-radius: var(--radius-pill); padding: 2px var(--space-xs); }
+.box-glyph.is-open { background: color-mix(in srgb, var(--t) 35%, transparent); }
+.box-glyph.is-open::before { top: -4px; left: 2px; right: -4px; transform: rotate(-14deg); transform-origin: left; height: 2px; background: var(--t); }
+.batch-action--go .batch-action__icon { background: color-mix(in srgb, var(--acc-1) 16%, transparent); color: var(--acc-1); }
 .shelf-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-l) 0; color: var(--ink-soft); text-align: center; }
 .shelf-empty svg { width: 44px; height: 44px; opacity: 0.6; }
 /* A batch's sheet */

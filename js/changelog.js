@@ -5,6 +5,17 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.126.0",
+    date: "2026-12-09",
+    summary: "Needles: opening a box now puts it \"In use\", and the box you were using is marked finished for you.",
+    changes: [
+      "In a place's Boxes, tap a box of needles and choose Start using this box. It moves to the top of Needles with a green In use label and the day you opened it",
+      "When you start the next box, the one in use is marked finished on its own. The box sheet tells you which one before you tap, and Undo puts it back",
+      "Tap the box in use for Finished this box, if you run out before opening another",
+      "The place card shows spare boxes and whether one is in use; the box to open next is marked Open next"
+    ]
+  },
+  {
     version: "2.125.0",
     date: "2026-12-09",
     summary: "Settings > Data > Nightscout sync now shows your site address and token, with Copy buttons and a Show button for the token.",

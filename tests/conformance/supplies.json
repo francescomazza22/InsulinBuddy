@@ -6684,6 +6684,7 @@
       "left": 100
      }
     ],
+    "inUse": null,
     "stocked": true,
     "daysLeft": 25.4,
     "boxes": 2
@@ -8311,6 +8312,7 @@
       "left": 100
      }
     ],
+    "inUse": null,
     "stocked": true,
     "daysLeft": 20,
     "boxes": 1

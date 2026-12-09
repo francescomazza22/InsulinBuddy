@@ -31,7 +31,7 @@ import { LocalBackups, shouldAutoSnapshot } from "./js/backup.js";
 import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matchesQuery, recentDistinctMeals, mealLabel, dosingSummary, insulinStats, isBasalEntry, basalSlotForTime, basalSlotLabel, lastBasalDose, basalDoseCheck, makeBasalEntry, basalBaseline, basalStartDose, basalVsUsual, BASAL_BASELINE_DEFAULTS, isNonMealEntry, entryCountText, PAGE_SIZE } from "./js/history.js";
 import { PENS_DEFAULTS, PEN_SIZES, penRule, pensRule, newPen, setUnitsLeft, penStatus, penSummary, afterDose, leftText, PEN_ALERT_MAX } from "./js/pens.js";
 import { SENSOR_TYPES, SENSOR_DEFAULTS, sensorRule, sensorStatus, sensorLeftText, newSensor, sensorTypeName, sensorShortName, latestSensorChange, sensorGaps, sensorStartAdvice } from "./js/sensors.js";
-import { SUPPLIES_DEFAULTS, SUPPLY_ITEMS, TRAVEL_ID, MAX_PLACES, NEEDLE_LOW_DAYS, suppliesRule, homePlaces, shownPlaces, placeName, replay, placeStock, supplyAlerts, needlesPerDay, dayText, lotName, fmtDate, addBox, moveStock, fixLot, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday, addPlace, renamePlace, removePlace, penChoices, EXPIRY_SOON_DAYS, hasVariant, usageRates, stashPlan, MONTH_DAYS } from "./js/supplies.js";
+import { SUPPLIES_DEFAULTS, SUPPLY_ITEMS, TRAVEL_ID, MAX_PLACES, NEEDLE_LOW_DAYS, suppliesRule, homePlaces, shownPlaces, placeName, replay, placeStock, supplyAlerts, needlesPerDay, dayText, lotName, fmtDate, addBox, moveStock, fixLot, openBox, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday, addPlace, renamePlace, removePlace, penChoices, EXPIRY_SOON_DAYS, hasVariant, usageRates, stashPlan, MONTH_DAYS } from "./js/supplies.js";
 import { basalDue, dueClock } from "./js/basal-due.js";
 import { BASAL_INSULINS, BASAL_PLAN_DEFAULTS, basalPlan, updatePlan, insulinName, insulinInfo, planName, planSlots, entryBasalKind, sameBasalKind, planEntryFields } from "./js/basal-insulin.js";
 import { ACTIVITY_TYPES, INTENSITIES, DURATION_CHIPS, ACTIVITY_MAX_MINUTES, ACTIVITY_NAME_MAX, ACTIVITY_NOTE_MAX, isActivityEntry, isIntensity, activityLabel, intensityLabel, formatDuration as formatMinutes, activityCheck, makeActivityEntry, applyActivityEdit, lastActivity, describeActivity } from "./js/activity.js";
@@ -5014,7 +5014,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (!r.enabled) return [];
     const st = supStock().byPlace[r.active];
     if (!st) return [];
-    const sig = `${st.needles.lots.length}.${st.bolusPen.lots.length}.${st.basalPens.reduce((t, b) => t + b.lots.length, 0)}.${st.sensors.lots.length}`;
+    const sig = `${st.needles.lots.length}${st.needles.inUse ? "o" : ""}.${st.bolusPen.lots.length}.${st.basalPens.reduce((t, b) => t + b.lots.length, 0)}.${st.sensors.lots.length}`;
     return supplyAlerts(r, st, { pens: supPensInfo(), basalInsulin: basalPlan(state.settings.basalPlan).insulin, insulinName: supInsulin })
       .map(a => ({ ...a, place: r.active, dkey: `${r.active}:${a.key}:${sig}` }));   // a box added or used up shows it again
   }
@@ -5081,7 +5081,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const rate = perDay ? ` You use about ${Math.round(perDay * 10) / 10} a day.` : "";
     el("supply-count-needles").checked = r.countNeedles;   // 2.97.0
     el("supply-where-hint").textContent = !r.countNeedles
-      ? `Needles are kept as whole boxes${away ? " (the travel kit's are used now)" : ""}: when you open one, throw it away in Boxes (the bin), so the count stays right.`
+      ? `Needles are kept as whole boxes${away ? " (the travel kit's are used now)" : ""}: when you open one, tap it in Boxes and Start using this box. It shows as In use, and the box you were using is marked finished.`
       : away
         ? `On holiday: each injection uses a needle from the travel kit.${rate}`
         : `Each injection uses one new needle from ${placeName(r, r.active)}.${rate}`;
@@ -5181,7 +5181,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const n = st.needles;
     if (n.stocked || n.left) {
       const sub = n.uncovered && n.left <= 0 ? `${n.uncovered} ${n.uncovered === 1 ? "injection" : "injections"} with none left` : inUse && n.daysLeft != null ? dayText(n.daysLeft) : "";
-      if (!supRule().countNeedles) line("Needles", `${n.boxes} ${n.boxes === 1 ? "box" : "boxes"}`, `${supCount("needles", n.left)}`, inUse && n.left <= 0, "needles", supIcon("needle"));   // 2.97.0: boxes only
+      if (!supRule().countNeedles) line("Needles", `${n.boxes} ${n.boxes === 1 ? "box" : "boxes"}`, n.inUse ? "+ 1 in use" : "none in use", inUse && n.left <= 0, "needles", supIcon("needle"));   // 2.97.0: boxes only; 2.126.0: the open box apart
       else line("Needles", supCount("needles", n.left), sub, inUse && (n.left <= 0 || (n.daysLeft != null && n.daysLeft < NEEDLE_LOW_DAYS)), "needles", supIcon("needle"));
     }
     const spare = n => `${n} spare ${n === 1 ? "pen" : "pens"}`;
@@ -5194,7 +5194,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       line(x.type ? `${supInsulin(x.type)} sensors` : "Sensors", `${x.left} spare`, worn && x.type && x.type !== worn ? "backup" : "", false, g ? g.tone : "sensors", supIcon("sensor"));
     }
     if (st.sensors.stocked && !st.sensorTypes.length) line("Sensors", "0 spare", "", inUse, "sensors", supIcon("sensor"));
-    const all = [...st.needles.lots, ...st.bolusPen.lots, ...st.basalPens.flatMap(b => b.lots), ...st.sensors.lots].filter(l => l.expiry).sort((a, b) => a.expiry < b.expiry ? -1 : 1);
+    const all = [...st.needles.lots, ...(st.needles.inUse ? [st.needles.inUse] : []), ...st.bolusPen.lots, ...st.basalPens.flatMap(b => b.lots), ...st.sensors.lots].filter(l => l.expiry).sort((a, b) => a.expiry < b.expiry ? -1 : 1);
     const next = all[0];
     let exp = "";
     if (next) {
@@ -5315,14 +5315,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
           const batches = supBatches(g.lots);
           return `<section class="shelf lot-tone--${g.tone}" id="shelf-${g.tone}">
             <div class="shelf__head"><span class="shelf__icon" aria-hidden="true">${g.icon}</span><span class="shelf__name">${escapeHtml(g.name)}</span>
-              <span class="shelf__total"><b>${g.item === "needles" && byBoxes ? g.lots.length : n}</b> ${escapeHtml(g.item === "needles" && byBoxes ? (g.lots.length === 1 ? "box" : "boxes") : g.unit[n === 1 ? 0 : 1])}${g.item === "needles" && byBoxes ? "" : `, ${g.lots.length} ${g.lots.length === 1 ? "box" : "boxes"}`}</span></div>
-            <div class="shelf__rows">${batches.map((b, i) => {
+              <span class="shelf__total"><b>${g.item === "needles" && byBoxes ? g.lots.length : n + (g.inUse ? g.inUse.left : 0)}</b> ${escapeHtml(g.item === "needles" && byBoxes ? `${g.lots.length === 1 ? "box" : "boxes"}${g.inUse ? " + 1 in use" : ""}` : g.unit[n === 1 ? 0 : 1])}${g.item === "needles" && byBoxes ? "" : `, ${g.lots.length + (g.inUse ? 1 : 0)} ${g.lots.length + (g.inUse ? 1 : 0) === 1 ? "box" : "boxes"}`}</span></div>
+            <div class="shelf__rows">${g.inUse ? supInUseRow(g.inUse, g.tone, exp[g.inUse.id], byBoxes) : ""}${batches.map((b, i) => {
               const l = b.lots[0], d = exp[l.id];
               const state = d != null && d < 0 ? "bad" : d != null ? "soon" : "";
               const [mon, yr] = l.expiry ? fmtDate(l.expiry).split(" ").slice(1) : ["", ""];
               const sub = b.lots.length > 1 ? `${b.lots.length} boxes, ${l.count} ${g.unit[l.count === 1 ? 0 : 1]} each`
                 : l.left === l.count ? `Full box of ${l.count}` : `${l.left} of ${l.count} left`;
-              const note = state === "bad" ? "Past its date" : state === "soon" ? (d === 0 ? "Expires today" : `Expires in ${d} ${d === 1 ? "day" : "days"}`) : i === 0 && !g.backup ? "Use first" : "";
+              const note = state === "bad" ? "Past its date" : state === "soon" ? (d === 0 ? "Expires today" : `Expires in ${d} ${d === 1 ? "day" : "days"}`) : i === 0 && !g.backup ? (g.item === "needles" && byBoxes ? "Open next" : "Use first") : "";
               return `<button type="button" class="shelf-row${state ? ` shelf-row--${state}` : ""}" data-batch="${escapeAttr(b.lots.map(x => x.id).join(","))}" data-tone="${g.tone}" aria-label="${escapeAttr(`${g.name}, ${l.expiry ? `expires ${fmtDate(l.expiry)}` : "no expiry date"}: ${sub}. Open to change`)}">
                 <span class="cal-chip${state ? ` cal-chip--${state}` : ""}" aria-hidden="true">${l.expiry ? `<span class="cal-chip__m">${escapeHtml(mon)}</span><span class="cal-chip__y">${escapeHtml(yr)}</span>` : `<span class="cal-chip__m">No</span><span class="cal-chip__y">date</span>`}</span>
                 <span class="shelf-row__mid"><span class="shelf-row__tally">${supTallyHtml(l, b.lots.length, byBoxes)}</span><span class="shelf-row__sub">${escapeHtml(sub)}${l.movedFrom ? `, from ${escapeHtml(placeName(supRule(), l.movedFrom))}` : ""}</span></span>
@@ -5359,7 +5359,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   function supTypeGroups(st) {
     const worn = curSensorType();
     return [
-      { item: "needles", name: "Needles", short: "Needles", tone: "needles", lots: st.needles.lots, unit: ["needle", "needles"], icon: supIcon("needle") },
+      { item: "needles", name: "Needles", short: "Needles", tone: "needles", lots: st.needles.lots, inUse: st.needles.inUse || null, unit: ["needle", "needles"], icon: supIcon("needle") },
       { item: "bolusPen", name: "Bolus pens", short: "Bolus", tone: "bolus", lots: st.bolusPen.lots, unit: ["pen", "pens"], icon: supIcon("pen") },
       ...st.basalPens.map((b, i) => ({ item: "basalPen", name: b.insulin ? `${supInsulin(b.insulin)} pens` : "Basal pens", short: b.insulin ? supInsulin(b.insulin) : "Basal", tone: basalTone(b.insulin, i), lots: b.lots, unit: ["pen", "pens"], icon: supIcon("pen") })),
       ...st.sensorTypes.slice().sort((a, b) => (worn && a.type && a.type !== worn ? 1 : 0) - (worn && b.type && b.type !== worn ? 1 : 0)).map(x => {
@@ -5367,8 +5367,32 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         const backup = !!(worn && x.type && x.type !== worn);
         return { item: "sensors", name: x.type ? `${supInsulin(x.type)} sensors${backup ? " (backup)" : ""}` : "Sensors", short: x.type ? supInsulin(x.type) : "Sensors", backup, tone: backup ? "sensors2" : "sensors", lots: x.lots, unit: backup ? ["backup sensor", "backup sensors"] : ["sensor", "sensors"], icon: supIcon("sensor") };
       })
-    ].filter(g => g.lots.length);
+    ].filter(g => g.lots.length || g.inUse);
   }
+  // 2.126.0: the box of needles opened, at the top of its shelf, marked In use
+  function supInUseRow(l, tone, d, byBoxes) {
+    const state = d != null && d < 0 ? "bad" : d != null ? "soon" : "";
+    const [mon, yr] = l.expiry ? fmtDate(l.expiry).split(" ").slice(1) : ["", ""];
+    const since = supSince(l.openedAt);
+    const sub = byBoxes ? `Opened ${since}` : `${l.left} of ${l.count} left, opened ${since}`;
+    return `<button type="button" class="shelf-row shelf-row--inuse${state ? ` shelf-row--${state}` : ""}" data-batch="${escapeAttr(l.id)}" data-tone="${tone}" aria-label="${escapeAttr(`Needles in use, ${l.expiry ? `expires ${fmtDate(l.expiry)}` : "no expiry date"}: ${sub}. Open to change`)}">
+      <span class="cal-chip${state ? ` cal-chip--${state}` : ""}" aria-hidden="true">${l.expiry ? `<span class="cal-chip__m">${escapeHtml(mon)}</span><span class="cal-chip__y">${escapeHtml(yr)}</span>` : `<span class="cal-chip__m">No</span><span class="cal-chip__y">date</span>`}</span>
+      <span class="shelf-row__mid"><span class="shelf-row__inuse"><span class="inuse-pill">In use</span>${byBoxes ? `<span class="box-glyph is-open"></span>` : ""}</span>${byBoxes ? "" : `<span class="shelf-row__tally">${supTallyHtml(l, 1, false)}</span>`}<span class="shelf-row__sub">${escapeHtml(sub)}</span></span>
+      ${state ? `<span class="shelf-row__end"><span class="shelf-row__note">${state === "bad" ? "Past its date" : d === 0 ? "Expires today" : `Expires in ${d} ${d === 1 ? "day" : "days"}`}</span></span>` : ""}
+      <svg class="shelf-row__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>`;
+  }
+  // "today", "yesterday", "on 3 Dec"
+  function supSince(at) {
+    if (!at) return "";
+    const t = new Date(at), n = new Date();
+    const days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000);
+    if (days <= 0) return "today";
+    if (days === 1) return "yesterday";
+    return `on ${t.getDate()} ${t.toLocaleString("en-GB", { month: "short" })}${t.getFullYear() !== n.getFullYear() ? ` ${t.getFullYear()}` : ""}`;
+  }
+  // The box of needles in use in a place, or null
+  function supNeedleInUse(place) { const st = supStock().byPlace[place]; return st ? st.needles.inUse || null : null; }
   // Identical boxes in a row (same expiry, size and still full) become one batch; a box in use stays on its own
   function supBatches(lots) {
     const out = [];
@@ -5406,17 +5430,23 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const l = lots[0], unit = supUnit(l.item), one = unit.replace(/s$/, "");
       const byBoxes = l.item === "needles" && !supRule().countNeedles;
       const d = l.expiry ? Math.round((new Date(l.expiry + "T12:00").getTime() - Date.now()) / 86400000) : null;
-      api.$(".sheet-head h2").textContent = `${lotName(l, supInsulin)}${lots.length > 1 ? `, ${lots.length} boxes` : ""}`;
+      const open = l.item === "needles" && !!l.open;   // 2.126.0: the box in use
+      const cur = l.item === "needles" && !open ? supNeedleInUse(l.place) : null;
+      const curName = cur ? (cur.expiry ? `${fmtDate(cur.expiry).split(" ").slice(1).join(" ")} box` : "box with no date") : "";
+      api.$(".sheet-head h2").textContent = open ? "Needles in use" : `${lotName(l, supInsulin)}${lots.length > 1 ? `, ${lots.length} boxes` : ""}`;
       api.$("#supbatch-body").innerHTML = `<div class="batch-hero lot-tone--${tone}">
           <span class="cal-chip cal-chip--big${d != null && d < 0 ? " cal-chip--bad" : d != null && d <= EXPIRY_SOON_DAYS ? " cal-chip--soon" : ""}">${l.expiry ? `<span class="cal-chip__m">${escapeHtml(fmtDate(l.expiry).split(" ")[1])}</span><span class="cal-chip__y">${escapeHtml(fmtDate(l.expiry).split(" ")[2])}</span>` : `<span class="cal-chip__m">No</span><span class="cal-chip__y">date</span>`}</span>
           <div class="batch-hero__text"><b>${l.expiry ? `${d != null && d < 0 ? "Expired" : "Expires"} ${escapeHtml(fmtDate(l.expiry))}` : "No expiry date"}</b>
-            <span>${escapeHtml(lots.length > 1 ? `${lots.length} identical boxes. Changes below are for one of them.` : `${l.left} of ${l.count} ${unit} in this box${l.movedFrom ? `, from ${placeName(supRule(), l.movedFrom)}` : ""}.`)}</span>
-            <span class="shelf-row__tally">${supTallyHtml(l, lots.length, byBoxes)}</span></div>
+            ${open ? `<span class="shelf-row__inuse"><span class="inuse-pill">In use</span><span>Opened ${escapeHtml(supSince(l.openedAt))}</span></span>` : ""}
+            <span>${escapeHtml(lots.length > 1 ? `${lots.length} identical boxes. Changes below are for one of them.` : open && byBoxes ? `Box of ${l.count} ${unit}${l.movedFrom ? `, from ${placeName(supRule(), l.movedFrom)}` : ""}.` : `${l.left} of ${l.count} ${unit} in this box${l.movedFrom ? `, from ${placeName(supRule(), l.movedFrom)}` : ""}.`)}</span>
+            ${open && byBoxes ? "" : `<span class="shelf-row__tally">${supTallyHtml(l, lots.length, byBoxes)}</span>`}</div>
         </div>
-        ${byBoxes ? `<p class="basal-hint">Needles are kept as whole boxes. When you open one, use Opened a box so it's taken off.</p>` : `<div class="batch-step lot-tone--${tone}"><span class="batch-step__label">Left in ${lots.length > 1 ? "one box" : "this box"}</span>
+        ${open && byBoxes ? `<p class="basal-hint">This is the box you're using. When you open the next one, this one is marked finished for you.</p>`
+          : byBoxes ? `<p class="basal-hint">Needles are kept as whole boxes. When you open one, tap Start using this box: it moves to In use${cur ? ` and the ${escapeHtml(curName)} in use now is marked finished` : ""}.</p>` : `<div class="batch-step lot-tone--${tone}"><span class="batch-step__label">Left in ${lots.length > 1 ? "one box" : "this box"}</span>
           <div class="lot-step"><button type="button" class="lot-step__btn" data-lot-dec="${escapeAttr(l.id)}" aria-label="One ${one} less">−</button><span class="lot-step__n"><b>${l.left}</b> of ${l.count} ${unit}</span><button type="button" class="lot-step__btn" data-lot-inc="${escapeAttr(l.id)}" aria-label="One ${one} more">+</button></div></div>`}
         <div class="batch-actions">
-          ${byBoxes ? `<button type="button" class="batch-action" data-supply-throw-quiet="${escapeAttr(l.id)}"><span class="batch-action__icon">${supIcon("box")}</span><span><b>Opened a box</b><small>Takes one box of ${l.count} off</small></span></button>` : ""}
+          ${open ? `<button type="button" class="batch-action batch-action--go" data-needle-done="${escapeAttr(l.id)}"><span class="batch-action__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b>Finished this box</b><small>No needles left in it</small></span></button>`
+            : byBoxes ? `<button type="button" class="batch-action batch-action--go" data-needle-open="${escapeAttr(l.id)}"><span class="batch-action__icon">${supIcon("box")}</span><span><b>Start using this box</b><small>${cur ? `Moves it to In use. The ${escapeHtml(curName)} is marked finished` : "Moves it to In use"}</small></span></button>` : ""}
           <button type="button" class="batch-action" data-lot-edit="${escapeAttr(l.id)}"><span class="batch-action__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></span><span><b>Change date or count</b><small>If the box doesn't match what's here</small></span></button>
           <button type="button" class="batch-action batch-action--danger" data-supply-throw="${escapeAttr(l.id)}"><span class="batch-action__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></span><span><b>Throw away</b><small>${lots.length > 1 ? "One of these boxes" : "This box"}${d != null && d < 0 ? ", past its date" : ""}</small></span></button>
         </div>`;
@@ -5424,8 +5454,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     supplySheetRefresh = draw;
     api.backdrop.addEventListener("click", e => {
       const ed = e.target.closest("[data-lot-edit]"); if (ed) return openSupplyLotSheet(ed.dataset.lotEdit);
-      const opened = e.target.closest("[data-supply-throw-quiet]");
-      if (opened) { const l = findLot(opened.dataset.supplyThrowQuiet); if (l) changeSupplies(fixLot(state.settings.supplies, l.id, { count: 0 }), `Opened a box of ${l.count} ${supUnit(l.item)}`); return; }
+      const opened = e.target.closest("[data-needle-open]");
+      if (opened) {
+        const l = findLot(opened.dataset.needleOpen);
+        if (!l) return;
+        const cur = supNeedleInUse(l.place);
+        const ok = changeSupplies(openBox(state.settings.supplies, l.id, Date.now(), supStock().rp),
+          cur ? `New box of needles in use · ${cur.expiry ? `the ${fmtDate(cur.expiry).split(" ").slice(1).join(" ")} box` : "the old box"} finished` : "Box of needles in use");
+        if (ok) api.close(); else api.error("Couldn't start this box. Try again.");
+        return;
+      }
+      const done = e.target.closest("[data-needle-done]");
+      if (done) { const l = findLot(done.dataset.needleDone); if (l) changeSupplies(fixLot(state.settings.supplies, l.id, { count: 0 }), "Box of needles finished"); return; }
       const step = e.target.closest("[data-lot-dec], [data-lot-inc]");
       if (step) {
         const id = step.dataset.lotDec || step.dataset.lotInc, l = findLot(id);

@@ -5,6 +5,7 @@
 //   - some was moved between places (`events` type "move": packing the travel kit, coming home),
 //   - a box was corrected or thrown away (type "fix"),
 //   - a new pen was started (type "pen": one spare pen of that kind leaves the place in use),
+//   - a box of needles was opened (type "open", 2.126.0): it is in use, and the box that was in use there is finished,
 //   - every injection in the log (meal, correction or basal dose above 0 units) uses one new needle from the place that
 //     was in use at that moment (`usedFrom`). Needles are never reused.
 // Whatever is used comes out of the box that expires first. So editing, deleting or undoing a dose, or a dose logged on
@@ -87,6 +88,8 @@ export function suppliesRule(s) {
       events.push({ ...base, lot: String(e.lot), ...(count(e.count) >= 0 ? { count: count(e.count) } : {}), ...(isDate(e.expiry) ? { expiry: e.expiry } : {}) });
     else if (e.type === "pen" && (e.item === "bolusPen" || e.item === "basalPen" || e.item === "sensors") && has(e.place))   // "pen": one taken to start using (a sensor too)
       events.push({ ...base, place: e.place, item: e.item, insulin: hasVariant(e.item) ? insulinOk(e.insulin) : null, ...(SAFE.test(String(e.lot)) ? { lot: String(e.lot) } : {}) });
+    else if (e.type === "open" && SAFE.test(String(e.lot)))   // 2.126.0: a box of needles opened
+      events.push({ ...base, lot: String(e.lot) });
   }
   // countNeedles (2.97.0): false keeps needles as whole boxes; injections don't take one each
   // needlesFrom: when counting was last switched back on; injections before it aren't counted
@@ -123,11 +126,13 @@ function fits(lot, item, insulin, strict = false) {
 }
 // Lots in the order they should be used: the one expiring first (no expiry last), then the oldest
 const fefo = (a, b) => (a.expiry || "9999") < (b.expiry || "9999") ? -1 : (a.expiry || "9999") > (b.expiry || "9999") ? 1 : a.addedAt - b.addedAt || (a.id < b.id ? -1 : 1);
-function take(lots, place, item, insulin, n) {
+// `openFirst`: an injection takes from the box in use first; a move takes it last (2.126.0)
+function take(lots, place, item, insulin, n, openFirst = false) {
   const out = [];
   let need = n;
+  const byOpen = (a, b) => (openFirst ? (b.open ? 1 : 0) - (a.open ? 1 : 0) : (a.open ? 1 : 0) - (b.open ? 1 : 0)) || fefo(a, b);
   for (const strict of hasVariant(item) && insulin ? [true, false] : [false]) {
-    const pool = lots.filter(l => l.place === place && fits(l, item, insulin, strict)).sort(fefo);
+    const pool = lots.filter(l => l.place === place && fits(l, item, insulin, strict)).sort(byOpen);
     for (const l of pool) {
       if (need <= 0) break;
       const k = Math.min(l.left, need);
@@ -170,6 +175,12 @@ export function replay(rule, history, now = Date.now()) {
           lots.push({ id: `${e.id}~${src.id}`, place: e.to, item: src.item, insulin: src.insulin, expiry: src.expiry, count: k, left: k, addedAt: e.at, movedFrom: e.from });
         }
         if (took.length) started.add(`${e.to}|${e.item}`);
+      } else if (e.type === "open") {
+        // 2.126.0: this box is in use now; the one in use in the same place is finished
+        const l = lots.find(x => x.id === e.lot && x.item === "needles" && x.left > 0);
+        if (!l || l.open) continue;
+        for (const x of lots) if (x.open && x.item === "needles" && x.place === l.place && x.left > 0) { x.left = 0; x.finishedAt = e.at; }
+        l.open = true; l.openedAt = e.at;
       } else if (e.type === "fix") {
         const l = lots.find(x => x.id === e.lot);
         if (!l) continue;
@@ -191,7 +202,7 @@ export function replay(rule, history, now = Date.now()) {
       const place = placeAt(r, st.at);
       if (!r.countNeedles || (r.needlesFrom && st.at < r.needlesFrom) || !started.has(`${place}|needles`)) continue;
       injections.push({ ts: st.at, place });
-      const { short } = take(lots, place, "needles", null, 1);
+      const { short } = take(lots, place, "needles", null, 1, true);
       if (short) miss(place, "needles", short);
     }
   }
@@ -224,14 +235,16 @@ export function placeStock(rule, place, rp, { perDay = null, now = Date.now() } 
   const u = rp.uncovered[place] || { needles: 0, bolusPen: 0, basalPen: 0, sensors: 0 };
   const of = item => live.filter(l => l.item === item);
   const needleLeft = sum(of("needles"));
+  const inUse = of("needles").find(l => l.open) || null;   // 2.126.0: the box of needles opened, apart from the spares
+  const spareNeedles = of("needles").filter(l => !l.open);
   const basal = {};
   for (const l of of("basalPen")) { const k = l.insulin || ""; (basal[k] = basal[k] || []).push(l); }
   const withDays = live.map(l => ({ ...l, daysToExpiry: l.expiry ? daysTo(l.expiry, now) : null }));
   return {
     place, name: (rule.places.find(p => p.id === place) || {}).name || "",
-    needles: { left: needleLeft, uncovered: u.needles, lots: of("needles"), stocked: mine.some(l => l.item === "needles"),
+    needles: { left: needleLeft, uncovered: u.needles, lots: spareNeedles, inUse, stocked: mine.some(l => l.item === "needles"),
       daysLeft: rule.countNeedles !== false && perDay > 0 ? Math.floor((needleLeft / perDay) * 10) / 10 : null,
-      boxes: of("needles").length },
+      boxes: spareNeedles.length },
     bolusPen: { left: sum(of("bolusPen")), uncovered: u.bolusPen, lots: of("bolusPen"), stocked: mine.some(l => l.item === "bolusPen") },
     sensors: { left: sum(of("sensors")), uncovered: u.sensors, lots: of("sensors"), stocked: mine.some(l => l.item === "sensors") },
     basalPen: { left: sum(of("basalPen")), uncovered: u.basalPen, stocked: mine.some(l => l.item === "basalPen") },
@@ -324,6 +337,16 @@ export function fixLot(s, lot, { count: c = null, expiry = null } = {}, at = Dat
     return suppliesRule({ ...r, events: [...r.events.slice(0, -1), merged] });
   }
   return suppliesRule({ ...r, events: [...r.events, ev] });
+}
+/** 2.126.0: a box of needles was opened (any place): it is in use, and the box in use there before is finished.
+ *  Null for anything but a box of needles. */
+export function openBox(s, lot, at = Date.now(), rp = null) {
+  at = toMinute(at);
+  const r = suppliesRule(s);
+  const lots = (rp || replay(r, [], at)).lots;
+  const l = lots.find(x => x.id === lot);
+  if (!l || l.item !== "needles" || !(l.left > 0)) return null;
+  return suppliesRule({ ...r, events: [...r.events, { id: supplyId("o", at), at, type: "open", lot }] });
 }
 /** A new pen was started: one spare of that kind leaves the place in use. */
 export function usePen(s, item, insulin = null, at = Date.now(), lot = null) {

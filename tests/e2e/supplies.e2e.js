@@ -2,6 +2,7 @@
 // Calculator notice and the toast after logging. Env: SUP_WIDTH (default 390), SUP_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
 import { FOODS_JS, stateBlob, localState } from "./helpers.js";
+import { suppliesRule, replay } from "../../js/supplies.js";
 
 const DIR = new URL("../..", import.meta.url).pathname;
 const t = makeChecker();
@@ -202,7 +203,9 @@ t.check("Not from my supplies: nothing taken", /Bolus pens\s*5 spare pens/.test(
 t.section("NEEDLES KEPT AS BOXES");
 await dev.click("#supply-count-needles"); await sleep(300);
 t.check("off: needles shown as boxes, the hint says to bin a box when opened", /Needles\s*\d+ box(es)?/.test(await placeText("london")) && /kept as whole boxes/.test(await dev.text("#supply-where-hint")) && (await saved()).countNeedles === false, await placeText("london"));
-const boxesOnly = (await placeText("london")).match(/(\d+) needles/)[1];
+// 2.126.0: the card's second line says whether a box is in use, so the needles left come from the saved state
+t.check("off: no box in use yet", /none in use/.test(await placeText("london")), await placeText("london"));
+const boxesOnly = await (async () => { const r = suppliesRule(await saved()); return replay(r, [], Date.now()).lots.filter(l => l.place === "london" && l.item === "needles").reduce((t, l) => t + l.left, 0); })();
 await dev.click("#supply-count-needles"); await sleep(300);
 t.check("back on: counting restarts from the boxes as they are (no injections taken off afterwards)", new RegExp(`${boxesOnly} needles`).test(await placeText("london")) && (await saved()).countNeedles === true, await placeText("london"));
 
