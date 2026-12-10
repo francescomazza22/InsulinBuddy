@@ -2,6 +2,7 @@
 // module-level state -- everything is passed in -- so it can be tested in Node.
 
 import { round1, dayKeyFromTs, parseDecimalInput } from "./util.js";
+import { idealRule, countsAsLow, IDEAL_RULE_LEGACY } from "./ideal-rules.js";
 
 export const MGDL_PER_MMOL = 18.0182;
 
@@ -566,7 +567,11 @@ export function ratioByBracket(entries, settings) {
  * bracket's figure is the mean over its meals, directly comparable with the mean of the ratios used. */
 // `bracketOf` (2.110.0) names the bracket a meal is counted in; by default the ratio it was dosed with. A meal followed
 // by a workout is counted with the activity ratio (js/sport-after.js); its own ratio and figures are unchanged.
-export function idealRatioByBracket(entries, settings, windowHours = 3, { skip = () => false, bracketOf = e => e.ratioLabel || "" } = {}) {
+// `rule` / `lowCheck` (2.130.0, js/ideal-rules.js): the assumptions from Settings, and what glucose was doing when carbs
+// were eaten with no insulin. Without a rule it works as before 2.130.0 (every such carb is a low treatment).
+export function idealRatioByBracket(entries, settings, windowHours = 3, { skip = () => false, bracketOf = e => e.ratioLabel || "", rule = IDEAL_RULE_LEGACY, lowCheck = null } = {}) {
+  const R0 = idealRule(rule);
+  let notLowSkipped = 0, noReadingSkipped = 0, noReadingCounted = 0, correctionsOff = 0;
   const windowMs = Math.max(0, Number(windowHours) || 0) * 3600000;
   const list = (entries || []).filter(e => e && e.entryType !== "basal" && e.mealType !== "basal" && e.entryType !== "activity" && Number.isFinite(e.ts)).slice().sort((a, b) => a.ts - b.ts);
   const insulinOf = e => (Number(e.mealDose) || 0) + (Number(e.correctionDose) || 0);
@@ -580,12 +585,16 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
     if (e.noInsulin) {
       const g = Number(e.totalCarbs) || 0;
       if (g <= 0) continue;
+      const low = countsAsLow(R0, lowCheck, e);
+      if (!low.count) { if (low.why === "notLow") notLowSkipped++; else noReadingSkipped++; continue; }
+      if (low.why === "noReading") noReadingCounted++;
       const m = target(e);
       if (m) { rescue.set(m, (rescue.get(m) || 0) + g); lowsCounted++; rescueCarbs += g; } else lowsUnattached++;
     } else if (isMeal(e)) {
       // A correction added to this meal because glucose was high when eating is the previous meal's shortfall.
       const c = Number(e.correctionDose) || 0;
-      if (c > 0) {
+      if (c > 0 && !R0.countNextMealCorrection) { if (target(e)) correctionsOff++; }
+      else if (c > 0) {
         const m = target(e);
         if (m) { extra.set(m, (extra.get(m) || 0) + c); correctionsCounted++; correctionUnits += c; } else correctionsUnattached++;
       }
@@ -593,6 +602,7 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
     } else if (insulinOf(e) > 0) {
       const u = insulinOf(e);
       const m = target(e);
+      if (!R0.countCorrections) { if (m) correctionsOff++; continue; }
       if (m) { extra.set(m, (extra.get(m) || 0) + u); correctionsCounted++; correctionUnits += u; } else correctionsUnattached++;
     }
   }
@@ -605,7 +615,7 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
     if (skip(e)) { skipped.set(key, (skipped.get(key) || 0) + 1); continue; }
     // An extra chosen at the meal (2.67.0) is insulin it got beyond C/R, so it counts like a correction credited to it.
     const x = cleanExtraUnits(e.extraDose);
-    const own = x < 0 || (Number(e.mealDose) || 0) >= x ? x : 0;   // taken off by hand: the meal got that much less
+    const own = !R0.countExtras ? 0 : x < 0 || (Number(e.mealDose) || 0) >= x ? x : 0;   // taken off by hand: the meal got that much less
     const r = rescue.get(e) || 0, u = (extra.get(e) || 0) + own;
     const R = Number(e.ratioValue), C = Number(e.totalCarbs);
     if (!groups.has(key)) groups.set(key, []);
@@ -633,7 +643,8 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
   for (const key of new Set([...groups.keys(), ...skipped.keys()])) if (!seen.has(key)) add(key || "Unnamed", "other", { color: null, current: null }, key);
   return {
     rows, lowsCounted, lowsUnattached, rescueCarbs, correctionsCounted, correctionsUnattached,
-    correctionUnits: Math.round(correctionUnits * 100) / 100, windowHours: windowMs / 3600000, total: rows.reduce((s, r) => s + r.count, 0)
+    correctionUnits: Math.round(correctionUnits * 100) / 100, windowHours: windowMs / 3600000, total: rows.reduce((s, r) => s + r.count, 0),
+    rule: R0, notLowSkipped, noReadingSkipped, noReadingCounted, correctionsOff
   };
 }
 

@@ -5,6 +5,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.130.0",
+    date: "2026-12-10",
+    summary: "Ratio by time of day tells lows from snacks, and its assumptions are now settings you can change.",
+    changes: [
+      "Carbs eaten with no insulin used to count as a low treatment every time, so a snack at 6 or 7 mmol/L after breakfast made the Morning ratio look too strong. Now they count only when glucose was low (4.5 mmol/L or lower) in the 20 minutes before. On your last 14 days this leaves 12 snacks out, and Morning's suggestion goes from 1u:21g to about 1u:18.5g",
+      "New in Settings > Dosing > Meal and correction: \"Ratio suggestions in Trends\". You can set what counts as low, how far back to look, what to do when there's no reading, whether corrections, the next meal's correction and insulin added by hand are counted, how many meals are needed before a change is offered, what counts as \"About right\" and when a halfway step is offered. \"Back to the defaults\" puts them back",
+      "The card's \"How it's worked out\" says which assumptions were used and how many snacks were left out, with a button to change them. The full report uses the same assumptions",
+      "While your glucose readings load, the card says it's checking them instead of showing a figure that would change a moment later",
+      "Nothing about your doses changes: these settings only decide what the suggestion counts"
+    ]
+  },
+  {
     version: "2.129.1",
     date: "2026-12-09",
     summary: "Lighter on the battery: the app wakes the phone far less often while it's open, and sends much less over the network. Nothing you see has changed.",

@@ -4046,3 +4046,11 @@ html[data-theme="dark"] .aiog-note--warn { color: #F87171; }
             .graph-tabs, .glucose-banner--unknown, .filter-panel, .ratio-picker, .version-card, .active-panel, .panel-card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
 }
+
+/* 2.130.0: Settings > Dosing > Ratio suggestions in Trends */
+#ideal-rule-card .ideal-rule__label { margin: var(--space-m) 0 var(--space-2xs); font-size: var(--fs-m); font-weight: 600; }
+.idr__how .trend-caption + .trend-caption { margin-top: var(--space-xs); }
+#ideal-rule-card .ideal-window { flex-wrap: wrap; }
+#ideal-rule-card .ideal-rule__toggle { margin-top: 12px; }
+#ideal-rule-card .ideal-rule__toggle .toggle-row__title { font-weight: 500; }
+#ideal-rule-card #ideal-rule-reset, .idr__how .idr__rules-btn { margin-top: 10px; }

@@ -16,6 +16,7 @@ import { SEED_RECIPES } from "./js/seed-recipes.js";
 import { CHANGELOG } from "./js/changelog.js";
 import { titleBadge, statusIcon, iconSvg, emptyIcon, CARD_ICONS } from "./js/card-icons.js";
 import { ratioAdvice, adviceReason } from "./js/ratio-advice.js";
+import { idealRule, isDefaultIdealRule, lowReadingCheck, lowThresholdIn, lowThresholdFrom, IDEAL_RULE_DEFAULTS, IDEAL_RULE_LIMITS } from "./js/ideal-rules.js";
 import { fillMissingFoodDetails, stillBlank, applyPublishedGi } from "./js/food-reference.js";
 import { fieldSvg } from "./js/doodle-field.js";
 import { abstractSvg } from "./js/abstract-field.js";
@@ -1478,10 +1479,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const gl = v => (v == null || !Number.isFinite(v) ? "\u2014" : unit === "mmol" ? String(round1(convertGlucose(v, "mgdl", "mmol"))) : String(Math.round(v)));
       // 2.104.0: meals with carbs a best guess are left out of the ideal ratio and the glucose patterns, as in Trends by default
       const reportSkip = guessSkip("counted"), reportGuesses = guessSummary(inRange).guessed;
-      const ratios = ratioByBracket(inRange, state.settings), ideal = idealRatioByBracket(inRange, state.settings, 3, { skip: reportSkip });
+      const ratios = ratioByBracket(inRange, state.settings), ideal = idealRatioByBracket(inRange, state.settings, 3, { skip: reportSkip, rule: idealRuleNow(), lowCheck: reportReadings && reportReadings.length ? lowReadingCheck(idealRuleNow(), reportReadings) : null });
       const idealBy = new Map(ideal.rows.map(r => [r.label, r]));
       const ratioRows = ratios.rows.filter(r => r.count > 0).map(r => { const i = idealBy.get(r.label); return `<tr><td>${escapeHtml(r.label)}</td><td>${r.count}</td><td>${ratioText(round1(r.avg))}</td><td>${i && i.count ? ratioText(round1(i.ideal)) : "\u2014"}</td><td>${r.current ? ratioText(round1(r.current)) : "\u2014"}</td></tr>`; }).join("");
-      if (ratioRows) patternsHtml += `<h3>Insulin-to-carb ratios</h3><table class="report-table"><thead><tr><th>Bracket</th><th>Meals</th><th>Used (avg)</th><th>Ideal*</th><th>Set now</th></tr></thead><tbody>${ratioRows}</tbody></table><p class="panel-card__hint">*Ideal counts what followed each meal within 3 h: carbs eaten to treat a low are added to its carbs, correction insulin to its insulin.${reportGuesses ? ` ${reportGuesses} meal${reportGuesses === 1 ? "" : "s"} with carbs a best guess left out of the ideal ratio and the glucose patterns.` : ""}</p>`;
+      if (ratioRows) patternsHtml += `<h3>Insulin-to-carb ratios</h3><table class="report-table"><thead><tr><th>Bracket</th><th>Meals</th><th>Used (avg)</th><th>Ideal*</th><th>Set now</th></tr></thead><tbody>${ratioRows}</tbody></table><p class="panel-card__hint">*Ideal counts what followed each meal within 3 h: carbs eaten to treat a low are added to its carbs, correction insulin to its insulin. ${escapeHtml(idealRuleNow().lowCheck === "glucose" ? `Carbs eaten with no insulin count as a low treatment only when glucose was ${fmtG(idealRuleNow().lowBelowMgdl)} ${unitLabel} or lower in the ${idealRuleNow().lookBeforeMin} min before.` : "")}${reportGuesses ? ` ${reportGuesses} meal${reportGuesses === 1 ? "" : "s"} with carbs a best guess left out of the ideal ratio and the glucose patterns.` : ""}</p>`;
       if (reportReadings && reportReadings.length) {
         const out = outcomeByBracket(inRange, reportReadings, { afterHours: 3, skip: reportSkip });
         if (out.total) patternsHtml += `<h3>Glucose 3 hours after meals</h3><table class="report-table"><thead><tr><th>Bracket</th><th>Meals</th><th>Low</th><th>In range</th><th>High</th><th>Avg start \u2192 3 h (${unitLabel})</th></tr></thead><tbody>${[...out.rows, ...(out.rows.length > 1 ? [out.all] : [])].map(r => `<tr><td>${escapeHtml(r.label)}</td><td>${r.n}</td><td>${Math.round((r.low / r.n) * 100)}%</td><td>${Math.round((r.inRange / r.n) * 100)}%</td><td>${Math.round((r.high / r.n) * 100)}%</td><td>${gl(r.avgStart)} \u2192 ${gl(r.avgEnd)}</td></tr>`).join("")}</tbody></table>`;
@@ -8809,6 +8810,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     renderNutrientTrend(days, true);
     renderTrendMealBreakdown(inRange, tileSkip);
     renderRatioTime(days);
+    idealDays = days;
+    if (opts.keepInsights && lastInsights && lastInsights.days === days) idealReadings = { days, status: lastInsights.readings.length ? "ok" : "none", readings: lastInsights.readings };
     renderIdealRatioTrend(inRange);
     if (opts.keepInsights && lastInsights && lastInsights.days === days) drawInsights(); else renderInsights(inRange, days);
   }
@@ -8987,6 +8990,15 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   let idealWindowHours = 3;
   try { const v = Number(store.getItem(IDEAL_WINDOW_KEY)); if (IDEAL_WINDOWS.includes(v)) idealWindowHours = v; } catch (e) { /* storage unavailable: keep the default */ }
   let lastIdealEntries = [];
+  // 2.130.0: carbs with no insulin count as a low treatment only when glucose was low (Settings > Dosing > Ratio suggestions
+  // in Trends). The readings come with the glucose insights below; until they arrive the card says it's checking.
+  let idealDays = null, idealReadings = null;   // idealReadings: { days, status: "ok" | "none", readings }
+  const idealRuleNow = () => idealRule(state.settings.idealRule);
+  function idealGlucoseFor(days) {
+    if (idealReadings && idealReadings.days === days) return idealReadings;
+    const canLoad = !!(supabaseClient && currentUser && nightscoutConfigured());
+    return { days, status: canLoad ? "pending" : "none", readings: null };
+  }
   const idealPicker = el("trend-ideal-window");
   if (idealPicker) idealPicker.addEventListener("click", ev => {
     const b = ev.target.closest("[data-hours]"); if (!b) return;
@@ -9018,13 +9030,37 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     return out.join(" ");
   }
 
+  // 2.130.0: the assumptions in force, in words, with what they left out in this period.
+  function idealRuleCaption(res, glu) {
+    const r = res.rule || idealRuleNow(), out = [];
+    if (r.lowCheck === "all") out.push("Every carb eaten with no insulin is counted as a low treatment.");
+    else {
+      out.push(`Carbs eaten with no insulin count as a low treatment only when glucose was ${fmtGluU(r.lowBelowMgdl)} or lower in the ${r.lookBeforeMin} min before.`);
+      if (res.notLowSkipped) out.push(`${plural(res.notLowSkipped, "snack", "snacks")} eaten without insulin at a higher reading ${res.notLowSkipped === 1 ? "wasn't" : "weren't"} counted.`);
+      if (glu.status !== "ok") out.push(`No glucose readings could be checked, so every one is ${r.noReading === "count" ? "counted as a low" : "left out"}.`);
+      else if (res.noReadingCounted) out.push(`${plural(res.noReadingCounted, "one", "ones")} with no reading near ${res.noReadingCounted === 1 ? "was" : "were"} counted as a low.`);
+      else if (res.noReadingSkipped) out.push(`${plural(res.noReadingSkipped, "one", "ones")} with no reading near ${res.noReadingSkipped === 1 ? "was" : "were"} left out.`);
+    }
+    const off = [!r.countCorrections && "standalone corrections", !r.countNextMealCorrection && "the correction part of the next meal", !r.countExtras && "insulin added or taken off by hand"].filter(Boolean);
+    if (off.length) out.push(`Not counted, as you chose: ${off.join(", ")}.`);
+    out.push(`A change is offered from ${plural(r.minMeals, "meal", "meals")}, "About right" means within ${r.closePct}%, and a halfway step is offered from ${r.stepPct}%.`);
+    if (!isDefaultIdealRule(r)) out.push("These are your own settings.");
+    return out.join(" ");
+  }
+
   function renderIdealRatioTrend(inRange) {
     lastIdealEntries = inRange;
     const card = el("trend-card-ideal"), box = el("trend-ideal");
     if (!card || !box) return;
     const skipGuess = guessSkip(effectiveGuessFilter());
     const sport = sportAfterIndex(state.history, state.settings);   // 2.110.0: meals followed by a workout count with Sport
-    const res = idealRatioByBracket(inRange, state.settings, idealWindowHours, { skip: anySkip(skipGuess, keepActivityRatioMeals(mealSkip(), state.settings, sport.retro)), bracketOf: sport.bracketOf });
+    const rule = idealRuleNow(), glu = idealGlucoseFor(idealDays);
+    if (rule.lowCheck === "glucose" && glu.status === "pending") {
+      card.hidden = false;
+      box.innerHTML = `<p class="trend-caption trend-caption--tight">Checking your glucose readings, to tell lows from snacks\u2026</p>`;
+      return;
+    }
+    const res = idealRatioByBracket(inRange, state.settings, idealWindowHours, { skip: anySkip(skipGuess, keepActivityRatioMeals(mealSkip(), state.settings, sport.retro)), bracketOf: sport.bracketOf, rule, lowCheck: glu.status === "ok" ? lowReadingCheck(rule, glu.readings) : null });
     res.unrecorded = ratioByBracket(inRange, state.settings).unrecorded;   // dosed meals with no ratio saved (older entries)
     // Best-guess meals left out, per bracket (2.104.0), so "hidden" can say why
     const guessHidden = new Map();
@@ -9040,7 +9076,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const VERDICT = { less: "Less insulin needed", more: "More insulin needed", close: "About right", few: "Too few meals", none: "No meals" };
     const arrow = `<svg class="idr__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
     box.innerHTML = res.rows.map(r => {
-      const a = ratioAdvice(r);
+      const a = ratioAdvice(r, { minMeals: rule.minMeals, closePct: rule.closePct, stepPct: rule.stepPct });
       const hours = r.start ? `${escapeHtml(r.start)}\u2013${escapeHtml(r.end)}${daysLabel(r) ? ", " + escapeHtml(daysLabel(r)) : ""}` : (r.kind === "activity" ? "Activity ratio" : "No longer in Settings");
       const colour = r.color && /^#[0-9a-fA-F]{3,8}$/.test(r.color) ? r.color : "var(--acc-1)";
       const meals = r.count > 0 ? `, ${plural(r.count, "meal", "meals")}` : "";
@@ -9077,7 +9113,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       (guessFilterNote() ? ` ${guessFilterNote()} Their dose followed a guess, so they say little about what the carbs needed.` : "") +
       (activityFilterNote() ? ` ${activityFilterNote()} Exercise lowers glucose for hours, so those meals can make a ratio look stronger than it is.${effectiveActivityFilter() === "without" && res.rows.some(r => r.kind === "activity") ? " Meals eaten at an activity ratio (such as Sport) are always included." : ""}` : "") +
       (sport.sportName ? ` A meal followed by a workout (moderate or hard, 30 min or more, starting within 3 h) counts with ${escapeHtml(sport.sportName)}, even when it was logged at an everyday ratio. Edit a meal to change this.` : "") +
-      `</p></details>`;
+      `</p><p class="trend-caption trend-caption--tight">${escapeHtml(idealRuleCaption(res, glu))}</p>` +
+      `<button type="button" class="idr__btn idr__btn--soft idr__rules-btn" id="idr-rules-btn">Change these assumptions</button></details>`;
   }
 
 
@@ -9089,6 +9126,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
   const idealBox = el("trend-ideal");
   if (idealBox) idealBox.addEventListener("click", async ev => {
+    if (ev.target.closest("#idr-rules-btn")) { openIdealRuleSettings(); return; }
     const b = ev.target.closest("[data-idr-to]"); if (!b) return;
     const kind = b.dataset.idrKind, label = b.dataset.idrLabel, to = Number(b.dataset.idrTo), pct = Number(b.dataset.idrPct), n = Number(b.dataset.idrMeals);
     const list = kind === "activity" ? state.settings.activityRatios : kind === "time" ? state.settings.timeRatios : null;
@@ -9136,10 +9174,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const box = el("trend-insights");
     if (!box) return;
     const token = ++insightsToken;
-    if (!inRange.length) { box.innerHTML = ""; return; }
+    if (!inRange.length) { box.innerHTML = ""; idealReadings = { days, status: "none", readings: null }; return; }
     box.innerHTML = `<h3 class="ins-heading">Glucose insights</h3><p class="trend-caption">Loading your glucose readings…</p>`;
     const result = await fetchStoredGlucoseReadings(days);
     if (token !== insightsToken) return; // a newer render took over
+    // 2.130.0: the ratio card waits for these to tell lows from snacks
+    const hadGlu = idealReadings && idealReadings.days === days;
+    idealReadings = { days, status: result.ok && result.readings.length ? "ok" : "none", readings: result.ok ? result.readings : null };
+    if (!hadGlu && idealDays === days && idealRuleNow().lowCheck === "glucose") renderIdealRatioTrend(lastIdealEntries);
     if (!result.ok || !result.readings.length) {
       box.innerHTML = `<h3 class="ins-heading">Glucose insights</h3><p class="trend-caption">${escapeHtml(result.reason || "No stored glucose readings for this period yet.")} These cards compare your meals with what your glucose did afterwards.</p>`;
       return;
@@ -10603,6 +10645,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     renderBasalPlanSettings();
     renderBasalUsualSettings();
     renderBasalActivitySettings();
+    renderIdealRuleSettings();
     renderPenSettings();
     renderCalorieSettings();
     el("use-learned-abs-toggle").checked = !!state.settings.useLearnedAbsorption;
@@ -10719,6 +10762,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (cur[slot] !== v) { state.settings.basalBaseline = { ...cur, [slot]: v }; saveState(); }
     renderBasalUsualSettings();
     renderBasalActivitySettings();
+    renderIdealRuleSettings();
   };
   bind("basal-usual-am", "change", () => saveBasalUsual("am"));
   bind("basal-usual-pm", "change", () => saveBasalUsual("pm"));
@@ -10876,6 +10920,52 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const s = basalActivitySuggestion(base, rule, state.settings.rounding);
     status.textContent = `Example: after ${rule.minMinutes} min or more of moderate or hard activity in the ${rule.lookbackMin} min before a dose, ${s.fromUnits}u would be suggested as ${s.units}u (${rule.reducePct}% less, rounded to your ${state.settings.rounding}-unit step).`;
   }
+  // ---- Ratio suggestions in Trends (2.130.0) ----
+  // The assumptions behind the ideal ratio (js/ideal-rules.js cleans every value). Fields are updated in place; a value that
+  // doesn't read as a number keeps what is saved. Nothing here feeds a dose.
+  function renderIdealRuleSettings() {
+    if (!el("ideal-rule-card")) return;
+    const r = idealRuleNow(), units = state.settings.units;
+    const press = (sel, attr, v) => document.querySelectorAll(`${sel} [${attr}]`).forEach(b => { const on = b.getAttribute(attr) === v; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
+    press("#ideal-rule-lowcheck", "data-lowcheck", r.lowCheck);
+    press("#ideal-rule-noreading", "data-noreading", r.noReading);
+    el("ideal-rule-glucose-fields").hidden = r.lowCheck !== "glucose";
+    const put = (id, v) => { const f = el(id); if (document.activeElement !== f) f.value = String(v); };
+    put("ideal-rule-below", lowThresholdIn(r, units));
+    el("ideal-rule-below-unit").textContent = units === "mmol" ? "mmol/L" : "mg/dL";
+    put("ideal-rule-look", r.lookBeforeMin);
+    put("ideal-rule-min", r.minMeals);
+    put("ideal-rule-close", r.closePct);
+    put("ideal-rule-step", r.stepPct);
+    el("ideal-rule-corr").checked = r.countCorrections;
+    el("ideal-rule-nextcorr").checked = r.countNextMealCorrection;
+    el("ideal-rule-extras").checked = r.countExtras;
+    el("ideal-rule-reset").hidden = isDefaultIdealRule(r);
+    const lim = IDEAL_RULE_LIMITS.lowBelowMgdl.map(v => lowThresholdIn({ lowBelowMgdl: v }, units));
+    el("ideal-rule-status").textContent = (r.lowCheck === "glucose"
+      ? `A snack eaten with no insulin at a higher reading is left out, so it no longer makes a ratio look too strong. Low can be set from ${lim[0]} to ${lim[1]} ${units === "mmol" ? "mmol/L" : "mg/dL"}.`
+      : "Every carb eaten with no insulin is counted as a low treatment, as before version 2.130.0.") +
+      (isDefaultIdealRule(r) ? " These are the defaults." : "");
+  }
+  function saveIdealRule(patch) {
+    const before = idealRuleNow();
+    const next = idealRule({ ...before, ...patch });
+    if (JSON.stringify(next) !== JSON.stringify(before)) {
+      state.settings.idealRule = next;
+      saveState();
+      if (lastIdealEntries && lastIdealEntries.length) renderIdealRatioTrend(lastIdealEntries);
+    }
+    renderIdealRuleSettings();
+  }
+  function openIdealRuleSettings() {
+    setDosingOpen("meal", true);
+    openSettingsPanel("ratios");
+    renderDosingSections();
+    renderIdealRuleSettings();
+    const c = el("ideal-rule-card");
+    if (c) requestAnimationFrame(() => c.scrollIntoView({ block: "start", behavior: "smooth" }));
+  }
+
   // ---- Calories (2.62.0) ----
   // Body details, everyday-moving factor and the daily extras (never logged, no carbs) for the Trends Calories card.
   // js/calories.js cleans every value; fields are updated in place (never a list rebuild from a field's own handler, 2.45.3),
@@ -11371,6 +11461,36 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   bind("basal-activity-pct", "change", () => basalActivityBox("basal-activity-pct", "reducePct"));
   bind("basal-activity-min", "change", () => basalActivityBox("basal-activity-min", "minMinutes"));
   bind("basal-activity-lookback", "change", () => basalActivityBox("basal-activity-lookback", "lookbackMin"));
+
+  // Ratio suggestions in Trends (2.130.0)
+  bind("ideal-rule-lowcheck", "click", e => { const b = e.target.closest("[data-lowcheck]"); if (b) saveIdealRule({ lowCheck: b.dataset.lowcheck }); });
+  bind("ideal-rule-noreading", "click", e => { const b = e.target.closest("[data-noreading]"); if (b) saveIdealRule({ noReading: b.dataset.noreading }); });
+  const idealRuleBox = (id, key, conv = v => v) => {
+    const n = parseDecimalInput(el(id).value);
+    if (n == null || !Number.isFinite(n)) return renderIdealRuleSettings();
+    const v = conv(n);
+    if (v == null) return renderIdealRuleSettings();
+    saveIdealRule({ [key]: v });
+    el(id).value = "";   // shown again cleaned (and limited) by the render
+    renderIdealRuleSettings();
+  };
+  bind("ideal-rule-below", "change", () => idealRuleBox("ideal-rule-below", "lowBelowMgdl", v => lowThresholdFrom(v, state.settings.units)));
+  bind("ideal-rule-look", "change", () => idealRuleBox("ideal-rule-look", "lookBeforeMin"));
+  bind("ideal-rule-min", "change", () => idealRuleBox("ideal-rule-min", "minMeals"));
+  bind("ideal-rule-close", "change", () => idealRuleBox("ideal-rule-close", "closePct"));
+  bind("ideal-rule-step", "change", () => idealRuleBox("ideal-rule-step", "stepPct"));
+  bind("ideal-rule-corr", "change", e => saveIdealRule({ countCorrections: e.target.checked }));
+  bind("ideal-rule-nextcorr", "change", e => saveIdealRule({ countNextMealCorrection: e.target.checked }));
+  bind("ideal-rule-extras", "change", e => saveIdealRule({ countExtras: e.target.checked }));
+  bind("ideal-rule-reset", "click", async () => {
+    const before = state.settings.idealRule;
+    if (!(await dialogs.confirm("Put every ratio-suggestion assumption back to its default?", { title: "Back to the defaults?", confirmText: "Use the defaults" }))) return;
+    state.settings.idealRule = { ...IDEAL_RULE_DEFAULTS };
+    saveState();
+    renderIdealRuleSettings();
+    if (lastIdealEntries && lastIdealEntries.length) renderIdealRatioTrend(lastIdealEntries);
+    showUndoToast("Assumptions back to the defaults", () => { state.settings.idealRule = before; saveState(); renderIdealRuleSettings(); if (lastIdealEntries && lastIdealEntries.length) renderIdealRatioTrend(lastIdealEntries); });
+  });
 
   bind("insulin-preset-buttons", "click", e => {
     const btn = e.target.closest(".insulin-preset-btn");
