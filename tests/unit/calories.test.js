@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mealTypesForDay, weekdayOf, mealExtrasKcal, addDayOneOff, setDayCount, resetDay, ONE_OFFS_MAX, extraFromFood, extrasForDay, setDayExtra, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, isCorrectionOnly, todayCalories, calorieRule, calorieSummary, restingKcal, activityKcal, watchKcal, extrasKcal, missingDetails, CALORIE_DEFAULTS } from "../../js/calories.js";
+import { mealTypesForDay, weekdayOf, mealExtrasKcal, addDayOneOff, setDayCount, resetDay, ONE_OFFS_MAX, extraFromFood, extrasForDay, setDayExtra, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, isCorrectionOnly, todayCalories, calorieRule, calorieSummary, restingKcal, activityKcal, watchKcal, extrasKcal, missingDetails, CALORIE_DEFAULTS, kcalByMeal, mealBreakdown } from "../../js/calories.js";
 import { normalizeState } from "../../js/state.js";
 import { shiftDay } from "../../js/day-timeline.js";
 
@@ -388,4 +388,27 @@ test("the day's entries for the breakdown (2.79.0): food meals, lows and eating 
   const list = d.entries.sort((a, b) => a.ts - b.ts).map(x => [x.mealType, x.kind, Math.round(x.kcal)]);
   assert.deepEqual(list, [["breakfast", "food", 400], ["snack", "low", 60], ["lunch", "eatout", (10 + 2) * 8 * 8]]);   // the 14:00 correction is added to lunch; dinner is later
   assert.equal(d.later.length, 1);
+});
+
+test("a meal's breakdown lists each food with its amount, the meal's extras, and adds up to the meal (2.131.0)", () => {
+  const settings = { calories: { ...me, extras: [{ id: "olive-oil", name: "Olive oil", unit: "tbsp", kcalPerUnit: 119, perDay: 1, meals: ["lunch"] }] } };
+  const lunch = { id: "l1", ts: at(0, 13), mealType: "lunch", totalCarbs: 80, totalKcal: 700, mealDose: 8, items: [
+    { name: "Pasta di semola", grams: 100, carbs: 70, kcal: 350 },
+    { name: "Banana", quantity: 1, unitLabel: "banana", grams: 120, carbs: 25, kcal: 105 },
+    { name: "Mystery sauce", grams: 50, carbs: 5, kcal: 0 }
+  ] };
+  const s = calorieSummary([lunch], settings, { days: 1, now: NOW });
+  const d = s.days[0];
+  const b = kcalByMeal(d, extrasForDay(s.rule, dayKeyOf(NOW), d.mealTypes, d.mealFoods));
+  const rows = mealBreakdown(b.slots.lunch);
+  assert.deepEqual(rows.map(r => [r.kind, r.name, r.kcal == null ? null : Math.round(r.kcal)]), [
+    ["food", "Pasta di semola", 350], ["other", "Rest of the meal", 245], ["extra", "Olive oil", 119], ["food", "Banana", 105], ["food", "Mystery sauce", null]
+  ]);
+  const banana = rows.find(r => r.name === "Banana");
+  assert.equal(banana.quantity, 1); assert.equal(banana.unitLabel, "banana"); assert.equal(banana.carbs, 25);
+  assert.equal(rows.find(r => r.name === "Mystery sauce").noKcal, true);
+  const sum = rows.reduce((t, r) => t + (r.kcal || 0), 0);
+  assert.ok(Math.abs(sum - b.slots.lunch.kcal) < 0.01);
+  assert.ok(Math.abs(rows.reduce((t, r) => t + r.share, 0) - 1) < 1e-9);
+  assert.deepEqual(mealBreakdown(b.slots.dinner), []);
 });

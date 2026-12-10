@@ -494,7 +494,10 @@ export function calorieSummary(history, settings, { days = 14, now = Date.now() 
       continue;
     }
     d.food += foodKcal(e);
-    d.entries.push({ id: e.id, ts, mealType: e.mealType, kind: e.noInsulin ? "low" : "food", kcal: foodKcal(e), items: (Array.isArray(e.items) ? e.items : []).map(i => ({ name: i && i.name, kcal: Number(i && i.kcal) > 0 ? Number(i.kcal) : 0 })), missing: kcalMissing(e) });
+    d.entries.push({ id: e.id, ts, mealType: e.mealType, kind: e.noInsulin ? "low" : "food", kcal: foodKcal(e), items: (Array.isArray(e.items) ? e.items : []).filter(Boolean).map(i => ({ name: i.name, kcal: Number(i.kcal) > 0 ? Number(i.kcal) : 0,
+      // 2.131.0: the amount and carbs too, for a meal's breakdown in Today's calories
+      grams: Number(i.grams) > 0 ? Number(i.grams) : null, quantity: Number(i.quantity) > 0 ? Number(i.quantity) : null, unitLabel: i.unitLabel || null, portion: i.portion || null,
+      carbs: Number(i.carbs) > 0 ? Number(i.carbs) : 0, noKcal: !(Number(i.kcal) > 0) && Number(i.carbs) > 0 })), missing: kcalMissing(e) });
     d.missingKcal += kcalMissing(e);
     if (EXTRA_MEALS.includes(e.mealType)) {
       d.mealTypes.add(e.mealType);   // 2.74.0: meal extras follow the meals logged
@@ -686,6 +689,34 @@ export function usualByMeal(summaryDays, rule) {
   MEAL_SLOTS.forEach(s => { out[s] = n ? out[s] / n : null; });
   out.days = n;
   return out;
+}
+
+// ---- One meal, food by food (2.131.0) ----
+/**
+ * Everything counted in one kcalByMeal slot, biggest first: [{ kind: "food"|"low"|"eatout"|"extra"|"other", name, kcal
+ * (null = not counted), share (of the slot's kcal, 0..1), ts, mealType, grams, quantity, unitLabel, portion, carbs, noKcal,
+ * est }]. Foods come from each entry's items; "other" is the part of an entry's total its items don't account for (an
+ * older entry saved with a total only). Extras are the ones counted with this meal. kcal sums to the slot's kcal.
+ */
+export function mealBreakdown(slot) {
+  const rows = [];
+  const s = slot || { kcal: 0, entries: [], extraItems: [] };
+  for (const x of s.entries || []) {
+    if (x.kind === "eatout") { rows.push({ kind: "eatout", name: "Eating out", kcal: x.kcal, ts: x.ts, mealType: x.mealType, est: x.est || null }); continue; }
+    let itemsKcal = 0;
+    for (const i of x.items || []) {
+      itemsKcal += i.kcal || 0;
+      rows.push({ kind: x.kind === "low" ? "low" : "food", name: i.name || "Food", kcal: i.noKcal ? null : (i.kcal || 0), ts: x.ts, mealType: x.mealType,
+        grams: i.grams ?? null, quantity: i.quantity ?? null, unitLabel: i.unitLabel ?? null, portion: i.portion ?? null, carbs: i.carbs || 0, noKcal: !!i.noKcal });
+    }
+    const rest = (x.kcal || 0) - itemsKcal;
+    if (rest >= 1) rows.push({ kind: "other", name: "Rest of the meal", kcal: rest, ts: x.ts, mealType: x.mealType });
+  }
+  for (const e of s.extraItems || []) rows.push({ kind: "extra", name: e.name, kcal: e.kcal });
+  const total = s.kcal > 0 ? s.kcal : 0;
+  rows.forEach(r => { r.share = total > 0 && r.kcal > 0 ? r.kcal / total : 0; });
+  rows.sort((a, b) => (b.kcal ?? -1) - (a.kcal ?? -1));
+  return rows;
 }
 
 // ---- Ideal calories per meal (2.121.0) ----

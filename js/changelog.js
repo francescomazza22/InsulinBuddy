@@ -5,6 +5,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.131.0",
+    date: "2026-12-10",
+    summary: "Tap a meal in Today's calories to see everything counted in it, food by food.",
+    changes: [
+      "Today's calories, By meal: tap a meal (breakfast, lunch, a snack...) and it opens to list every food in it with its amount, carbs and kcal, plus the every-day extras counted with that meal, biggest first.",
+      "Each line has a small bar and the % of the meal it makes up; foods without a calorie figure are marked, and a meal saved as a total only shows the rest as one line.",
+      "Tap again to close; several meals can be open at once and stay open when you switch between the UK and Italian guide."
+    ]
+  },
+  {
     version: "2.130.0",
     date: "2026-12-10",
     summary: "Ratio by time of day tells lows from snacks, and its assumptions are now settings you can change.",

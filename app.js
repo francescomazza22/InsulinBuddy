@@ -69,7 +69,7 @@ import { profilesOn, activeProfile, profileList, startProfiles, syncActiveProfil
 import { foodTileHtml, iconTileHtml, autoFoodIcon, isFoodIcon, FOOD_ICON_LABELS, FOOD_ICON_ORDER } from "./js/food-icons.js";
 import { healthShortcutUrl, healthBatchUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
 import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
-import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, mealFoodsForDay, usualMealFoods, NOT_WITH_FOODS_MAX, kcalByMeal, usualByMeal, MEAL_SLOTS, idealByMeal, MEAL_SPLITS, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
+import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, mealFoodsForDay, usualMealFoods, NOT_WITH_FOODS_MAX, kcalByMeal, usualByMeal, mealBreakdown, MEAL_SLOTS, idealByMeal, MEAL_SPLITS, setDayExtra, setDayCount, resetDay, addDayOneOff, ONE_OFFS_MAX, dayKeyOf, eatingOutEstimates, eatingOutKcalFromInsulin, EATING_OUT_CORRECTION_HOURS, KCAL_PER_G_CARB, todayCalories, calorieRule, calorieSummary, missingDetails, restingKcal, extrasKcal, cleanExtra, LIFE_FACTORS, CALORIE_DEFAULTS, CALORIE_LIMITS } from "./js/calories.js";
 
 
   const STORAGE_KEY = "insulinBuddy.v2";
@@ -3513,7 +3513,40 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   };
   // 2.120.0: today's calories by meal. Each row: the meal's icon, its kcal (food + the extras that go with it), a bar with a
   // mark at its usual (the average of the last 4 weeks of logged days) and how far above or below that it is.
-  function dayByMealHtml(d, dx, r, now) {
+  // 2.131.0: a meal's own breakdown, shown when its row is tapped: every food (amount, carbs, time) and every extra counted
+  // with it, biggest first, each with its kcal and a bar for its share of the meal. js/calories.js mealBreakdown.
+  const DCM_CHEVRON = `<svg class="dcm-chev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  function mealDetailHtml(x, sl, color) {
+    const rows = mealBreakdown(x);
+    if (!rows.length) return "";
+    const times = new Set(x.entries.map(e => e.ts));
+    const amount = i => (i.quantity != null && i.unitLabel ? `${i.portion ? escapeHtml(i.portion) : formatQty(i.quantity)} ${escapeHtml(i.unitLabel)}${i.quantity > 1 && !i.portion ? "s" : ""}${i.grams ? ` (${Math.round(i.grams)} g)` : ""}` : i.grams ? `${Math.round(i.grams)} g` : "");
+    const items = rows.map(i => {
+      const bits = [];
+      if (i.kind === "extra") bits.push("every-day extra");
+      else if (i.kind === "eatout") {
+        const e = i.est;
+        bits.push(i.kcal == null ? "not counted (no estimate set)" : !e ? "estimate" : e.from === "insulin" ? `estimated from ${round1(e.units)} u of insulin` : e.from === "logged" ? "as you logged it" : "fixed figure");
+      } else if (i.kind === "other") bits.push("saved as a meal total, without its foods");
+      else {
+        const a = amount(i); if (a) bits.push(a);
+        if (i.carbs > 0) bits.push(`${round1(i.carbs)} g carbs`);
+        if (i.kind === "low") bits.push("treated low");
+        if (i.noKcal) bits.push("no calorie figure");
+      }
+      if (i.ts != null && times.size > 1) bits.push(formatTime(i.ts));
+      const pc = i.share > 0 ? Math.round(i.share * 100) : null;
+      return `<li class="dcm-item${i.kind === "extra" ? " is-extra" : ""}${i.kcal == null ? " is-missing" : ""}">
+          <div class="dcm-item__top"><span class="dcm-item__name">${escapeHtml(i.name)}</span><span class="dcm-item__kcal">${i.kcal == null ? "\u2014" : `${kcalText(i.kcal)} kcal`}</span></div>
+          <div class="dcm-item__bar" aria-hidden="true"><span style="width:${pc == null ? 0 : Math.max(2, i.share * 100).toFixed(1)}%;--mc:${color}"></span></div>
+          <div class="dcm-item__sub"><span>${bits.join(", ")}</span>${pc != null ? `<span class="dcm-item__pc">${pc}% of the meal</span>` : ""}</div>
+        </li>`;
+    }).join("");
+    const foodK = rows.filter(i => i.kind !== "extra").reduce((t, i) => t + (i.kcal || 0), 0), exK = x.extras;
+    const sum = exK > 0 ? `<p class="dcm-detail__sum">Food ${kcalText(foodK)} kcal + extras ${kcalText(exK)} kcal = <b>${kcalText(x.kcal)} kcal</b></p>` : "";
+    return `<ul class="dcm-items" aria-label="What was counted">${items}</ul>${sum}`;
+  }
+  function dayByMealHtml(d, dx, r, now, open = new Set()) {
     const b = kcalByMeal(d, dx);
     const u = usualByMeal(calorieSummary(state.history, state.settings, { days: 29, now }).days, r);
     const hasUsual = u.days >= 3;
@@ -3541,12 +3574,17 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       }
       const refs = [ideal ? `ideal ${kcalText(ideal[sl])}` : "", usual != null ? `usual ${kcalText(usual)}` : ""].filter(Boolean).join(", ");
       const sub = eaten ? bits.join(", ") : `<i>nothing yet</i>`;
-      return `<div class="dcm-row${cls}${eaten ? "" : " is-empty"}" data-slot="${sl}">
+      const detail = eaten ? mealDetailHtml(x, sl, mt.color) : "", isOpen = !!detail && open.has(sl);
+      const tap = detail ? ` role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="dcm-d-${sl}" aria-label="${info.label}, ${kcalText(x.kcal)} kcal: ${isOpen ? "hide" : "show"} what was counted"` : "";
+      return `<div class="dcm-row${cls}${eaten ? "" : " is-empty"}${detail ? " is-tappable" : ""}${isOpen ? " is-open" : ""}" data-slot="${sl}">
         <span class="dcm-ico" style="--mc:${mt.color}" aria-hidden="true">${mt.icon}</span>
         <div class="dcm-main">
-          <div class="dcm-top"><span class="dcm-name">${info.label}</span><span class="dcm-kcal">${eaten ? `${kcalText(x.kcal)} kcal` : "\u2014"}</span></div>
+          <div class="dcm-head"${tap}>
+          <div class="dcm-top"><span class="dcm-name">${info.label}</span><span class="dcm-kcal">${eaten ? `${kcalText(x.kcal)} kcal` : "\u2014"}${detail ? DCM_CHEVRON : ""}</span></div>
           <div class="dcm-bar" aria-hidden="true">${ideal && ideal[sl] ? `<span class="dcm-ideal" style="width:${pct(ideal[sl])}"></span>` : ""}<span class="dcm-fill" style="width:${pct(x.kcal)};--mc:${mt.color}"></span>${usual ? `<span class="dcm-usual" style="left:${pct(usual)}"></span>` : ""}</div>
           <div class="dcm-sub"><span>${sub}</span>${refs || diff ? `<span class="dcm-usual-txt">${refs}${refs && diff ? ", " : ""}${diff}</span>` : ""}</div>
+          </div>
+          ${detail ? `<div class="dcm-detail" id="dcm-d-${sl}"><div class="dcm-detail__in">${detail}</div></div>` : ""}
         </div>
       </div>`;
     }).join("");
@@ -3563,7 +3601,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       ? `Thin mark: the usual, the meal's average over your last ${u.days} logged days, with its extras.`
       : "Once you have logged a few more days, each meal shows its usual too.";
     const chips = ideal ? `<div class="dcm-split" role="radiogroup" aria-label="Ideal split by meal"><span>Ideal split</span>${[["uk", "UK guide"], ["it", "Italian guide"]].map(([k, l]) => `<button type="button" class="fd-chip" role="radio" data-split="${k}" aria-checked="${r.mealSplit === k}">${l}</button>`).join("")}</div>` : "";
-    return `<section class="dcm" aria-label="By meal">${rows}${aside}</section>${chips}${later}<p class="panel-card__hint dc-note">${idealNote}${usualNote} Snacks go by the time logged: before 12:00, before 18:00, then evening.</p>`;
+    return `<section class="dcm" aria-label="By meal">${rows}${aside}</section>${chips}${later}<p class="panel-card__hint dc-note">${idealNote}${usualNote} Tap a meal to see what was counted in it. Snacks go by the time logged: before 12:00, before 18:00, then evening.</p>`;
   }
   function openDayCaloriesSheet() {
     const trigger = el("cc-day-kcal");
@@ -3666,11 +3704,27 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       backdrop.querySelectorAll("[data-dcview]").forEach(b => { const on = b.dataset.dcview === v; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
     };
     setDcView(dcView);
+    // 2.131.0: tap a meal to open its breakdown (several can be open; they stay open when the split changes)
+    const dcmOpen = new Set();
+    const toggleMeal = head => {
+      const row = head.closest(".dcm-row"), sl = row.dataset.slot, on = !dcmOpen.has(sl);
+      if (on) dcmOpen.add(sl); else dcmOpen.delete(sl);
+      row.classList.toggle("is-open", on);
+      head.setAttribute("aria-expanded", String(on));
+      head.setAttribute("aria-label", head.getAttribute("aria-label").replace(/(show|hide) what was counted$/, `${on ? "hide" : "show"} what was counted`));
+    };
+    $("#dc-meal").addEventListener("keydown", e => {
+      const h = e.target.closest(".dcm-head[role=button]");
+      if (!h || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault(); toggleMeal(h);
+    });
     $("#dc-meal").addEventListener("click", e => {
+      const h = e.target.closest(".dcm-head[role=button]");
+      if (h) { toggleMeal(h); return; }
       const c = e.target.closest("[data-split]");
       if (!c) return;
       const r2 = saveCalories({ mealSplit: c.dataset.split });
-      $("#dc-meal").innerHTML = dayByMealHtml(d, dx, r2, now);
+      $("#dc-meal").innerHTML = dayByMealHtml(d, dx, r2, now, dcmOpen);
       const again = $(`#dc-meal [data-split="${c.dataset.split}"]`); if (again) again.focus({ preventScroll: true });
     });
     backdrop.querySelector(".dc-view").addEventListener("click", e => {
