@@ -2698,17 +2698,27 @@ html[data-input="mouse"] .meal-item__content { cursor: default; }
 html[data-input="mouse"] .meal-item__remove:hover { color: var(--brick); }
 
 /* History rows: Use again / Edit / Delete appear on the right while the pointer is over the row (a finger swipes for them). */
-/* 2.131.1: the tray covers the row's full height on the right, so the dose pill and kcal no longer peek out above and
-   below the buttons when they sit in a column (a computer window under 1000px wide). They fade out while it shows. */
-html[data-input="mouse"] .hs-actions { background: inherit; padding: 0 14px 0 28px; left: auto; right: 0; top: 0; bottom: 0; width: auto; height: auto; align-items: center; border-radius: 0 calc(var(--radius-m) - 1px) calc(var(--radius-m) - 1px) 0; z-index: 2; opacity: 0; pointer-events: none; transition: opacity var(--motion-fast) var(--motion-ease); }
-html[data-input="mouse"] .hs-actions button { flex: none; height: 30px; padding: 0 var(--space-m); border-radius: var(--radius-pill); font-size: var(--fs-s); line-height: 1; }
-html[data-input="mouse"] .history-entry__stats { transition: opacity var(--motion-fast) var(--motion-ease); }
-html[data-input="mouse"] .hs-row:is(:hover, :focus-within) .history-entry:not(.is-expanded) .history-entry__stats { opacity: 0; }
-html[data-input="mouse"] .hs-actions__use br { display: none; }
+/* 2.131.2: with a mouse the actions are three small round icon buttons (Use again, Edit, Delete) in the row's own
+   layout, just left of the dose and carbs. Their room is kept on every row, so nothing moves or gets covered; they
+   only show while the pointer is over the row (or a button has keyboard focus). Hover for the name. */
+.hs-actions__ico { display: none; }
+html[data-input="mouse"] .hs-actions { position: static; order: 1; flex: none; align-self: center; width: auto; height: auto; gap: var(--space-2xs); opacity: 0; pointer-events: none; transition: opacity var(--motion-fast) var(--motion-ease); }
+html[data-input="mouse"] .history-entry__stats { order: 2; }
+html[data-input="mouse"] .hs-actions button { flex: none; width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); transition: background var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease); }
+html[data-input="mouse"] .hs-actions__ico { display: block; width: 17px; height: 17px; }
+html[data-input="mouse"] .hs-actions__lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-input="mouse"] .hs-actions__use { --c: var(--green); }
+html[data-input="mouse"] .hs-actions__edit { --c: var(--acc-1); }
+html[data-input="mouse"] .hs-actions__del { --c: var(--brick); }
+html[data-input="mouse"] .hs-actions button:hover, html[data-input="mouse"] .hs-actions button:focus-visible { background: var(--c); color: #fff; }
+html[data-theme="dark"][data-input="mouse"] .hs-actions__use:hover { color: #000; }   /* white on the bright night green was 2:1 */
 html[data-input="mouse"] .hs-row:is(:hover, :focus-within) .hs-actions { opacity: 1; pointer-events: auto; }
 html[data-input="mouse"] .hs-row:is(:hover, :focus-within) .hs-actions button { visibility: visible; }
 html[data-input="mouse"] .hs-row .history-entry.is-expanded .hs-actions { display: none; }   /* opened: its own Use again / Edit / Delete row shows */
-html[data-input="mouse"] .hs-actions button:hover { filter: brightness(1.1); }
+@media (min-width: 1000px) {
+  /* The wide log is a grid (icon | name and foods | dose and carbs): the buttons get a column of their own. */
+  html[data-input="mouse"] .history-group .history-entry:not(.is-expanded) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+}
 
 /* Day view: no swipe with a mouse, so say how to move between days. */
 html[data-input="mouse"] .day-swipe-hint { display: block; }

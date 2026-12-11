@@ -7981,8 +7981,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     wrap.className = "hs-row"; wrap.dataset.id = id; wrap.dataset.w = useAgain ? HS_W_USE : HS_W;
     const actions = document.createElement("div");
     actions.className = "hs-actions" + (useAgain ? " hs-actions--three" : "");
-    actions.innerHTML = (useAgain ? `<button type="button" class="hs-actions__use" data-use="${escapeAttr(id)}">Use again</button>` : "") +
-      `<button type="button" class="hs-actions__edit" data-edit="${escapeAttr(id)}">Edit</button><button type="button" class="hs-actions__del" data-del="${escapeAttr(id)}">Delete</button>`;
+    // Each button carries its word (shown on touch, where the row swipes) and an icon (shown with a mouse, where the
+    // buttons are small round ones beside the dose and carbs, so nothing on the row is covered: 2.131.2).
+    const ico = d => `<svg class="hs-actions__ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const btn = (cls, attr, label, d) => `<button type="button" class="${cls}" ${attr}="${escapeAttr(id)}" title="${label}" aria-label="${label}">${ico(d)}<span class="hs-actions__lbl">${label}</span></button>`;
+    actions.innerHTML = (useAgain ? btn("hs-actions__use", "data-use", "Use again", "M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5") : "") +
+      btn("hs-actions__edit", "data-edit", "Edit", "M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4") +
+      btn("hs-actions__del", "data-del", "Delete", "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3");
     row.appendChild(actions);
     wrap.appendChild(row);
     return wrap;

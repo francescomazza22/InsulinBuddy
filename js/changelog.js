@@ -5,6 +5,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.131.2",
+    date: "2026-12-11",
+    summary: "Meals log on a computer: Use again, Edit and Delete are now small round icons beside the dose, which stays in view.",
+    changes: [
+      "Pointing at a meal shows three small round buttons (a circular arrow to use it again, a pencil to edit, a bin to delete) just left of the dose and carbs, in soft green, blue and red; hover one to see its name.",
+      "Nothing on the row is covered or hidden any more, and nothing shifts: the space for the buttons is always kept.",
+      "iPhone and iPad are unchanged (swipe a row left for the buttons)."
+    ]
+  },
+  {
     version: "2.131.1",
     date: "2026-12-11",
     summary: "Meals log on a computer: the Use again / Edit / Delete buttons no longer clash with the dose and kcal.",
