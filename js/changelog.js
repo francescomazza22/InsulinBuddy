@@ -5,6 +5,15 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.131.1",
+    date: "2026-12-11",
+    summary: "Meals log on a computer: the Use again / Edit / Delete buttons no longer clash with the dose and kcal.",
+    changes: [
+      "Pointing at a meal in the log on a computer (window under about 1000px wide) showed the buttons in a thin strip, with the dose pill poking out above and the kcal below.",
+      "The buttons now sit on a panel that fills the right of the row from top to bottom, the dose, carbs and kcal fade out while it shows, and Delete keeps a gap from the edge."
+    ]
+  },
+  {
     version: "2.131.0",
     date: "2026-12-10",
     summary: "Tap a meal in Today's calories to see everything counted in it, food by food.",
