@@ -149,6 +149,9 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
   background: linear-gradient(155deg, var(--card-1) 0%, var(--card-2) 100%);   /* readable per theme and mode (tokens, 2.52.6) */
   color: #fff; border-radius: var(--radius-l); padding: 13px 14px var(--space-m); margin-bottom: 14px;
 }
+/* 2.133.0: at night the banner is lit from its top-right corner (card-2, the bright companion) and falls off to the deep
+   companion (card-1) bottom-left, so it has depth on the black page instead of one flat shade. */
+html[data-theme="dark"] .dose-card { background: radial-gradient(140% 120% at 92% 0%, var(--card-2) 0%, color-mix(in oklab, var(--card-2) 55%, var(--card-1)) 45%, var(--card-1) 100%); }
 .dose-card__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--dose-gap); }
 .dose-card__top-right { display: flex; align-items: center; gap: var(--space-2xs); flex-shrink: 1; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: var(--space-2xs); }   /* wraps only at very large text sizes */
 .dose-card__label { font-size: var(--fs-l); font-weight: 700; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 2.47.1: card heading, bigger than the pills beside it (was --fs-2xs, too small) */
@@ -306,7 +309,7 @@ html[data-theme="dark"] .dose-card button.day-carbs { color: #fff; }
 .dose-card .guess-tick.is-on { background: none; }
 .dose-card .guess-tick__text { font-size: var(--fs-xs); font-weight: 500; color: rgba(255,255,255,0.72); transition: color 0.15s; }
 .dose-card .guess-tick.is-on .guess-tick__text { color: #fff; }
-html[data-theme="dark"] .dose-card .guess-tick__text { color: rgba(255,255,255,0.86); }   /* 2.132.0: AA on the deeper night card */
+html[data-theme="dark"] .dose-card .guess-tick__text { color: #fff; }   /* 2.133.0: AA wherever it falls on the lit night card */
 .dose-card .guess-tick__sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* still read out by VoiceOver */
 .dose-card .guess-tick__box { width: 15px; height: 15px; border-radius: 50%; border: 1.25px solid rgba(255,255,255,0.6); }
 .dose-card .guess-tick__box svg { width: 11px; height: 11px; }
@@ -1415,16 +1418,39 @@ details.cal-how[open] > summary::after { content: " \2039"; }
 /* Ratio over time (2.60.0) */
 .ratio-time-chips { display: flex; flex-wrap: wrap; gap: var(--space-2xs); margin: var(--space-3xs) 0 var(--space-s); }
 .ratio-time-dash, .ratio-time__dash { display: inline-block; width: 16px; height: 0; border-top: 2px dashed var(--ink); margin-right: 5px; vertical-align: 3px; }
-/* Bolus over time (2.132.0): a day's bolus as a faint dot, the 7-day average as the line, the period's average dashed */
-.bolus-trend__dot { fill: var(--acc-1); opacity: 0.32; }
+/* Bolus over time (2.132.0; redrawn 2.133.0). Ranges: seven equal chips that fit a phone. */
+.bolus-range { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-3xs); margin-bottom: var(--space-s); }
+.bolus-range .glucose-range-btn { min-width: 0; padding-left: 0; padding-right: 0; text-align: center; }
+.bolus-sum { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-s); row-gap: var(--space-3xs); margin: var(--space-2xs) 0 var(--space-s); }
+.bolus-sum__big { display: flex; align-items: baseline; gap: var(--space-3xs); }
+.bolus-sum__num { font-size: calc(2.1 * var(--rem)); font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bolus-sum__unit { font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); }
+.bolus-sum__delta { font-size: var(--fs-xs); font-weight: 600; padding: 2px var(--space-xs); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+/* More or less insulin isn't good or bad in itself, so both directions look the same. */
+.bolus-sum__delta.is-up, .bolus-sum__delta.is-down { background: color-mix(in srgb, var(--acc-1) 14%, transparent); color: var(--acc-1); }
+.bolus-sum__sub { flex-basis: 100%; font-size: var(--fs-xs); color: var(--ink-soft); }
+.bolus-trend__bar { fill: url(#bolus-g-bar); transition: opacity 0.15s; }
+.bolus-trend__bar--corr { fill: #FF383C; }
+.bolus-trend__none { fill: var(--line); }
+.bolus-trend.has-selection .bolus-trend__bar:not(.is-selected) { opacity: 0.35; }
+.bolus-trend__area { fill: url(#bolus-g-area); }
+.bolus-trend__dot { fill: var(--acc-1); opacity: 0.35; }
 html[data-theme="dark"] .bolus-trend__dot { opacity: 0.5; }
-.bolus-trend__line { fill: none; stroke: var(--acc-1); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
-.bolus-trend__avg { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.7; }
-.bolus-trend__sel { fill: var(--acc-1); stroke: var(--surface); stroke-width: 2; }
+.bolus-trend__line { fill: none; stroke: var(--acc-1); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.bolus-trend__line--halo { stroke: var(--surface); stroke-width: 5.5; opacity: 0.9; }
+.bolus-trend__line--over { stroke: var(--ink); stroke-width: 2; }
+.bolus-trend__avg { stroke: var(--ink-soft); stroke-width: 1.2; stroke-dasharray: 3 4; }
+.bolus-trend__avg-label { font-size: calc(0.64 * var(--rem)); font-weight: 700; fill: var(--ink-soft); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.bolus-trend__guide { stroke: var(--ink-soft); stroke-width: 1; stroke-dasharray: 2 3; }
+.bolus-trend__sel { fill: var(--acc-1); stroke: var(--surface); stroke-width: 2.5; }
 .bolus-trend__hit { cursor: pointer; }
-.trend-legend__dot.bolus-trend__day-dot { background: var(--acc-1); opacity: 0.45; }
+.trend-legend__dot.bolus-trend__key-meal { background: linear-gradient(180deg, var(--acc-1), var(--acc-2)); }
+.trend-legend__dot.bolus-trend__key-corr { background: #FF383C; }
 .bolus-trend__line-key { display: inline-block; width: 16px; height: 0; border-top: 2.4px solid var(--acc-1); border-radius: var(--radius-pill); margin-right: 5px; vertical-align: 3px; }
-#bolus-range { margin-bottom: var(--space-s); }
+#trend-card-bolus .bolus-readout { min-height: 1.4em; margin-top: var(--space-2xs); }
+/* Legend follows what's drawn: bars (meal + corrections), the average line over bars (ink) from 30 days, area (no bars). */
+#trend-card-bolus[data-mode="bars"] .bolus-legend__line, #trend-card-bolus[data-mode="area"] .bolus-legend__bars { display: none; }
+#trend-card-bolus[data-mode="bars-line"] .bolus-trend__line-key { border-top-color: var(--ink); }
 #ratio-time-legend { flex-wrap: wrap; gap: var(--space-2xs) var(--space-m); }
 .trend-legend { display: flex; justify-content: center; gap: var(--space-l); margin-top: var(--space-xs); font-size: var(--fs-xs); color: var(--ink-soft); }
 .trend-legend__dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
@@ -1822,7 +1848,7 @@ button.basal-due__log:active, button.basal-due__main:active { transform: scale(0
       background: linear-gradient(180deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 46%), linear-gradient(155deg, var(--card-1) 0%, var(--card-2) 100%);
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px rgba(255,255,255,0.10), 0 14px 30px -10px color-mix(in srgb, var(--card-2) 55%, transparent);
     }
-    html[data-theme="dark"] .dose-card { background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 46%), linear-gradient(155deg, var(--card-1) 0%, var(--card-2) 100%); }
+    html[data-theme="dark"] .dose-card { background: linear-gradient(180deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0) 40%), radial-gradient(140% 120% at 92% 0%, var(--card-2) 0%, color-mix(in oklab, var(--card-2) 55%, var(--card-1)) 45%, var(--card-1) 100%); }
     .dose-card .pill-btn, .dose-card .carbs-pill:not(.carbs-pill--ratio) {
       -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
@@ -1941,7 +1967,7 @@ html[data-theme="dark"] .meal-item { box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   /* The dose card's coloured glow was a wide haze, a big purple cloud under the card at night. Kept, but closer and softer. */
   .dose-card { box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px rgba(255,255,255,0.10), 0 10px 22px -12px color-mix(in srgb, var(--card-2) 50%, transparent); }
-  html[data-theme="dark"] .dose-card { box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.06), inset 0 0 0 1px rgba(255,255,255,0.08), 0 8px 18px -12px color-mix(in srgb, var(--card-2) 35%, transparent); }
+  html[data-theme="dark"] .dose-card { box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.06), inset 0 0 0 1px rgba(255,255,255,0.08), 0 10px 26px -12px color-mix(in srgb, var(--card-2) 55%, transparent); }
 }
 
 /* ================= BROWSE PICKER + LIBRARY IN SETTINGS =================

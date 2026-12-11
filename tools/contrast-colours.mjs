@@ -57,12 +57,18 @@ export function readableAccents({ a1, a2, pages, mode, sheen = 0.1, cardRatio = 
 }
 
 /**
- * The night companion of a day colour (2.132.0): the same hue, set to a fixed deep lightness `L` (OKLCH) with its chroma
- * scaled by `chroma`, so every theme's dose card sits calmly on the black page at the same depth. Never lighter than the
- * day colour. White text on it is then checked (and the colour darkened further if needed) by the caller.
+ * A theme colour's night companion (2.133.0, replacing 2.132.0's single flat shade): the same hue (turned by `hue`
+ * degrees), at OKLCH lightness `L`, with the chroma pushed to `chroma` times the day colour's (pulled in only as far as
+ * sRGB needs). With `ok` given, the lightness is then raised as far as `ok` still holds (up to `maxL`), so the bright end
+ * of the card is as luminous as white text allows rather than a fixed dull shade.
  */
-export function nightCompanion(hex, { L = 0.44, chroma = 0.8 } = {}) {
+export function nightShade(hex, { L = 0.4, chroma = 1, hue = 0, ok = null, maxL = 0.75 } = {}) {
   const base = toOklch(hex);
-  const target = { L: Math.min(base.L, L), C: base.C * chroma, H: base.H };
-  return atLightness(target, target.L);
+  const t = { C: base.C * chroma, H: base.H + (hue * Math.PI) / 180 };
+  let best = atLightness(t, L);
+  if (ok) {
+    if (!ok(best)) { for (let l = L; l >= 0; l -= 0.005) { const c = atLightness(t, l); if (ok(c)) return c; } return "#000000"; }
+    for (let l = L; l <= maxL; l += 0.005) { const c = atLightness(t, l); if (!ok(c)) break; best = c; }
+  }
+  return best;
 }

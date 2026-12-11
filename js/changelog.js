@@ -5,6 +5,19 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.133.0",
+    date: "2026-12-11",
+    summary: "Bolus over time redrawn with FreeStyle-style ranges, and a night dose banner with real depth.",
+    changes: [
+      "Bolus over time now offers 7, 14, 30, 60 and 90 days, 6 months and 1 year, like the FreeStyle reports, starting at 14 days. Each range runs up to yesterday.",
+      "The card leads with your average units a day in large type, how it compares with the period before (for example ▲ 5% vs the 14 days before) and your highest day.",
+      "Up to 90 days each day is a bar: meal insulin in your theme's colours with corrections stacked on top in red, as in Daily insulin dose. From 30 days the smoothed 7-day average runs over the bars. For 6 months and 1 year the 7-day average is a smooth line over a soft shaded area, with each day as a faint dot.",
+      "Tap a day to read it (with a guide line, and its bar stays lit). With a mouse, just move over the chart. Gaps in the log stay as gaps.",
+      "Night mode: the dose banner is now lit from its top-right corner with a bright, saturated version of your theme's colour, fading to a deep version of the other colour bottom-left, with a soft coloured glow under the card. White text stays at least 5.5:1. Day mode is unchanged.",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed."
+    ]
+  },
+  {
     version: "2.132.0",
     date: "2026-12-11",
     summary: "New Bolus over time chart in Insights, and a deeper, calmer dose banner at night in every theme.",
