@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { readableAccents, contrast, rgbToHex, hexToRgb } from "./contrast-colours.mjs";
+import { readableAccents, nightCompanion, adjust, over, contrast, rgbToHex, hexToRgb } from "./contrast-colours.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export function buildTokens(t) {
@@ -24,7 +24,12 @@ export function buildTokens(t) {
     const cardA2 = p["card-mix"] ? mixHex(a2, a1, p["card-mix"]) : a2;
     const r = readableAccents({ a1, a2: cardA2, pages: PAGES_DARK, mode: "dark", sheen: 0.06, cardRatio: 5.5 });
     if (contrast("#FFFFFF", r.fill) < 4.5) throw new Error(`white text unreadable on ${r.fill}`);
-    return { text: r.text, a2, fill: r.fill, onAcc: "#FFFFFF", card1: r.card1, card2: r.card2 };
+    // The dose card (the banner) at night (2.132.0, Francesco: "every colour should have its dark companion"): each of the
+    // theme's two day colours gets its own deep companion, same hue at one shared depth, so the card sits calmly on the
+    // black page in every theme and its gradient keeps both colours. White text must still reach 5.5:1 under the sheen.
+    const cardOk = c => contrast("#FFFFFF", c) >= 5.5 && contrast("#FFFFFF", over("#FFFFFF", 0.06, c)) >= 5.5;
+    const card1 = adjust(nightCompanion(a1), cardOk, -1), card2 = adjust(nightCompanion(cardA2), cardOk, -1);
+    return { text: r.text, a2, fill: r.fill, onAcc: "#FFFFFF", card1, card2 };
   };
   const accents = (p, mode) => { const r = readable(p, mode); return `--acc-1:${r.text}; --acc-2:${r.a2}; --acc-3:${r.text}; --acc-1-rgb: ${rgbCsv(r.text)}; --acc-fill:${r.fill}; --on-acc:${r.onAcc}; --card-1:${r.card1}; --card-2:${r.card2};`; };
   const px = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v + "px"]));

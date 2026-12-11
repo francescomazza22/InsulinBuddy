@@ -55,3 +55,14 @@ export function readableAccents({ a1, a2, pages, mode, sheen = 0.1, cardRatio = 
   const cardOk = c => contrast(WHITE, c) >= cardRatio && contrast(WHITE, over(WHITE, sheen, c)) >= cardRatio;
   return { text, fill, card1: adjust(a1, cardOk, -1), card2: adjust(a2, cardOk, -1) };
 }
+
+/**
+ * The night companion of a day colour (2.132.0): the same hue, set to a fixed deep lightness `L` (OKLCH) with its chroma
+ * scaled by `chroma`, so every theme's dose card sits calmly on the black page at the same depth. Never lighter than the
+ * day colour. White text on it is then checked (and the colour darkened further if needed) by the caller.
+ */
+export function nightCompanion(hex, { L = 0.44, chroma = 0.8 } = {}) {
+  const base = toOklch(hex);
+  const target = { L: Math.min(base.L, L), C: base.C * chroma, H: base.H };
+  return atLightness(target, target.L);
+}

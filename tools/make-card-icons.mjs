@@ -11,7 +11,7 @@ export const HTML_TITLES = {
   "Apple Health": "health", "Import / export library": "library", "Backup everything": "backup", "Automatic local backups": "localBackups",
   "Diagnostics": "diagnostics", "Your details": "details", "Daily extras": "extras", "Color theme": "theme", "Background": "background",
   "Layout": "layout", "Privacy": "privacy", "Daily carbs": "carbs", "Calories": "calories", "Protein, carbs, fat and salt": "nutrients",
-  "Daily insulin dose": "dose", "Daily basal insulin": "basal", "By meal": "byMeal", "Ratio by time of day": "ratioTime", "Ratio over time": "ratioTrend"
+  "Daily insulin dose": "dose", "Daily basal insulin": "basal", "By meal": "byMeal", "Ratio by time of day": "ratioTime", "Ratio over time": "ratioTrend", "Bolus over time": "bolusTrend"
 };
 // Toggle rows in General (their old single-colour icon is swapped for a badge)
 const TOGGLES = { "Match system appearance": "system", "Dark mode": "dark", "Show \"Recently logged\" row": "recent" };

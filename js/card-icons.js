@@ -62,7 +62,7 @@ export const CARD_ICONS = {
   dark: ["moon", "indigo"], recent: ["clock", "orange"], privacy: ["lock", "purple"], refresh: ["refresh", "green"],
   // Insights > Trends
   carbs: ["grain", "green"], calories: ["flame", "orange"], nutrients: ["pie", "teal"], dose: ["drop", "blue"],
-  basal: ["moon", "indigo"], byMeal: ["meal", "orange"], ratioTime: ["clock", "orange"], ratioTrend: ["trend", "purple"],
+  basal: ["moon", "indigo"], byMeal: ["meal", "orange"], ratioTime: ["clock", "orange"], ratioTrend: ["trend", "purple"], bolusTrend: ["trend", "blue"],
   // Insights > Glucose and the insight cards
   pattern: ["wave", "purple"], tir: ["target", "green"], dayLog: ["list", "blue"], afterMeals: ["wave", "purple"],
   after3h: ["clock", "orange"], foodsWatch: ["eye", "orange"], corrections: ["target", "blue"], stacking: ["drop", "blue"],

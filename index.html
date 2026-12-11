@@ -552,6 +552,15 @@
           <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--blue" data-ci="dose" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/></svg></span>Daily insulin dose</h2>
           <div id="trend-chart-dose"></div>
         </div>
+        <!-- 2.132.0: total bolus per day over months, with its own range (not the 7/14/30 days above) -->
+        <div class="panel-card" id="trend-card-bolus" hidden>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--blue" data-ci="bolusTrend" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span>Bolus over time</h2>
+          <div class="ideal-window" id="bolus-range" role="group" aria-label="How far back to show"></div>
+          <p class="trend-readout" id="bolus-readout"></p>
+          <div id="bolus-chart"></div>
+          <div class="trend-legend"><span><span class="trend-legend__dot bolus-trend__day-dot"></span>One day's bolus</span><span><span class="bolus-trend__line-key"></span>7-day average</span><span><span class="ratio-time__dash"></span>Average for the period</span></div>
+          <p class="trend-caption trend-caption--tight" id="bolus-caption">Meal and correction insulin added up for each day; basal isn't included. Days with nothing logged are left out (not counted as zero), and so is today until it's over.</p>
+        </div>
         <div class="panel-card" id="trend-card-basal" hidden>
           <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--indigo" data-ci="basal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg></span>Daily basal insulin</h2>
           <div id="trend-chart-basal"></div>

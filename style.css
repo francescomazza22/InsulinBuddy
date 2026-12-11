@@ -306,6 +306,7 @@ html[data-theme="dark"] .dose-card button.day-carbs { color: #fff; }
 .dose-card .guess-tick.is-on { background: none; }
 .dose-card .guess-tick__text { font-size: var(--fs-xs); font-weight: 500; color: rgba(255,255,255,0.72); transition: color 0.15s; }
 .dose-card .guess-tick.is-on .guess-tick__text { color: #fff; }
+html[data-theme="dark"] .dose-card .guess-tick__text { color: rgba(255,255,255,0.86); }   /* 2.132.0: AA on the deeper night card */
 .dose-card .guess-tick__sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* still read out by VoiceOver */
 .dose-card .guess-tick__box { width: 15px; height: 15px; border-radius: 50%; border: 1.25px solid rgba(255,255,255,0.6); }
 .dose-card .guess-tick__box svg { width: 11px; height: 11px; }
@@ -1414,6 +1415,16 @@ details.cal-how[open] > summary::after { content: " \2039"; }
 /* Ratio over time (2.60.0) */
 .ratio-time-chips { display: flex; flex-wrap: wrap; gap: var(--space-2xs); margin: var(--space-3xs) 0 var(--space-s); }
 .ratio-time-dash, .ratio-time__dash { display: inline-block; width: 16px; height: 0; border-top: 2px dashed var(--ink); margin-right: 5px; vertical-align: 3px; }
+/* Bolus over time (2.132.0): a day's bolus as a faint dot, the 7-day average as the line, the period's average dashed */
+.bolus-trend__dot { fill: var(--acc-1); opacity: 0.32; }
+html[data-theme="dark"] .bolus-trend__dot { opacity: 0.5; }
+.bolus-trend__line { fill: none; stroke: var(--acc-1); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.bolus-trend__avg { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.7; }
+.bolus-trend__sel { fill: var(--acc-1); stroke: var(--surface); stroke-width: 2; }
+.bolus-trend__hit { cursor: pointer; }
+.trend-legend__dot.bolus-trend__day-dot { background: var(--acc-1); opacity: 0.45; }
+.bolus-trend__line-key { display: inline-block; width: 16px; height: 0; border-top: 2.4px solid var(--acc-1); border-radius: var(--radius-pill); margin-right: 5px; vertical-align: 3px; }
+#bolus-range { margin-bottom: var(--space-s); }
 #ratio-time-legend { flex-wrap: wrap; gap: var(--space-2xs) var(--space-m); }
 .trend-legend { display: flex; justify-content: center; gap: var(--space-l); margin-top: var(--space-xs); font-size: var(--fs-xs); color: var(--ink-soft); }
 .trend-legend__dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }

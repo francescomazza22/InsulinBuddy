@@ -5,6 +5,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.132.0",
+    date: "2026-12-11",
+    summary: "New Bolus over time chart in Insights, and a deeper, calmer dose banner at night in every theme.",
+    changes: [
+      "Insights > Trends has a new Bolus over time card, just under Daily insulin dose: each day's total bolus (meal + correction insulin, no basal) as a dot, the 7-day average as a line and the period's average dashed. Pick 3 months, 6 months, 1 year or All; it remembers your choice and doesn't follow the 7/14/30 days above.",
+      "The top line tells you your average and how the last week compares with the start of the period. Tap the chart to read any day (with its meal and correction split); tap it again to go back.",
+      "Days with nothing logged are left out rather than counted as zero, and today is left out until it's over.",
+      "Night mode: each theme's two banner colours now have their own dark companion, the same hues at one shared deep shade, so the dose banner sits calmly on the black screen in every theme and white text reads even more clearly. Day mode is unchanged.",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed."
+    ]
+  },
+  {
     version: "2.131.2",
     date: "2026-12-11",
     summary: "Meals log on a computer: Use again, Edit and Delete are now small round icons beside the dose, which stays in view.",

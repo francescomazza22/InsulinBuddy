@@ -50,6 +50,7 @@ import { linkIngredients, staleIngredients, refreshIngredients, refreshEffect, r
 import { validateState, validateEntry, validateFood, validateRecipe, hasErrors, summarizeProblems } from "./js/core/schema.js";
 import { createCloudSync, supabaseCloudTarget } from "./js/core/cloud-sync.js";
 import { createHeartbeat } from "./js/heartbeat.js";
+import { bolusOverTime, BOLUS_RANGES } from "./js/bolus-trend.js";
 import { sensorGap, nextPollAt, needsFullRefresh } from "./js/glucose-poll.js";
 import { groupEvents, logHealth, isSyncStuck } from "./js/core/problems.js";
 import { createWebPlatform, assertPlatform } from "./js/core/platform.js";
@@ -8798,6 +8799,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       if (el("trend-card-ideal")) el("trend-card-ideal").hidden = true;
       renderGuessFilter([]); renderActivityFilter([]);   // 2.113.1: hide the chips, not leave the last period's counts showing
       renderRatioTime(days);   // a ratio changed in Settings in this period is still worth showing
+      renderBolusTrend();   // 2.132.0: months of bolus, whatever this short period holds
       return;
     }
     emptyBox.hidden = true;
@@ -8869,6 +8871,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     renderNutrientTrend(days, true);
     renderTrendMealBreakdown(inRange, tileSkip);
     renderRatioTime(days);
+    renderBolusTrend();
     idealDays = days;
     if (opts.keepInsights && lastInsights && lastInsights.days === days) idealReadings = { days, status: lastInsights.readings.length ? "ok" : "none", readings: lastInsights.readings };
     renderIdealRatioTrend(inRange);
@@ -8962,6 +8965,102 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     ratioTimePick = b.dataset.ratiotime;
     try { store.setItem(RATIO_TIME_KEY, ratioTimePick); } catch (err) { /* storage unavailable: just this time */ }
     renderRatioTime();
+  });
+
+  // "Bolus over time" (2.132.0, Francesco: "a graph showing the total bolus per day over time"): each logged day's meal +
+  // correction insulin as a dot, the 7-day average as a line and the period's average dashed, over 3 months to all of the
+  // log. Its own range, since the 7/14/30-day switch above is too short to show a trend. Data: js/bolus-trend.js.
+  const BOLUS_RANGE_KEY = "insulinBuddy.bolusRange";
+  let bolusRangePick = "90";
+  try { bolusRangePick = store.getItem(BOLUS_RANGE_KEY) || "90"; } catch (e) { /* storage unavailable: 3 months */ }
+  let bolusSeries = null, bolusSel = null;
+  function renderBolusTrend() {
+    const card = el("trend-card-bolus"), chart = el("bolus-chart");
+    if (!card || !chart) return;
+    if (!BOLUS_RANGES.some(r => r.id === bolusRangePick)) bolusRangePick = "90";
+    const range = BOLUS_RANGES.find(r => r.id === bolusRangePick);
+    const s = bolusOverTime(state.history, { days: range.days });
+    bolusSeries = s; bolusSel = null;
+    card.hidden = !bolusOverTime(state.history, { days: null }).hasData;
+    if (card.hidden) { chart.innerHTML = ""; return; }
+    el("bolus-range").innerHTML = BOLUS_RANGES.map(r =>
+      `<button type="button" class="glucose-range-btn${r.id === bolusRangePick ? " is-active" : ""}" data-bolusrange="${r.id}" aria-pressed="${r.id === bolusRangePick}">${r.label}</button>`).join("");
+    if (!s.hasData) {
+      chart.innerHTML = `<p class="panel-card__hint">Not enough days logged in this period yet.</p>`;
+      el("bolus-readout").textContent = "";
+      return;
+    }
+    const W = Math.max(chart.clientWidth || 320, 220), H = 190, padL = 30, padR = 8, padT = 12, padB = 24;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const from = s.startKey, to = Math.max(s.endKey, from + 86400000);
+    const hi = Math.max(1, ...s.days.map(d => d.dose));
+    const step = [1, 2, 5, 10, 20, 25, 50, 100].find(v => hi / v <= 5) || 100;
+    const top = Math.ceil(hi / step) * step;
+    const x = t => padL + ((t - from) / (to - from)) * plotW;
+    const y = v => padT + plotH - (v / top) * plotH;
+    let grid = "";
+    for (let v = 0; v <= top + 1e-9; v += step)
+      grid += `<line class="trend-chart__grid" x1="${padL}" x2="${W - padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"></line><text class="trend-chart__axis-label" x="${padL - 5}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end">${v}</text>`;
+    grid += `<text class="trend-chart__axis-label" x="${padL + 4}" y="${(padT + 9).toFixed(1)}">u</text>`;
+    const spanDays = (to - from) / 86400000;
+    const fmtTick = t => new Date(t).toLocaleDateString(undefined, spanDays > 300 ? { month: "short", year: "2-digit" } : { day: "numeric", month: "short" });
+    for (let i = 0; i < 4; i++) {
+      const t = from + (i / 3) * (to - from);
+      grid += `<text class="trend-chart__axis-label" x="${x(t).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === 3 ? "end" : "middle"}">${escapeHtml(fmtTick(t))}</text>`;
+    }
+    const r = s.days.length > 200 ? 1.6 : s.days.length > 90 ? 2 : 2.6;
+    const dots = s.days.map(d => `<circle class="bolus-trend__dot" cx="${x(d.key).toFixed(1)}" cy="${y(d.dose).toFixed(1)}" r="${r}"></circle>`).join("");
+    // The average line breaks where the log has a gap longer than its window, rather than drawing across it.
+    let path = "", prev = null;
+    for (const p of s.rolling) {
+      path += `${prev == null || p.key - prev > 7.5 * 86400000 ? "M" : "L"}${x(p.key).toFixed(1)},${y(p.avg).toFixed(1)}`;
+      prev = p.key;
+    }
+    const avgY = y(s.avg).toFixed(1);
+    chart.innerHTML = `<svg class="trend-chart bolus-trend" viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;" role="img" aria-label="${escapeAttr(bolusSummaryText(s))}">${grid}` +
+      `<line class="bolus-trend__avg" x1="${padL}" x2="${W - padR}" y1="${avgY}" y2="${avgY}"></line>${dots}` +
+      (path ? `<path class="bolus-trend__line" d="${path}"></path>` : "") +
+      `<circle class="bolus-trend__sel" r="4.5" cx="0" cy="0" visibility="hidden"></circle><rect class="bolus-trend__hit" x="${padL}" y="0" width="${plotW}" height="${H}" fill="transparent"></rect></svg>`;
+    chart.dataset.geo = JSON.stringify({ padL, plotW, from, to, top, padT, plotH });
+    el("bolus-readout").textContent = bolusSummaryText(s);
+  }
+  function bolusSummaryText(s) {
+    const parts = [`Avg ${round1(s.avg)} u / day over ${s.days.length} logged day${s.days.length === 1 ? "" : "s"}`];
+    if (s.first && s.last && s.last.key - s.first.key >= 14 * 86400000) {
+      const d = s.last.avg - s.first.avg, pct = s.first.avg > 0 ? Math.round((d / s.first.avg) * 100) : 0;
+      parts.push(Math.abs(pct) < 5 ? `the last week (${round1(s.last.avg)} u) is about the same as at the start`
+        : `the last week averages ${round1(s.last.avg)} u, ${Math.abs(pct)}% ${d > 0 ? "more" : "less"} than at the start (${round1(s.first.avg)} u)`);
+    }
+    return parts.join("; ") + ". Tap the chart for a day.";
+  }
+  bind("bolus-range", "click", e => {
+    const b = e.target.closest("[data-bolusrange]");
+    if (!b) return;
+    bolusRangePick = b.dataset.bolusrange;
+    try { store.setItem(BOLUS_RANGE_KEY, bolusRangePick); } catch (err) { /* storage unavailable: just this time */ }
+    renderBolusTrend();
+  });
+  bind("bolus-chart", "click", e => {
+    const s = bolusSeries, chart = el("bolus-chart"), svg = chart && chart.querySelector("svg");
+    if (!s || !s.hasData || !svg || !chart.dataset.geo) return;
+    const g = JSON.parse(chart.dataset.geo), box = svg.getBoundingClientRect();
+    const vx = ((e.clientX - box.left) / box.width) * svg.viewBox.baseVal.width;
+    const t = g.from + ((vx - g.padL) / g.plotW) * (g.to - g.from);
+    const near = s.days.reduce((a, d) => (Math.abs(d.key - t) < Math.abs(a.key - t) ? d : a));
+    const sel = svg.querySelector(".bolus-trend__sel");
+    if (bolusSel === near.key) {   // tap the same day again to go back to the summary
+      bolusSel = null; sel.setAttribute("visibility", "hidden");
+      el("bolus-readout").textContent = bolusSummaryText(s);
+      return;
+    }
+    bolusSel = near.key;
+    sel.setAttribute("visibility", "visible");
+    sel.setAttribute("cx", (g.padL + ((near.key - g.from) / (g.to - g.from)) * g.plotW).toFixed(1));
+    sel.setAttribute("cy", (g.padT + g.plotH - (near.dose / g.top) * g.plotH).toFixed(1));
+    const roll = s.rolling.find(p => p.key === near.key);
+    const day = new Date(near.key).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    el("bolus-readout").textContent = `${day}: ${round1(near.dose)} u` + (near.corr > 0 ? ` (meal ${round1(near.meal)} + correction ${round1(near.corr)})` : "") +
+      (roll ? `; 7-day average ${round1(roll.avg)} u` : "") + ".";
   });
 
   // "Ideal ratio by time of day": the ratio that would have matched each meal if the carbs eaten to treat a low shortly
