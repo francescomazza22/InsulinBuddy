@@ -5,6 +5,14 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.133.1",
+    date: "2026-12-12",
+    summary: "Date and time boxes now have their text centred top to bottom, like every other box.",
+    changes: [
+      "On iPhone, date and time boxes put their text near the top of the box. They're now centred everywhere: pen and sensor start dates, supply expiry dates, basal and activity times, and ratio hours. Before, only Edit meal's Logged time was fixed.",
+    ],
+  },
+  {
     version: "2.133.0",
     date: "2026-12-11",
     summary: "Bolus over time redrawn with FreeStyle-style ranges, and a night dose banner with real depth.",

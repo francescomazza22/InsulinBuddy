@@ -4131,3 +4131,20 @@ html[data-theme="dark"] .aiog-note--warn { color: #F87171; }
 #ideal-rule-card .ideal-rule__toggle { margin-top: 12px; }
 #ideal-rule-card .ideal-rule__toggle .toggle-row__title { font-weight: 500; }
 #ideal-rule-card #ideal-rule-reset, .idr__how .idr__rules-btn { margin-top: 10px; }
+
+/* 2.133.1: date and time boxes centred everywhere. iPhone Safari draws a date/time box's text at the top of its inner
+   area (text and number boxes are centred for free), so with padding and a taller min-height the date sat high in the
+   box (pen and sensor start, supply expiry, basal and activity time, ratio hours). One rule for all of them: a fixed
+   height, no top/bottom padding, and a line height on Safari's value equal to the inner height, which centres it.
+   The 2.122.1 Edit meal fix did this for one box only. --dt-h is the box height; compact rows set their own. */
+:is(.app, .sheet-backdrop) input:is([type="date"], [type="time"], [type="datetime-local"]) {
+  height: var(--dt-h, var(--field-h)); min-height: 0; padding-top: 0; padding-bottom: 0;
+}
+:is(.app, .sheet-backdrop) input:is([type="date"], [type="time"], [type="datetime-local"])::-webkit-date-and-time-value {
+  line-height: calc(var(--dt-h, var(--field-h)) - 3px); margin: 0;
+}
+.activity-sheet, input.supply-date { --dt-h: 48px; }
+.ratio-row__edit { --dt-h: 40px; }
+.sheet input.em-row__value[type="datetime-local"] { --dt-h: 40px; }
+html[data-input="mouse"] .activity-sheet { --dt-h: 36px; }
+html[data-input="mouse"] .ratio-row__edit { --dt-h: 32px; }

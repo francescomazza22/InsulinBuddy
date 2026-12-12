@@ -2458,7 +2458,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         </div>
         <div class="field" id="basal-time-field" hidden>
           <label for="basal-time">Taken at</label>
-          <input type="datetime-local" id="basal-time" value="${toDatetimeLocalValue(startTs)}" style="${fieldStyle}">
+          <input type="datetime-local" id="basal-time" value="${toDatetimeLocalValue(startTs)}" style="${fieldStyle} padding-top:0; padding-bottom:0;">
         </div>
         <p class="basal-note">${activityRule.enabled && activityRule.reducePct != null
           ? `Logged only, not counted in active insulin. Starts from your usual dose; less only after activity, from your own rule in Settings &gt; Dosing (${activityRule.reducePct}% less).`
