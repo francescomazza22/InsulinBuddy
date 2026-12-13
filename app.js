@@ -905,7 +905,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       // A quantity food shows what one unit holds (it used to put the per-100 g figure next to "/slice").
       const per = perUnitFigures(item);
       const unitSuffix = item.unitBased ? `per ${escapeHtml(item.unitLabel)}` : "per 100g";
-      const meta = `<span class="c-carbs">${per.carbs ?? "?"}g carbs</span>${per.kcal ? `<span class="food-pick-item__dot" aria-hidden="true">·</span><span class="c-kcal">${per.kcal} kcal</span>` : ""} <span class="food-pick-item__per">${unitSuffix}</span>`;
+      const meta = `<span class="c-carbs">${per.carbs ?? "?"}g carbs</span>${per.kcal ? `<span class="food-pick-item__dot" aria-hidden="true">·</span><span class="c-kcal">${Math.round(per.kcal)} kcal</span>` : ""} <span class="food-pick-item__per">${unitSuffix}</span>`;
       // 2.106.0: an icon for the food itself (or its category) instead of its first letter.
       const tile = foodTileHtml(item.name, item.category, isRecipe, "", item.icon);
       row.innerHTML = `
@@ -7226,7 +7226,17 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         </div>`;
   }
   // autoNow() → the automatic icon name for what the sheet holds right now (name and category as typed).
+  // 2.136.0: a long name at the top of Edit food / Edit recipe ("Classic chicken pad thai") was cut off. The text now
+  // shrinks to fit, step by step, down to 17 px; past that it scrolls inside the box as before.
+  function fitHeroName(input) {
+    if (!input || !input.isConnected) return;
+    input.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(input).fontSize) || 0;
+    while (size > 17 && input.scrollWidth > input.clientWidth + 1) { size -= 1; input.style.fontSize = size + "px"; }
+  }
   function wireIconPicker(root, prefix, autoNow) {
+    const heroName = root.querySelector(`#${prefix}-name.fd-hero__name`);
+    if (heroName) { heroName.addEventListener("input", () => fitHeroName(heroName)); requestAnimationFrame(() => fitHeroName(heroName)); }
     const input = root.querySelector(`#${prefix}-icon`), btn = root.querySelector(`#${prefix}-icon-btn`), grid = root.querySelector(`#${prefix}-icon-grid`);
     const autoOpt = grid.querySelector(".icon-grid__opt--auto");
     function refresh() {

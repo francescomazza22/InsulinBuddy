@@ -5,6 +5,20 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.136.0",
+    date: "2026-12-13",
+    summary: "A full check of every screen and form: long names fit, rows stay in their cards, small links are easier to tap.",
+    changes: [
+      "Every screen and sheet (34 in all) was checked by machine at iPhone, iPad portrait and landscape, laptop, desktop and wide-screen sizes, in day and night mode: text centred in its box, nothing cut off, nothing sticking out, no text on top of other text, every text box at least 16 px on touch (so iPhone never zooms in), and every button big enough to tap. Then the screenshots were looked over by eye.",
+      "Edit recipe: a long ingredient name pushed the ingredient rows out past the right edge of their card, and the sheet could slide sideways. The rows now stay inside, and long ingredient names wrap onto two lines.",
+      "Edit recipe / Edit food: a long name at the top (\u201cClassic chicken pad thai\u201d) was cut off. Its text now shrinks to fit.",
+      "Food list on the Calculator and Add from your library: long names wrap onto a second line instead of ending in \u201c\u2026\u201d. \u201cper 100g\u201d no longer splits over two lines, and a recipe's kcal is a whole number (208 kcal, not 208.1).",
+      "Swap foods on a phone: the food's name had about 70 px (\u201cPane c\u2026\u201d). The name now has its own line, with the amount, carbs and Adjust underneath.",
+      "Bigger tap areas, same look: the More links, Manage your library, the day's carbs bar under the dose, the range chips in Insights (7d, 14d, Morning\u2026) and the X in Swap foods.",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed.",
+    ],
+  },
+  {
     version: "2.135.0",
     date: "2026-12-13",
     summary: "Drinks in pints, cans and glasses; deleted ready-made recipes can come back; the name box no longer balloons.",
