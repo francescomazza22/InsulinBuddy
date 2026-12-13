@@ -5,6 +5,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.135.0",
+    date: "2026-12-13",
+    summary: "Drinks in pints, cans and glasses; deleted ready-made recipes can come back; the name box no longer balloons.",
+    changes: [
+      "Drinks now offer the sizes they come in, under the Grams box. Beer and cider: Half pint, Pint, Can 330 ml, Can 440 ml, Bottle 330 ml. Wine: glasses of 125, 175 and 250 ml and a 750 ml bottle. Soft drinks and juice: Glass 250 ml, Can 330 ml, Bottle 500 ml. Tap one, or type it: 2 pints, half pint, 2 cans 440 ml. The log shows the size (for example 2 \u00d7 Pint). 1 ml counts as 1 g, which matches the carbs per 100 ml on drink labels.",
+      "Beer brands are recognised even when they're saved under Beverages (Peroni, Moretti, Guinness, Heineken and others). Coffee and tea stay in grams. A drink you already log by quantity keeps its own unit.",
+      "Settings > Library > Recipes: if you delete a ready-made recipe (the Franco Manca Margherita, pad thai, pub cheeseburger or Where Pancakes Are), a \u201cBring back\u201d button now appears at the end of the list. Before, a deleted one was gone for good. The button can be undone.",
+      "Fixed: typing in the name at the top of Edit recipe or Edit food made the box grow to about 230 points tall. The clear (\u00d7) button set the box's width in a way that turned into its height there. Every text box on every screen and sheet was then checked at phone, tablet and desktop widths, and one more fix came out of it: in the recipe editor the \u00d7 in the ingredient grams box was drawn as a blue button outside the box.",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed. A drink size is turned into grams before anything else sees it.",
+    ],
+  },
+  {
     version: "2.134.0",
     date: "2026-12-13",
     summary: "New ready-made recipe: a Franco Manca sourdough Margherita.",

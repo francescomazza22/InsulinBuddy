@@ -479,6 +479,8 @@ input.meal-item__grams-input:focus { outline: none; }
 .lib-item__usage { position: absolute; right: 9px; bottom: 6px; display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-2xs); font-weight: 500; color: var(--ink-soft); font-variant-numeric: tabular-nums; pointer-events: none; }
 .lib-item__usage svg { width: 11px; height: 11px; }
 .lib-item__note { font-size: var(--fs-xs); font-style: italic; color: var(--ink-soft); margin: 3px 0 0; }
+.lib-restore { padding: var(--space-m) 0 var(--space-s); text-align: center; }
+.lib-restore__note { font-size: var(--fs-xs); color: var(--ink-soft); margin: 6px 0 0; }
 .lib-item__actions { display: flex; gap: 1px; flex-shrink: 0; }
 .lib-item__actions button { background: none; border: none; color: var(--ink-soft); cursor: pointer; padding: var(--space-3xs); border-radius: var(--radius-xs); }
 .lib-item__actions button:hover { background: var(--paper); }
@@ -823,11 +825,12 @@ input[type="number"]::-webkit-inner-spin-button {
 .ingredient-dropdown__item span { color: var(--ink-soft); font-size: var(--fs-s); flex-shrink: 0; }
 .ingredient-add-row { display: flex; gap: var(--space-xs); }
 .ingredient-add-row input { width: 84px; flex-shrink: 0; padding: var(--space-m) var(--space-s); font-size: var(--fs-input); background: var(--surface); text-align: center; }
-.ingredient-add-row button {
+/* 2.135.0: :not(.field-clear), so the clear X inside the grams box isn't drawn as a second blue Add button outside it. */
+.ingredient-add-row button:not(.field-clear) {
   width: 44px; flex-shrink: 0; border: none; border-radius: var(--radius-s); background: var(--acc-fill);
   color: var(--on-acc); cursor: pointer; display: flex; align-items: center; justify-content: center;
 }
-.ingredient-add-row button svg { width: 18px; height: 18px; }
+.ingredient-add-row button:not(.field-clear) svg { width: 18px; height: 18px; }
 .ingredient-list { display: flex; flex-direction: column; gap: var(--space-2xs); margin-top: var(--space-s); }
 .ingredient-row {
   display: flex; align-items: center; gap: var(--space-s); background: var(--surface); border: 1px solid var(--line);

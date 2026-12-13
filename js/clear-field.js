@@ -80,7 +80,15 @@ export function installClearButtons(doc = document) {
     const w = input.getBoundingClientRect().width, st = input.style;
     locked.set(input, { width: st.width, minWidth: st.minWidth, maxWidth: st.maxWidth, flex: st.flex });
     st.width = st.minWidth = st.maxWidth = `${w}px`;
-    st.flex = `0 0 ${w}px`;
+    // 2.135.0: a flex size only means width in a row. In a column (the name at the top of Edit food / Edit recipe) it
+    // is the HEIGHT, and the name box grew to its own width, about 230 px tall, as soon as the X appeared.
+    if (isRowFlexItem(input)) st.flex = `0 0 ${w}px`;
+  }
+  function isRowFlexItem(input) {
+    const p = input.parentElement;
+    if (!p) return false;
+    const cs = doc.defaultView.getComputedStyle(p);
+    return /flex/.test(cs.display) && !/column/.test(cs.flexDirection);
   }
   function unlockWidth(input) {
     const was = locked.get(input);
@@ -106,10 +114,10 @@ export function installClearButtons(doc = document) {
     if (btn.previousSibling !== input) input.after(btn);
     input.classList.add("has-clear");
     input.classList.toggle("has-clear--compact", compact);
-    // Safety net: the X must never move or resize the box it sits in. If it did (a layout this code doesn't know about),
+    // Safety net: the X must never move or resize the box it sits in (2.135.0: its height too). If it did (a layout this code doesn't know about),
     // take it away again and leave that box without one.
     const now = input.getBoundingClientRect();
-    if (Math.abs(now.left - was.left) > 1 || Math.abs(now.width - was.width) > 1) { hide(); broken.add(input); return; }
+    if (Math.abs(now.left - was.left) > 1 || Math.abs(now.width - was.width) > 1 || Math.abs(now.height - was.height) > 1) { hide(); broken.add(input); return; }
     btn.classList.toggle("field-clear--compact", compact);
     btn.style.top = `${input.offsetTop + (input.offsetHeight - size) / 2}px`;
     btn.style.left = `${input.offsetLeft + input.offsetWidth - size - (compact ? 5 : 8)}px`;

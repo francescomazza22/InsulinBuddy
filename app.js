@@ -39,6 +39,7 @@ import { ACTIVITY_TYPES, INTENSITIES, DURATION_CHIPS, ACTIVITY_MAX_MINUTES, ACTI
 import { createDialogs } from "./js/dialogs.js";
 import { installClearButtons } from "./js/clear-field.js";
 import { swipeAxis, swipePos, swipeSettle, swipeVelocity, daySwipeResult, daySwipeOffset, flickVelocity } from "./js/swipe.js";
+import { drinkKind, drinkServings, parseDrinkServing } from "./js/drink-servings.js";
 import { parsePortion, parseQuantity, QUANTITY_CHIPS, QUANTITY_WHOLE, FRACTION_CHIPS, WHOLE_CHIP, fractionLabel, slicesLabel } from "./js/portion.js";
 import { PALETTES, DEFAULT_PALETTE, paletteId, RATIO_COLOURS, refreshRatioColours } from "./js/palettes.js";
 import { toMinutes, inRange, ratioAt, ratioMatch, bracketDays, daysLabel, DAY_NAMES, autoMealType, formatDuration, clampNum, normalizeTime } from "./js/core/time.js";
@@ -981,7 +982,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     el("cc-search-clear").hidden = false;
     renderFoodPickList();
     gramsInput.disabled = false;
-    gramsInput.placeholder = item.unitBased ? "Qty or 1/2" : item.refType === "recipe" ? "g or 1/8" : "Grams";
+    gramsInput.placeholder = item.unitBased ? "Qty or 1/2" : item.refType === "recipe" ? "g or 1/8" : drinkKind(item) ? "g or pint" : "Grams";
     batchWeightG = null;
     renderPickExtra();
     renderPortion();
@@ -1159,7 +1160,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       portion = q.label;
     } else {
       // Grams, or for a recipe a portion of the dish ("1/8", "2 slices"), always turned into grams here.
-      const p = parsePortion(gramsInput.value, portionContext(item));
+      const p = portionOrServing(gramsInput.value, item);
       if (!p.ok) { portionMessage(p.empty ? "" : p.error); gramsInput.focus(); return; }
       grams = p.grams;
       portion = p.label;
@@ -4845,12 +4846,36 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     note.classList.toggle("is-error", !!text && isError);
     box.hidden = !text && !box.querySelector(".portion__chip");
   }
+  // 2.135.0: grams or a recipe portion, or for a drink a serving ("Pint", "2 cans"), always as grams plus a label.
+  function portionOrServing(text, item) {
+    const p = parsePortion(text, portionContext(item));
+    if (p.ok || p.empty || !drinkKind(item)) return p;
+    const d = parseDrinkServing(text, item);
+    return d.ok ? { ok: true, grams: d.grams, kind: "serving", label: d.label, share: null }
+      : { ok: false, error: "Enter grams (1 ml counts as 1 g) or a serving such as Pint or 2 cans." };
+  }
+  // 2.135.0: a drink offers the sizes it comes in (pints and cans for beer, glasses for wine…), then last time's amount.
+  function renderDrinkChips(item, typed) {
+    const box = el("cc-portion"), chips = el("cc-portion-chips");
+    const last = lastTimesFor(state.history, cachedReadings(), { refId: item.refId, name: item.name }, 3).find(l => l.quantity == null && l.grams > 0);
+    const lastG = last ? Math.round(last.grams * 10) / 10 : null;
+    const options = drinkServings(item).map(sv => ({ text: sv.label, title: `${sv.label}: ${sv.grams} g` }));
+    if (lastG > 0 && !(last.portion && options.some(o => o.text === last.portion))) options.push({ text: last.portion || String(lastG), shown: `Last time: ${last.portion || lastG + " g"}`, title: "The amount you had last time" });
+    chips.innerHTML = options.map(o => `<button type="button" class="portion__chip${o.text === typed ? " is-active" : ""}" data-portion="${escapeAttr(o.text)}" title="${escapeAttr(o.title)}" aria-pressed="${o.text === typed}">${escapeHtml(o.shown || o.text)}</button>`).join("");
+    box.hidden = false;
+    const p = portionOrServing(typed, item);
+    if (p.empty) { portionMessage("Grams (1 ml = 1 g), or tap a size. You can also type 2 pints or 2 cans.", false); return; }
+    if (!p.ok) { portionMessage(p.error); return; }
+    const carbs = round1(item.carbsPer100g * p.grams / 100);
+    portionMessage(p.kind === "serving" ? `${p.label} = ${p.grams} g, ${carbs} g carbs` : `${p.grams} g, ${carbs} g carbs`, false);
+  }
   // Under the Grams box: for a recipe, one-tap portions and what the typed amount works out to.
   function renderPortion() {
     const box = el("cc-portion"), chips = el("cc-portion-chips");
     const item = selectedPickId ? pickableItems().find(i => i.id === selectedPickId) : null;
     const typed = gramsInput.value.trim();
     if (item && item.unitBased) { renderQuantityChips(item, typed); return; }
+    if (item && drinkKind(item)) { renderDrinkChips(item, typed); return; }
     if (item && item.refType !== "recipe") { renderLastAmountChip(item, typed); return; }
     if (!item) { chips.innerHTML = ""; portionMessage(""); box.hidden = true; return; }
     const ctx = portionContext(item);
@@ -7523,9 +7548,36 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       `;
       libRecipesList.appendChild(row);
     });
+    // 2.135.0: a ready-made recipe that was deleted can be brought back (before, it was gone for good).
+    const missing = missingSeedRecipes();
+    if (missing.length && !q && !libFavOnly.checked && !libCatFilter.value) {
+      const more = document.createElement("div");
+      more.className = "lib-restore";
+      more.innerHTML = `<button type="button" class="btn btn--ghost-full lib-restore__btn" data-restore-seeds>Bring back ${missing.length} ready-made recipe${missing.length === 1 ? "" : "s"}</button>
+        <p class="lib-restore__note">${escapeHtml(missing.map(r => r.name).join(", "))}</p>`;
+      libRecipesList.appendChild(more);
+      libEmpty.hidden = true;
+    }
+  }
+  function missingSeedRecipes() {
+    return SEED_RECIPES.filter(sr => !state.recipes.some(r => r.id === "recipe-seed-" + sr.key || r.name.toLowerCase() === sr.name.toLowerCase()));
   }
 
   libRecipesList.addEventListener("click", e => {
+    if (e.target.closest("[data-restore-seeds]")) {
+      const keys = missingSeedRecipes().map(sr => sr.key);
+      state.settings.seededRecipes = (state.settings.seededRecipes || []).filter(k => !keys.includes(k));
+      const before = new Set(state.recipes.map(r => r.id));
+      const n = seedMealRecipes();
+      linkRecipeFoods();
+      renderRecipesLibrary();
+      const added = state.recipes.filter(r => !before.has(r.id)).map(r => r.id);
+      if (n) showUndoToast(`Brought back ${n} ready-made recipe${n === 1 ? "" : "s"}`, () => {
+        state.recipes = state.recipes.filter(r => !added.includes(r.id));
+        saveState(); renderRecipesLibrary();
+      });
+      return;
+    }
     const starBtn = e.target.closest(".lib-item__star");
     if (starBtn) {
       const r = state.recipes.find(x => x.id === starBtn.dataset.id);
