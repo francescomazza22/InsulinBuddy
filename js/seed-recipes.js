@@ -17,5 +17,10 @@ export const SEED_RECIPES = [
     key: "where-pancakes-are-sweet", name: "Where Pancakes Are (Battersea): sweet pancakes", category: "other",
     notes: "Estimate for the sweet pancakes served there (pancakes with cinnamon-poached pineapple, pomegranate, flaked coconut, lime syrup and cream). The restaurant does not publish its portion sizes, so the amounts are a guess for a typical stack of three: adjust them to what you were served.",
     items: [["Pancakes (plain, American style)", 180, 27, 227], ["Poached pineapple", 80, 13, 50], ["Pomegranate seeds", 20, 19, 83], ["Flaked coconut", 5, 7, 660], ["Lime syrup", 25, 70, 280], ["Whipped cream", 30, 2.5, 340]]
+  },
+  {
+    key: "franco-manca-margherita", name: "Franco Manca: No.2 Margherita", category: "grains",
+    notes: "Estimate for a Franco Manca sourdough Margherita (tomato, mozzarella, basil), about 12 inches. Franco Manca lists its Marinara (just tomato, garlic, basil and oregano) at about 600 kcal, so the baked base was sized to that: about 180 g giving roughly 105 g carbs. Almost all the carbs are in the base; the whole pizza comes to about 109 g carbs and 790 kcal. Bases vary from branch to branch: weigh yours if you can and adjust.",
+    items: [["Neapolitan sourdough pizza base, baked", 180, 58, 290], ["Passata di pomodoro", 80, 4.5, 25], ["Mozzarella", 80, 1.5, 250], ["Olive oil", 5, 0, 900], ["Basil", 2, 2.7, 23]]
   }
 ];

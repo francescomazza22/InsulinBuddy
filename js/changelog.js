@@ -5,6 +5,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.134.0",
+    date: "2026-12-13",
+    summary: "New ready-made recipe: a Franco Manca sourdough Margherita.",
+    changes: [
+      "Recipes now include \u201cFranco Manca: No.2 Margherita\u201d: about 109 g carbs and 790 kcal for the whole pizza (347 g), so about 31 g carbs per 100 g. Log the whole pizza or a portion such as 1/2.",
+      "It's an estimate: Franco Manca doesn't publish carbs. The base was sized from the calories it lists for the Marinara (about 600 kcal), and almost all the carbs are in the base. Edit the amounts if yours looks bigger or smaller.",
+      "It's added once; if you delete it, it won't come back. Nothing about doses, the maths, Nightscout or Apple Health changed.",
+    ],
+  },
+  {
     version: "2.133.1",
     date: "2026-12-12",
     summary: "Date and time boxes now have their text centred top to bottom, like every other box.",
