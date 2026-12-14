@@ -60,7 +60,7 @@ import { healthTarget } from "./js/core/health-target.js";
 import { Outbox } from "./js/core/outbox.js";
 import { createStorage, localStorageBackend, runMigrations, STORAGE_MIGRATIONS } from "./js/core/storage.js";
 import { workoutsToActivities, awaitingIntensity, mayBeDoubleCounted, intensityUpdates, INBOX_KEEP_MS } from "./js/health-import.js";
-import { dayBounds, shiftDay, dayTimeline, readingNear, stackRows } from "./js/day-timeline.js";
+import { dayBounds, shiftDay, dayTimeline, readingNear, stackRows, eventsBetween, glucoseAfter } from "./js/day-timeline.js";
 import { sessionLevel, primaryTotp, verifyCode, startTotpSetup, cancelTotpSetup, removeTotp, signOutOtherDevices, groupSecret, cleanTotpCode, validTotpCode } from "./js/mfa.js";
 import { isCarbGuess, keepGuessFlag, guessSkip, anySkip, guessSummary, GUESS_FILTERS, DEFAULT_GUESS_FILTER } from "./js/carb-guess.js";
 import { sportAfterIndex, sportOverride, gapText as sportGapText } from "./js/sport-after.js";
@@ -2142,16 +2142,25 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
 
   // overlay (2.129.0): { pts: [{t, v}] in mg/dL, markers: [{t, label}] } -- the "Expected" line drawn on the same scale, kept to the window
-  function renderGlucoseGraphSVG(entries, { color = "#3B82F6", overlay = null } = {}) {
+  // events (2.137.0): logged meals, corrections, lows, basal and activity ({ kind, t, ... } from eventsBetween) drawn as icons
+  // in a lane above the line, each one tappable (class "aiog-mark", data-aiogev = its index). The chart keeps its size: the
+  // lane comes out of the plot's height, so the sheet never changes size.
+  function renderGlucoseGraphSVG(entries, { color = "#3B82F6", overlay = null, events = null } = {}) {
     const points = entries
       .filter(e => typeof e.sgv === "number")
       .map(e => ({ t: e.date, sgv: e.sgv }))
       .sort((a, b) => a.t - b.t);
     if (points.length === 0) return null;
 
-    const W = 320, H = 165, padL = 30, padR = 10, padT = 10, padB = 22;
-    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const W = 320, H = 165, padL = 30, padR = 10, padB = 22;
+    const plotW = W - padL - padR;
     const startTime = points[0].t, endTime = points[points.length - 1].t;
+    const MARK_R = 7.5, LANE = 18;
+    const evs = (events || []).map((ev, i) => ({ ev, i })).filter(({ ev }) => ev.t <= endTime && (ev.t1 || ev.t) >= startTime);
+    const xForRaw = t => padL + ((Math.min(Math.max(t, startTime), endTime) - startTime) / Math.max(1, endTime - startTime)) * plotW;
+    const markRows = evs.length ? stackRows(evs.map(m => ({ x: xForRaw(m.ev.t) })), MARK_R * 2 + 2, 2) : [];
+    const lanes = evs.length ? Math.max(...markRows) + 1 : 0;
+    const padT = 10 + lanes * LANE, plotH = H - padT - padB;
     const span = Math.max(1, endTime - startTime);
     const over = overlay ? (overlay.pts || []).filter(p => Number.isFinite(p.v) && p.t >= startTime && p.t <= endTime) : [];
     const { min: axisMin, max: axisMax } = glucoseAxisRange(points.map(p => p.sgv).concat(over.map(p => p.v)));
@@ -2200,12 +2209,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <text x="${padL - 4}" y="${(parseFloat(lowY) + 3).toFixed(1)}" font-size="8" fill="#EF4444" text-anchor="end">${fmtVal(70)}</text>
         <text x="${padL - 4}" y="${(parseFloat(highY) + 3).toFixed(1)}" font-size="8" fill="#F59E0B" text-anchor="end">${fmtVal(180)}</text>
         <text x="${padL + 4}" y="${(padT + 9).toFixed(1)}" font-size="8" fill="var(--ink-soft)">${unitLabel()}</text>
+        ${evs.filter(({ ev }) => ev.kind === "activity").map(({ ev }) => { const x = xForRaw(ev.t); return `<rect class="aiog-act-band" x="${x.toFixed(1)}" y="${padT}" width="${Math.max(2, xForRaw(ev.t1) - x).toFixed(1)}" height="${plotH}" fill="${ACTIVITY_COLOR}" opacity="0.12"/>`; }).join("")}
         ${over.length > 1 ? `<path class="glu-expected" d="${over.map((p, i) => `${i ? "L" : "M"}${xFor(p.t).toFixed(1)},${yFor(p.v).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--ink-soft)" stroke-width="1.8" stroke-dasharray="5,4" stroke-linejoin="round" stroke-linecap="round"/>` : ""}
         ${glucoseLineSvg(gluPaths, color)}
         ${overlay ? (overlay.markers || []).filter(m => m.t >= startTime && m.t <= endTime).map(m => `<path class="glu-basal-mark" d="M${xFor(m.t).toFixed(1)},${padT + plotH - 1} l-4,-8 h8 z" fill="#3B82F6"><title>${escapeHtml(m.label)}</title></path>`).join("") : ""}
         <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--line)" stroke-width="1"/>
         ${xTicks}
         ${xLabels}
+        ${evs.map(({ ev, i }, k) => {
+          const look = dayEventLook(ev), x = xForRaw(ev.t), cy = 10 + markRows[k] * LANE + MARK_R - 1;
+          const text = `${clockTime(ev.t)} ${look.title}: ${dayEventDetail(ev)}`;
+          return `<line x1="${x.toFixed(1)}" y1="${(cy + MARK_R).toFixed(1)}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="${look.color}" stroke-width="1" stroke-dasharray="2,3" opacity="0.5"/><g class="aiog-mark" data-aiogev="${i}" tabindex="0" role="button" aria-label="${escapeAttr(text)}. Show details"><circle cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="${MARK_R + 7}" fill="transparent"/><circle class="aiog-mark__dot" cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="${MARK_R}" fill="${look.color}" stroke="var(--surface)" stroke-width="1.5"/>${chartIcon(look.icon, x, cy, MARK_R)}<title>${escapeHtml(text)}</title></g>`;
+        }).join("")}
       </svg>
     `;
   }
@@ -2236,6 +2251,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   ];
 
   function openActiveDetailSheet(initialTab) {
+    aiogPicked = null;   // a fresh sheet opens with no details card
     const backdrop = document.createElement("div");
     backdrop.className = "sheet-backdrop";
     const tabs = nightscoutConfigured() ? AIOG_TABS : AIOG_TABS.filter(t => t.key !== "glucose");
@@ -3326,6 +3342,90 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
   // -- Glucose: readings for the chosen window, with "Expected" (what the logged insulin alone would do) as a line to switch on --
   let aiogShowExpected = false;   // for as long as the app stays open
+  // 2.137.0 (Francesco: "see the carbs added and the insulin, ideally with an icon you can click to get more data"): every
+  // meal, correction, treated low, basal and activity in the window is an icon above the line. Tapping one opens a card under
+  // the chart (in place of its key and sentence) with what was logged and what glucose did next; the sheet keeps its size.
+  let aiogEvents = [], aiogReadings = [], aiogPicked = null;   // aiogPicked: the open card's entry (id, else time) across redraws
+  const aiogEvKey = ev => (ev.entry && ev.entry.id) || `t${ev.t}`;
+  function aiogEventKeys(events) {
+    const seen = new Map();
+    for (const ev of events) {
+      const look = dayEventLook(ev);
+      const name = ev.kind === "meal" ? "Meal" : ev.kind === "activity" ? "Activity" : ev.kind === "basal" ? "Basal" : look.title;
+      if (!seen.has(name)) seen.set(name, look.color);
+    }
+    return [...seen].map(([name, c]) => `<span class="aiog-key"><span class="aiog-key__dot" style="background:${c}"></span>${escapeHtml(name)}</span>`).join("");
+  }
+  function aiogEventCardHtml(ev) {
+    const look = dayEventLook(ev), e = ev.entry || {}, u = mgUnitText();
+    const row = (label, value) => `<div class="aiog-ev__row"><span class="aiog-ev__label">${label}</span><span class="aiog-ev__value">${value}</span></div>`;
+    const glu = v => `${glucoseDisp(v)} ${u}`;
+    let body = "";
+    if (ev.kind === "basal") {
+      body += row("Long-acting", `<b>${round1(ev.units)} u</b>`);
+    } else if (ev.kind === "activity") {
+      body += row("Time", `${escapeHtml(formatMinutes(ev.minutes))}, until ${clockTime(ev.t1)}`);
+      if (ev.intensity) body += row("Intensity", escapeHtml(ev.intensity));
+      if (ev.note) body += row("Note", escapeHtml(String(ev.note)));
+    } else {
+      const items = (e.items || []).filter(i => i && i.name);
+      if (items.length) body += `<ul class="aiog-ev__foods">${items.map(i => {
+        const qty = i.quantity != null && i.unitLabel ? `${i.portion ? escapeHtml(i.portion) : formatQty(i.quantity)} ${escapeHtml(i.unitLabel)}${i.quantity > 1 ? "s" : ""}` : (Number(i.grams) > 0 ? `${round1(Number(i.grams))} g` : "");
+        return `<li><span class="aiog-ev__food">${escapeHtml(i.name)}</span><span class="aiog-ev__amt">${qty ? `${qty}, ` : ""}${round1(Number(i.carbs) || 0)} g carbs</span></li>`;
+      }).join("")}</ul>`;
+      if (ev.carbsUnknown) body += row("Carbs", "Not counted (eating out)");
+      else if (ev.carbs > 0) body += row("Carbs", `<b>${round1(ev.carbs)} g</b>${isCarbGuess(e) ? ` <span class="guess-chip">Guess</span>` : ""}`);
+      const meal = Number(e.mealDose) || 0, corr = Number(e.correctionDose) || 0;
+      if (e.noInsulin) body += row("Insulin", "None");
+      else if (meal || corr) body += row("Insulin", `<b>${round1(meal + corr)} u</b>${meal && corr ? ` (${round1(meal)} u meal, ${corr > 0 ? "+" : "−"}${round1(Math.abs(corr))} u correction)` : ""}`);
+      if (ratioWasApplied(e)) body += row("Ratio", escapeHtml(`${e.ratioLabel ? `${e.ratioLabel} ` : ""}${ratioText(round1(e.ratioValue))}`));
+    }
+    const g = glucoseAfter(aiogReadings, ev.t, { upTo: Date.now() });
+    if (g.at != null) body += row("Glucose then", glu(g.at));
+    if (ev.kind !== "activity" && ev.kind !== "basal" && g.readings >= 3) {
+      if (g.peak) body += row("Highest in 3 h", `${glu(g.peak.mgdl)} at ${clockTime(g.peak.at)}`);
+      if (g.low) body += row("Lowest in 3 h", `<span class="${g.low.mgdl < 70 ? "aiog-ev__low" : ""}">${glu(g.low.mgdl)}</span> at ${clockTime(g.low.at)}`);
+      if (g.twoH != null) body += row("2 h later", glu(g.twoH));
+    }
+    return `<div class="aiog-ev" role="group" aria-label="${escapeAttr(`${look.title} at ${clockTime(ev.t)}`)}">
+        <div class="aiog-ev__head"><span class="aiog-ev__icon" style="background:${look.color}">${look.icon}</span><span class="aiog-ev__title">${escapeHtml(look.title)} <span class="aiog-ev__time">${escapeHtml(clockTime(ev.t))}</span></span>
+          <button type="button" class="aiog-ev__close" data-aiog-ev-close aria-label="Close details"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+        <div class="aiog-ev__body">${body}</div>
+      </div>`;
+  }
+  function aiogCloseEvent(content) {
+    const card = content.querySelector(".aiog-ev");
+    if (card) card.remove();
+    content.classList.remove("aiog-ev-open");
+    content.querySelectorAll(".aiog-mark.is-picked").forEach(m => m.classList.remove("is-picked"));
+    aiogPicked = null;
+  }
+  // toggle: a second tap on the open icon closes its card (a redraw passes false to put it back)
+  function aiogShowEvent(content, i, toggle = true) {
+    const box = content.querySelector(".aiog-chart"), ev = aiogEvents[i];
+    if (!box || !ev) return;
+    const wasOpen = aiogPicked === aiogEvKey(ev) && content.querySelector(".aiog-ev");
+    aiogCloseEvent(content);
+    if (wasOpen && toggle) return;
+    aiogPicked = aiogEvKey(ev);
+    const mk = content.querySelector(`.aiog-mark[data-aiogev="${i}"]`);
+    if (mk) mk.classList.add("is-picked");
+    box.insertAdjacentHTML("afterend", aiogEventCardHtml(ev));   // in place of the key and the sentence, which hide while it's open
+    content.classList.add("aiog-ev-open");
+    const card = content.querySelector(".aiog-ev");
+    card.querySelector("[data-aiog-ev-close]").addEventListener("click", () => { aiogCloseEvent(content); if (mk) mk.focus(); });
+  }
+  function wireAiogMarks(content) {
+    content.querySelectorAll(".aiog-mark").forEach(mk => {
+      const go = () => aiogShowEvent(content, Number(mk.dataset.aiogev));
+      mk.addEventListener("click", go);
+      mk.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    });
+    if (aiogPicked) {   // a redraw (a new reading, Expected switched on) keeps the open card
+      const i = aiogEvents.findIndex(ev => aiogEvKey(ev) === aiogPicked);
+      if (i >= 0) aiogShowEvent(content, i, false); else aiogPicked = null;
+    }
+  }
   function glucoseTabHtml(list, { note = "" } = {}) {
     const u = mgUnitText(), h = glucoseWindowHours;
     const sorted = list.filter(e => typeof e.sgv === "number").sort((x, y) => x.date - y.date);
@@ -3345,9 +3445,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const exp = params.isfMgdl > 0 && readings.length ? expectedFromInsulin(modelEntries(), readings, { ...params, now: Date.now(), basalEntries: state.history.filter(isBasalEntry) }) : null;
     const showExp = !!(exp && aiogShowExpected);
     const controls = `${GLUCOSE_WINDOWS_HOURS.map(x => `<button type="button" class="aiog-pill glucose-range-btn${x === h ? " is-active" : ""}" data-hours="${x}" aria-pressed="${x === h}">${x}h</button>`).join("")}${exp ? `<button type="button" class="aiog-pill aiog-pill--toggle${showExp ? " is-active" : ""}" data-aiog-expected aria-pressed="${showExp}">${showExp ? "Expected ✓" : "+ Expected"}</button>` : ""}`;
-    const overlay = showExp ? { pts: exp.points.filter(p => Number.isFinite(p.expected)).map(p => ({ t: p.t, v: p.expected })), markers: exp.basal.markers.map(d => ({ t: d.ts, label: `Basal ${round1(d.units)} u` })) } : null;
-    const chart = renderGlucoseGraphSVG(list, { color: AIOG_GLUCOSE, overlay }) || "";
-    const legend = chart ? `${aiogKey(AIOG_GLUCOSE, "Your readings")}${aiogKey("rgba(34, 197, 94, 0.3)", escapeHtml(rangeText()), "swatch")}${showExp ? aiogDashKey("var(--ink-soft)", "Expected from insulin alone") : ""}${showExp && exp.basal.markers.length ? `<span class="aiog-key"><span class="aiog-key__tri">&#9650;</span>Basal</span>` : ""}` : "";
+    // 2.137.0: basal shows as its own icon with everything else logged, so the Expected line no longer adds triangles for it
+    const overlay = showExp ? { pts: exp.points.filter(p => Number.isFinite(p.expected)).map(p => ({ t: p.t, v: p.expected })), markers: [] } : null;
+    aiogEvents = sorted.length ? eventsBetween(state.history, sorted[0].date, Date.now() + 60000) : [];
+    aiogReadings = readings;
+    const chart = renderGlucoseGraphSVG(list, { color: AIOG_GLUCOSE, overlay, events: aiogEvents }) || "";
+    const legend = chart ? `${aiogKey(AIOG_GLUCOSE, "Your readings")}${aiogKey("rgba(34, 197, 94, 0.3)", escapeHtml(rangeText()), "swatch")}${showExp ? aiogDashKey("var(--ink-soft)", "Expected from insulin alone") : ""}${aiogEventKeys(aiogEvents)}` : "";
     let say, notes = note;
     if (exp) {
       const g = gapSummary(exp.now.gap), amt = glucoseDisp(Math.abs(exp.now.gap));
@@ -3397,6 +3500,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         content.querySelectorAll(".glucose-range-btn").forEach(btn => btn.addEventListener("click", () => { glucoseWindowHours = Number(btn.dataset.hours); renderAiogTab(backdrop, "glucose"); }));
         const t = content.querySelector("[data-aiog-expected]");
         if (t) t.addEventListener("click", () => { aiogShowExpected = !aiogShowExpected; paint(note); });
+        wireAiogMarks(content);
       };
       const hadCache = glucoseEntriesWithin(glucoseWindowHours).length > 0;
       paint(hadCache ? "" : aiogNote("Loading recent glucose…"));

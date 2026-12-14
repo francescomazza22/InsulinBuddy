@@ -36,13 +36,11 @@ export function eventKind(e) {
 }
 
 /**
- * Everything for one day. `dayStart` is any time in the day. Readings ({ at, mgdl }) and entries outside the day are
- * ignored, except an activity that started the day before and runs past midnight (drawn from midnight).
- * Returns { start, end, readings, events, stats }; events are oldest first.
+ * Everything logged between `start` (inclusive) and `end` (exclusive), as markers, oldest first (2.137.0: shared by the Day
+ * view and the Active insulin & carbs sheet's Glucose chart). An activity that started before `start` but is still going
+ * counts (drawn from `start`).
  */
-export function dayTimeline(history, readings, dayStart) {
-  const { start, end } = dayBounds(dayStart);
-  const rs = (readings || []).filter(r => r && Number.isFinite(r.at) && Number.isFinite(r.mgdl) && r.at >= start && r.at < end).sort((a, b) => a.at - b.at);
+export function eventsBetween(history, start, end) {
   const events = [];
   for (const e of history || []) {
     const kind = eventKind(e);
@@ -62,6 +60,18 @@ export function dayTimeline(history, readings, dayStart) {
     });
   }
   events.sort((a, b) => a.t - b.t);
+  return events;
+}
+
+/**
+ * Everything for one day. `dayStart` is any time in the day. Readings ({ at, mgdl }) and entries outside the day are
+ * ignored, except an activity that started the day before and runs past midnight (drawn from midnight).
+ * Returns { start, end, readings, events, stats }; events are oldest first.
+ */
+export function dayTimeline(history, readings, dayStart) {
+  const { start, end } = dayBounds(dayStart);
+  const rs = (readings || []).filter(r => r && Number.isFinite(r.at) && Number.isFinite(r.mgdl) && r.at >= start && r.at < end).sort((a, b) => a.at - b.at);
+  const events = eventsBetween(history, start, end);
   // Time in range from the readings themselves (each reading counts the same; the CGM records evenly).
   const n = rs.length;
   const low = rs.filter(r => r.mgdl < DAY_LOW).length, high = rs.filter(r => r.mgdl > DAY_HIGH).length;
@@ -100,4 +110,22 @@ export function stackRows(items, gap = 16, maxRows = 3) {
     last[r] = x; rows[i] = r;
   }
   return rows;
+}
+
+/**
+ * What glucose did around a logged moment (2.137.0, for the details shown when a chart marker is tapped): the reading at
+ * the time (within 10 minutes), the highest and lowest in the `hours` after it, and the reading about 2 hours later.
+ * `sorted` is [{ at, mgdl }] oldest first. Nulls where there are no readings. `upTo` stops the look-ahead (e.g. now).
+ */
+export function glucoseAfter(sorted, t, { hours = 3, upTo = Infinity } = {}) {
+  const at = readingNear(sorted, t, 10);
+  const stop = Math.min(t + hours * 60 * MIN, upTo);
+  const after = (sorted || []).filter(r => r.at > t && r.at <= stop);
+  let peak = null, low = null;
+  for (const r of after) {
+    if (!peak || r.mgdl > peak.mgdl) peak = r;
+    if (!low || r.mgdl < low.mgdl) low = r;
+  }
+  const twoH = t + 120 * MIN <= upTo ? readingNear(sorted, t + 120 * MIN, 10) : null;
+  return { at, peak, low, twoH, readings: after.length };
 }

@@ -4086,6 +4086,34 @@ html[data-theme="dark"] .aiog-tug__end--carbs { color: #FBBF24; }
 .aiog-tug__ins { background: #3B82F6; transition: flex var(--motion-base) var(--motion-ease); }
 .aiog-tug__carb { background: #D97706; transition: flex var(--motion-base) var(--motion-ease); }
 .aiog-chart { aspect-ratio: 320 / 170; display: flex; flex-direction: column; justify-content: center; }
+/* 2.137.0: what was logged, as icons above the glucose line; tapping one opens a details card under the chart */
+.aiog-mark { cursor: pointer; outline: none; }
+.aiog-mark .aiog-mark__dot { transition: r var(--motion-fast) var(--motion-ease); }
+.aiog-mark:focus-visible .aiog-mark__dot, .aiog-mark.is-picked .aiog-mark__dot { stroke: var(--ink); stroke-width: 2; }
+.aiog-key__dot { width: 10px; height: 10px; border-radius: 50%; }
+.aiog-ev { margin-top: var(--space-3xs); background: rgba(127, 127, 127, 0.1); border-radius: var(--radius-m); padding: var(--space-2xs) var(--space-s) var(--space-xs);
+  animation: aiog-ev-in var(--motion-fast) var(--motion-ease); }
+#aiog-content.aiog-ev-open .aiog-legend, #aiog-content.aiog-ev-open .aiog-say { display: none; }
+@keyframes aiog-ev-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .aiog-ev { animation: none; } }
+.aiog-ev__head { display: flex; align-items: center; gap: var(--space-2xs); min-height: 32px; }
+.aiog-ev__icon { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+.aiog-ev__icon svg { width: 14px; height: 14px; }
+.aiog-ev__title { flex: 1; min-width: 0; font-size: var(--fs-s); font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aiog-ev__time { font-weight: 500; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.aiog-ev__close { flex: none; position: relative; width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(127, 127, 127, 0.14); color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.aiog-ev__close::after { content: ""; position: absolute; inset: -8px; }
+.aiog-ev__close svg { width: 14px; height: 14px; }
+.aiog-ev__body { font-size: var(--fs-s); color: var(--ink); }
+.aiog-ev__foods { list-style: none; margin: var(--space-3xs) 0 var(--space-2xs); padding: 0 0 var(--space-2xs); border-bottom: 1px solid var(--line); }
+.aiog-ev__foods li { display: flex; justify-content: space-between; gap: var(--space-xs); padding: 2px 0; }
+.aiog-ev__food { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aiog-ev__amt { flex: none; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.aiog-ev__row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-xs); padding: 2px 0; }
+.aiog-ev__label { color: var(--ink-soft); white-space: nowrap; }
+.aiog-ev__value { text-align: right; font-variant-numeric: tabular-nums; }
+.aiog-ev__low { color: #D70015; font-weight: 700; }
+html[data-theme="dark"] .aiog-ev__low { color: #FF6961; }
 .aiog-chart__empty { font-size: var(--fs-s); color: var(--ink-soft); text-align: center; margin: 0; padding: 0 var(--space-l); }
 .aiog-legend { min-height: 24px; display: flex; gap: 6px 14px; justify-content: center; flex-wrap: wrap; align-items: center; margin-top: var(--space-3xs); }
 .aiog-key { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-2xs); color: var(--ink-soft); white-space: nowrap; }

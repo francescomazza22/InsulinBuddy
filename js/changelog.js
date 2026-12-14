@@ -5,6 +5,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.137.0",
+    date: "2026-12-14",
+    summary: "Active insulin & carbs > Glucose: your meals, insulin and basal show on the chart; tap one for the details.",
+    changes: [
+      "Glucose chart in Active insulin & carbs: everything you logged in the window (meals, corrections, treated lows, basal and activities) is a small icon above the line, with a faint guide down to the moment it happened. The key under the chart says which colour is which.",
+      "Tap an icon to see the details under the chart: the foods with their amounts and carbs, total carbs, the insulin (split into meal and correction), the ratio used, your glucose at the time, the highest and lowest in the 3 hours after and the reading 2 hours later. Tap it again, or the X, to close. It stays open when a new reading arrives or you switch Expected on.",
+      "Basal used to be a small triangle only when Expected was on; it is now its own icon all the time.",
+      "The sheet stays the same size: the icons take a little of the chart's height, and the details card takes the place of the key and sentence while it's open.",
+      "Nothing about doses, the maths, Nightscout or Apple Health changed.",
+    ],
+  },
+  {
     version: "2.136.0",
     date: "2026-12-13",
     summary: "A full check of every screen and form: long names fit, rows stay in their cards, small links are easier to tap.",
