@@ -5,6 +5,15 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.137.1",
+    date: "2026-12-15",
+    summary: "PC: normal-sized text again; a computer with a mouse or touchpad no longer gets the big touch layout.",
+    changes: [
+      "A PC whose touchscreen reports itself as the main pointer now still gets the compact mouse layout, as long as it has a mouse or touchpad. Before, it got the large touch layout with oversized text.",
+      "On very wide screens the touch layout no longer jumps to an even bigger text size (20 px). It stays at the size iPad landscape uses.",
+    ],
+  },
+  {
     version: "2.137.0",
     date: "2026-12-14",
     summary: "Active insulin & carbs > Glucose: your meals, insulin and basal show on the chart; tap one for the details.",

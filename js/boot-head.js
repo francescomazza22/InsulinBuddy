@@ -27,6 +27,10 @@ window.ibInputMode = function (pref) {
   try {
     if (pref === undefined) { try { pref = localStorage.getItem("insulinBuddy.input"); } catch (e) { pref = null; } }
     var fine = !!(mm && mm("(pointer: fine)").matches && mm("(hover: hover)").matches);
+    /* 2.137.1: some Windows touchscreen laptops (and PC windows after a tablet-mode switch) report the touchscreen as the main
+       pointer, so the check above failed and the PC got the big touch layout. A computer that has any mouse or touchpad at all
+       counts as a mouse device; a Windows tablet with nothing but its screen still gets touch. */
+    if (!fine && mm) fine = !!(mm("(any-pointer: fine)").matches && mm("(any-hover: hover)").matches);
     var ua = navigator.userAgent || "", points = navigator.maxTouchPoints || 0;
     var phoneOrTablet = /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && points > 1);
     auto = fine && !phoneOrTablet ? "mouse" : "touch";

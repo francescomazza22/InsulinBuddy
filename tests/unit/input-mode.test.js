@@ -6,12 +6,12 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const src = fs.readFileSync(new URL("../../js/boot-head.js", import.meta.url), "utf8");
-function device({ fine, hover, touchPoints, saved = null, ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131" }) {
+function device({ fine, hover, touchPoints, saved = null, anyFine = fine, anyHover = hover, ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131" }) {
   const attrs = {};
   const root = { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: k => attrs[k] };
   const store = saved == null ? {} : { "insulinBuddy.input": saved };
   const window = {
-    matchMedia: q => ({ matches: q === "(pointer: fine)" ? fine : q === "(hover: hover)" ? hover : false }),
+    matchMedia: q => ({ matches: q === "(pointer: fine)" ? fine : q === "(hover: hover)" ? hover : q === "(any-pointer: fine)" ? anyFine : q === "(any-hover: hover)" ? anyHover : false }),
   };
   const ctx = {
     window, navigator: { maxTouchPoints: touchPoints, userAgent: ua },
@@ -58,4 +58,10 @@ test("ibInputMode reports the choice, what's in use and what automatic would pic
   const d = device({ fine: true, hover: true, touchPoints: 0 });
   assert.deepEqual({ ...d.api("touch") }, { pref: "touch", mode: "touch", auto: "mouse" });
   assert.deepEqual({ ...d.api("auto") }, { pref: "auto", mode: "mouse", auto: "mouse" });
+});
+
+test("2.137.1: a PC whose touchscreen is the main pointer but which has a mouse or touchpad gets mouse", () => {
+  assert.equal(device({ fine: false, hover: false, anyFine: true, anyHover: true, touchPoints: 10 }).mode, "mouse");
+  // an iPad with a trackpad still stays touch
+  assert.equal(device({ fine: false, hover: false, anyFine: true, anyHover: true, touchPoints: 5, ua: IPAD }).mode, "touch");
 });

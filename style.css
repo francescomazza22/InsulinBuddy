@@ -1168,7 +1168,8 @@ button.swap-result:last-child { border-bottom: none; }
 }
 
 @media (min-width: 1500px) {
-  html { font-size: 125%; }
+  /* 2.137.1: no second jump to 125% (20px text). No iPad is this wide, so it only ever reached a PC in the touch layout,
+     where it made everything oversized. The root stays at the 112.5% set above. */
   .view { max-width: 1400px; }
   /* The six Trends figures in one row instead of two rows of three. */
   #trend-stats { grid-template-columns: repeat(6, 1fr); }
