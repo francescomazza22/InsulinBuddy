@@ -30,9 +30,19 @@ async function open(blob) {
   await sw("mgdl");
   t.check("switching straight back restores exactly 100 and 50", (await val("set-target")) === "100" && (await val("set-isf")) === "50");
   await sw("mmol");
-  await dev.eval(`document.getElementById("btn-save-settings").click()`); await sleep(300);
+  await sleep(300);
   const s = (await dev.eval(`JSON.parse(localStorage.getItem("insulinBuddy.v2"))`)).settings;
-  t.check("saving keeps units mmol with the converted numbers", s.units === "mmol" && s.target === 5.5 && s.isf === 2.8, JSON.stringify([s.units, s.target, s.isf]));
+  t.check("the switch saves straight away: units mmol with the converted numbers", s.units === "mmol" && s.target === 5.5 && s.isf === 2.8, JSON.stringify([s.units, s.target, s.isf]));
+  // 2.139.0: no Save button. A box saves when left; a half-typed number is not saved before that.
+  await dev.eval(`document.getElementById("set-target").value = "6"`); await sleep(200);
+  const mid = (await dev.eval(`JSON.parse(localStorage.getItem("insulinBuddy.v2"))`)).settings;
+  t.check("typing alone doesn't save", mid.target === 5.5, String(mid.target));
+  await dev.eval(`document.getElementById("set-target").dispatchEvent(new Event("change", { bubbles: true }))`); await sleep(300);
+  const after = (await dev.eval(`JSON.parse(localStorage.getItem("insulinBuddy.v2"))`)).settings;
+  t.check("leaving the box saves it", after.target === 6, String(after.target));
+  t.check("Saved shows", (await dev.eval(`!document.getElementById("save-confirm").hidden`)) === true);
+  await dev.eval(`(() => { const i = document.getElementById("set-isf"); i.value = ""; i.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(300);
+  t.check("a blank box puts the saved value back", (await val("set-isf")) === "2.8" && (await dev.eval(`JSON.parse(localStorage.getItem("insulinBuddy.v2"))`)).settings.isf === 2.8);
   t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0 && dev.errors.length === 0);
   dev.close();
 }

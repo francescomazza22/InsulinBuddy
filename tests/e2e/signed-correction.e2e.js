@@ -74,7 +74,7 @@ async function open(settings) {
   t.section("TARGET GLUCOSE: the baseline is yours to set");
   const dev = await open({ maxDose: 40, iobAwareCorrection: false });
   const meal = await dose(dev);
-  const save = async v => { await setVal(dev, "set-target", v); await dev.eval(`document.getElementById("btn-save-settings").click()`); await sleep(300); };
+  const save = async v => { await setVal(dev, "set-target", v); await dev.eval(`document.getElementById("set-target").dispatchEvent(new Event("change", { bubbles: true }))`); await sleep(300); };
   const stored = async () => (await localState(dev)).settings.target;
   await save("150");
   t.check("150 is saved as the target", (await stored()) === 150);

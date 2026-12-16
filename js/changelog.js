@@ -5,6 +5,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.139.0",
+    date: "2026-12-16",
+    summary: "More like iPhone Settings: correction settings save on their own, fewer footnotes and decorations.",
+    changes: [
+      "Settings > Dosing > Correction settings: no Save button. Each box saves when you leave it, and a choice saves when you pick it (\"Saved.\" shows briefly). A blank or unreadable box puts back the saved value. Switching glucose units converts and saves the target and correction factor; switching straight back still restores the exact numbers.",
+      "Calculator: the medical note at the bottom is gone (Settings > General keeps it).",
+      "Insights: the line under the summary tiles is just the dates and the days averaged. The workout line under the activity chips is folded behind \"What counts as near a workout?\" (the chips already show the counts).",
+      "Calories, with no details set: the average is a headline (Average eaten, 480 kcal / day) instead of one small tile.",
+      "Settings > Dosing: cards no longer have a coloured line along their top; the tinted section header is enough.",
+    ],
+  },
+  {
     version: "2.138.0",
     date: "2026-12-16",
     summary: "A calmer, less generated look: quieter dose card, plain icons, shorter explanations, fewer coloured pills.",

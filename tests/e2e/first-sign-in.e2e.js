@@ -72,7 +72,7 @@ t.section(`NEW DEVICE, A SETTING CHANGED BEFORE SIGNING IN (${tag})`);
 be.row = freshRow();
 dev = await openDevice(app, { width: W, height: 900, mobile: W < 1000, dark, inject: fakeSupabaseSource({ userId: "user-1", signedIn: false }), wait: 2500 });
 await dev.tab("settings"); await sleep(300);
-await dev.eval(`(() => { const i = document.getElementById("set-target"); if (!i) return false; i.value = "120"; document.getElementById("btn-save-settings").click(); return true; })()`);
+await dev.eval(`(() => { const i = document.getElementById("set-target"); if (!i) return false; i.value = "120"; document.getElementById("set-target").dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
 await sleep(600);
 t.check("the signed-out edit was saved on this device", (await localSettings(dev)).target === 120, String((await localSettings(dev)).target));
 await openSync(dev);
@@ -88,7 +88,7 @@ dev = await openDevice(app, { width: W, height: 900, mobile: W < 1000, dark, inj
 await loaded(dev);
 t.check("starts with the account's target", (await localSettings(dev)).target === 165);
 await dev.tab("settings"); await sleep(300);
-const changed = await dev.eval(`(() => { const i = document.getElementById("set-target"); if (!i) return false; i.value = "150"; document.getElementById("btn-save-settings").click(); return true; })()`);
+const changed = await dev.eval(`(() => { const i = document.getElementById("set-target"); if (!i) return false; i.value = "150"; document.getElementById("set-target").dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
 await sleep(1500);
 t.check("its edit reaches the cloud as before", changed && be.row.data.settings.target === 150, String(be.row.data.settings.target));
 dev.close();

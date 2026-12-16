@@ -2957,10 +2957,9 @@ button.dose-sec__head:active { transform: scale(0.99); }
 .dose-sec__chev { flex: none; width: 20px; height: 20px; color: var(--ink-soft); transition: transform 0.15s ease; }
 .dose-sec.is-open .dose-sec__chev { transform: rotate(180deg); }
 /* 2.100.1: no side line or indent (it took width from every card): the open header is tinted in the section's colour and
-   each card in the section carries a thin coloured edge along its top */
+   (2.139.0: the thin coloured edge on each card is gone; the tinted open header is enough) */
 .dose-sec__body { margin: 0 0 var(--space-l); }
 .dose-sec.is-open button.dose-sec__head { background: color-mix(in srgb, var(--sec) 12%, var(--surface)); }
-.dose-sec__body > .panel-card { border-top: 3px solid var(--sec); }
 .dose-sec__close { display: flex; align-items: center; justify-content: center; gap: var(--space-2xs); width: 100%; border: none; background: none; font: inherit; font-size: var(--fs-s); font-weight: 600; color: var(--sec-ink); padding: var(--space-xs); cursor: pointer; }
 .dose-sec__close svg { width: 16px; height: 16px; }
 .dose-sec__body .panel-card__title .panel-card__icon-badge, .dose-sec__body .toggle-row .panel-card__icon-badge { background: color-mix(in srgb, var(--sec) 16%, transparent); color: var(--sec-ink); }
@@ -4252,3 +4251,9 @@ html[data-theme="dark"] :is(.food-pick-item__meta, .lib-item__meta, .browse-item
 html[data-theme="dark"] .dose-card .carbs-pill#cc-carbs-pill { background: none; box-shadow: none; border: none; }
 html[data-theme="dark"] :is(.gl-indicator--low, .gl-indicator--medium, .gl-indicator--high) { background: none; border: none; color: var(--ink-soft); }
 html[data-theme="dark"] .food-pick-item__kind { color: var(--ink-soft); }
+
+/* 2.139.0: Calories with no details set: one figure as a headline, Apple Health style */
+.cal-headline { display: flex; flex-direction: column; gap: 2px; margin: 0 0 var(--space-s); }
+.cal-headline__label { font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); }
+.cal-headline__value { font-size: calc(2 * var(--rem)); font-weight: 700; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cal-headline__unit { font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); margin-left: 4px; }

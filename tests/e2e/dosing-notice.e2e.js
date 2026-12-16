@@ -26,7 +26,7 @@ const B = await open();
 t.check("both devices start with the account's target", (await A.eval(`JSON.parse(localStorage.getItem("insulinBuddy.v2")).settings.target`)) === 165 && (await B.eval(`JSON.parse(localStorage.getItem("insulinBuddy.v2")).settings.target`)) === 165);
 
 await A.tab("settings"); await sleep(300);
-await A.eval(`(() => { document.getElementById("set-target").value = "150"; document.getElementById("btn-save-settings").click(); })()`);
+await A.eval(`(() => { document.getElementById("set-target").value = "150"; document.getElementById("set-target").dispatchEvent(new Event("change", { bubbles: true })); })()`);
 await sleep(1500);
 t.check("A's new target reached the cloud", be.row.data.settings.target === 150, String(be.row.data.settings.target));
 t.check("A isn't told about its own change", (await dialogText(A)) === "");

@@ -16,7 +16,7 @@ for (const [name, w, h] of [["phone", 390, 844], ["small phone", 375, 667], ["iP
     await dev.click("#cc-add-btn"); await sleep(200);
   }
   await dev.eval(`window.scrollTo(0, 1e6)`); await sleep(500);
-  const r = await dev.eval(`(() => { const d = document.querySelector("#view-calculator .disclaimer").getBoundingClientRect(); const b = document.getElementById("cc-sticky-log-bar").getBoundingClientRect(); return { last: Math.round(d.bottom), bar: Math.round(b.top), fixed: getComputedStyle(document.getElementById("cc-sticky-log-bar")).position }; })()`);
+  const r = await dev.eval(`(() => { const d = document.getElementById("cc-food-section").getBoundingClientRect(); const b = document.getElementById("cc-sticky-log-bar").getBoundingClientRect(); return { last: Math.round(d.bottom), bar: Math.round(b.top), fixed: getComputedStyle(document.getElementById("cc-sticky-log-bar")).position }; })()`);
   t.check("the last line clears the Log Meal bar", r.fixed === "static" || r.last <= r.bar, JSON.stringify(r));
   t.check("no JS errors", dev.errors.length === 0 && (await dev.eval("window.__errs.length")) === 0, dev.errors.join("|"));
   dev.close();

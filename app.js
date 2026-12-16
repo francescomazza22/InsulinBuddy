@@ -832,14 +832,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // shows in the pick list as a short "estimate" after the figures, not as a sentence of its own. Other notes show as before.
   // 2.138.0: the rest of a long explanation behind a More link (one click handler for the whole page). `rest` is HTML:
   // callers pass app-made text only, with anything from data already escaped.
-  function moreHtml(rest) {
-    return `<button type="button" class="hint-more-btn" data-more aria-expanded="false">More</button><span class="hint-more" hidden> ${rest}</span>`;
+  function moreHtml(rest, label = "More") {
+    return `<button type="button" class="hint-more-btn" data-more data-label="${escapeAttr(label)}" aria-expanded="false">${escapeHtml(label)}</button><span class="hint-more" hidden> ${rest}</span>`;
   }
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("button[data-more]");
     if (!b) return;
     const rest = b.nextElementSibling, open = rest.hidden;
-    rest.hidden = !open; b.textContent = open ? "Less" : "More"; b.setAttribute("aria-expanded", String(open));
+    rest.hidden = !open; b.textContent = open ? "Less" : (b.dataset.label || "More"); b.setAttribute("aria-expanded", String(open));
   });
   function isEstimateNote(note) { return /^\s*(typical\s+)?estimate\b/i.test(String(note || "")); }
 
@@ -8844,7 +8844,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const gap = diff => `${kcalText(Math.abs(diff))} ${diff >= 0 ? "over" : "under"}`;
     const defaultText = hasTarget
       ? (a.daysUsed ? `On average ${gap(a.diff)} a day, tap a day for details` : "Tap a day for details")
-      : (a.daysUsed ? `Avg ${kcalText(a.eaten)} kcal eaten a day, tap a day for details` : "Tap a day for details");
+      : "Tap a day for details";   // 2.139.0: the average is the headline above
     trendChartCtx["trend-chart-calories"] = {
       defaultText,
       // 2.72.0: with a day picked, a button under the chart opens that day's extras (today included).
@@ -8872,9 +8872,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       }
     };
     const stat = (value, label, icon) => statTile(value, "", label, false, icon);
-    const stats = a.daysUsed
-      ? `<div class="trend-stats cal-stats">${stat(kcalText(a.eaten), "Avg eaten", "eaten")}${hasTarget ? stat(kcalText(a.target), "Avg needed", "needed") + stat((a.diff >= 0 ? "+" : "−") + kcalText(Math.abs(a.diff)), "Avg balance", "balance") : ""}</div>`
-      : "";
+    // 2.139.0: with no details set there is only one figure, so it is a headline (like Apple Health), not one tile a third wide.
+    const stats = !a.daysUsed ? ""
+      : hasTarget
+        ? `<div class="trend-stats cal-stats">${stat(kcalText(a.eaten), "Avg eaten", "eaten")}${stat(kcalText(a.target), "Avg needed", "needed") + stat((a.diff >= 0 ? "+" : "−") + kcalText(Math.abs(a.diff)), "Avg balance", "balance")}</div>`
+        : `<p class="cal-headline"><span class="cal-headline__label">Average eaten</span><span class="cal-headline__value">${kcalText(a.eaten)}<span class="cal-headline__unit">kcal / day</span></span></p>`;
     const ex = sum.extras.items.filter(x => x.perDay > 0);
     const notes = [];
     if (!hasTarget) notes.push("Add your details to compare each day with what you needed.");
@@ -9004,9 +9006,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
     const fmtShort = ts => new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     if (captionBox) {
-      captionBox.textContent = `${fmtShort(buckets[0].key)} \u2013 ${fmtShort(todayKey)}, ` +
-        (usingToday ? "averages include today so far" : `averages use ${sum.avgDays} full day${sum.avgDays === 1 ? "" : "s"} with logs`) +
-        (activityFilterNote() ? `, carbs per unit: ${effectiveActivityFilter() === "without" ? "without" : "only"} meals near a workout` : "");
+      // 2.139.0: just the dates and the days averaged; the activity chips above already say which meals are in.
+      captionBox.textContent = `${fmtShort(buckets[0].key)} \u2013 ${fmtShort(todayKey)} \u00b7 ` +
+        (usingToday ? "includes today so far" : `${sum.avgDays} full day${sum.avgDays === 1 ? "" : "s"} averaged`);
     }
 
     const fmtDay = ts => new Date(ts).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
@@ -9380,7 +9382,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const c = activityFilterCounts;
     card.hidden = c.near === 0;
     if (c.near === 0) return;
-    hint.innerHTML = `${c.near} of ${c.near + c.other} meals were near a workout. The cards below use: ${moreHtml(`Near a workout means moderate or hard, 30+ min, ${NEAR_BEFORE_HOURS}\u00a0h before to ${NEAR_AFTER_HOURS}\u00a0h after. This choice changes carbs per unit and the ratio and glucose cards; daily totals, corrections and lows always count every meal.`)}`;
+    hint.innerHTML = moreHtml(`Near a workout means moderate or hard, 30+ min, ${NEAR_BEFORE_HOURS}\u00a0h before to ${NEAR_AFTER_HOURS}\u00a0h after. This choice changes carbs per unit and the ratio and glucose cards; daily totals, corrections and lows always count every meal.`, "What counts as near a workout?");
     const counts = { without: c.other, only: c.near, all: c.near + c.other };
     box.querySelectorAll("[data-actfilter]").forEach(b => {
       const on = b.dataset.actfilter === activityFilter;
@@ -12763,7 +12765,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const shownIn = el("set-units").dataset.shownIn || o.units;
       el("set-isf").value = convertDosingSetting(isf, shownIn, to);
       el("set-target").value = convertDosingSetting(target, shownIn, to);
-      if (note) { note.hidden = false; note.textContent = `Switched to ${to === "mmol" ? "mmol/L" : "mg/dL"}: your target and correction factor were converted (${el("set-target").value} and ${el("set-isf").value}). Check them, then Save.`; }
+      if (note) { note.hidden = false; note.textContent = `Switched to ${to === "mmol" ? "mmol/L" : "mg/dL"}: your target and correction factor were converted and saved (${el("set-target").value} and ${el("set-isf").value}). Check they look right.`; }
     }
     el("set-units").dataset.shownIn = to;
     const u = to === "mmol" ? "mmol/L" : "mg/dL";
@@ -12782,7 +12784,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     el("isf-unit-label").textContent = u;
     el("target-unit-label").textContent = u;
   }
-  bind("btn-save-settings", "click", () => {
+  // Correction settings save as soon as a box is left or a choice is picked (like iPhone Settings; 2.139.0, the Save button is gone).
+  // "change" fires only when a box is left, so a half-typed number is never saved. A blank or unreadable box puts back the saved value.
+  // The form is not refilled here, so a units switch can still be undone exactly (unitSwitchOrigin) while the page stays open.
+  let correctionSavedTimer = null;
+  function saveCorrectionSettings() {
     { const v = parseDecimalInput(el("set-isf").value); if (Number.isFinite(v) && v > 0) state.settings.isf = v; else el("set-isf").value = state.settings.isf; }
     // A blank or unreadable target keeps the old one: saving 0 would make every reading look like a correction from zero.
     const typedTarget = parseDecimalInput(el("set-target").value);
@@ -12792,12 +12798,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     state.settings.rounding = el("set-rounding").value;
     state.settings.maxDose = parseDecimalInput(el("set-max").value) || 0;
     saveState();
-    fillCorrectionForm();
     const conf = el("save-confirm");
     conf.hidden = false;
-    setTimeout(() => { conf.hidden = true; }, 1500);
+    clearTimeout(correctionSavedTimer);
+    correctionSavedTimer = setTimeout(() => { conf.hidden = true; }, 1500);
     recompute();
-  });
+  }
+  for (const id of ["set-isf", "set-target", "set-units", "set-rounding", "set-max"]) bind(id, "change", saveCorrectionSettings);
 
   // ---- Data tab: export/import ----
   function downloadText(filename, text, mime) { return platform.files.save(filename, text, mime); }
