@@ -528,6 +528,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     state.recipes = merged.recipes;
     state.history = merged.history;
     state.deleted = merged.deleted;
+    state.dismissed = merged.dismissed;   // 2.140.0: notices dismissed on another device
     stateFp = makeFingerprint(state);            // merged data is already known: don't re-stamp it
     saveStateRaw(state, encryptionKey).catch(e => console.error("Local save after merge failed:", e));
     diag.log("info", "sync", `Merged changes from another device (${reason}); ${state.history.length} meals`);
@@ -544,6 +545,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     renderFoodPickList(); renderMealItems(); recompute(); renderActivePanel();
     renderRecentMeals();
     renderLibrary(); renderHistory();
+    renderPenNotice();   // 2.140.0: a notice dismissed on another device goes here too
     if (!el("view-settings").hidden) renderSettings();
   }
 
@@ -5163,7 +5165,20 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (!s.tracking) return "";
     return s.empty ? ", pen probably empty" : s.low ? `, pen low: ${leftText(s)}` : `, pen ${leftText(s)}`;
   }
-  function readPenDismissed() { try { return JSON.parse(store.getItem(PEN_DISMISS_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  // 2.140.0: Dismiss is kept in the synced state, so dismissing on one device dismisses on all of them. What older versions
+  // kept on this device only is still read, so nothing dismissed before the update comes back.
+  function dismissedValue(k) { const e = state.dismissed && state.dismissed[k]; return e ? e.v : undefined; }
+  function setDismissed(k, v) {
+    state.dismissed = { ...(state.dismissed || {}), [k]: { v, at: Date.now() } };
+    saveState().catch(err => diag.log("warn", "sync", "Dismiss not saved: " + ((err && err.message) || err)));
+  }
+  function readPenDismissed() {
+    let local = {};
+    try { local = JSON.parse(store.getItem(PEN_DISMISS_KEY) || "{}") || {}; } catch (e) { /* none */ }
+    const out = { ...local };
+    for (const k of ["bolus", "basal", "sensor"]) { const v = dismissedValue(`${k === "sensor" ? "" : "pen:"}${k}`); if (v !== undefined) out[k] = v; }
+    return out;
+  }
   function renderPenNotice() {
     const box = el("cc-pen-notice");
     if (!box) return;
@@ -5207,8 +5222,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const t = e.target.closest && e.target.closest("[data-pen-new], [data-pen-dismiss]");
     if (!t) return;
     if (t.dataset.penNew) return startNewPen(t.dataset.penNew);
-    const d = readPenDismissed(); d[t.dataset.penDismiss] = t.dataset.key;
-    try { store.setItem(PEN_DISMISS_KEY, JSON.stringify(d)); } catch (err) { /* not saved: it shows again next time */ }
+    setDismissed(`pen:${t.dataset.penDismiss}`, t.dataset.key);
     renderPenNotice();
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderPenNotice(); });
@@ -5264,7 +5278,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     return supplyAlerts(r, st, { pens: supPensInfo(), basalInsulin: basalPlan(state.settings.basalPlan).insulin, insulinName: supInsulin })
       .map(a => ({ ...a, place: r.active, dkey: `${r.active}:${a.key}:${sig}` }));   // a box added or used up shows it again
   }
-  function readSupplyDismissed() { try { return JSON.parse(store.getItem(SUPPLY_DISMISS_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function readSupplyDismissed() {
+    let d = {};
+    try { d = JSON.parse(store.getItem(SUPPLY_DISMISS_KEY) || "{}") || {}; } catch (e) { /* none */ }
+    for (const k of Object.keys(state.dismissed || {})) if (k.startsWith("supply:")) d[k.slice(7)] = state.dismissed[k].at;
+    return d;
+  }
   function supplyNoticeRows() {
     const d = readSupplyDismissed();
     const stash = stashNoticeRow();
@@ -6135,8 +6154,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const t = e.target.closest && e.target.closest("[data-sensor-new], [data-sensor-dismiss]");
     if (!t) return;
     if (t.dataset.sensorNew) return startNewSensor();
-    const d = readPenDismissed(); d.sensor = t.dataset.sensorDismiss;
-    try { store.setItem(PEN_DISMISS_KEY, JSON.stringify(d)); } catch (err) { /* shows again next time */ }
+    setDismissed("sensor", t.dataset.sensorDismiss);
     renderPenNotice();
   });
   // ---- Finding the sensor start by itself (2.96.0) ----
@@ -6160,7 +6178,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       catch (e) { report.ns = "error"; diag.log("info", "sensor", "Sensor changes not read from Nightscout: " + ((e && e.message) || e)); }
       let gaps = [];
       const fresh = readSensorCheck();
-      const declined = [...(fresh.declined || []), ...(fresh.declinedNs || [])];
+      const declined = [...(fresh.declined || []), ...(fresh.declinedNs || []), ...syncedSensorDeclines()];
       if (!(nsChange != null && !declined.includes(nsChange))) {
         try { const got = await fetchStoredGlucoseReadings(7); if (got && got.ok) gaps = sensorGaps(got.readings); } catch (e) { /* no readings: nothing to offer */ }
       }
@@ -6191,9 +6209,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       saveState(); renderSensorSettings(); renderSupplySettings(); renderPenNotice(); queueDosingSummaries();
     });
   }
+  function syncedSensorDeclines() { return Object.keys(state.dismissed || {}).filter(k => k.startsWith("sensorNo:")).map(k => Number(k.slice(9))); }
   function sensorSuggestionRows() {
     const g = sensorSuggestion;
-    if (!g || !sensorRule(state.settings.sensor).enabled) return [];
+    if (!g || !sensorRule(state.settings.sensor).enabled || dismissedValue(`sensorNo:${g.startedAt}`) !== undefined) return [];
     return [`<div class="pen-notice__row"><div class="reminder-card__text"><b>New sensor?</b><span>${escapeHtml(`Your readings paused for ${g.gapMin} min from ${sensorWhen(g.startedAt)}, as they do while a new sensor warms up. Count that as the new sensor's start?`)}</span></div>
       <div class="reminder-card__btns"><button type="button" class="reminder-btn" data-sensor-use="${g.startedAt}">Yes, new sensor</button><button type="button" class="reminder-btn" data-sensor-decline="${g.startedAt}">No</button></div></div>`];
   }
@@ -6202,6 +6221,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (!t) return;
     if (t.dataset.sensorUse) return applyDetectedSensorStart(Number(t.dataset.sensorUse), "readings");
     const m = readSensorCheck(); m.declined = [...(m.declined || []), Number(t.dataset.sensorDecline)].slice(-20); writeSensorCheck(m);
+    setDismissed(`sensorNo:${Number(t.dataset.sensorDecline)}`, 1);   // 2.140.0: not offered on your other devices either
     sensorSuggestion = null; renderPenNotice();
   });
   function sensorAutoText() {
@@ -6271,9 +6291,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (!t) return;
     if (t.dataset.supplyThrow) return throwLot(t.dataset.supplyThrow);
     if (t.dataset.supplyAddbox) return openSupplyBoxSheet({ item: t.dataset.supplyAddbox });
-    const d = readSupplyDismissed(); d[t.dataset.supplyDismiss] = Date.now();
-    const keep = Object.entries(d).sort((a, b) => b[1] - a[1]).slice(0, 60);   // only the latest are kept
-    try { store.setItem(SUPPLY_DISMISS_KEY, JSON.stringify(Object.fromEntries(keep))); } catch (err) { /* not saved: it shows again next time */ }
+    setDismissed(`supply:${t.dataset.supplyDismiss}`, 1);   // old ones are pruned after 60 days
     renderPenNotice();
   });
 

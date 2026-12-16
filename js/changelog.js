@@ -5,6 +5,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.140.0",
+    date: "2026-12-16",
+    summary: "Dismiss a notice on one device and it's gone on all of them.",
+    changes: [
+      "Calculator notices (sensor ending or ended, pen low or empty, needles and spare pens, expiry dates, asking for a prescription): Dismiss now syncs with your account, so dismissing on the iPhone also hides it on the iPad and PC the next time they sync (when you open or come back to the app). Answering No to \"New sensor?\" syncs too.",
+      "A notice still comes back when things change (a new sensor or pen, or the sensor going from its last hours to ended), as before.",
+      "Anything you dismissed before this update stays dismissed on that device."
+    ]
+  },
+  {
     version: "2.139.0",
     date: "2026-12-16",
     summary: "More like iPhone Settings: correction settings save on their own, fewer footnotes and decorations.",

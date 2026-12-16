@@ -12,12 +12,28 @@
 //                                       data nobody has touched since upgrading)
 //   * deletion marker vs edit        -> whichever happened later wins
 //   * settings                       -> the side with the newer `settingsUpdatedAt`
+//   * dismissed notices (2.140.0)    -> per notice, the later dismissal wins (both sides' are kept)
 
 import { mergeRatioHistory } from "./ratio-history.js";
 
 export const SCHEMA_VERSION = 2;
 export const TOMBSTONE_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 export const COLLECTIONS = ["history", "library", "recipes"];
+// 2.140.0: notices dismissed on any device ({ [notice]: { v, at } }), so a Dismiss on the phone also hides it on the iPad and PC.
+// Kept apart from settings: a Dismiss is not a settings edit and must not make one device's settings win the merge.
+export const DISMISSED_MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
+
+function cleanDismissed(d) {
+  const out = {};
+  if (!d || typeof d !== "object") return out;
+  for (const [k, e] of Object.entries(d)) if (e && typeof e === "object" && Number.isFinite(e.at) && "v" in e) out[k] = { v: e.v, at: e.at };
+  return out;
+}
+export function mergeDismissed(a, b) {
+  const out = { ...cleanDismissed(a) };
+  for (const [k, e] of Object.entries(cleanDismissed(b))) if (!out[k] || e.at >= out[k].at) out[k] = e;
+  return out;
+}
 
 export function emptyDeleted() {
   return { history: {}, library: {}, recipes: {} };
@@ -57,7 +73,8 @@ export function normalizeState(parsed, defaults) {
     library: Array.isArray(p.library) ? p.library : d.library,
     recipes: Array.isArray(p.recipes) ? p.recipes : [],
     history: Array.isArray(p.history) ? p.history : [],
-    deleted
+    deleted,
+    dismissed: cleanDismissed(p.dismissed)
   };
 }
 
@@ -113,6 +130,7 @@ export function stampChanges(state, prevFp, now = Date.now()) {
   next.settings = settingsFingerprint(state.settings);
   if (next.settings !== prevFp.settings) state.settingsUpdatedAt = now;
   pruneTombstones(state, now);
+  if (state.dismissed) for (const [k, e] of Object.entries(state.dismissed)) if (!e || now - e.at > DISMISSED_MAX_AGE_MS) delete state.dismissed[k];
   return next;
 }
 
@@ -161,7 +179,8 @@ export function mergeStates(local, remote, defaults, { preferRemoteSettings = fa
     library: mergeCollection(L.library, R.library, deleted.library),
     recipes: mergeCollection(L.recipes, R.recipes, deleted.recipes),
     history: mergeCollection(L.history, R.history, deleted.history),
-    deleted
+    deleted,
+    dismissed: mergeDismissed(L.dismissed, R.dismissed)
   };
   out.history.sort((a, b) => b.ts - a.ts);
   // The record of ratio changes (2.60.0) lives in settings, which sync keeps whole from the newer side: keep both sides' records.
@@ -174,6 +193,9 @@ export function mergeStates(local, remote, defaults, { preferRemoteSettings = fa
  *  and deletion markers -- used to skip re-rendering/re-uploading a no-op merge. */
 export function statesEquivalent(a, b) {
   if (a.settingsUpdatedAt !== b.settingsUpdatedAt) return false;
+  const da = a.dismissed || {}, db = b.dismissed || {};
+  if (Object.keys(da).length !== Object.keys(db).length) return false;
+  for (const [k, e] of Object.entries(da)) if (!db[k] || db[k].at !== e.at) return false;
   for (const k of COLLECTIONS) {
     if (a[k].length !== b[k].length) return false;
     const m = new Map(a[k].map(it => [it.id, it.updatedAt || 0]));
