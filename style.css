@@ -4203,3 +4203,52 @@ html[data-input="mouse"] .ratio-row__edit { --dt-h: 32px; }
 /* The swap X is 26 px; its touch area reaches 36 px without catching Adjust beside it. */
 button.swap-row__remove { position: relative; }
 button.swap-row__remove::after { content: ""; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; transform: translate(-50%, -50%); }
+
+/* ===== QUIETER LOOK (2.138.0) =====
+   "Does the app look too AI?" Fewer generated-looking tells, glass look and theme colours kept.
+   1. Card titles: the glyph in its colour, no round tinted disc behind it (like Apple Health's section titles).
+      Settings > Dosing section headers keep their iOS square tiles; switches inside a section lose their badge.
+      Insights summary tiles: the same plain glyph.
+   2. Labels that aren't buttons are plain text, not pills (carbs total on the dose card, GI, times used).
+   3. One colour per kind of number: carbs green; kcal, "Recipe" and current-meal carbs in normal ink.
+   Long explanations show their first sentence, the rest behind More (app.js shortenDosingHints, moreHtml). */
+/* 4. Dose card: mostly the theme's main colour, its companion only as a soft tint in the far corner (the full two-colour
+      sweep, e.g. blue to violet, is the look most generated apps share). Day and night keep their sheen and lit corner. */
+.dose-card { --dose-far: color-mix(in oklab, var(--card-1) 62%, var(--card-2)); background: linear-gradient(155deg, var(--card-1) 0%, var(--card-1) 35%, var(--dose-far) 100%); }
+html[data-theme="dark"] .dose-card { background: radial-gradient(140% 120% at 92% 0%, color-mix(in oklab, var(--card-1) 45%, var(--card-2)) 0%, var(--card-1) 70%); }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .dose-card { background: linear-gradient(180deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 46%), linear-gradient(155deg, var(--card-1) 0%, var(--card-1) 35%, var(--dose-far) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px rgba(255,255,255,0.10), 0 14px 30px -10px color-mix(in srgb, var(--card-1) 50%, transparent); }
+  html[data-theme="dark"] .dose-card { background: linear-gradient(180deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0) 40%), radial-gradient(140% 120% at 92% 0%, color-mix(in oklab, var(--card-1) 45%, var(--card-2)) 0%, var(--card-1) 70%); }
+}
+
+.panel-card__title .panel-card__icon-badge,
+.panel-card__title .panel-card__icon-badge[class*="tint--"],
+.dose-sec__body .panel-card__title .panel-card__icon-badge,
+#profiles-card .panel-card__title .panel-card__icon-badge {
+  background: none; width: auto; height: auto; margin-right: 0; color: var(--sec-ink, var(--acc-1));
+}
+#profiles-card .panel-card__title .panel-card__icon-badge { color: var(--acc-1); }
+.panel-card__title .panel-card__icon-badge svg,
+.dose-sec__body .panel-card__title .panel-card__icon-badge svg { width: 18px; height: 18px; }
+.dose-sec__body .toggle-row .panel-card__icon-badge { display: none; }
+.trend-stat-card__icon, .trend-stat-card--warn .trend-stat-card__icon, .trend-stat-card--zero .trend-stat-card__icon { background: none; width: auto; height: 18px; }
+.trend-stat-card__icon svg { width: 16px; height: 16px; }
+
+.dose-card .carbs-pill#cc-carbs-pill { background: none; padding-left: 0; padding-right: 0; font-size: var(--fs-s); opacity: 0.92; }
+.gl-indicator, .gl-indicator--low, .gl-indicator--medium, .gl-indicator--high {
+  background: none; border: none; padding: 0; color: var(--ink-soft);
+}
+.food-pick-item__badge, .food-pick-item__badge.food-pick-item__badge--recipe,
+.food-pick-list .food-pick-item__badge, .food-pick-list .food-pick-item__badge.food-pick-item__badge--recipe,
+html[data-theme="dark"] .food-pick-list .food-pick-item__badge.food-pick-item__badge--recipe {
+  background: none; box-shadow: none; padding: 0; font-weight: 400; color: var(--ink-soft);
+}
+
+.meal-item__carbs { color: var(--ink); }
+:is(.food-pick-item__meta, .lib-item__meta, .browse-item__meta) .c-kcal,
+html[data-theme="dark"] :is(.food-pick-item__meta, .lib-item__meta, .browse-item__meta) .c-kcal { color: var(--ink-soft); }
+.food-pick-item__kind { color: var(--ink-soft); font-weight: 600; }
+.food-pick-item__est { color: var(--ink-soft); }
+html[data-theme="dark"] .dose-card .carbs-pill#cc-carbs-pill { background: none; box-shadow: none; border: none; }
+html[data-theme="dark"] :is(.gl-indicator--low, .gl-indicator--medium, .gl-indicator--high) { background: none; border: none; color: var(--ink-soft); }
+html[data-theme="dark"] .food-pick-item__kind { color: var(--ink-soft); }

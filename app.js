@@ -828,6 +828,20 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
 
   function recipeTotals(recipe) { return recipeTotalsWith(recipe, state.library); }
+  // 2.138.0: a library note that only says the figures are a typical estimate ("Typical estimate for…", "Estimate for…")
+  // shows in the pick list as a short "estimate" after the figures, not as a sentence of its own. Other notes show as before.
+  // 2.138.0: the rest of a long explanation behind a More link (one click handler for the whole page). `rest` is HTML:
+  // callers pass app-made text only, with anything from data already escaped.
+  function moreHtml(rest) {
+    return `<button type="button" class="hint-more-btn" data-more aria-expanded="false">More</button><span class="hint-more" hidden> ${rest}</span>`;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("button[data-more]");
+    if (!b) return;
+    const rest = b.nextElementSibling, open = rest.hidden;
+    rest.hidden = !open; b.textContent = open ? "Less" : "More"; b.setAttribute("aria-expanded", String(open));
+  });
+  function isEstimateNote(note) { return /^\s*(typical\s+)?estimate\b/i.test(String(note || "")); }
 
   function pickableItems() {
     const foods = state.library.map(f => ({
@@ -912,8 +926,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         ${tile}
         <div class="food-pick-item__main">
           <p class="food-pick-item__name">${highlightMatch(item.name, rawQ)}</p>
-          <p class="food-pick-item__meta">${isRecipe ? `<span class="food-pick-item__kind">Recipe</span><span class="food-pick-item__dot" aria-hidden="true">·</span>` : ""}${meta}</p>
-          ${item.notes ? `<p class="food-pick-item__note">${escapeHtml(item.notes)}</p>` : ""}
+          <p class="food-pick-item__meta">${isRecipe ? `<span class="food-pick-item__kind">Recipe</span><span class="food-pick-item__dot" aria-hidden="true">·</span>` : ""}${meta}${item.notes && isEstimateNote(item.notes) ? `<span class="food-pick-item__dot" aria-hidden="true">·</span><span class="food-pick-item__est" title="${escapeAttr(item.notes)}">estimate</span>` : ""}</p>
+          ${item.notes && !isEstimateNote(item.notes) ? `<p class="food-pick-item__note">${escapeHtml(item.notes)}</p>` : ""}
         </div>
         ${item.usageCount
           // A recipe's count keeps its own tint (2.52.5) so recipes still stand out from foods.
@@ -8737,7 +8751,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (mb) { mb.hidden = mc === 0; mb.textContent = `Check missing figures (${mc})`; }
     box.innerHTML = `<p class="trend-readout">Daily average over ${a.daysUsed} full day${a.daysUsed === 1 ? "" : "s"} with meals</p>` +
       `<div class="nut-rows">${nutrientRowsHtml(a.totals, g)}</div>` +
-      `<p class="trend-caption trend-caption--tight">Guide: UK Reference Intakes (fat 70 g, carbs 260 g, salt 6 g a day for 2,000 kcal) with fat and carbs scaled to what you needed each day (about ${kcalText(g.carbs / 260 * 2000)} kcal on average), protein ${ns.rule.weightKg ? `0.75 g per kg of your weight (${round1(g.protein)} g)` : "50 g (add your weight in Settings > Calories for your own figure)"}. A general guide for adults, not a diabetes plan: your carbs follow what you and your team agreed. ${nutrientNotes(missing, a.daysEstimated, { avg: true })} All figures are estimates.</p>`;
+      `<p class="trend-caption trend-caption--tight">Guide: UK Reference Intakes. All figures are estimates. ${moreHtml(`Fat 70 g, carbs 260 g and salt 6 g a day for 2,000 kcal, with fat and carbs scaled to what you needed each day (about ${kcalText(g.carbs / 260 * 2000)} kcal on average), protein ${ns.rule.weightKg ? `0.75 g per kg of your weight (${round1(g.protein)} g)` : "50 g (add your weight in Settings > Calories for your own figure)"}. A general guide for adults, not a diabetes plan: your carbs follow what you and your team agreed. ${nutrientNotes(missing, a.daysEstimated, { avg: true })}`)}</p>`;
   }
 
   // ---- Calories card (2.62.0; redrawn as a daily balance in 2.62.2) ----
@@ -9366,7 +9380,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const c = activityFilterCounts;
     card.hidden = c.near === 0;
     if (c.near === 0) return;
-    hint.textContent = `${c.near} of ${c.near + c.other} meals in this period were near a workout (moderate or hard, 30+ min; ${NEAR_BEFORE_HOURS}\u00a0h before to ${NEAR_AFTER_HOURS}\u00a0h after). Carbs per unit and the ratio and glucose cards below use (daily totals, corrections and lows always count every meal):`;
+    hint.innerHTML = `${c.near} of ${c.near + c.other} meals were near a workout. The cards below use: ${moreHtml(`Near a workout means moderate or hard, 30+ min, ${NEAR_BEFORE_HOURS}\u00a0h before to ${NEAR_AFTER_HOURS}\u00a0h after. This choice changes carbs per unit and the ratio and glucose cards; daily totals, corrections and lows always count every meal.`)}`;
     const counts = { without: c.other, only: c.near, all: c.near + c.other };
     box.querySelectorAll("[data-actfilter]").forEach(b => {
       const on = b.dataset.actfilter === activityFilter;
@@ -10608,12 +10622,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
   // Long explanations: the first sentence, then More
   function shortenDosingHints() {
-    document.querySelectorAll("#view-settings .settings-panel .panel-card__hint:not([id])").forEach(p => {
+    // 2.138.0: every Settings tab and the Insights cards, and from 110 characters (was Settings only, from 150), so long
+    // explanations sit behind More instead of filling the screen. Dynamic hints (with an id) are left alone.
+    document.querySelectorAll("#view-settings .settings-panel .panel-card__hint:not([id]), #view-history .panel-card__hint:not([id]), #view-history .ins-how:not([id])").forEach(p => {
       if (p.dataset.short || [...p.childNodes].some(n => n.nodeType !== 3)) return;
       const text = p.textContent.trim();
-      if (text.length < 150) return;
-      const m = /^(.{40,}?[.:])\s+(?=[A-Z(])/.exec(text);
-      if (!m || text.length - m[1].length < 50) return;
+      if (text.length < 110) return;
+      const m = /^(.{30,}?[.:])\s+(?=[A-Z(])/.exec(text);
+      if (!m || text.length - m[1].length < 40) return;
       p.dataset.short = "1";
       p.textContent = m[1] + " ";
       const rest = document.createElement("span");
@@ -10625,6 +10641,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     });
   }
   shortenDosingHints();
+  // Insights, Trends and some Settings cards are drawn again on every change of range or tab; shorten their new hints once the frame settles.
+  if ("MutationObserver" in window) {
+    let q = false;
+    const mo = new MutationObserver(() => { if (q) return; q = true; requestAnimationFrame(() => { q = false; shortenDosingHints(); }); });
+    ["view-history", "view-settings"].forEach(id => { const v = document.getElementById(id); if (v) mo.observe(v, { childList: true, subtree: true }); });
+  }
   document.querySelectorAll("[data-dose-sec]").forEach(b => b.addEventListener("click", () => {
     const k = b.dataset.doseSec, open = !dosingIsOpen(k);
     setDosingOpen(k, open);

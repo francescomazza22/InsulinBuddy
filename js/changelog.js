@@ -5,6 +5,19 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.138.0",
+    date: "2026-12-16",
+    summary: "A calmer, less generated look: quieter dose card, plain icons, shorter explanations, fewer coloured pills.",
+    changes: [
+      "Dose card: mostly your theme's main colour, with its second colour only as a soft tint in the far corner (no full blue-to-violet sweep). The glass sheen stays, day and night.",
+      "Card titles and Insights summary tiles show their icon on its own, in its colour, without a round tinted disc. Settings > Dosing section headers keep their square tiles; switches inside a section no longer repeat an icon.",
+      "Labels that aren't buttons are plain text: the carbs total on the dose card, GI, times used and Recipe.",
+      "One colour per kind of number: carbs stay green; kcal and the carbs in the current meal are in normal text.",
+      "Foods whose note only says the figures are a typical estimate show a short \"estimate\" after the figures instead of a sentence.",
+      "Long explanations in Settings and Insights show their first sentence; tap More for the rest.",
+    ],
+  },
+  {
     version: "2.137.1",
     date: "2026-12-15",
     summary: "PC: normal-sized text again; a computer with a mouse or touchpad no longer gets the big touch layout.",
