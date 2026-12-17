@@ -62,5 +62,7 @@ test("anything that isn't a serving is refused, never guessed", () => {
 
 test("the Calculator still turns everything into grams: servings go through the same add path as grams", () => {
   const src = fs.readFileSync(new URL("../../app.js", import.meta.url), "utf8");
-  assert.match(src, /const p = portionOrServing\(gramsInput\.value, item\);[\s\S]{0,200}grams = p\.grams;/);
+  assert.match(src, /const p = portionOrServing\(text, item\);[\s\S]{0,200}grams = p\.grams;/);
+  // 2.141.0: the typed amount and Say what you ate both go through buildMealItem
+  assert.match(src, /buildMealItem\(item, gramsInput\.value, batchWeightG\)/);
 });

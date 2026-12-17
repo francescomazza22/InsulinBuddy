@@ -4257,3 +4257,75 @@ html[data-theme="dark"] .food-pick-item__kind { color: var(--ink-soft); }
 .cal-headline__label { font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); }
 .cal-headline__value { font-size: calc(2 * var(--rem)); font-weight: 700; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
 .cal-headline__unit { font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); margin-left: 4px; }
+
+/* 2.141.0: Say what you ate. A text box (the keyboard's mic on iPhone and iPad; Listen on a computer), then one grouped
+   card of the foods found, each with its amount to check. Same look as the Browse list. */
+.add-row__say svg { width: 19px; height: 19px; }
+.say-sheet { display: flex; flex-direction: column; gap: var(--space-s); }
+.say-sheet .sheet-head { margin-bottom: 0; }
+.say-box { display: flex; flex-direction: column; gap: var(--space-xs); }
+textarea.say-text {
+  width: 100%; min-height: 72px; resize: none; padding: var(--space-s) var(--space-m); font-family: var(--font-ui); font-size: 16px; line-height: 1.4;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m);
+}
+textarea.say-text:focus { outline: none; border-color: var(--acc-1); }
+textarea.say-text::placeholder { color: var(--ink-soft); opacity: 1; }
+.say-mic-row { display: flex; align-items: center; gap: var(--space-s); flex-wrap: wrap; }
+.say-mic {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--space-m); cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--acc-1);
+  font-family: var(--font-ui); font-size: var(--fs-s); font-weight: 600;
+}
+.say-mic svg { width: 18px; height: 18px; }
+.say-mic.is-on { background: var(--acc-fill); color: var(--on-acc); border-color: transparent; }
+.say-mic.is-on svg { animation: say-pulse 1.2s ease-in-out infinite; }
+@keyframes say-pulse { 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .say-mic.is-on svg { animation: none; } }
+.say-lang { flex: 0 1 auto; }
+.say-hint { margin: 0; font-size: var(--fs-xs); color: var(--ink-soft); line-height: 1.4; }
+.say-list {
+  display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; max-height: 42vh;
+  border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--line);
+}
+.say-list:has(.say-empty) { background: transparent; border-style: dashed; }
+.say-list:empty { display: none; }
+.say-empty { margin: 0; padding: var(--space-m); font-size: var(--fs-s); color: var(--ink-soft); text-align: center; }
+.say-row { position: relative; display: flex; align-items: center; gap: var(--space-s); min-height: 60px; padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-m); transition: opacity 0.2s; }
+.say-row + .say-row::before { content: ""; position: absolute; top: 0; right: 0; left: calc(var(--space-m) + 36px + var(--space-s)); border-top: 1px solid var(--line); }
+.say-row.is-off .food-tile { opacity: 0.45; }
+.say-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.say-row__name, select.say-row__select { font-size: var(--fs-m); font-weight: 600; color: var(--ink); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.say-row__pick { position: relative; display: inline-flex; align-items: center; max-width: 100%; }
+select.say-row__select {
+  -webkit-appearance: none; appearance: none; max-width: 100%; padding: 0 20px 0 0; margin: 0; border: 0; background: transparent;
+  font-family: var(--font-ui); cursor: pointer; min-height: 0;
+}
+.say-row__pick svg { position: absolute; right: 0; width: 16px; height: 16px; color: var(--ink-soft); pointer-events: none; }
+.say-row__meta { font-size: var(--fs-xs); color: var(--ink-soft); }
+.say-row__err { color: var(--brick); font-weight: 600; }
+.say-row__amount { display: inline-flex; align-items: baseline; gap: 4px; flex: none; }
+input.say-row__input {
+  width: 64px; min-height: 40px; padding: 0 6px; text-align: center; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--ink); background: color-mix(in srgb, var(--ink) 5%, transparent); border: 1px solid transparent; border-radius: var(--radius-s);
+}
+input.say-row__input:focus { outline: none; border-color: var(--acc-1); background: var(--surface); }
+.say-row.is-off input.say-row__input { border-color: color-mix(in srgb, var(--brick) 55%, transparent); }
+.say-row__unit { font-size: var(--fs-xs); color: var(--ink-soft); max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.say-row__remove {
+  flex: none; width: 36px; height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  border: 0; background: transparent; color: var(--ink-soft); border-radius: var(--radius-s);
+}
+.say-row__remove svg { width: 18px; height: 18px; }
+html[data-input="mouse"] .say-row__remove:hover { color: var(--ink); }
+.say-missing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+.say-missing__head { width: 100%; margin: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-soft); }
+.say-missing__chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 var(--space-s); cursor: pointer;
+  border: 1px dashed var(--line); border-radius: var(--radius-pill); background: transparent; color: var(--ink);
+  font-family: var(--font-ui); font-size: var(--fs-s);
+}
+.say-missing__chip span { color: var(--acc-1); font-weight: 600; font-size: var(--fs-xs); }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .say-list:not(:has(.say-empty)) { background: var(--glass-bg); border-color: var(--glass-line); box-shadow: inset 0 1px 0 var(--glass-edge); }
+}
+.say-sheet .sheet-actions #say-add { flex: 2; white-space: nowrap; }

@@ -24,7 +24,7 @@ export const FOOD_SYNONYMS = [
   ["biscuit", "biscuits", "cookie", "cookies", "biscotto", "biscotti"], ["cake", "torta", "dolce"], ["chocolate", "cioccolato", "cioccolata"],
   ["croissant", "cornetto", "brioche"], ["jam", "marmellata", "confettura"], ["honey", "miele"], ["sugar", "zucchero"],
   ["nuts", "noci", "frutta secca"], ["almonds", "mandorle"], ["hazelnuts", "nocciole"], ["cereal", "cereals", "cereali"], ["oats", "avena"],
-  ["oil", "olio"], ["olive", "oliva", "olive"], ["sauce", "sugo", "salsa"], ["sweets", "caramelle", "candy"]
+  ["oil", "olio"], ["olive", "oliva", "olive"], ["sauce", "sugo", "salsa"], ["sweets", "caramelle", "candy"], ["cola", "coke", "coca cola"]
 ].map(g => g.map(fold));
 
 const WORD_GROUPS = new Map();   // every single word -> the groups it belongs to

@@ -5,6 +5,19 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.141.0",
+    date: "2026-12-17",
+    summary: "Say what you ate: speak or type a meal and Insulin Buddy finds the foods and amounts.",
+    changes: [
+      "Calculator: a mic button beside Browse opens Say what you ate. On iPhone and iPad tap the box and use the mic on your keyboard; on a computer tap Listen (English or Italiano). Typing works too.",
+      "Say it the way you would: \"pasta 90 g, a pint of beer and an apple\", \"2 slices of lasagne\", \"half the torta\", \"ho mangiato 150 grammi di riso e una birra\". Amounts in grams, slices, fractions of a recipe, pints, cans and glasses, and numbers said as words.",
+      "Only your own foods and recipes are used. Each one is shown with its amount and carbs to check: change the amount, switch to another of your foods with a similar name, or leave it out. Nothing is added until you tap Add, and the dose is worked out as for any meal.",
+      "When no amount was said (\"fish and chips\"), last time's amount is filled in and marked as such. Anything not in your library is listed with a Search button, never guessed.",
+      "Added foods can be undone from the message that follows.",
+      "To make room for the mic, the search box now just says Search foods (it still finds your recipes too).",
+    ],
+  },
+  {
     version: "2.140.0",
     date: "2026-12-16",
     summary: "Dismiss a notice on one device and it's gone on all of them.",

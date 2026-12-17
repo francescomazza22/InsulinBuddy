@@ -35,8 +35,8 @@ t.check("the empty card says what to do, and the 0.0 is dimmed", (await dev.eval
 t.check("Log button: 'Add food to log a meal', off", (await txt("#cc-log-btn")) === "Add food to log a meal" && (await dev.eval(`document.getElementById("cc-log-btn").disabled`)));
 t.check("active insulin shows inside the dose card", await dev.eval(`(() => { const p = document.getElementById("active-panel"); return !p.hidden && !!p.closest(".dose-card"); })()`));
 const row = await dev.eval(`(() => { const r = document.querySelector(".add-row").getBoundingClientRect(), s = document.getElementById("cc-search").getBoundingClientRect(); return { share: s.width / r.width }; })()`);
-t.check("search runs (nearly) full width with Browse beside it; no Grams or + yet",
-  row.share > 0.8 && (await dev.eval(vis("#cc-browse-btn"))) && !(await dev.eval(vis("#cc-grams"))) && !(await dev.eval(vis("#cc-add-btn"))), JSON.stringify(row));
+t.check("search takes most of the row with Browse and the mic beside it (2.141.0); no Grams or + yet",
+  row.share > 0.62 && (await dev.eval(vis("#cc-browse-btn"))) && (await dev.eval(vis("#cc-say-btn"))) && !(await dev.eval(vis("#cc-grams"))) && !(await dev.eval(vis("#cc-add-btn"))), JSON.stringify(row));
 const bar = await dev.eval(`(() => { const tk = document.getElementById("cc-day-carbs-tick"), b = document.querySelector("#cc-day-carbs .day-carbs__bar").getBoundingClientRect(), r = tk.getBoundingClientRect();
   return { shown: !tk.hidden, at: (r.left + r.width / 2 - b.left) / b.width, bg: document.getElementById("cc-day-carbs-fill").style.background }; })()`);
 t.check("120 g against a 100 g average: a mark at the average, solid white past it", bar.shown && Math.abs(bar.at - 100 / 120) < 0.03 && /linear-gradient/.test(bar.bg), JSON.stringify(bar));

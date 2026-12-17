@@ -40,6 +40,7 @@ import { createDialogs } from "./js/dialogs.js";
 import { installClearButtons } from "./js/clear-field.js";
 import { swipeAxis, swipePos, swipeSettle, swipeVelocity, daySwipeResult, daySwipeOffset, flickVelocity } from "./js/swipe.js";
 import { drinkKind, drinkServings, parseDrinkServing } from "./js/drink-servings.js";
+import { parseSpokenMeal, amountTextFor } from "./js/voice-meal.js";
 import { parsePortion, parseQuantity, QUANTITY_CHIPS, QUANTITY_WHOLE, FRACTION_CHIPS, WHOLE_CHIP, fractionLabel, slicesLabel } from "./js/portion.js";
 import { PALETTES, DEFAULT_PALETTE, paletteId, RATIO_COLOURS, refreshRatioColours } from "./js/palettes.js";
 import { toMinutes, inRange, ratioAt, ratioMatch, bracketDays, daysLabel, DAY_NAMES, autoMealType, formatDuration, clampNum, normalizeTime } from "./js/core/time.js";
@@ -976,6 +977,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const picked = !!selectedPickId;
     const browse = el("cc-browse-btn");
     if (browse) browse.hidden = picked;
+    const say = el("cc-say-btn");
+    if (say) say.hidden = picked;
     gramsInput.hidden = !picked;
     addBtn.hidden = !picked;
     foodListBox.hidden = picked;
@@ -1158,44 +1161,285 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
   bind("cc-browse-btn", "click", openBrowseSheet);
 
-  function addSelectedToMeal() {
-    if (!selectedPickId) return;
-    const [type, id] = selectedPickId.split(":");
-    const items = pickableItems();
-    const item = items.find(i => i.id === selectedPickId);
-    if (!item || item.carbsPer100g == null) return;
+  // ----- Say what you ate (2.141.0) -----
+  // "pasta 90 g, a pint of beer and an apple", said with the keyboard's mic (or the browser's, where it works) or typed.
+  // js/voice-meal.js finds his own foods and the amounts; every row is checked here with the same buildMealItem as a typed
+  // amount, shown for him to correct, and only what he confirms joins the meal. The dose then comes from computeDose as
+  // for any meal. Nothing is guessed: a food that isn't in the library is left out with a button to search for it.
+  const SAY_LANG_KEY = "insulinBuddy.sayLang";
+  const isAppleTouch = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // The browser's own speech recognition: used on a computer (Chrome, Edge, Safari on a Mac). On iPhone and iPad it is
+  // unreliable in a Home Screen app, so there the keyboard's mic does the listening instead.
+  function speechCtor() {
+    if (isAppleTouch()) return null;
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+  function sayLang() {
+    let v = null; try { v = store.getItem(SAY_LANG_KEY); } catch (e) { /* private mode */ }
+    return v === "it-IT" || v === "en-GB" ? v : (String(navigator.language || "").toLowerCase().startsWith("it") ? "it-IT" : "en-GB");
+  }
+  // Last time's amount, when the words gave none that fits ("fish and chips", "una birra"); count = "2 beers".
+  function lastAmountFor(item, count) {
+    const last = lastTimesFor(state.history, cachedReadings(), { refId: item.refId, name: item.name }, 1)[0];
+    if (!last) return null;
+    if (item.unitBased) return last.quantity > 0 ? String(last.quantity * (count || 1)) : null;
+    if ((count || 1) === 1 && last.portion && buildMealItem(item, last.portion).ok) return last.portion;
+    return last.grams > 0 ? String(round1(last.grams * (count || 1))) : null;
+  }
 
+  function openSaySheet() {
+    const backdrop = document.createElement("div");
+    backdrop.className = "sheet-backdrop";
+    const Rec = speechCtor();
+    backdrop.innerHTML = `
+      <div class="sheet say-sheet" role="dialog" aria-modal="true" aria-labelledby="say-title">
+        <div class="sheet-head">
+          <h2 id="say-title">Say what you ate</h2>
+          <button class="sheet-close" id="say-close" type="button" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="say-box">
+          <textarea id="say-text" class="say-text" rows="2" placeholder="Pasta 90 g, a pint of beer and an apple" aria-label="What you ate" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done"></textarea>
+          ${Rec ? `<div class="say-mic-row">
+            <button class="say-mic" id="say-mic" type="button" aria-pressed="false" aria-label="Listen">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span id="say-mic-label">Listen</span>
+            </button>
+            <div class="segmented segmented--sub say-lang" id="say-lang" role="group" aria-label="Language to listen for">
+              <button class="segmented__btn" data-lang="en-GB" type="button">English</button>
+              <button class="segmented__btn" data-lang="it-IT" type="button">Italiano</button>
+            </div>
+          </div>` : ""}
+          <p class="say-hint" id="say-hint">${Rec ? "Tap Listen and say your meal, or type it." : "Tap the box, then the mic on your keyboard, and say your meal."} English or Italian; amounts like 90 g, 2 slices, a pint or 1/8.</p>
+        </div>
+        <div class="say-list" id="say-list" aria-live="polite"></div>
+        <div class="say-missing" id="say-missing" hidden></div>
+        <div class="sheet-actions">
+          <button class="btn btn--secondary" id="say-cancel" type="button">Cancel</button>
+          <button class="btn btn--primary" id="say-add" type="button" disabled>Add to meal</button>
+        </div>
+      </div>`;
+    openSheet(backdrop);
+    const $ = sel => backdrop.querySelector(sel);
+    const textEl = $("#say-text"), listEl = $("#say-list"), missingEl = $("#say-missing"), addEl = $("#say-add");
+    const items = pickableItems();
+    let rows = [];            // [{ said, amount, item, alternatives, amountText, from: "said"|"last"|null, edited }]
+    let rec = null, listening = false, baseText = "";
+
+    // Rows are keyed by the words they came from, so an amount he corrected, a food he switched or one he left out stays
+    // that way while he goes on talking.
+    const kept = new Map(), removed = new Set();
+    function reparse() {
+      const { parts, unmatched } = parseSpokenMeal(textEl.value, items);
+      rows = parts.filter(p => !removed.has(p.said)).map(p => {
+        const k = kept.get(p.said);
+        if (k) return k;
+        const count = p.amount && (p.amount.kind === "count" || p.amount.kind === "number") && p.amount.value <= 20 ? p.amount.value : null;
+        const last = p.amountText == null ? lastAmountFor(p.item, count) : null;
+        return { said: p.said, amount: p.amount, item: p.item, alternatives: p.alternatives, amountText: p.amountText ?? last ?? "", from: p.amountText != null ? "said" : last ? "last" : null, edited: false };
+      });
+      paint(unmatched);
+    }
+    function rowState(r) {
+      if (!String(r.amountText).trim()) return { ok: false, error: r.item.unitBased ? "How many?" : "Add an amount" };
+      const b = buildMealItem(r.item, r.amountText);
+      return b.ok ? b : { ok: false, error: b.error || "Check the amount" };
+    }
+    function paint(unmatched = []) {
+      listEl.innerHTML = rows.map((r, i) => {
+        const st = rowState(r);
+        const opts = r.alternatives.map(a => `<option value="${escapeAttr(a.id)}"${a.id === r.item.id ? " selected" : ""}>${escapeHtml(a.name)}</option>`).join("");
+        const unit = r.item.unitBased ? escapeHtml(r.item.unitLabel || "") : r.item.refType === "recipe" ? "g or 1/8" : drinkKind(r.item) ? "g or pint" : "g";
+        return `<div class="say-row${st.ok ? "" : " is-off"}" data-i="${i}">
+          ${foodTileHtml(r.item.name, r.item.category, r.item.refType === "recipe", "", r.item.icon)}
+          <div class="say-row__main">
+            ${r.alternatives.length > 1
+              ? `<label class="say-row__pick"><select class="say-row__select" data-i="${i}" aria-label="Food">${opts}</select><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 10l5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></label>`
+              : `<span class="say-row__name">${escapeHtml(r.item.name)}</span>`}
+            <span class="say-row__meta">${st.ok
+              ? `<span class="c-carbs">${round1(st.entry.carbs)} g carbs</span>${r.from === "last" && !r.edited ? ", amount from last time" : ""}`
+              : `<span class="say-row__err">${escapeHtml(st.error)}</span>`}</span>
+          </div>
+          <label class="say-row__amount"><input type="text" class="say-row__input" data-i="${i}" value="${escapeAttr(r.amountText)}" inputmode="${r.item.unitBased || r.item.refType === "food" && !drinkKind(r.item) ? "decimal" : "text"}" autocomplete="off" spellcheck="false" aria-label="Amount of ${escapeAttr(r.item.name)}"><span class="say-row__unit">${unit}</span></label>
+          <button class="say-row__remove" type="button" data-i="${i}" aria-label="Leave out ${escapeAttr(r.item.name)}">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>`;
+      }).join("") || (textEl.value.trim() ? "" : `<p class="say-empty">Your foods will appear here to check before they're added.</p>`);
+      missingEl.hidden = !unmatched.length;
+      missingEl.innerHTML = unmatched.length ? `<p class="say-missing__head">Not in your library</p>` + unmatched.map(u =>
+        `<button class="say-missing__chip" type="button" data-q="${escapeAttr(u)}">${escapeHtml(u)}<span>Search</span></button>`).join("") : "";
+      updateAdd();
+    }
+    function updateAdd() {
+      const good = rows.map(rowState).filter(s => s.ok);
+      const carbs = good.reduce((s, b) => s + b.entry.carbs, 0);
+      addEl.disabled = !good.length;
+      addEl.textContent = good.length ? `Add ${good.length} food${good.length === 1 ? "" : "s"}, ${round1(carbs)} g carbs` : "Add to meal";
+    }
+    // Amount typed in a row: only its own line and the button change, so the box keeps focus.
+    function repaintRow(i) {
+      const row = listEl.querySelector(`.say-row[data-i="${i}"]`), r = rows[i];
+      if (!row || !r) return;
+      const st = rowState(r);
+      row.classList.toggle("is-off", !st.ok);
+      row.querySelector(".say-row__meta").innerHTML = st.ok ? `<span class="c-carbs">${round1(st.entry.carbs)} g carbs</span>` : `<span class="say-row__err">${escapeHtml(st.error)}</span>`;
+      updateAdd();
+    }
+
+    let t = null;
+    textEl.addEventListener("input", () => { clearTimeout(t); t = setTimeout(reparse, 250); });
+    textEl.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); clearTimeout(t); reparse(); textEl.blur(); } });
+    listEl.addEventListener("input", e => {
+      const inp = e.target.closest(".say-row__input");
+      if (!inp) return;
+      const r = rows[Number(inp.dataset.i)];
+      r.amountText = inp.value; r.edited = true; kept.set(r.said, r);
+      repaintRow(Number(inp.dataset.i));
+    });
+    listEl.addEventListener("change", e => {
+      const sel = e.target.closest(".say-row__select");
+      if (!sel) return;
+      const i = Number(sel.dataset.i), r = rows[i];
+      const next = r.alternatives.find(a => a.id === sel.value);
+      if (!next) return;
+      // A different food: its amount is re-read from what was said for it, if that fits, else last time's.
+      const fromWords = r.amount ? amountTextFor(next, r.amount) : null;
+      const last = fromWords == null ? lastAmountFor(next, null) : null;
+      rows[i] = { ...r, item: next, amountText: r.edited && r.amountText ? r.amountText : (fromWords ?? last ?? (next.unitBased ? "1" : "")), from: fromWords != null ? "said" : last ? "last" : null, edited: true };
+      kept.set(r.said, rows[i]);
+      paint([...missingEl.querySelectorAll(".say-missing__chip")].map(b => b.dataset.q));
+    });
+    listEl.addEventListener("click", e => {
+      const rm = e.target.closest(".say-row__remove");
+      if (!rm) return;
+      const [gone] = rows.splice(Number(rm.dataset.i), 1);
+      if (gone) removed.add(gone.said);
+      paint([...missingEl.querySelectorAll(".say-missing__chip")].map(b => b.dataset.q));
+    });
+    missingEl.addEventListener("click", e => {
+      const chip = e.target.closest(".say-missing__chip");
+      if (!chip) return;
+      stopListening();
+      closeSheet(backdrop);
+      searchInput.value = chip.dataset.q;
+      searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+      searchInput.focus();
+    });
+    addEl.addEventListener("click", () => {
+      const built = rows.map(rowState).filter(s => s.ok).map(s => s.entry);
+      if (!built.length) return;
+      stopListening();
+      const before = draft.items.length;
+      draft.items.push(...built);
+      renderMealItems(); recompute(); saveDraftLocal();
+      closeSheet(backdrop);
+      showUndoToast(`Added ${built.length} food${built.length === 1 ? "" : "s"}, ${round1(built.reduce((s, b) => s + b.carbs, 0))} g carbs`, () => {
+        draft.items.splice(before, built.length);
+        renderMealItems(); recompute(); saveDraftLocal();
+      });
+    });
+    const close = () => { stopListening(); closeSheet(backdrop); };
+    $("#say-cancel").addEventListener("click", close);
+    $("#say-close").addEventListener("click", close);
+    backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
+
+    // The browser's speech recognition (computers only, see speechCtor). Words are added to whatever is already there.
+    function stopListening() { if (rec) { try { rec.stop(); } catch (e) { /* already stopped */ } } }
+    function setListening(on) {
+      listening = on;
+      const mic = $("#say-mic");
+      if (!mic) return;
+      mic.classList.toggle("is-on", on);
+      mic.setAttribute("aria-pressed", on ? "true" : "false");
+      $("#say-mic-label").textContent = on ? "Listening… tap to stop" : "Listen";
+    }
+    if (Rec) {
+      const paintLang = () => backdrop.querySelectorAll("#say-lang .segmented__btn").forEach(b => b.classList.toggle("is-active", b.dataset.lang === sayLang()));
+      paintLang();
+      $("#say-lang").addEventListener("click", e => {
+        const b = e.target.closest(".segmented__btn");
+        if (!b) return;
+        try { store.setItem(SAY_LANG_KEY, b.dataset.lang); } catch (err) { /* private mode */ }
+        paintLang();
+        if (listening) { stopListening(); }
+      });
+      $("#say-mic").addEventListener("click", () => {
+        if (listening) { stopListening(); return; }
+        try {
+          rec = new Rec();
+          rec.lang = sayLang();
+          rec.interimResults = true;
+          rec.continuous = false;
+          baseText = textEl.value.trim();
+          rec.onresult = ev => {
+            let heard = "";
+            for (let k = 0; k < ev.results.length; k++) heard += ev.results[k][0].transcript;
+            textEl.value = (baseText ? baseText + ", " : "") + heard.trim();
+            clearTimeout(t); t = setTimeout(reparse, 150);
+          };
+          rec.onerror = ev => {
+            const why = ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "The browser didn't allow the microphone. You can type instead."
+              : ev.error === "no-speech" ? "Didn't hear anything. Tap Listen and try again." : "Listening stopped. You can try again or type.";
+            $("#say-hint").textContent = why;
+          };
+          rec.onend = () => { setListening(false); rec = null; reparse(); };
+          rec.start();
+          setListening(true);
+        } catch (err) {
+          setListening(false);
+          $("#say-hint").textContent = "Listening isn't available here. Type your meal, or use your keyboard's mic.";
+        }
+      });
+    }
+    paint();
+    setTimeout(() => textEl.focus(), 60);
+  }
+  bind("cc-say-btn", "click", openSaySheet);
+
+  // One food and a typed amount as a meal row, or the reason it can't be added (2.141.0: shared with Say what you ate).
+  function buildMealItem(item, text, batchG = null) {
+    if (!item || item.carbsPer100g == null) return { ok: false, error: "This food has no carbs figure yet." };
     let grams, quantity = null, unitLabel = null, portion = null;
     if (item.unitBased) {
       // How many units: "2", "1,5", or a part of one unit ("1/2", "1 1/2"), kept as its label for the log.
-      const q = parseQuantity(gramsInput.value);
-      if (!q.ok) { portionMessage(q.empty ? "" : q.error); gramsInput.focus(); return; }
+      const q = parseQuantity(text);
+      if (!q.ok) return q;
       quantity = q.quantity;
       unitLabel = item.unitLabel;
       grams = quantity * item.gramsPerUnit;   // exact, as before; only the messages round
       portion = q.label;
     } else {
       // Grams, or for a recipe a portion of the dish ("1/8", "2 slices"), always turned into grams here.
-      const p = portionOrServing(gramsInput.value, item);
-      if (!p.ok) { portionMessage(p.empty ? "" : p.error); gramsInput.focus(); return; }
+      const p = portionOrServing(text, item);
+      if (!p.ok) return p;
       grams = p.grams;
       portion = p.label;
     }
-
     // A recipe cooked to a different weight this time: the whole batch's carbs spread over THIS batch's weight.
     let cPer100 = item.carbsPer100g, kPer100 = item.kcalPer100g;
-    if (type === "recipe" && batchWeightG > 0) {
-      const rec = state.recipes.find(x => x.id === id), t = rec ? recipeTotals(rec) : null;
-      if (t) { cPer100 = Math.round((t.totalCarbs / batchWeightG) * 1000) / 10; kPer100 = t.totalKcal ? Math.round((t.totalKcal / batchWeightG) * 1000) / 10 : item.kcalPer100g; }
+    if (item.refType === "recipe" && batchG > 0) {
+      const rec = state.recipes.find(x => x.id === item.refId), t = rec ? recipeTotals(rec) : null;
+      if (t) { cPer100 = Math.round((t.totalCarbs / batchG) * 1000) / 10; kPer100 = t.totalKcal ? Math.round((t.totalKcal / batchG) * 1000) / 10 : item.kcalPer100g; }
     }
-    batchWeightG = null;
-    draft.items.push({
-      refType: type, refId: id, name: item.name, grams, quantity, unitLabel, ...(portion ? { portion } : {}),
+    return { ok: true, entry: {
+      refType: item.refType, refId: item.refId, name: item.name, grams, quantity, unitLabel, ...(portion ? { portion } : {}),
       gramsPerUnit: item.unitBased ? item.gramsPerUnit : null,
       carbsPer100g: cPer100, kcalPer100g: kPer100, gi: item.gi || null,
       carbs: Math.round(cPer100 * grams) / 100,
       kcal: kPer100 ? Math.round(kPer100 * grams) / 100 : null
-    });
+    } };
+  }
+
+  function addSelectedToMeal() {
+    if (!selectedPickId) return;
+    const item = pickableItems().find(i => i.id === selectedPickId);
+    if (!item || item.carbsPer100g == null) return;
+    const built = buildMealItem(item, gramsInput.value, batchWeightG);
+    if (!built.ok) { portionMessage(built.empty ? "" : built.error); gramsInput.focus(); return; }
+    batchWeightG = null;
+    draft.items.push(built.entry);
     selectedPickId = null;
     searchInput.value = "";
     searchClearBtn.hidden = true;

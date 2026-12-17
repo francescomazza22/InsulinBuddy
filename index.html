@@ -439,7 +439,7 @@
         <div class="add-row">
           <div class="search-input-wrap">
             <svg class="search-input-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <input type="text" id="cc-search" class="add-row__search" placeholder="Search foods and recipes" aria-label="Search foods and recipes" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-noclear>
+            <input type="text" id="cc-search" class="add-row__search" placeholder="Search foods" aria-label="Search foods and recipes" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-noclear>
             <button class="search-input-clear" id="cc-search-clear" type="button" aria-label="Clear search" hidden>
               <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             </button>
@@ -447,6 +447,10 @@
           <!-- 2.64.5: Browse sits beside the search until a food is picked; then Grams and + take its place -->
           <button class="add-row__browse" id="cc-browse-btn" type="button" aria-haspopup="dialog" aria-label="Browse foods" title="Browse foods">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <!-- 2.141.0: Say what you ate (keyboard or browser mic, or typed); hidden like Browse once a food is picked -->
+          <button class="add-row__browse add-row__say" id="cc-say-btn" type="button" aria-haspopup="dialog" aria-label="Say what you ate" title="Say what you ate">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
           <input type="text" id="cc-grams" class="add-row__grams" placeholder="Grams" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Grams">
           <button class="add-row__btn" id="cc-add-btn" type="button" aria-label="Add food">
