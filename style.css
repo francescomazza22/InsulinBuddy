@@ -4233,7 +4233,7 @@ html[data-theme="dark"] .dose-card { background: radial-gradient(140% 120% at 92
 .trend-stat-card__icon, .trend-stat-card--warn .trend-stat-card__icon, .trend-stat-card--zero .trend-stat-card__icon { background: none; width: auto; height: 18px; }
 .trend-stat-card__icon svg { width: 16px; height: 16px; }
 
-.dose-card .carbs-pill#cc-carbs-pill { background: none; padding-left: 0; padding-right: 0; font-size: var(--fs-s); opacity: 0.92; }
+.dose-card .carbs-pill#cc-carbs-pill { background: none; box-shadow: none; border: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding-left: 0; padding-right: 0; font-size: var(--fs-s); opacity: 0.92; }   /* 2.141.1: no glass highlight by day either */
 .gl-indicator, .gl-indicator--low, .gl-indicator--medium, .gl-indicator--high {
   background: none; border: none; padding: 0; color: var(--ink-soft);
 }

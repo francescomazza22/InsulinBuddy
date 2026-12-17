@@ -55,6 +55,9 @@ await dev.click("#cc-add-btn"); await sleep(400);
 t.check("after Add the list is back and Grams/+ hide", (await dev.eval(vis("#cc-food-list"))) && !(await dev.eval(vis("#cc-grams"))) && (await dev.eval(vis("#cc-browse-btn"))));
 const dose = await txt("#cc-dose-number");
 t.check("carbs pill shows the meal's carbs", (await txt("#cc-carbs-pill")) === "46g Carbs" && (await dev.eval(vis("#cc-carbs-pill"))));
+// 2.141.1: the carbs total is plain text since 2.138.0; by day the glass highlight still drew half a ring around it.
+const ring = await dev.eval(`(() => { const cs = getComputedStyle(document.getElementById("cc-carbs-pill")); return { shadow: cs.boxShadow, border: cs.borderTopWidth, bg: cs.backgroundColor }; })()`);
+t.check("the carbs total has no ring, edge or wash (plain text)", ring.shadow === "none" && parseFloat(ring.border) === 0 && /rgba\(0, 0, 0, 0\)|transparent/.test(ring.bg), JSON.stringify(ring));
 t.check("Log button repeats the big number and the carbs", (await txt("#cc-log-btn")) === `Log ${dose} u for 46g carbs` && !(await dev.eval(`document.getElementById("cc-log-btn").disabled`)), `${await txt("#cc-log-btn")} / ${dose}`);
 t.check("the card is no longer 'empty'", !(await dev.eval(vis("#cc-dose-hint"))) && !(await dev.eval(`document.querySelector(".dose-card").classList.contains("is-empty")`)));
 if (SHOTS) { await dev.eval(`scrollTo(0, 0)`); await sleep(300); await dev.shot(`${SHOTS}/calc-revamp-meal-${W}${dark ? "-dark" : ""}.png`); }

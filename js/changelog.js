@@ -5,6 +5,14 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.141.1",
+    date: "2026-12-17",
+    summary: "The carbs total on the dose card no longer has a half ring around it.",
+    changes: [
+      "Dose card: since the carbs total became plain text, by day a leftover glass highlight still drew a thin arc over it, so it looked like a broken pill. It's now plain text by day too, as it already was at night.",
+    ],
+  },
+  {
     version: "2.141.0",
     date: "2026-12-17",
     summary: "Say what you ate: speak or type a meal and Insulin Buddy finds the foods and amounts.",
