@@ -39,7 +39,8 @@
    },
    "usedPens": {
     "bolus": false,
-    "basal": false
+    "basal": false,
+    "sensor": false
    }
   }
  },
@@ -308,7 +309,8 @@
    },
    "usedPens": {
     "bolus": false,
-    "basal": false
+    "basal": false,
+    "sensor": false
    }
   }
  },
@@ -386,7 +388,8 @@
    },
    "usedPens": {
     "bolus": false,
-    "basal": false
+    "basal": false,
+    "sensor": false
    }
   }
  },

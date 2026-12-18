@@ -42,7 +42,7 @@ export const SUPPLIES_DEFAULTS = {
   events: [],        // [{ id, at, type: "move" | "fix" | "pen", ... }]
   stash: { ...STASH_DEFAULTS },
   use: { needles: null, bolusUnits: null, basalUnits: null },
-  usedPens: { bolus: false, basal: false }
+  usedPens: { bolus: false, basal: false, sensor: false }
 };
 
 const DAY = 86400000;
@@ -114,7 +114,7 @@ export function suppliesRule(s) {
   const own = (v, max) => { const n = num(v); return n > 0 && n <= max ? Math.round(n * 10) / 10 : null; };
   const use = { needles: own(u.needles, 50), bolusUnits: own(u.bolusUnits, 300), basalUnits: own(u.basalUnits, 300) };
   const up = o.usedPens && typeof o.usedPens === "object" ? o.usedPens : {};   // 2.147.0: the pens in use counted in the travel kit
-  const usedPens = { bolus: up.bolus === true, basal: up.basal === true };
+  const usedPens = { bolus: up.bolus === true, basal: up.basal === true, sensor: up.sensor === true };   // sensor: 2.148.0, the one worn
   return { enabled: o.enabled === true, countNeedles: o.countNeedles !== false, needlesFrom: num(o.needlesFrom) > 0 ? num(o.needlesFrom) : null, places, active, usedFrom, holiday, boxes, events, stash, use, usedPens };
 }
 
@@ -603,7 +603,7 @@ export function openPenDays(pen, units, now = Date.now()) {
  * 2.146.0: how long `lots` (the travel kit's) last at `rates`: { items: [{ item, insulin, left, days, wasted }], first: the
  * item that runs out first, or null }. Spares only: the pen and sensor in use come on top. Boxes are used before their date
  * (`wasted` = what would expire first). Another basal insulin than the plan's and backup sensors aren't counted.
- * `inUse` (2.147.0) = days left in the pens in use when they're counted too ({ bolusPen, basalPen }): they go first.
+ * `inUse` (2.147.0) = days left in the pens in use and the sensor worn when they're counted too ({ bolusPen, basalPen, sensors }): they go first.
  */
 export function kitDays(lots, rates, { now = Date.now(), basalInsulin = null, sensorType = null, inUse = {} } = {}) {
   const items = [];

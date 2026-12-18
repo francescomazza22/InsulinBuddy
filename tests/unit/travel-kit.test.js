@@ -179,7 +179,8 @@ test("the pen in use counted in the kit: used first, then the spares, never past
   const d = o => kitDays(spare, rates, { now: NOW, basalInsulin: "levemir", ...o }).items[0].days;
   assert.equal(d({}), 24); assert.equal(d({ inUse: { basalPen: 6 } }), 30);
   assert.equal(kitDays([], rates, { now: NOW, inUse: { basalPen: 6 } }).items[0].days, 6, "with no spare left");
+  assert.equal(kitDays([{ id: "s", item: "sensors", left: 2, expiry: null, insulin: "libre3", addedAt: 1 }], { sensors: 1 / 15 }, { now: NOW, sensorType: "libre3", inUse: { sensors: 13.2 } }).items[0].days, 43, "the sensor worn, then 2 of 15 days");
   const s = suppliesRule({ ...stash(), usedPens: { bolus: true, basal: "yes" } });
-  assert.deepEqual(s.usedPens, { bolus: true, basal: false });
-  assert.deepEqual(suppliesRule(mergeKit(s, { to: "london" }, NOW)).usedPens, { bolus: false, basal: false }, "over once the kit is merged");
+  assert.deepEqual(s.usedPens, { bolus: true, basal: false, sensor: false });
+  assert.deepEqual(suppliesRule(mergeKit(s, { to: "london" }, NOW)).usedPens, { bolus: false, basal: false, sensor: false }, "over once the kit is merged");
 });

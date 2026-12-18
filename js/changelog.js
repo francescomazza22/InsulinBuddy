@@ -5,6 +5,14 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.148.0",
+    date: "2026-12-18",
+    summary: "Count the sensor you're wearing in the travel kit too.",
+    changes: [
+      "Packing or editing the travel kit: The sensor you're wearing, with the time left on it, is at the top of your sensors, with a switch like the pens in use. It's on when you pack a new kit.",
+    ],
+  },
+  {
     version: "2.147.0",
     date: "2026-12-18",
     summary: "Count the pens you're already using in the travel kit.",
