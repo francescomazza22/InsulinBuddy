@@ -27,7 +27,9 @@ export function mergeBlockReason(entries) {
 // Same food (or recipe) logged the same way: one row with the amounts added up.
 function itemKey(i) {
   const unit = i.quantity != null && i.unitLabel ? `q:${i.unitLabel}` : "g";
-  return `${i.refType || ""}|${i.refId || ""}|${String(i.name || "").trim().toLowerCase()}|${unit}`;
+  // 2.143.0: two label foods with the same name but other figures (two different sandwiches) stay apart
+  const figures = i.refType === "quick" ? `|${i.carbsPer100g}|${i.kcalPer100g}|${i.gramsPerUnit}` : "";
+  return `${i.refType || ""}|${i.refId || ""}|${String(i.name || "").trim().toLowerCase()}|${unit}${figures}`;
 }
 function combineItems(lists) {
   const out = [], byKey = new Map();

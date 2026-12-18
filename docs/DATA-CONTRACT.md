@@ -27,7 +27,7 @@ only changes how glucose is shown and typed.
 | `id`, `ts` | text, number | Required. |
 | `mealType` | text | `breakfast`, `lunch`, `dinner`, `snack` or `correction`. |
 | `periodName` | text | The time-of-day bracket in force, lower case (`morning`). May be empty. |
-| `items` | list | Empty for Eating Out. Each: `refType` (`food`, `recipe`, or `quick` for the Fast carbs chips, whose `refId` is null), `refId`, `name`, `grams`, `carbs`, `kcal`, `carbsPer100g`, `kcalPer100g`, optional `quantity`, `unitLabel`, `gramsPerUnit`, `gi`. |
+| `items` | list | Empty for Eating Out. Each: `refType` (`food`, `recipe`, or `quick` for the Fast carbs chips and for a food added from its label without saving it, whose `refId` is null), `refId`, `name`, `grams`, `carbs`, `kcal`, `carbsPer100g`, `kcalPer100g`, optional `quantity`, `unitLabel`, `gramsPerUnit`, `gi`, and `per100` (`protein`, `fat`, `salt` per 100 g, each optional; only on a `quick` food added from its label, 2.143.0). |
 | `totalCarbs`, `totalKcal` | number | 0 when carbs were not counted. |
 | `carbsUnknown` | boolean | True for Eating Out. |
 | `carbsEstimated` | boolean, optional | 2.104.0: the carbs are a best guess (unknown food, or a shared dish). The dose was worked out as usual. Present (true) only on an entry with counted food; never on Eating Out. Ratio and glucose statistics leave these meals out unless "All meals" is chosen; carb and calorie totals keep them. |

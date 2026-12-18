@@ -61,7 +61,8 @@ export function mealNutrients(e, idx) {
   for (const it of (e && Array.isArray(e.items) ? e.items : [])) {
     const g = Number(it && it.grams) || 0;
     if (!(g > 0)) continue;
-    const p = idx.get(`${it.refType === "recipe" ? "recipe" : "food"}:${it.refId}`);
+    // 2.143.0: a food added from its label and not saved has no library food; its figures are on the item.
+    const p = it.refType === "quick" ? it.per100 : idx.get(`${it.refType === "recipe" ? "recipe" : "food"}:${it.refId}`);
     for (const n of ["protein", "fat", "salt"]) {
       if (p && p[n] != null) totals[n] += p[n] * g / 100; else missing[n] += 1;
     }

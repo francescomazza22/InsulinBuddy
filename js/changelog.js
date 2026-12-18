@@ -5,6 +5,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.143.0",
+    date: "2026-12-18",
+    summary: "Add a food straight from its label, like a shop sandwich, without putting it in your Library.",
+    changes: [
+      "Calculator: Add from a label, under the search box. Type the carbs printed on the pack and add it to the meal as it is. If you searched for it first, the name is filled in.",
+      "Figures can be per pack, per serving or per 100 g (with the pack's weight). Calories, protein, fat and salt are optional and count in your daily totals.",
+      "Had only part of it? Pick 1/2, 1/3 and so on, or type how many packs or servings.",
+      "It checks what you type: more carbs than the pack weighs is refused, and calories that look like the kJ figure are pointed out.",
+      "It's used for this meal only, and stays in your log (Use again works). Turn on Save to my Library to keep it for next time.",
+    ],
+  },
+  {
     version: "2.142.0",
     date: "2026-12-18",
     summary: "Travel kit: pick exactly what you take from a stash, then merge what's left into London or Bologna.",

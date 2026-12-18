@@ -4351,3 +4351,16 @@ html[data-input="mouse"] .say-row__remove:hover { color: var(--ink); }
   .say-list:not(:has(.say-empty)) { background: var(--glass-bg); border-color: var(--glass-line); box-shadow: inset 0 1px 0 var(--glass-edge); }
 }
 .say-sheet .sheet-actions #say-add { flex: 2; white-space: nowrap; }
+
+/* 2.143.0: Add from a label. A quiet line under the food search; its sheet uses the food sheet's tiles. */
+.label-add {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: calc(-1 * var(--space-xs)) 0 0; padding: 0 var(--space-xs); cursor: pointer;
+  border: 0; background: transparent; color: var(--acc-1); font-family: var(--font-ui); font-size: var(--fs-s); font-weight: 600;
+}
+.label-add[hidden] { display: none; }
+.label-add svg { width: 18px; height: 18px; }
+.label-had { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); }
+.label-result { margin: var(--space-xs) 0 0; font-size: var(--fs-s); color: var(--ink-soft); }
+.label-result.is-error { color: var(--brick); font-weight: 600; }
+.label-result.is-warning { color: var(--amber); font-weight: 600; }
+.label-sheet .sheet-actions #lb-add { flex: 2; white-space: nowrap; }

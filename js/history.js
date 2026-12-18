@@ -147,7 +147,7 @@ export function matchesQuery(entry, query, dateText = () => "") {
   return tokens.every(t => hay.includes(t));
 }
 
-const signature = e => (e.items || []).map(i => `${i.refType}:${i.refId}:${i.grams ?? i.quantity ?? ""}`).sort().join("|");
+const signature = e => (e.items || []).map(i => `${i.refType}:${i.refId ?? i.name}:${i.grams ?? i.quantity ?? ""}`).sort().join("|");
 
 /** The last `n` DISTINCT real meals (same items + amounts collapse), newest first. */
 export function recentDistinctMeals(history, n = 6) {

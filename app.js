@@ -41,6 +41,7 @@ import { installClearButtons } from "./js/clear-field.js";
 import { swipeAxis, swipePos, swipeSettle, swipeVelocity, daySwipeResult, daySwipeOffset, flickVelocity } from "./js/swipe.js";
 import { drinkKind, drinkServings, parseDrinkServing } from "./js/drink-servings.js";
 import { parseSpokenMeal, amountTextFor } from "./js/voice-meal.js";
+import { LABEL_BASES, readLabel, labelPickItem, labelNutrients, labelLibraryFood } from "./js/food-label.js";
 import { parsePortion, parseQuantity, QUANTITY_CHIPS, QUANTITY_WHOLE, FRACTION_CHIPS, WHOLE_CHIP, fractionLabel, slicesLabel } from "./js/portion.js";
 import { PALETTES, DEFAULT_PALETTE, paletteId, RATIO_COLOURS, refreshRatioColours } from "./js/palettes.js";
 import { toMinutes, inRange, ratioAt, ratioMatch, bracketDays, daysLabel, DAY_NAMES, autoMealType, formatDuration, clampNum, normalizeTime } from "./js/core/time.js";
@@ -979,6 +980,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (browse) browse.hidden = picked;
     const say = el("cc-say-btn");
     if (say) say.hidden = picked;
+    const fromLabel = el("cc-label-btn");
+    if (fromLabel) fromLabel.hidden = picked;
     gramsInput.hidden = !picked;
     addBtn.hidden = !picked;
     foodListBox.hidden = picked;
@@ -1397,6 +1400,124 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     setTimeout(() => textEl.focus(), 60);
   }
   bind("cc-say-btn", "click", openSaySheet);
+
+  // ----- Add from a label (2.143.0) -----
+  // Francesco: "Say I am buying a sandwich, I want to log it as it is." The printed figures (per pack, per serving or per
+  // 100 g) become one food of this meal (js/food-label.js), built by buildMealItem like any other. Not saved to the library
+  // unless he asks.
+  function openLabelSheet() {
+    const backdrop = document.createElement("div");
+    backdrop.className = "sheet-backdrop";
+    const tile = (id, label, unit, main = false) => `
+          <label class="fd-num${main ? " fd-num--main" : ""}" for="${id}">
+            <span class="fd-num__label"><span id="${id}-label">${label}</span>${main ? '<span class="fd-num__req" aria-hidden="true">*</span>' : ""}</span>
+            <span class="fd-num__row"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="${id}" placeholder="–"><span class="fd-num__unit">${unit}</span></span>
+          </label>`;
+    backdrop.innerHTML = `
+      <div class="sheet label-sheet" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+        <div class="sheet-head">
+          <h2 id="lb-title">Add from a label</h2>
+          <button class="sheet-close" id="lb-close" type="button" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="field"><label for="lb-name">What is it? <span class="field__optional">(optional)</span></label>
+          <input type="text" id="lb-name" placeholder="e.g. Chicken sandwich" autocomplete="off" value="${escapeAttr(searchInput.value.trim())}"></div>
+        <section class="fd-card" aria-label="Figures on the label">
+          <div class="segmented segmented--sub fd-seg" id="lb-basis" role="radiogroup" aria-label="The figures are">
+            ${LABEL_BASES.map(b => `<button type="button" class="segmented__btn" role="radio" data-basis="${b.id}">${b.label}</button>`).join("")}
+          </div>
+          <div class="fd-nums" data-noclear>
+            ${tile("lb-carbs", "Carbs", "g", true)}
+            ${tile("lb-kcal", "Calories", "kcal")}
+            ${tile("lb-weight", "Weight", "g")}
+            ${tile("lb-protein", "Protein", "g")}
+            ${tile("lb-fat", "Fat", "g")}
+            ${tile("lb-salt", "Salt", "g")}
+          </div>
+          <p class="fd-note">Use the Carbohydrate line, not "of which sugars". Only * is needed.</p>
+          <p class="label-result" id="lb-result" role="status"></p>
+        </section>
+        <section class="fd-card" aria-labelledby="lb-had">
+          <div class="fd-card__head"><h3 id="lb-had">How much you had</h3></div>
+          <div class="label-had">
+            <div class="portion__chips" id="lb-chips" role="group" aria-labelledby="lb-had"></div>
+            <label class="say-row__amount"><input type="text" class="say-row__input" id="lb-amount" value="1" autocomplete="off" spellcheck="false" data-noclear aria-labelledby="lb-had"><span class="say-row__unit" id="lb-unit"></span></label>
+          </div>
+        </section>
+        <label class="toggle-row"><span>Save to my Library</span><span class="switch"><input type="checkbox" id="lb-save"><span class="switch__track"></span></span></label>
+        <div class="sheet-actions">
+          <button class="btn btn--secondary" id="lb-cancel" type="button">Cancel</button>
+          <button class="btn btn--primary" id="lb-add" type="button" disabled>Add to meal</button>
+        </div>
+      </div>`;
+    openSheet(backdrop);
+    const $ = sel => backdrop.querySelector(sel);
+    let basis = "pack";
+    const read = () => {
+      const label = readLabel({ basis, name: $("#lb-name").value, carbs: $("#lb-carbs").value, kcal: $("#lb-kcal").value, protein: $("#lb-protein").value,
+        fat: $("#lb-fat").value, salt: $("#lb-salt").value, weight: $("#lb-weight").value });
+      if (!label.ok) return label;
+      const built = buildMealItem(labelPickItem(label.food), $("#lb-amount").value);
+      if (!built.ok) return { ok: false, empty: built.empty, error: built.error || "Type how much you had." };
+      if ($("#lb-save").checked) {
+        if (!$("#lb-name").value.trim()) return { ok: false, error: "Give it a name to save it to your Library." };
+        const nm = label.food.name.toLowerCase();
+        if (state.library.some(f => String(f.name || "").trim().toLowerCase() === nm)) return { ok: false, error: `"${label.food.name}" is already in your Library. Change the name, or turn off saving.` };
+      }
+      return { ...label, entry: built.entry };
+    };
+    function draw() {
+      const unit = LABEL_BASES.find(b => b.id === basis).unit, amount = $("#lb-amount").value.trim();
+      backdrop.querySelectorAll("[data-basis]").forEach(b => { const on = b.dataset.basis === basis; b.classList.toggle("is-active", on); b.setAttribute("aria-checked", String(on)); });
+      $("#lb-weight-label").textContent = basis === "serving" ? "Serving" : "Pack weight";
+      $("#lb-unit").textContent = unitName(unit, parseQuantity(amount).quantity || 1);
+      backdrop.querySelectorAll("#lb-chips [data-portion]").forEach(c => { const on = c.dataset.portion === amount; c.classList.toggle("is-active", on); c.setAttribute("aria-pressed", String(on)); if (c.dataset.portion === QUANTITY_WHOLE) c.textContent = unit === "pack" ? "All" : "1"; });
+      const r = read(), out = $("#lb-result"), add = $("#lb-add");
+      add.disabled = !r.ok;
+      add.textContent = r.ok ? `Add ${round1(r.entry.carbs)} g carbs` : "Add to meal";
+      out.classList.toggle("is-error", !r.ok && !r.empty);
+      out.classList.toggle("is-warning", !!(r.ok && r.warning));
+      out.textContent = r.ok ? r.warning || "" : r.error;
+      out.hidden = !out.textContent;
+    }
+    $("#lb-chips").innerHTML = QUANTITY_CHIPS.slice(0, 4).map(c => `<button type="button" class="portion__chip" data-portion="${c}">${c}</button>`).join("");
+    $("#lb-chips").addEventListener("click", e => { const c = e.target.closest("[data-portion]"); if (c) { $("#lb-amount").value = c.dataset.portion; draw(); } });
+    $("#lb-basis").addEventListener("click", e => { const b = e.target.closest("[data-basis]"); if (b) { basis = b.dataset.basis; draw(); } });
+    backdrop.querySelectorAll(".fd-num input").forEach(i => { const fit = () => { i.style.width = `${Math.max(1, Math.min(7, i.value.length || 1)) + 0.2}ch`; }; i.addEventListener("input", fit); fit(); });
+    backdrop.addEventListener("input", draw);
+    const close = () => closeSheet(backdrop);
+    backdrop.addEventListener("click", e => { if (e.target === backdrop || e.target.id === "lb-cancel" || e.target.closest("#lb-close")) close(); });
+    $("#lb-add").addEventListener("click", () => {
+      const r = read();
+      if (!r.ok) { draw(); return; }
+      const save = $("#lb-save").checked;
+      let entry = r.entry;
+      if (save) {
+        const food = { id: "food-" + Date.now(), ...labelLibraryFood(r.food, r.weightKnown) };
+        state.library.unshift(food);
+        entry = buildMealItem(labelPickItem(r.food, food), $("#lb-amount").value).entry;
+        saveState();
+        renderFoodsLibrary();
+      } else {
+        const per100 = labelNutrients(r.food);
+        if (per100) entry.per100 = per100;
+      }
+      draft.items.push(entry);
+      searchInput.value = ""; searchClearBtn.hidden = true;
+      renderFoodPickList(); renderMealItems(); recompute(); saveDraftLocal();
+      close();
+      showUndoToast(`Added ${entry.name}, ${round1(entry.carbs)} g carbs${save ? ". Saved to your Library" : ""}`, () => {
+        const i = draft.items.indexOf(entry);
+        if (i < 0) return;
+        draft.items.splice(i, 1);
+        renderMealItems(); recompute(); saveDraftLocal();
+      });
+    });
+    draw();
+    setTimeout(() => $(searchInput.value.trim() ? "#lb-carbs" : "#lb-name").focus(), 60);
+  }
+  bind("cc-label-btn", "click", openLabelSheet);
 
   // One food and a typed amount as a meal row, or the reason it can't be added (2.141.0: shared with Say what you ate).
   function buildMealItem(item, text, batchG = null) {
@@ -10235,7 +10356,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       items: entry.items.map(i => ({
         refType: i.refType, refId: i.refId, name: i.name, grams: i.grams,
         quantity: i.quantity ?? null, unitLabel: i.unitLabel ?? null, gramsPerUnit: i.gramsPerUnit ?? null,
-        carbsPer100g: i.carbsPer100g, kcalPer100g: i.kcalPer100g, gi: i.gi ?? null, carbs: i.carbs, kcal: i.kcal
+        carbsPer100g: i.carbsPer100g, kcalPer100g: i.kcalPer100g, gi: i.gi ?? null, carbs: i.carbs, kcal: i.kcal,
+        ...(i.per100 ? { per100: { ...i.per100 } } : {})
       })),
       correctionOn: false, correctionManual: false, noInsulinOn: false, eatingOutOn: false, glucose: "", glucoseUnit: null, manualRatioId: null
     };

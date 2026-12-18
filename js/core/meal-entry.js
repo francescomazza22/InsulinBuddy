@@ -18,7 +18,8 @@ export function buildMealEntry({ now, mealType, periodEntry, ratioEntry, items, 
       gi: i.gi ?? null,
       carbsPer100g: i.carbsPer100g, kcalPer100g: i.kcalPer100g,
       carbs: i.carbs, kcal: i.kcal,
-      ...(i.portion ? { portion: i.portion } : {})   // "1/8" or "2 slices" when the amount was picked as a portion of a recipe
+      ...(i.portion ? { portion: i.portion } : {}),   // "1/8" or "2 slices" when the amount was picked as a portion of a recipe
+      ...(i.per100 ? { per100: { ...i.per100 } } : {})   // 2.143.0: protein / fat / salt per 100 g of a food added from its label
     })),
     totalCarbs: eatingOut ? 0 : round1(items.reduce((s, i) => s + i.carbs, 0)),
     totalKcal: eatingOut ? 0 : Math.round(items.reduce((s, i) => s + (i.kcal || 0), 0)),
