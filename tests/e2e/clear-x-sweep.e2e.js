@@ -36,7 +36,7 @@ await dev.tab("calculator"); await sweep("calculator");
 await dev.tab("history"); await sweep("history");
 for (const seg of ["trends", "glucose"]) { await dev.eval(`(document.querySelector('[data-seg="${seg}"]')||{click(){}}).click()`); await sweep("history/" + seg); }
 await dev.tab("settings");
-for (const seg of ["ratios", "library", "calories", "sync", "general"]) { await dev.eval(`document.querySelector('#settings-segmented [data-seg="${seg}"]').click()`); await sweep("settings/" + seg); }
+for (const seg of ["ratios", "library", "calories", "sync", "general"]) { await dev.eval(`document.querySelector('${seg === "general" ? "#settings-cog" : `#settings-segmented [data-seg="${seg}"]`}').click()`); await sweep("settings/" + seg); }
 await dev.tab("library");
 await dev.eval(`document.querySelector("[data-act=edit][data-id=s1]").click()`); await sweep("sheet: edit food"); await closeSheet(); await sleep(300);
 await dev.eval(`document.getElementById("lib-add-btn").click()`); await sweep("sheet: new food"); await closeSheet(); await sleep(300);

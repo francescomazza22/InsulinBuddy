@@ -40,7 +40,7 @@ async function overflowing(dev) {
   for (const seg of ["log", "trends", "glucose"]) { await dev.eval(`document.querySelector('[data-seg="${seg}"]').click()`); await sleep(350); await check("history/" + seg); }
   await dev.eval(`document.querySelector('[data-seg="log"]').click()`);
   await dev.tab("settings"); await sleep(200);
-  for (const seg of ["ratios", "library", "sync", "data", "general"]) { await dev.eval(`(document.querySelector('#settings-segmented [data-seg="${seg}"]') || {click(){}}).click()`); await sleep(250); await check("settings/" + seg); }
+  for (const seg of ["ratios", "library", "sync", "data", "general"]) { await dev.eval(`(document.querySelector('${seg === "general" ? "#settings-cog" : `#settings-segmented [data-seg="${seg}"]`}') || {click(){}}).click()`); await sleep(250); await check("settings/" + seg); }
   await dev.tab("calculator"); await sleep(150);
   return bad;
 }

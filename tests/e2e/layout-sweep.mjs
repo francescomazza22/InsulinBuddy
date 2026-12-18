@@ -114,7 +114,7 @@ for (const [dname, w, h, mobile] of DEVICES) for (const dark of [false, true]) {
   });
   step("settings", async () => {
     await dev.tab("settings");
-    for (const seg of ["ratios", "library", "calories", "sync", "general"]) { await click(`#settings-segmented [data-seg="${seg}"]`); await sleep(500); await check(`settings-${seg}`); }
+    for (const seg of ["ratios", "library", "calories", "sync", "general"]) { await click(seg === "general" ? "#settings-cog" : `#settings-segmented [data-seg="${seg}"]`); await sleep(500); await check(`settings-${seg}`); }
   });
   step("library-sheets", async () => {
     await dev.tab("library"); await sleep(300);
@@ -137,7 +137,7 @@ for (const [dname, w, h, mobile] of DEVICES) for (const dark of [false, true]) {
     await sheet("sheet-holiday", '#supply-kit [data-kit="pack"]');
   });
   step("general-sheets", async () => {
-    await dev.tab("settings"); await click('#settings-segmented [data-seg="general"]'); await sleep(400);
+    await dev.tab("settings"); await click('#settings-cog'); await sleep(400);
     await sheet("sheet-changelog", "#btn-open-changelog");
   });
   step("reports", async () => {

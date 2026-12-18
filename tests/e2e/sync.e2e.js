@@ -332,7 +332,7 @@ await scenario("The \"Show Recently Logged\" setting toggle actually hides and r
   const A = await open(app, { inject: fakeSupabaseSource(sb), wait: 1200 });
   t.check("on by default", !(await A.eval(`document.getElementById("recent-meals-header").hidden`)));
 
-  await A.tab("settings"); await A.click('[data-seg="general"]'); await A.sleep(200);
+  await A.tab("settings"); await A.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await A.sleep(200);
   t.check("toggle reflects the on state", await A.eval(`document.getElementById("show-recent-meals-toggle").checked`));
   await A.click("#show-recent-meals-toggle"); await A.sleep(200);
   await A.tab("calculator"); await A.sleep(150);
@@ -341,7 +341,7 @@ await scenario("The \"Show Recently Logged\" setting toggle actually hides and r
   await A.go("index.html", 1200); // persists across a reload, not just in-memory for this session
   t.check("stays off after a reload", await A.eval(`document.getElementById("recent-meals-header").hidden`));
 
-  await A.tab("settings"); await A.click('[data-seg="general"]'); await A.sleep(200);
+  await A.tab("settings"); await A.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await A.sleep(200);
   await A.click("#show-recent-meals-toggle"); await A.sleep(200);
   await A.tab("calculator"); await A.sleep(150);
   t.check("turning it back on restores the row", !(await A.eval(`document.getElementById("recent-meals-header").hidden`)));

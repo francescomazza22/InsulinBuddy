@@ -70,7 +70,7 @@ for (const [dname, w, h, mobile] of DEVICES) for (const dark of [false, true]) {
     await dev.eval(`(() => { const r = [...document.querySelectorAll(".history-entry")].find(e => !/--basal|--activity/.test(e.className)); if (r) { r.scrollIntoView({ block: "center" }); r.click(); } })()`); await sleep(700); await dev.shot(`${OUT}/${tag}--06-meal-detail.png`);
     await dev.eval(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`); await sleep(300);
     await dev.tab("settings"); await sleep(400);
-    for (const seg of ["ratios", "library", "calories", "sync", "general"]) { await click(`#settings-segmented [data-seg="${seg}"]`); await sleep(500); await shot(`07-settings-${seg}`); }
+    for (const seg of ["ratios", "library", "calories", "sync", "general"]) { await click(seg === "general" ? "#settings-cog" : `#settings-segmented [data-seg="${seg}"]`); await sleep(500); await shot(`07-settings-${seg}`); }
     await dev.tab("history"); await click('[data-seg="glucose"]'); await sleep(1200);
     await click("#btn-generate-report"); await sleep(2500); await dev.shot(`${OUT}/${tag}--08-doctor-report.png`); await click("#btn-report-close"); await sleep(300);
     await click("#btn-clinic-report"); await sleep(1500); await dev.shot(`${OUT}/${tag}--09-clinic-report.png`); await click("#clinic-report-close");

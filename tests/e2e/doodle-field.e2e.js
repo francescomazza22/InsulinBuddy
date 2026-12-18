@@ -21,7 +21,7 @@ t.check("dark mode draws it in the light ink, very faintly", c.color === "rgb(23
 await dev.eval(`document.documentElement.setAttribute("data-theme","light")`);
 t.check("no JS errors", dev.errors.length === 0, JSON.stringify(dev.errors));
 await dev.tab("settings"); await sleep(250);
-await dev.eval(`document.querySelector('#settings-segmented [data-seg="general"]').click()`); await sleep(300);
+await dev.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await sleep(300);
 await dev.click('#bg-pattern-grid [data-pattern="none"]'); await sleep(300);
 let d = await info();
 t.check("choosing Plain removes the layer", !d.has && d.flag === null, JSON.stringify(d));

@@ -74,7 +74,7 @@ if (dayBefore) {
   t.check("the hint talks about arrows, not swiping", hint && hint.shown && /keys/.test(hint.text), JSON.stringify(hint));
 } else t.check("the Day view opened", false, "no day nav found");
 // Settings > General > Layout
-await dev.tab("settings"); await sleep(300); await dev.click('#settings-segmented [data-seg="general"]'); await sleep(300);
+await dev.tab("settings"); await sleep(300); await dev.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await sleep(300);
 const note = () => dev.eval(`document.getElementById("input-mode-note").textContent`);
 const pressed = () => dev.eval(`[...document.querySelectorAll("#input-mode [data-input-mode]")].filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.dataset.inputMode).join()`);
 t.check("Layout shows Automatic, using Mouse", (await pressed()) === "auto" && (await note()) === "Using Mouse on this device.", await note());
@@ -85,7 +85,7 @@ t.check("choosing Touch switches at once and is saved on this device only", L.mo
 t.check("the note says what Automatic would pick", (await note()) === "Always Touch on this device. Automatic would pick Mouse.", await note());
 await dev.go("index.html", 1800);
 t.check("the choice survives a reload", (await look(dev)).mode === "touch");
-await dev.tab("settings"); await sleep(300); await dev.click('#settings-segmented [data-seg="general"]'); await sleep(300);
+await dev.tab("settings"); await sleep(300); await dev.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await sleep(300);
 await dev.click('#input-mode [data-input-mode="auto"]'); await sleep(300);
 t.check("back to Automatic: mouse again, nothing stored", (await look(dev)).mode === "mouse" && (await dev.eval(`localStorage.getItem("insulinBuddy.input")`)) === null);
 t.check("no sideways scroll", await dev.eval(`document.documentElement.scrollWidth <= innerWidth + 1`));
@@ -131,7 +131,7 @@ L = await look(dev);
 t.check("an iPad keeps the touch layout at this width", L.mode === "touch" && L.rem === "1rem", JSON.stringify(L));
 await dev.tab("history"); await sleep(500);
 t.check("its row actions stay behind the swipe", (await dev.eval(`getComputedStyle(document.querySelector(".hs-actions__edit")).visibility`)) === "hidden");
-await dev.tab("settings"); await sleep(300); await dev.click('#settings-segmented [data-seg="general"]'); await sleep(300);
+await dev.tab("settings"); await sleep(300); await dev.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await sleep(300);
 t.check("Layout says Automatic, using Touch", (await note()) === "Using Touch on this device.", await note());
 await dev.click('#input-mode [data-input-mode="mouse"]'); await sleep(300);
 t.check("an iPad can still choose Mouse", (await look(dev)).mode === "mouse");

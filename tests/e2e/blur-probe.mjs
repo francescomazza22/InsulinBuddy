@@ -29,7 +29,7 @@ for (const [label, go] of [
   ["settings/dosing", async () => { await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="ratios"]').catch(() => {}); }],
   ["settings/library", async () => { await dev.click('#settings-segmented [data-seg="library"]').catch(() => {}); }],
   ["settings/sync", async () => { await dev.click('#settings-segmented [data-seg="sync"]').catch(() => {}); }],
-  ["settings/general", async () => { await dev.click('#settings-segmented [data-seg="general"]').catch(() => {}); }]
+  ["settings/general", async () => { await dev.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`).catch(() => {}); }]
 ]) { await go(); await dev.sleep(600); out[label] = await dev.eval(probe); }
 for (const [k, v] of Object.entries(out)) console.log(k.padEnd(18), "blurred:", v.total, " nested:", v.nested, JSON.stringify(v.which));
 dev.close(); await app.close();

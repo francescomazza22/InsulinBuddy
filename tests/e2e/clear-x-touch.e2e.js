@@ -75,7 +75,7 @@ await dev.eval(`document.getElementById("btn-log-basal").click()`); await sleep(
 if (await opened()) { await probe(".sheet-backdrop", "Basal sheet"); await closeSheet(); }
 await dev.tab("settings"); await sleep(300);
 for (const seg of ["ratios", "library", "calories", "sync", "general"]) {
-  await dev.eval(`document.querySelector('#settings-segmented [data-seg="${seg}"]').click()`); await sleep(350);
+  await dev.eval(`document.querySelector('${seg === "general" ? "#settings-cog" : `#settings-segmented [data-seg="${seg}"]`}').click()`); await sleep(350);
   if (seg === "library") {
     for (const l of ["foods", "recipes"]) {
       await dev.eval(`document.querySelector('#lib-segmented [data-seg="${l}"]').click()`); await sleep(300);

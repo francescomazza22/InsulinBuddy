@@ -721,7 +721,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   window.addEventListener("pagehide", () => rememberPlace());
   // Changing sub-tab, period or view is a new place too.
   document.addEventListener("click", e => {
-    if (!restoringPlace && e.target.closest && e.target.closest("#history-segmented, #settings-segmented, #trends-range-segmented, #glucose-range-segmented, #glucose-view-segmented")) setTimeout(() => rememberPlace(), 0);
+    if (!restoringPlace && e.target.closest && e.target.closest("#history-segmented, #settings-segmented, #settings-cog, #trends-range-segmented, #glucose-range-segmented, #glucose-view-segmented")) setTimeout(() => rememberPlace(), 0);
   });
   // Selects a button in a segmented switch the way a tap would (so the screen renders as usual), if it isn't already on.
   function pressSeg(containerId, attr, value) {
@@ -743,7 +743,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       if (["pattern", "tir", "stats", "day"].includes(sub.glucoseView)) { glucoseView = sub.glucoseView; preset("glucose-view-segmented", "data-glview", glucoseView); }
       pressSeg("history-segmented", "data-seg", sub.history);
     }
-    if (sub && p.view === "settings") pressSeg("settings-segmented", "data-seg", sub.settings === "data" ? "sync" : sub.settings);   // "data" merged into "sync" in 2.64.3
+    if (sub && p.view === "settings" && sub.settings === "general") pickSettingsSeg("general");   // the cog, not a tab (2.150.1)
+    else if (sub && p.view === "settings") pressSeg("settings-segmented", "data-seg", sub.settings === "data" ? "sync" : sub.settings);   // "data" merged into "sync" in 2.64.3
     // Only a position saved for this exact sub-tab is used; an older saved place (no sub-tab) opens at the top.
     const y = sub ? ((p.scroll && p.scroll[spotKey(p.view, sub)]) || 0) : 0;
     if (!(y > 0)) { setTimeout(() => { restoringPlace = false; }, 150); return true; }
@@ -11215,19 +11216,32 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
   settingsSegmented.addEventListener("click", e => {
     const btn = e.target.closest(".segmented__btn");
-    if (!btn) return;
+    if (btn) pickSettingsSeg(btn.dataset.seg);
+  });
+  // 2.150.1: General (theme, background, layout, privacy, version) opens from the cog beside the sync chip. A second tap
+  // goes back to the tab you came from.
+  const settingsCog = el("settings-cog");
+  let settingsTabBefore = "ratios";
+  settingsCog.addEventListener("click", () => pickSettingsSeg(settingsSeg === "general" ? settingsTabBefore : "general"));
+  function pickSettingsSeg(seg) {
     if (!restoringPlace) rememberPlace();
-    settingsSeg = btn.dataset.seg;
-    settingsSegmented.querySelectorAll(".segmented__btn").forEach(b => b.classList.toggle("is-active", b === btn));
+    if (seg === "general" && settingsSeg !== "general") settingsTabBefore = settingsSeg;
+    settingsSeg = seg;
+    markSettingsSeg();
     showSettingsPanel();
     if (!restoringPlace) toTop();
-    if (settingsSeg === "library") renderLibrary();
-    if (settingsSeg === "sync") { renderNightscoutSection(); renderStatusPanel(); }
-  });
+    if (seg === "library") renderLibrary();
+    if (seg === "sync") { renderNightscoutSection(); renderStatusPanel(); }
+  }
+  // Which tab is lit, or the cog when General is open
+  function markSettingsSeg() {
+    settingsSegmented.querySelectorAll(".segmented__btn").forEach(b => b.classList.toggle("is-active", b.dataset.seg === settingsSeg));
+    settingsCog.setAttribute("aria-pressed", String(settingsSeg === "general"));
+  }
   // Other screens (the Calculator's Browse sheet) open Settings straight on a given panel.
   function openSettingsPanel(seg) {
     settingsSeg = seg;
-    settingsSegmented.querySelectorAll(".segmented__btn").forEach(b => b.classList.toggle("is-active", b.dataset.seg === seg));
+    markSettingsSeg();
     showView("settings");
     if (seg === "library") renderLibrary();
   }

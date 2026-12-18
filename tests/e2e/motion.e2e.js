@@ -85,7 +85,7 @@ t.check("let go, it finishes and the bar goes away", await dev.eval(`document.ge
 t.check("and the countdown animation is gone with it", !(await anims(dev)).some(a => a.name === "toast-bar" && a.state === "running"));
 
 t.section("MOTION: switches, chart bars and other transitions");
-await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="general"]'); await sleep(300);
+await dev.tab("settings"); await dev.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await sleep(300);
 const wasDark = await dev.eval(`document.documentElement.getAttribute("data-theme")`);
 await dev.eval(`document.getElementById("dark-mode-toggle").click()`); await sleep(40);
 const sw = (await anims(dev)).filter(a => a.kind === "CSSTransition");

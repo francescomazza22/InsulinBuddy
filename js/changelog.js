@@ -5,6 +5,15 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.150.1",
+    date: "2026-12-18",
+    summary: "General settings moved to a cog at the top right of Settings.",
+    changes: [
+      "Settings: General (theme, background, layout, dark mode, privacy and app version) opens from the cog beside the Synced pill. Tap the cog again to go back to the tab you were on.",
+      "The tabs are now Dosing, Library, Calories and Data, with more room for each.",
+    ],
+  },
+  {
     version: "2.150.0",
     date: "2026-12-18",
     summary: "My borsino is always in use: London, Bologna and the travel kit are where it's refilled from.",

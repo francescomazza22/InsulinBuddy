@@ -110,7 +110,7 @@ await probe(".sheet-backdrop", "Basal sheet"); await closeSheet();
 
 await dev.tab("settings"); await sleep(300);
 for (const seg of ["ratios", "library", "calories", "sync", "general"]) {
-  await dev.click(`#settings-segmented [data-seg="${seg}"]`); await sleep(350);
+  await dev.click(seg === "general" ? "#settings-cog" : `#settings-segmented [data-seg="${seg}"]`); await sleep(350);
   if (seg === "ratios") { await dev.eval(`document.querySelectorAll("#time-ratio-list [data-toggle]").forEach(x => x.click())`); await sleep(150); }
   if (seg === "calories") { await dev.eval(`document.querySelectorAll('#cal-extras [data-xtoggle][aria-expanded="false"]').forEach(x => x.click())`); await sleep(150); }   // 2.80.2: extras open on tap
   await probe(`#panel-${seg}`, "Settings · " + seg);

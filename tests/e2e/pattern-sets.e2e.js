@@ -20,7 +20,7 @@ const nums = c => { const m = String(c || "").match(/-?\d*\.?\d+/g) || []; const
 const same = (a, b) => { const x = nums(a), y = nums(b); return x.length === 3 && y.length === 3 && x.every((v, i) => Math.abs(v - y[i]) < 1.5); };
 
 await dev.tab("settings"); await sleep(250);
-await dev.eval(`document.querySelector('#settings-segmented [data-seg="general"]').click()`); await sleep(300);
+await dev.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await sleep(300);
 t.section("PICKER: the six new cards, each with its own drawn preview");
 const cards = await dev.eval(`[...document.querySelectorAll("#bg-pattern-grid .pattern-card")].map(c => ({ id: c.dataset.pattern, name: c.textContent.trim(), svg: !!c.querySelector(".pattern-card__preview svg") }))`);
 t.check("nine choices: Plain, Doodles, Abstract and the six new ones", cards.length === 9 && PATTERN_SET_IDS.every(id => cards.some(c => c.id === id)), JSON.stringify(cards.map(c => c.id)));
@@ -49,7 +49,7 @@ for (const id of PATTERN_SET_IDS) {
     await dev.resize(390, 844); await sleep(600);
   }
   await dev.tab("settings"); await sleep(200);
-  await dev.eval(`document.querySelector('#settings-segmented [data-seg="general"]').click()`); await sleep(250);
+  await dev.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await sleep(250);
 }
 
 t.section("RESIZE, THEME, SIZE");

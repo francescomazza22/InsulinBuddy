@@ -31,7 +31,7 @@ t.check("Calculator opens at the top", (await y()) === 0, String(await y()));
 
 t.section("SUB-TABS");
 await dev.tab("settings"); await sleep(200); await down();
-await dev.click('#settings-segmented [data-seg="general"]'); await sleep(300);
+await dev.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await sleep(300);
 t.check("Dosing -> General opens at the top", (await y()) === 0, String(await y()));
 await dev.tab("history"); await sleep(200); await down();
 await dev.click('#history-segmented [data-seg="trends"]'); await sleep(400);

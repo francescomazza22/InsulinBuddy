@@ -80,7 +80,7 @@ const lap1 = await lap();
 await dev.cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: {} }).catch(() => {});
 t.check("the Log bar sits on the tab bar, also when the iPhone's bottom safe area appears after start-up", lap0 === 0 && lap1 === 0, JSON.stringify({ atStart: lap0, afterSafeArea: lap1 }));
 t.section("UI: theme cards show the two colours each theme uses, matching the real theme");
-await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="general"]'); await sleep(300);
+await dev.tab("settings"); await dev.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await sleep(300);
 const pc = await dev.eval(`(() => { const card = document.querySelector('.palette-card[data-id="blueIndigo"]'); const dots = [...card.querySelectorAll(".palette-card__dots span")].map(d => getComputedStyle(d).backgroundColor); return { n: dots.length, dots }; })()`);
 t.check("each theme card shows exactly two colours", pc.n === 2, JSON.stringify(pc));
 const sw = async () => dev.eval(`[...document.querySelectorAll("#bg-swatch-grid .bg-swatch")].map(b => (b.dataset.color || "default") + (b.classList.contains("is-active") ? "*" : "")).join(" ")`);

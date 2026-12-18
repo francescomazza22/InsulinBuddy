@@ -51,4 +51,4 @@ move the iPhone or iPad. Field text uses `--fs-input` (at least 16px on touch so
 
 ## Screens (since 2.30.0)
 
-Three tabs: **Calculator**, **Insights** (Meals, Trends, Glucose), **Settings** (Dosing, Library, Sync, Data, General). The Calculator's **Browse** sheet picks from the library. Internally the Insights view is still `view-history` / `data-target="history"` so saved places, tests and links keep working.
+Three tabs: **Calculator**, **Insights** (Meals, Trends, Glucose), **Settings** (Dosing, Library, Data; General opens from the cog at the top right). The Calculator's **Browse** sheet picks from the library. Internally the Insights view is still `view-history` / `data-target="history"` so saved places, tests and links keep working.

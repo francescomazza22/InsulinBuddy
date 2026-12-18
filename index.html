@@ -637,7 +637,10 @@
         <div>
           <h1>Settings</h1>
         </div>
-        <button class="sync-chip sync-chip--local" id="sync-chip" type="button" aria-label="Sync status" hidden><span class="sync-chip__dot" aria-hidden="true"></span><span id="sync-chip-text"></span></button>
+        <div class="page-head__actions">
+          <button class="sync-chip sync-chip--local" id="sync-chip" type="button" aria-label="Sync status" hidden><span class="sync-chip__dot" aria-hidden="true"></span><span id="sync-chip-text"></span></button>
+          <button class="head-cog" id="settings-cog" type="button" aria-label="General settings" title="General settings" aria-pressed="false" aria-controls="panel-general"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        </div>
       </div>
 
       <div class="segmented" id="settings-segmented">
@@ -645,7 +648,6 @@
         <button class="segmented__btn" data-seg="library" type="button">Library</button>
         <button class="segmented__btn" data-seg="calories" type="button">Calories</button>
         <button class="segmented__btn" data-seg="sync" type="button">Data</button>
-        <button class="segmented__btn" data-seg="general" type="button">General</button>
       </div>
 
       <!-- Food library: lives in Settings now (the Calculator's Browse button is how foods are picked) -->
@@ -1410,7 +1412,7 @@
         </div>
       </div>
 
-      <!-- General -->
+      <!-- General: opened by the cog at the top right (2.150.1), not a tab -->
       <div class="settings-panel" id="panel-general" hidden>
         <div class="panel-card">
           <h2 class="panel-card__title"><span class="panel-card__icon-badge tint--purple" data-ci="theme" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.7 1.6-1.5 0-1-.9-1.3-.9-2.2 0-.8.7-1.3 1.5-1.3H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8zM7.5 11.5h.01M9.5 7.5h.01M14.5 7.5h.01"/></svg></span>Color theme</h2>

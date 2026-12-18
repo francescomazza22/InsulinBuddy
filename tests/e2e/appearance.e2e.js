@@ -12,7 +12,7 @@ const attr = dev => dev.eval(`document.documentElement.getAttribute("data-bg-pat
 const tile = async dev => parseFloat(await bodyBg(dev, "backgroundSize"));
 const openBackgroundSettings = async dev => {
   await dev.tab("settings"); await sleep(250);
-  await dev.eval(`document.querySelector('#settings-segmented [data-seg="general"]').click()`); await sleep(300);
+  await dev.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await sleep(300);
 };
 
 async function fresh(name, extra = {}) {

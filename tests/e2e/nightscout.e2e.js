@@ -644,7 +644,7 @@ await scenario("Keyboard focus is visible on the correction/eating-out inputs an
 
   await dev.cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
   await dev.cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
-  await dev.tab("settings"); await dev.click('[data-seg="general"]'); await sleep(200);
+  await dev.tab("settings"); await dev.eval(`document.querySelector('#settings-cog[aria-pressed="false"]')?.click()`); await sleep(200);
   await dev.eval(`document.getElementById("dark-mode-toggle").focus()`); await sleep(100);
   t.check("a keyboard-focused switch shows a ring on its track", (await dev.eval(`getComputedStyle(document.getElementById("dark-mode-toggle").nextElementSibling).outlineStyle`)) === "solid");
   await noErrors(dev, "device");

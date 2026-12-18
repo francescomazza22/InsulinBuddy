@@ -1852,6 +1852,15 @@ button.basal-due__log:active, button.basal-due__main:active { transform: scale(0
   border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink);
   font: 600 var(--fs-s)/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
+.page-head__actions { display: flex; align-items: center; gap: var(--space-s); flex: none; }
+/* The cog beside it opens General (2.150.1); in the theme colour while General is open. */
+.head-cog {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; flex: none;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.head-cog svg { width: 18px; height: 18px; }
+.head-cog::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--tap); height: var(--tap); transform: translate(-50%, -50%); }
+.head-cog[aria-pressed="true"] { color: var(--acc-1); border-color: var(--acc-1); }
 .sync-chip__dot { width: 9px; height: 9px; border-radius: 50%; background: #9CA3AF; flex: none; }
 .sync-chip--ok .sync-chip__dot { background: #22C55E; }
 .sync-chip--pending { border-color: #F59E0B; }
@@ -1938,7 +1947,7 @@ button.basal-due__log:active, button.basal-due__main:active { transform: scale(0
 html[data-theme="dark"] { --glass-sheet: rgba(30,36,43,0.90); }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   /* 1. Blurred panels */
-  .active-panel, .filter-panel, .ratio-picker, .version-card, .trend-stat-card, .graph-tabs, .gl-indicator, .sync-chip,
+  .active-panel, .filter-panel, .ratio-picker, .version-card, .trend-stat-card, .graph-tabs, .gl-indicator, .sync-chip, .head-cog:not([aria-pressed="true"]),
   .glucose-banner--unknown, .icon-btn, .btn--ghost-full, .history-search input, .insulin-preset-btn, .glucose-range-btn:not(.is-active) {
     background: var(--glass-bg);
     -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
@@ -1973,7 +1982,7 @@ html[data-theme="dark"] { --glass-sheet: rgba(30,36,43,0.90); }
 }
 @media (prefers-reduced-transparency: reduce) {
   :root, html[data-theme="dark"] { --glass-sheet: var(--surface); }
-  .sheet, .dialog, .active-panel, .filter-panel, .ratio-picker, .version-card, .trend-stat-card, .graph-tabs, .gl-indicator, .sync-chip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .sheet, .dialog, .active-panel, .filter-panel, .ratio-picker, .version-card, .trend-stat-card, .graph-tabs, .gl-indicator, .sync-chip, .head-cog { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 /* Text colour on glass: buttons do not inherit it, and the faint star was lost on dark glass. */
 .palette-card, .pattern-card, .ingredient-row, .insulin-preset-btn, .icon-btn { color: var(--ink); }
