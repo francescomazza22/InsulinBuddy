@@ -494,6 +494,7 @@ input.meal-item__grams-input:focus { outline: none; }
 .cat-protein { background: #E4E9FB; color: #3C4FA8; }
 .cat-dairy { background: #E8F3F7; color: #29738D; }
 .cat-beverages { background: #DCF3F0; color: #077666; }
+.cat-bought { background: #E3ECFB; color: #1D4F9E; }
 .cat-snacks { background: #EFE1FB; color: #7132B2; }
 .cat-other { background: #ECEAE3; color: #596776; }   /* 2.52.6: tag text deepened to 4.7:1+ on its tint, same hues */
 html[data-theme="dark"] .cat-fruits, html[data-theme="dark"] .cat-vegetables, html[data-theme="dark"] .cat-grains,
@@ -2244,6 +2245,7 @@ html[data-theme="dark"] .cat-grains { color: #E6C165; }
 html[data-theme="dark"] .cat-protein { color: #A3B3F6; }
 html[data-theme="dark"] .cat-dairy { color: #86C9E0; }
 html[data-theme="dark"] .cat-beverages { color: #74D5C5; }
+html[data-theme="dark"] .cat-bought { color: #9CC0F7; }
 html[data-theme="dark"] .cat-snacks { color: #C9A2F3; }
 html[data-theme="dark"] .cat-other { color: #AEB8C4; }
 
@@ -4363,4 +4365,7 @@ html[data-input="mouse"] .say-row__remove:hover { color: var(--ink); }
 .label-result { margin: var(--space-xs) 0 0; font-size: var(--fs-s); color: var(--ink-soft); }
 .label-result.is-error { color: var(--brick); font-weight: 600; }
 .label-result.is-warning { color: var(--amber); font-weight: 600; }
+.toggle-row span.label-save { flex-direction: column; align-items: flex-start; gap: 1px; }
+.label-save b { font-weight: 600; }
+.label-save small { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-soft); }
 .label-sheet .sheet-actions #lb-add { flex: 2; white-space: nowrap; }

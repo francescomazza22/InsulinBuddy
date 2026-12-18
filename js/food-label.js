@@ -7,6 +7,7 @@
 // typed), one unit stands for 100 g, so the carbs are exactly the printed ones; `weightKnown` is then false.
 
 import { parseDecimalInput } from "./util.js";
+import { SHOP_BOUGHT } from "./core/food-fields.js";
 
 export const LABEL_BASES = [
   { id: "pack", label: "Per pack", unit: "pack" },
@@ -62,7 +63,7 @@ function labelWarning(v, kcalPer100) {
 
 /** The food as buildMealItem takes it: logged by quantity, not tied to the library (refType "quick") unless `saved` is given. */
 export function labelPickItem(food, saved = null) {
-  return { refType: saved ? "food" : "quick", refId: saved ? saved.id : null, name: food.name, category: "other",
+  return { refType: saved ? "food" : "quick", refId: saved ? saved.id : null, name: food.name, category: SHOP_BOUGHT,
     carbsPer100g: food.carbs, kcalPer100g: food.kcal, gi: null, unitBased: true, unitLabel: food.unitLabel, gramsPerUnit: food.gramsPerUnit };
 }
 
@@ -75,7 +76,7 @@ export function labelNutrients(food) {
 
 /** The library food for "Save to my library" (without id). */
 export function labelLibraryFood(food, weightKnown) {
-  return { usageCount: 0, name: food.name, category: "other", carbs: food.carbs, kcal: food.kcal, fat: food.fat, protein: food.protein, salt: food.salt,
+  return { usageCount: 0, name: food.name, category: SHOP_BOUGHT, carbs: food.carbs, kcal: food.kcal, fat: food.fat, protein: food.protein, salt: food.salt,
     gi: null, notes: weightKnown ? "" : `Weight not given: 1 ${food.unitLabel} is entered as ${food.gramsPerUnit} g, so only the figures per ${food.unitLabel} are right.`,
     favorite: false, unitBased: true, unitLabel: food.unitLabel, gramsPerUnit: food.gramsPerUnit, source: "label", icon: null };
 }

@@ -48,7 +48,7 @@ import { toMinutes, inRange, ratioAt, ratioMatch, bracketDays, daysLabel, DAY_NA
 import { readRecipeForm, recipeFingerprint, formHasContent, parseRecipeDraft, RECIPE_DRAFT_KEY, RECIPE_AUTOSAVE_MS } from "./js/recipe-draft.js";
 import { toCsv, parseCsv, recipeTotals as recipeTotalsWith, parseLibraryFile, mergeLibrary, repairRecipe, sortLibraryItems } from "./js/core/library.js";
 import { buildMealEntry, adjustUsage } from "./js/core/meal-entry.js";
-import { FOOD_SOURCES, foodSource, cleanUnitLabel } from "./js/core/food-fields.js";
+import { SHOP_BOUGHT, shopBoughtMatches, FOOD_SOURCES, foodSource, cleanUnitLabel } from "./js/core/food-fields.js";
 import { linkIngredients, staleIngredients, refreshIngredients, refreshEffect, recipesUsingFood, staleText } from "./js/recipe-check.js";
 import { validateState, validateEntry, validateFood, validateRecipe, hasErrors, summarizeProblems } from "./js/core/schema.js";
 import { createCloudSync, supabaseCloudTarget } from "./js/core/cloud-sync.js";
@@ -119,6 +119,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     { id: "dairy", label: "Dairy" },
     { id: "beverages", label: "Beverages" },
     { id: "snacks", label: "Snacks" },
+    { id: SHOP_BOUGHT, label: "Shop-bought" },   // 2.144.0: foods saved from a label; keep "other" last (the fallback)
     { id: "other", label: "Other" }
   ];
 
@@ -897,7 +898,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   function renderFoodPickList() {
     const q = searchInput.value.trim().toLowerCase();
     let items = pickableItems();
-    if (q) items = items.filter(i => foodNameMatches(i.name, q));   // 2.80.0: accents, English/Italian names
+    if (q) items = items.filter(i => foodNameMatches(i.name, q) || shopBoughtMatches(i.category, q));   // 2.80.0: accents, English/Italian names
     // Most eaten in this time slot first (Morning, Lunch…), then most eaten overall, then A to Z.
     const slot = foodOrderSlot();
     foodOrderSlotId = slot ? slot.id : null;
@@ -930,7 +931,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         ${tile}
         <div class="food-pick-item__main">
           <p class="food-pick-item__name">${highlightMatch(item.name, rawQ)}</p>
-          <p class="food-pick-item__meta">${isRecipe ? `<span class="food-pick-item__kind">Recipe</span><span class="food-pick-item__dot" aria-hidden="true">·</span>` : ""}${meta}${item.notes && isEstimateNote(item.notes) ? `<span class="food-pick-item__dot" aria-hidden="true">·</span><span class="food-pick-item__est" title="${escapeAttr(item.notes)}">estimate</span>` : ""}</p>
+          <p class="food-pick-item__meta">${isRecipe ? `<span class="food-pick-item__kind">Recipe</span><span class="food-pick-item__dot" aria-hidden="true">·</span>` : item.category === SHOP_BOUGHT ? `<span class="food-pick-item__kind">Shop-bought</span><span class="food-pick-item__dot" aria-hidden="true">·</span>` : ""}${meta}${item.notes && isEstimateNote(item.notes) ? `<span class="food-pick-item__dot" aria-hidden="true">·</span><span class="food-pick-item__est" title="${escapeAttr(item.notes)}">estimate</span>` : ""}</p>
           ${item.notes && !isEstimateNote(item.notes) ? `<p class="food-pick-item__note">${escapeHtml(item.notes)}</p>` : ""}
         </div>
         ${item.usageCount
@@ -1126,7 +1127,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     function rows() {
       const q = search.value.trim().toLowerCase();
       let r = pickableItems();
-      if (q) r = r.filter(i => foodNameMatches(i.name, q));    // searching looks everywhere, whichever tab is open
+      if (q) r = r.filter(i => foodNameMatches(i.name, q) || shopBoughtMatches(i.category, q));    // searching looks everywhere, whichever tab is open
       else if (tab === "fav") r = r.filter(i => i.favorite);
       else if (tab === "used") r = sortLibraryItems(r.filter(i => i.usageCount), "usage");   // ties by name (2.121.1)
       else if (tab === "recipes") r = r.filter(i => i.refType === "recipe");
@@ -1445,7 +1446,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
             <label class="say-row__amount"><input type="text" class="say-row__input" id="lb-amount" value="1" autocomplete="off" spellcheck="false" data-noclear aria-labelledby="lb-had"><span class="say-row__unit" id="lb-unit"></span></label>
           </div>
         </section>
-        <label class="toggle-row"><span>Save to my Library</span><span class="switch"><input type="checkbox" id="lb-save"><span class="switch__track"></span></span></label>
+        <label class="toggle-row"><span class="label-save"><b>Save to my Library</b><small>For next time, marked Shop-bought</small></span><span class="switch"><input type="checkbox" id="lb-save"><span class="switch__track"></span></span></label>
         <div class="sheet-actions">
           <button class="btn btn--secondary" id="lb-cancel" type="button">Cancel</button>
           <button class="btn btn--primary" id="lb-add" type="button" disabled>Add to meal</button>
@@ -1507,7 +1508,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       searchInput.value = ""; searchClearBtn.hidden = true;
       renderFoodPickList(); renderMealItems(); recompute(); saveDraftLocal();
       close();
-      showUndoToast(`Added ${entry.name}, ${round1(entry.carbs)} g carbs${save ? ". Saved to your Library" : ""}`, () => {
+      showUndoToast(`Added ${entry.name}, ${round1(entry.carbs)} g carbs${save ? ". Saved as Shop-bought" : ""}`, () => {
         const i = draft.items.indexOf(entry);
         if (i < 0) return;
         draft.items.splice(i, 1);
@@ -7632,7 +7633,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   function renderFoodsLibrary() {
     const q = libSearch.value.trim().toLowerCase();
     let items = state.library.slice();
-    if (q) items = items.filter(f => foodNameMatches(f.name, q));
+    if (q) items = items.filter(f => foodNameMatches(f.name, q) || shopBoughtMatches(f.category, q));
     if (libFavOnly.checked) items = items.filter(f => f.favorite);
     if (libCatFilter.value) items = items.filter(f => f.category === libCatFilter.value);
     items = sortLibraryItems(items, libSort.value);

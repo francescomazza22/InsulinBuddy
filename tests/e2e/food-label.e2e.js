@@ -74,10 +74,24 @@ await set("#lb-name", "Tuna wrap");
 await dev.click("#lb-add"); await sleep(500);
 st = await localState(dev);
 const f = st.library.find(x => x.name === "Tuna wrap");
-t.check("saved as a pack from the label", f && f.source === "label" && f.unitLabel === "pack" && f.gramsPerUnit === 195 && f.carbs === 20, JSON.stringify(f));
+t.check("saved as a pack from the label", f && f.source === "label" && f.category === "bought" && f.unitLabel === "pack" && f.gramsPerUnit === 195 && f.carbs === 20, JSON.stringify(f));
 t.check("same dose again", (await txt("#cc-dose-number")) === refDose);
 await dev.eval(`[...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Undo").click()`); await sleep(300);
 t.check("Undo takes it out of the meal", (await items()) === 0);
+
+t.section("FINDING IT AGAIN (2.144.0)");
+await set("#cc-search", "shop"); await sleep(300);
+t.check("typing 'shop' lists just the shop-bought food, marked so", (await dev.eval(`document.getElementById("cc-food-list").children.length`)) === 1 && /Tuna wrap/.test(await txt("#cc-food-list")) && /Shop-bought/.test(await txt("#cc-food-list")), await txt("#cc-food-list"));
+if (SHOTS) await dev.shot(`${SHOTS}/bought-calc-${tag}.png`);
+await dev.click("#cc-browse-btn"); await sleep(400);
+await set("#browse-search", "shop"); await sleep(200);
+t.check("the same in Browse", (await dev.eval(`document.querySelectorAll(".browse-item").length`)) === 1 && /Shop-bought/.test(await txt("#browse-list")));
+await dev.eval(`document.getElementById("browse-manage").click()`); await sleep(600);
+await dev.eval(`(() => { const s = document.getElementById("lib-cat-filter"); s.value = "bought"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(200);
+t.check("the Library's Category filter has it", (await dev.eval(`document.querySelectorAll("#lib-foods-list .lib-item, .lib-list .lib-item").length`)) === 1 && /Tuna wrap/.test(await dev.eval(`[...document.querySelectorAll(".lib-item")].map(x => x.textContent).join()`)));
+if (SHOTS) await dev.shot(`${SHOTS}/bought-library-${tag}.png`);
+await dev.eval(`document.querySelector('.lib-item [data-act="edit"]').click()`); await sleep(400);
+t.check("the food sheet has Shop-bought picked", await dev.eval(`document.querySelector('.fd-cat[data-cat="bought"]').getAttribute("aria-checked") === "true"`));
 
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0 && dev.errors.length === 0, (await dev.eval("window.__errs")).join(" | "));
 dev.close(); await app.close();

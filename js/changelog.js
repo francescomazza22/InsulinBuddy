@@ -5,6 +5,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.144.0",
+    date: "2026-12-18",
+    summary: "Foods you save from a label are marked Shop-bought, so they're easy to find next time.",
+    changes: [
+      "Add from a label: with Save to my Library on, the food is saved under a new category, Shop-bought.",
+      "It says Shop-bought in the Calculator's food list, in Browse and in your Library. Type \"shop\" in any of them to list them all, or pick Shop-bought in the Library's Category filter.",
+      "Any food you already have can be marked too: open it in the Library and pick Shop-bought as its category.",
+    ],
+  },
+  {
     version: "2.143.0",
     date: "2026-12-18",
     summary: "Add a food straight from its label, like a shop sandwich, without putting it in your Library.",

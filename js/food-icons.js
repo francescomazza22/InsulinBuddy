@@ -70,6 +70,8 @@ const ICONS = {
   cookie: { b: "M20.8 12.6A8.8 8.8 0 1 1 11.4 3.2a3 3 0 0 0 3.4 3.4 3 3 0 0 0 2.6 3.4 3 3 0 0 0 3.4 2.6z", o: [[8.4, 10, 0.9], [9.4, 15.6, 0.9], [14.6, 15.2, 0.9], [12.2, 12.4, 0.9]] },
   chocolate: { b: "M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3z", d: "M6.5 9h11M6.5 15h11M12 3v18" },
   icecream: { b: "M7 11.6c-.6-3.7 1.7-7.1 5-7.1s5.6 3.4 5 7.1zM7.6 11.6h8.8L12 21.4z", d: "M9.4 14l4.3 3.8M14.6 14l-4.3 3.8" },
+  // 2.144.0: a carrier bag, for shop-bought foods whose name says nothing
+  bag: { b: "M5.6 8.5h12.8l1.1 11a1.4 1.4 0 0 1-1.4 1.5H5.9a1.4 1.4 0 0 1-1.4-1.5z", d: "M8.7 11.6V7a3.3 3.3 0 0 1 6.6 0v4.6" },
   // drinks
   coffee: { b: "M5 8.5h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z", d: "M16 10h1.3a2.2 2.2 0 0 1 0 4.4H16M4 21h13M9 5.8c0-1 .8-1.4.8-2.4M12.2 5.8c0-1 .8-1.4.8-2.4" },
   wine: { b: "M7.6 3.5h8.8c.4 4.6-1.3 8.2-4.4 8.2S7.2 8.1 7.6 3.5z", d: "M12 11.7v8.3M8.5 20.5h7M7.8 7.2h8.4" },
@@ -87,7 +89,7 @@ const TINT = {
   tomato: "red", leaf: "green", carrot: "orange", legume: "green", nut: "brown", soup: "orange", plate: "grey",
   milk: "blue", yogurt: "blue", cheese: "yellow", egg: "orange", butter: "yellow", meat: "red", chicken: "orange", fish: "teal",
   oil: "green", sauce: "red", jar: "orange", bar: "indigo", cake: "pink", cookie: "brown", chocolate: "brown", icecream: "pink",
-  coffee: "brown", wine: "purple", beer: "orange", drink: "teal"
+  coffee: "brown", wine: "purple", beer: "orange", drink: "teal", bag: "indigo"
 };
 
 // Name rules, first match wins, so the more particular come first ("Apple juice" is a drink, "Torta di mele" a cake,
@@ -153,7 +155,7 @@ const FOLD = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLow
 const COMPILED = RULES.map(([icon, pat]) => [icon, new RegExp("(^|[^a-z])(" + FOLD(pat) + ")", "i")]);
 
 // Category → icon when nothing in the name matches (the categories in app.js CATEGORIES).
-const CATEGORY_ICON = { fruits: "apple", vegetables: "leaf", grains: "grain", protein: "meat", dairy: "milk", beverages: "drink", snacks: "cookie", other: "plate" };
+const CATEGORY_ICON = { fruits: "apple", vegetables: "leaf", grains: "grain", protein: "meat", dairy: "milk", beverages: "drink", snacks: "cookie", bought: "bag", other: "plate" };
 
 // 2.112.0: names shown in the icon picker (Library > Edit food / recipe).
 export const FOOD_ICON_LABELS = {
@@ -165,7 +167,7 @@ export const FOOD_ICON_LABELS = {
   tomato: "Tomato", leaf: "Greens", carrot: "Root veg", legume: "Pulses", nut: "Nuts", soup: "Soup and bowls", plate: "Plate",
   milk: "Milk", yogurt: "Yogurt", cheese: "Cheese", egg: "Egg", butter: "Butter", meat: "Meat", chicken: "Chicken", fish: "Fish",
   oil: "Oil", sauce: "Sauce", jar: "Sweets and jam", bar: "Bar", cake: "Cake", cookie: "Biscuit", chocolate: "Chocolate",
-  icecream: "Ice cream", coffee: "Coffee and tea", wine: "Wine", beer: "Beer", drink: "Drink"
+  icecream: "Ice cream", coffee: "Coffee and tea", wine: "Wine", beer: "Beer", drink: "Drink", bag: "Shop-bought"
 };
 
 // The picker's order: grouped loosely by kind so a 6-across grid reads well.
@@ -174,7 +176,7 @@ export const FOOD_ICON_ORDER = [
   "apple", "pear", "banana", "citrus", "lemon", "peach", "plum", "cherries", "strawberry", "berries", "grapes", "kiwi",
   "pineapple", "watermelon", "melon", "mango", "avocado", "tomato", "leaf", "carrot", "legume", "nut", "soup", "plate",
   "milk", "yogurt", "cheese", "egg", "butter", "oil", "meat", "chicken", "fish", "sauce", "jar", "bar",
-  "cake", "cookie", "chocolate", "icecream", "coffee", "drink", "wine", "beer"
+  "cake", "cookie", "chocolate", "icecream", "coffee", "drink", "wine", "beer", "bag"
 ];
 
 // A stored choice is used only if it names one of our drawings (anything else, e.g. from an imported file, is ignored).

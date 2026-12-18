@@ -5,6 +5,8 @@ import { readLabel, labelPickItem, labelNutrients, labelLibraryFood, LABEL_DEFAU
 import { mealNutrients, missingReport } from "../../js/nutrients.js";
 import { buildMealEntry } from "../../js/core/meal-entry.js";
 import { mergeMeals } from "../../js/merge-meals.js";
+import { shopBoughtMatches } from "../../js/core/food-fields.js";
+import { foodIcon } from "../../js/food-icons.js";
 import { recentDistinctMeals } from "../../js/history.js";
 
 const carbsOf = (f, n = 1) => Math.round(f.carbs * f.gramsPerUnit * n) / 100;   // as buildMealItem works it out
@@ -84,5 +86,14 @@ test("saved to the library: marked as from the label, and says when the weight i
   const r = readLabel({ basis: "pack", name: "Sandwich", carbs: "38.4" });
   const f = labelLibraryFood(r.food, r.weightKnown);
   assert.equal(f.source, "label"); assert.equal(f.unitBased, true); assert.match(f.notes, /Weight not given/);
+  assert.equal(f.category, "bought");
   assert.equal(labelLibraryFood(r.food, true).notes, "");
+});
+
+test("shop-bought foods can be listed by typing it (2.144.0); other foods aren't, and they get their own icon", () => {
+  for (const q of ["shop", "Shop-bought", "shop bought", "bought"]) assert.equal(shopBoughtMatches("bought", q), true, q);
+  for (const q of ["", "sho", "bread", "shopping"]) assert.equal(shopBoughtMatches("bought", q), false, q);
+  assert.equal(shopBoughtMatches("other", "shop"), false);
+  assert.equal(foodIcon("Xyz", "bought").icon, "bag");
+  assert.equal(foodIcon("Chicken sandwich", "bought").icon !== "bag", true);
 });

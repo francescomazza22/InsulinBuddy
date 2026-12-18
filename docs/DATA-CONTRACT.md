@@ -57,7 +57,7 @@ never feeds a dose, active insulin, carbs on board, trends or meal stats. Nights
 
 ## Food
 `name` (required), `carbs` per 100 g (required, ≥ 0), optional `kcal`, `protein`, `fat`, `salt`, `gi`, `category`, `notes`,
-`favorite`, `usageCount`. Per-unit foods (a biscuit, a pint) set `unitBased: true`, `unitLabel` (a name such as `bag`, never an
+`favorite`, `usageCount`. Category `bought` (shown as Shop-bought, 2.144.0) marks ready-made foods, such as one saved from its label. Per-unit foods (a biscuit, a pint) set `unitBased: true`, `unitLabel` (a name such as `bag`, never an
 amount such as `1 bag`) and `gramsPerUnit` (> 0). Optional `source` (2.69.0): `label` (from the pack) or `estimate` (a typical
 value); absent or null = not said. `estimated` lists fields filled from typical values by "Fill in missing details".
 Optional `icon` (2.112.0): one of the app's icon names (`FOOD_ICON_NAMES` in js/food-icons.js, e.g. `pasta`) picked by hand;

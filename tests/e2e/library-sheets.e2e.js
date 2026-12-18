@@ -27,7 +27,7 @@ t.section(`NEW FOOD (${tag})`);
 await dev.tab("library"); await sleep(400);
 await dev.click("#lib-add-btn"); await sleep(500);
 const hero = await dev.eval(`({ tile: !!document.querySelector(".fd-sheet .fd-hero .food-tile"), cats: document.querySelectorAll(".fd-sheet [data-cat]").length, tiles: document.querySelectorAll(".fd-sheet .fd-num").length, selects: [...document.querySelectorAll(".fd-sheet select")].filter(s => s.getBoundingClientRect().height > 0).length })`);
-t.check("header tile, 8 category chips, 6 number tiles, no visible dropdowns", hero.tile && hero.cats === 8 && hero.tiles === 6 && hero.selects === 0, JSON.stringify(hero));
+t.check("header tile, 9 category chips, 6 number tiles, no visible dropdowns", hero.tile && hero.cats === 9 && hero.tiles === 6 && hero.selects === 0, JSON.stringify(hero));
 await type("fs-name", "Pane integrale");
 await dev.eval(`document.querySelector('.fd-sheet [data-cat="grains"]').click()`); await sleep(100);
 t.check("the automatic icon follows the name (bread)", await dev.eval(`document.querySelector(".fd-hero .food-tile").dataset.icon === "bread"`), await dev.eval(`document.querySelector(".fd-hero .food-tile").dataset.icon`));

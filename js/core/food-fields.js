@@ -19,3 +19,11 @@ export function foodSource(v) {
 export function cleanUnitLabel(v) {
   return String(v ?? "").trim().replace(/^1\s+(?=\S)/, "").trim();
 }
+
+/** 2.144.0: the category for bought, ready-to-eat foods (a shop sandwich); foods saved from a label go here. */
+export const SHOP_BOUGHT = "bought";
+/** Typing "shop", "shop-bought" or "bought" in a food search lists every shop-bought food, besides any name that matches. */
+export function shopBoughtMatches(category, query) {
+  const q = String(query ?? "").trim().toLowerCase().replace(/[\s-]+/g, " ");
+  return category === SHOP_BOUGHT && q.length >= 4 && ["shop bought", "bought"].some(w => w.startsWith(q));
+}
