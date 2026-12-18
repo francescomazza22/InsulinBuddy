@@ -19,9 +19,11 @@ t.check("always there and in use: the pens, and needles to count", /My borsino\s
 await act("edit"); await sleep(400); await shot("setup");
 await dev.click("#suppouch-save"); await sleep(100); t.check("a number is needed", /Type how many needles/.test(await dev.text("#suppouch-error")));
 await typeIn("#suppouch-n", "5"); await dev.click("#suppouch-save"); await sleep(400);
-t.check("needles and both pens with the units left", /Needles\s*5(?!\d)/.test(await card()) && /Bolus pen\s*\d+u left/.test(await card()) && /Levemir pen\s*\d+u left/.test(await card()) && /Refilled from the travel kit/.test(await card()), await card());
+t.check("needles and both pens with the units left", /Needles\s*5(?!\d)/.test(await card()) && /Bolus pen\s*\d+u left/.test(await card()) && /Levemir pen\s*\d+u left/.test(await card()), await card());
 const inBox = async () => Number((await dev.text('[data-supply-place="travel"]')).match(/about (\d+) left/)[1]), b0 = await inBox();
 await shot("card");
+t.check("the stash it refills from is in the same card, the others below", await dev.eval(`!!document.querySelector('#supply-now [data-supply-place="travel"]') && !document.querySelector('#supply-places [data-supply-place="travel"]') && !!document.querySelector('#supply-places [data-supply-place="london"]')`) && /Your other stashes/.test(await dev.text("#supply-card")));
+await dev.click('#supply-active [data-supply-place="travel"]'); await sleep(400); t.check("its boxes open from there", !!(await dev.text("#supplace-title"))); await dev.click("#supplace-close"); await sleep(300);
 t.check("the kit's days count it", /Includes your borsino: 5 needles, bolus pen/.test(await dev.text("#supply-kit-days")), await dev.text("#supply-kit-days"));
 t.check("not a place to use or move to", !/borsino/i.test(await dev.text("#supply-where")));
 t.section("INJECTIONS");
@@ -48,7 +50,7 @@ t.check("editing the kit: the borsino comes along, no pen switches", /Your borsi
 await dev.click("#suptake-cancel"); await sleep(300);
 await act("edit"); await sleep(400); t.check("it can't be switched off", !/Stop using/.test(await dev.text("#suppouch-body"))); await dev.click("#suppouch-cancel"); await sleep(300);
 await dev.click('#supply-where [data-supply-where="london"]'); await sleep(300);
-t.check("back in London: the same borsino, refilled from there", /In use/.test(await card()) && /Needles\s*10(?!\d)/.test(await card()) && /Refilled from London/.test(await card()) && /Refilling from/.test(await dev.text('[data-supply-place="london"]')), await card());
+t.check("back in London: the same borsino, refilled from there", /In use/.test(await card()) && /Needles\s*10(?!\d)/.test(await card()) && await dev.eval(`!!document.querySelector('#supply-now [data-supply-place="london"]') && !!document.querySelector('#supply-places [data-supply-place="travel"]')`) && /Refilling from/.test(await dev.text('[data-supply-place="london"]')), await card());
 t.check("no sideways scroll", await dev.eval(`document.documentElement.scrollWidth <= innerWidth + 1`));
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
 dev.close(); await app.close(); process.exit(t.summary() ? 0 : 1);

@@ -5715,8 +5715,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const rate = perDay ? ` You use about ${Math.round(perDay * 10) / 10} a day.` : "";
     el("supply-count-needles").checked = r.countNeedles;   // 2.97.0
     el("supply-where-hint").textContent = !r.countNeedles
-      ? `Your borsino is what you use. New pens, sensors and needles for it come from ${away ? "the travel kit" : placeName(r, r.active)}. Needles there are kept as whole boxes: a refill takes them from the box in use and opens the next one when it runs out.`
-      : `Your borsino is what you use. New pens, sensors and needles for it come from ${away ? "the travel kit" : placeName(r, r.active)}; with no needles counted in it, each injection takes one from there.${rate}`;
+      ? `New pens and sensors come from here too. Needles are kept as whole boxes: a refill takes them from the box in use, then opens the next one.`
+      : `New pens, sensors and needles for it come from ${away ? "the travel kit" : placeName(r, r.active)}; with no needles counted in it, each injection takes one from there.${rate}`;
     const held = stashList(supHeldTexts(kit)).replace(/^./, c => c.toUpperCase());
     const since = r.holiday ? new Date(r.holiday.since).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "";
     el("supply-kit-title").textContent = away ? `Travel kit, with you${since ? ` since ${since}` : ""}` : packed ? "Travel kit, packed" : "Travel kit";
@@ -5731,7 +5731,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     el("supply-kit").classList.toggle("is-away", away);
     el("supply-kit-days").innerHTML = packed ? kitDaysHtml() : "";
     const places = shownPlaces(r).filter(p => p.id !== TRAVEL_ID || away || !byPlace[p.id].empty);
-    el("supply-places").innerHTML = places.map(p => supplyPlaceHtml(byPlace[p.id], p.id === r.active)).join("");
+    // 2.151.0: the stash the borsino refills from is shown with it; the others below
+    const others = places.filter(p => p.id !== r.active);
+    el("supply-active").innerHTML = supplyPlaceHtml(byPlace[r.active], true);
+    el("supply-places").innerHTML = others.map(p => supplyPlaceHtml(byPlace[p.id], false)).join("");
+    el("supply-others").hidden = !others.length;
     renderStash();
   }
 
@@ -5777,7 +5781,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   function renderPouch() {
     const box = el("supply-pouch");
     if (!box) return;
-    const { r, rp, byPlace } = supStock(), n = pouchLeft(r, rp), known = n != null, bag = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1 10a1.5 1.5 0 0 1-1.5 1.4h-11A1.5 1.5 0 0 1 5 19L4 9zM8 9V7a4 4 0 0 1 8 0v2M9 13h6"/></svg>`;
+    const { r, rp } = supStock(), n = pouchLeft(r, rp), known = n != null, bag = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1 10a1.5 1.5 0 0 1-1.5 1.4h-11A1.5 1.5 0 0 1 5 19L4 9zM8 9V7a4 4 0 0 1 8 0v2M9 13h6"/></svg>`;
     const head = (text, btns) => `<span class="supply-kit__icon" aria-hidden="true">${bag}</span><div class="supply-kit__text"><b>My borsino</b> <span class="supply-tag">In use</span><p>${escapeHtml(text)}</p></div>${btns}`;
     const btn = (act, label, main) => `<button type="button" class="btn ${main ? "btn--secondary" : "btn--ghost"}" data-pouch="${act}">${label}</button>`;
     box.classList.toggle("is-low", n != null && n <= POUCH_LOW);
@@ -5786,9 +5790,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const s = penStatusFor(kind);
       return s.tracking ? tile(tone, supIcon("pen"), label, leftText(s), s.empty ? "start a new one" : s.daysLeft != null ? dayText(s.daysLeft) : "in use", s.low) : "";
     }).join("");
-    const st = byPlace[r.active].needles, near = [...st.lots, ...(st.inUse ? [st.inUse] : [])].reduce((t, l) => t + needlesLeft(r, l, state.history), 0);
     const rate = supRates().own.needles;
-    box.innerHTML = head(`What you use, always with you. ${known ? "" : "Count the needles in it once, then each injection takes one. "}Refilled from ${r.active === TRAVEL_ID ? "the travel kit" : placeName(r, r.active)}${st.stocked || near ? `, which has about ${supCount("needles", near)}` : ""}.`, "") +
+    box.innerHTML = head(`What you use, always with you. ${known ? "" : "Count the needles in it once, then each injection takes one. "}`, "") +
       `<div class="supply-lines supply-pouch__tiles">${tile("needles", supIcon("needle"), "Needles", known ? String(n) : "Not counted", !known ? "" : n <= POUCH_LOW ? "time to refill" : rate ? dayText(Math.round((n / rate) * 10) / 10) : `of ${r.pouch.size}`, known && n <= POUCH_LOW)}${pens}</div>
       <div class="supply-kit__btns">${known ? btn("fill", "Refill needles", true) + btn("edit", "Edit") : btn("edit", "Count needles", true)}</div>`;
   }
@@ -6947,7 +6950,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (b.dataset.kit === "rates") return openSupplyUseSheet();
     changeSupplies(switchPlace(supRule(), TRAVEL_ID), "Refilling from the travel kit");
   });
-  bind("supply-places", "click", e => { const p = e.target.closest("[data-supply-place]"); if (p) openSupplyPlaceSheet(p.dataset.supplyPlace); });
+  for (const id of ["supply-active", "supply-places"]) bind(id, "click", e => { const p = e.target.closest("[data-supply-place]"); if (p) openSupplyPlaceSheet(p.dataset.supplyPlace); });
   bind("supply-add", "click", () => openSupplyBoxSheet());
   bind("supply-move", "click", () => openSupplyTakeSheet());
   bind("supply-places-btn", "click", () => openSupplyPlacesSheet());

@@ -5,6 +5,15 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.151.0",
+    date: "2026-12-18",
+    summary: "See My borsino together with the stash it refills from.",
+    changes: [
+      "Needles, pens and sensors: one card at the top shows what's in your borsino and, right under it, what's in London, Bologna or the travel kit, whichever it refills from. Switch it there and the card follows.",
+      "The places you're not refilling from are listed below as Your other stashes.",
+    ],
+  },
+  {
     version: "2.150.1",
     date: "2026-12-18",
     summary: "General settings moved to a cog at the top right of Settings.",

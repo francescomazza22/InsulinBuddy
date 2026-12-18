@@ -1619,8 +1619,15 @@ input.pen-started { font-family: var(--font-ui); font-size: var(--fs-input); col
 .supply-kit__btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .supply-kit__btns .btn { flex: 1 1 auto; width: auto; min-height: 44px; padding-left: var(--space-s); padding-right: var(--space-s); white-space: nowrap; }
 /* 2.149.0: My borsino */
-.supply-pouch { margin-bottom: var(--space-m); border-color: var(--acc-1); }
-.supply-pouch.is-low { border-color: var(--brick); }
+/* 2.151.0: the borsino and the stash it refills from, in one card */
+.supply-now { margin: var(--space-s) 0 var(--space-m); padding: var(--space-m); border: 1px solid var(--acc-1); border-radius: var(--radius-m); background: var(--surface); }
+.supply-now .supply-pouch { margin: 0 0 var(--space-m); padding: 0 0 var(--space-m); border: none; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.supply-now .field { margin-bottom: var(--space-s); }
+.supply-now .supply-where-hint { margin: var(--space-s) 0 0; }
+.supply-active .supply-place { width: 100%; }
+.supply-others { display: block; font-size: var(--fs-m); font-weight: 600; color: var(--ink); margin-bottom: var(--space-xs); }
+.supply-others[hidden] { display: none; }
+.supply-now:has(.supply-pouch.is-low) { border-color: var(--brick); }
 .supply-pouch__tiles { grid-column: 1 / -1; margin: 0; }
 /* 2.146.0: how long the kit lasts: your use beside the app's estimate */
 .supply-kit__days { grid-column: 1 / -1; }
