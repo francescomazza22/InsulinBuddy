@@ -5,6 +5,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.147.0",
+    date: "2026-12-18",
+    summary: "Count the pens you're already using in the travel kit.",
+    changes: [
+      "Packing or editing the travel kit: The pen you're using, with the units left in it, is at the top of your bolus and basal pens. Switch it on to count it in the days the kit lasts. It's on when you pack a new kit.",
+      "It's used first, then the spares, and it counts only up to the days an opened pen may be kept. The units left follow the doses you log.",
+      "The kit's card says which pens in use are counted. No spare pen is taken from a stash for it.",
+    ],
+  },
+  {
     version: "2.146.0",
     date: "2026-12-18",
     summary: "See how many days the travel kit lasts, and take a box of needles you've already opened.",

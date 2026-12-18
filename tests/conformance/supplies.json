@@ -36,6 +36,10 @@
     "needles": null,
     "bolusUnits": null,
     "basalUnits": null
+   },
+   "usedPens": {
+    "bolus": false,
+    "basal": false
    }
   }
  },
@@ -301,6 +305,10 @@
     "needles": null,
     "bolusUnits": null,
     "basalUnits": null
+   },
+   "usedPens": {
+    "bolus": false,
+    "basal": false
    }
   }
  },
@@ -375,6 +383,10 @@
     "needles": null,
     "bolusUnits": null,
     "basalUnits": null
+   },
+   "usedPens": {
+    "bolus": false,
+    "basal": false
    }
   }
  },

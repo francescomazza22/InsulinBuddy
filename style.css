@@ -1640,6 +1640,9 @@ input.pen-started { font-family: var(--font-ui); font-size: var(--fs-input); col
 .take-days { margin: 0; font-size: var(--fs-s); font-weight: 600; color: var(--ink); }
 .take-days:empty { display: none; }
 .take-days.is-short { color: var(--brick); }
+.take-row--used { min-height: 58px; }
+.take-row--used .inuse-pill { flex: none; }
+.take-row--used .switch { flex: none; }
 .take-itself { padding: 0 var(--space-s); }
 .take-itself[hidden] { display: none; }
 /* Taking boxes from a place: a row per expiry date, a stepper each */

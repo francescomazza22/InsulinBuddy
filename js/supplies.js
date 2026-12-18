@@ -41,7 +41,8 @@ export const SUPPLIES_DEFAULTS = {
   boxes: [],         // [{ id, place, item, insulin, count, expiry, addedAt }]
   events: [],        // [{ id, at, type: "move" | "fix" | "pen", ... }]
   stash: { ...STASH_DEFAULTS },
-  use: { needles: null, bolusUnits: null, basalUnits: null }
+  use: { needles: null, bolusUnits: null, basalUnits: null },
+  usedPens: { bolus: false, basal: false }
 };
 
 const DAY = 86400000;
@@ -112,7 +113,9 @@ export function suppliesRule(s) {
   const u = o.use && typeof o.use === "object" ? o.use : {};
   const own = (v, max) => { const n = num(v); return n > 0 && n <= max ? Math.round(n * 10) / 10 : null; };
   const use = { needles: own(u.needles, 50), bolusUnits: own(u.bolusUnits, 300), basalUnits: own(u.basalUnits, 300) };
-  return { enabled: o.enabled === true, countNeedles: o.countNeedles !== false, needlesFrom: num(o.needlesFrom) > 0 ? num(o.needlesFrom) : null, places, active, usedFrom, holiday, boxes, events, stash, use };
+  const up = o.usedPens && typeof o.usedPens === "object" ? o.usedPens : {};   // 2.147.0: the pens in use counted in the travel kit
+  const usedPens = { bolus: up.bolus === true, basal: up.basal === true };
+  return { enabled: o.enabled === true, countNeedles: o.countNeedles !== false, needlesFrom: num(o.needlesFrom) > 0 ? num(o.needlesFrom) : null, places, active, usedFrom, holiday, boxes, events, stash, use, usedPens };
 }
 
 /** Home places (everything but the travel kit). */
@@ -543,7 +546,7 @@ export function mergeKit(s, { to } = {}, at = Date.now()) {
   if (!r.places.some(p => p.id === to && p.id !== TRAVEL_ID && !p.hidden)) return null;
   // `all`: whatever is left at that moment, worked out when replayed
   const ev = SUPPLY_ITEMS.map(item => ({ id: supplyId("m", at), at, type: "move", from: TRAVEL_ID, to, item, insulin: null, count: 1, all: true }));
-  r = suppliesRule({ ...r, events: [...r.events, ...ev] });
+  r = suppliesRule({ ...r, usedPens: null, events: [...r.events, ...ev] });
   return r.active === TRAVEL_ID ? switchPlace(r, to, at) : r;
 }
 /** A new home place. Returns null if the name is empty, already used, or there are already MAX_PLACES. */
@@ -589,19 +592,27 @@ export function ownRates(rule, rates, pens = {}) {
   if (u.basalUnits) { out.basalUnits = u.basalUnits; out.basalPen = penRate(u.basalUnits, pens.basal); }
   return out;
 }
+/** 2.147.0: days left in a pen already started, at `units` a day: until it's empty or past the days an open pen may be used.
+ *  `pen` = { left, startedAt, discardDays }. Null without a daily use. */
+export function openPenDays(pen, units, now = Date.now()) {
+  if (!(units > 0)) return null;
+  const keep = pen.discardDays > 0 ? Math.max(0, pen.discardDays - (now - pen.startedAt) / DAY) : Infinity;
+  return Math.max(0, Math.min(pen.left / units, keep));
+}
 /**
  * 2.146.0: how long `lots` (the travel kit's) last at `rates`: { items: [{ item, insulin, left, days, wasted }], first: the
  * item that runs out first, or null }. Spares only: the pen and sensor in use come on top. Boxes are used before their date
  * (`wasted` = what would expire first). Another basal insulin than the plan's and backup sensors aren't counted.
+ * `inUse` (2.147.0) = days left in the pens in use when they're counted too ({ bolusPen, basalPen }): they go first.
  */
-export function kitDays(lots, rates, { now = Date.now(), basalInsulin = null, sensorType = null } = {}) {
+export function kitDays(lots, rates, { now = Date.now(), basalInsulin = null, sensorType = null, inUse = {} } = {}) {
   const items = [];
   for (const item of SUPPLY_ITEMS) {
     const want = item === "basalPen" ? basalInsulin : item === "sensors" ? sensorType : null;
     const mine = lots.filter(l => l.item === item && l.left > 0 && (!want || l.insulin === want || l.insulin == null));
-    if (!mine.length) continue;
-    const c = coverDays(mine, rates[item], now);
-    items.push({ item, insulin: want || mine[0].insulin, left: mine.reduce((t, l) => t + l.left, 0), days: c ? Math.floor(c.days) : null, wasted: c ? c.wasted : 0 });
+    if (!mine.length && !(inUse[item] > 0)) continue;
+    const c = coverDays(mine, rates[item], now, inUse[item] || 0);
+    items.push({ item, insulin: want || (mine[0] ? mine[0].insulin : null), left: mine.reduce((t, l) => t + l.left, 0), days: c ? Math.floor(c.days) : null, wasted: c ? c.wasted : 0 });
   }
   const known = items.filter(i => i.days != null);
   return { items, first: known.length ? known.reduce((a, b) => b.days < a.days ? b : a) : null };

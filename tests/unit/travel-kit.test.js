@@ -1,7 +1,7 @@
 // 2.142.0: the travel kit: you pick which boxes it's packed from, they leave that place, and it's merged into either stash
 import test from "node:test";
 import assert from "node:assert/strict";
-import { suppliesRule, SUPPLIES_DEFAULTS, replay, placeStock, addBox, fixLot, openBox, usePen, switchPlace, enableSupplies, moveLots, suggestPicks, kitRows, amendKit, mergeKit, needlesLeft, takeOpened, ownRates, usageRates, kitDays, isPart, TRAVEL_ID } from "../../js/supplies.js";
+import { suppliesRule, SUPPLIES_DEFAULTS, replay, placeStock, addBox, fixLot, openBox, usePen, switchPlace, enableSupplies, moveLots, suggestPicks, kitRows, amendKit, mergeKit, needlesLeft, takeOpened, ownRates, usageRates, kitDays, openPenDays, isPart, TRAVEL_ID } from "../../js/supplies.js";
 
 const DAY = 86400000, NOW = Date.UTC(2026, 11, 18, 12, 0), IN = NOW - 15 * DAY;
 const rp = (s, at = NOW) => replay(suppliesRule(s), [], at);
@@ -168,4 +168,18 @@ test("days the kit lasts: at your own use beside the app's estimate, expiry and 
   assert.equal(kitDays([lot1("bolusPen", 1)], slow, { now: NOW }).items[0].days, 28, "an open pen is thrown away after 28 days");
   assert.deepEqual(suppliesRule({ use: { needles: -1, bolusUnits: "x", basalUnits: 0 } }).use, { needles: null, bolusUnits: null, basalUnits: null });
   assert.equal(kitDays([], est).first, null);
+});
+
+test("the pen in use counted in the kit: used first, then the spares, never past the days an open pen may be kept", () => {
+  const pen = { left: 150, startedAt: NOW - 10 * DAY, discardDays: 28 };
+  assert.equal(openPenDays(pen, 25, NOW), 6);
+  assert.equal(openPenDays(pen, 5, NOW), 18, "18 of its 28 days left, not 30");
+  assert.equal(openPenDays({ ...pen, startedAt: NOW - 30 * DAY }, 25, NOW), 0); assert.equal(openPenDays(pen, null, NOW), null);
+  const spare = [{ id: "p", item: "basalPen", left: 2, expiry: null, insulin: "levemir", addedAt: 1 }], rates = { basalPen: 1 / 12 };
+  const d = o => kitDays(spare, rates, { now: NOW, basalInsulin: "levemir", ...o }).items[0].days;
+  assert.equal(d({}), 24); assert.equal(d({ inUse: { basalPen: 6 } }), 30);
+  assert.equal(kitDays([], rates, { now: NOW, inUse: { basalPen: 6 } }).items[0].days, 6, "with no spare left");
+  const s = suppliesRule({ ...stash(), usedPens: { bolus: true, basal: "yes" } });
+  assert.deepEqual(s.usedPens, { bolus: true, basal: false });
+  assert.deepEqual(suppliesRule(mergeKit(s, { to: "london" }, NOW)).usedPens, { bolus: false, basal: false }, "over once the kit is merged");
 });

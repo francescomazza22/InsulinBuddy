@@ -14,13 +14,13 @@ const supplies = { enabled: true, countNeedles: false, places: [{ id: "london", 
 // 5 injections a day for the last 10 days: 4 meals of 4u and a basal of 14u
 const hist = []; for (let d = 0; d < 10; d++) { for (let i = 0; i < 4; i++) hist.push({ id: `m${d}-${i}`, ts: now - d * D - (i + 1) * 3600000, mealType: "lunch", periodName: "Lunch", items: [], totalCarbs: 40, totalKcal: 0, mealDose: 4, correctionDose: 0, noInsulin: false, glucose: null, ratioLabel: "Lunch", ratioValue: 10 });
   hist.push({ id: `b${d}`, ts: now - d * D - 6 * 3600000, entryType: "basal", basalDose: 14, basalInsulin: "levemir" }); }
-const pen = { enabled: false, capacity: 300, discardDays: 28 }, pens = { bolus: pen, basal: pen };
+const pen = { enabled: true, capacity: 300, discardDays: 28, startedAt: now - 5 * D }, pens = { bolus: pen, basal: { ...pen, insulin: "levemir" } };
 const typeIn = (sel, v) => dev.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
 const dev = await openDevice(app, { width: W, height: 900, mobile: W < 700, dark: DARK, wait: 1500, inject: `if (!localStorage.getItem("insulinBuddy.v2")) { ${seedLocal(stateBlob({ history: hist, settings: { supplies, pens, basalPlan: { insulin: "levemir", perDay: 2 }, sensor: { enabled: true, type: "libre3", startedAt: now - D } } }))} }` });
 const saved = async () => (await localState(dev)).settings.supplies;
 const place = id => dev.text(`[data-supply-place="${id}"]`), kit = a => dev.click(`#supply-kit [data-kit="${a}"]`);
 const card = () => dev.eval(`document.getElementById("supply-card").scrollIntoView({ block: "start" })`);
-const row = text => dev.eval(`[...document.querySelectorAll(".take-row")].findIndex(r => r.querySelector("[data-take-n]").getAttribute("aria-label").includes(${JSON.stringify(text)}))`);
+const row = text => dev.eval(`[...document.querySelectorAll(".take-row[data-take-row]")].findIndex(r => r.querySelector("[data-take-n]").getAttribute("aria-label").includes(${JSON.stringify(text)}))`);
 const n = async i => Number(await dev.eval(`document.querySelector('[data-take-n="${i}"]').value`));
 const shot = async x => { if (SHOTS) { await sleep(350); await dev.shot(`${SHOTS}/kit-${x}-${sfx}.png`); } };
 const MON = d => { const [y, m, dd] = iso(d).split("-").map(Number); return `${dd} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m - 1]} ${y}`; };
@@ -41,6 +41,11 @@ await shot("opened");
 await dev.eval(`document.querySelector('[data-take-itself="0"]').click()`); await sleep(50);
 t.check("or only some needles: the box stays in London", /The box stays in London/.test(await dev.text('[data-take-row="0"]')));
 await typeIn('[data-take-row="0"] input', "0");
+t.check("the pens in use are offered, on when packing", /The pen you're using\s*About \d+u left/.test(await dev.text('[data-take-used-row="bolusPen"]')) && await dev.eval(`[...document.querySelectorAll("[data-take-used]")].length === 2 && [...document.querySelectorAll("[data-take-used]")].every(x => x.checked)`), await dev.text('[data-take-used-row="bolusPen"]'));
+const basalDays = async () => Number((await dev.text(".lot-tone--levemir .take-days")).match(/Lasts (\d+)/)[1]), with1 = await basalDays();
+await dev.eval(`document.querySelector('[data-take-used="basalPen"]').click()`); await sleep(50);
+t.check("off: fewer days", (await basalDays()) < with1, `${with1} -> ${await basalDays()}`);
+await dev.eval(`document.querySelector('[data-take-used-row="bolusPen"]').scrollIntoView({ block: "center" })`); await shot("used");
 await shot("pack");
 const hiddenRows = () => dev.eval(`document.querySelectorAll(".lot-tone--needles .take-row[hidden]").length`);
 t.check("a long list is folded: 2 more needle dates, shown on tap", (await hiddenRows()) === 2 && /Show 2 more/.test(await dev.text(".lot-tone--needles .take-more")));
@@ -80,6 +85,11 @@ if (await dev.eval(`!!document.getElementById("supbatch-close")`)) { await dev.c
 t.check("Start using this box works in the kit", /In use/.test(await dev.text("#supplace-lots")) && (await saved()).events.some(e => e.type === "open" && e.lot.includes("~")), await dev.text("#supplace-lots"));
 await dev.click("#supplace-close"); await sleep(300); await card(); await shot("away");
 t.section("DAYS IT LASTS");
+t.check("the card says which pens in use are counted", /Includes the bolus pen \(\d+u left\) you're using/.test(await dev.text("#supply-kit-days")) && /The Levemir pen you're using isn't counted: add it in Edit kit/.test(await dev.text("#supply-kit-days")), await dev.text("#supply-kit-days"));
+await kit("pack"); await sleep(400); await dev.eval(`document.querySelector('[data-take-used="basalPen"]').click()`); await sleep(50);
+t.check("editing: only that switch is a change", /Counting the bolus pen and Levemir pen you're using/.test(await dev.text("#suptake-sum")), await dev.text("#suptake-sum"));
+await dev.click("#suptake-save"); await sleep(400);
+t.check("saved: both counted", (await saved()).usedPens.basal === true && /Includes the bolus pen \(\d+u left\) and Levemir pen \(\d+u left\)/.test(await dev.text("#supply-kit-days")), await dev.text("#supply-kit-days"));
 const daysBox = () => dev.text("#supply-kit-days");
 t.check("the card says how long and what runs out first", /Lasts about \d+ days/.test(await daysBox()) && /run out first/.test(await daysBox()) && !/Your use/.test(await daysBox()), await daysBox());
 await kit("rates"); await sleep(400); await shot("use");
