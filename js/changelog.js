@@ -5,6 +5,19 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.142.0",
+    date: "2026-12-18",
+    summary: "Travel kit: pick exactly what you take from a stash, then merge what's left into London or Bologna.",
+    changes: [
+      "Pack travel kit (Settings, Dosing, Needles, pens and sensors) now lists the boxes in the stash you take from, by expiry date, each with − and +. What you take leaves that stash, and the list shows how many stay behind.",
+      "Amounts are filled in for the days you're away, as before, but pens that expire before you're back are no longer suggested. Backup sensors and your other basal insulin are in the list too.",
+      "You can pack ahead: turn off Use the kit from now, then tap Use it now when you leave. The travel kit is also in the Using stock from switch, and you can add more to it from either stash.",
+      "Merge puts what's left into the stash you choose. It shows what that stash will have, and pens that go back to London rejoin the box they came from.",
+      "Fixed: in the travel kit, or any box moved from another place, Start using this box, Throw away and − / + did nothing.",
+      "Move uses the same list, so you choose which boxes move there too.",
+    ],
+  },
+  {
     version: "2.141.1",
     date: "2026-12-17",
     summary: "The carbs total on the dose card no longer has a half ring around it.",

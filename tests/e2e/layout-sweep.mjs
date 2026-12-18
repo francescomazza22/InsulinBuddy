@@ -134,7 +134,7 @@ for (const [dname, w, h, mobile] of DEVICES) for (const dark of [false, true]) {
     await sheet("sheet-supply-add", "#supply-add");
     await sheet("sheet-supply-move", "#supply-move");
     await sheet("sheet-supply-places", "#supply-places-btn");
-    await sheet("sheet-holiday", "#supply-holiday-btn");
+    await sheet("sheet-holiday", '#supply-kit [data-kit="pack"]');
   });
   step("general-sheets", async () => {
     await dev.tab("settings"); await click('#settings-segmented [data-seg="general"]'); await sleep(400);

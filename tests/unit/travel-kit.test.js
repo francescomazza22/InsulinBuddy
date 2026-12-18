@@ -1,0 +1,105 @@
+// 2.142.0: the travel kit: you pick which boxes it's packed from, they leave that place, and it's merged into either stash
+import test from "node:test";
+import assert from "node:assert/strict";
+import { suppliesRule, SUPPLIES_DEFAULTS, replay, placeStock, addBox, fixLot, openBox, usePen, switchPlace, enableSupplies, moveLots, suggestPicks, mergeKit, TRAVEL_ID } from "../../js/supplies.js";
+
+const DAY = 86400000, NOW = Date.UTC(2026, 11, 18, 12, 0), IN = NOW - 15 * DAY;
+const rp = (s, at = NOW) => replay(suppliesRule(s), [], at);
+const lots = (s, place, item, at = NOW) => rp(s, at).lots.filter(l => l.place === place && l.item === item && l.left > 0).map(l => [l.expiry, l.left]).sort();
+const lot = (s, place, item, expiry, at = NOW) => rp(s, at).lots.find(l => l.place === place && l.item === item && l.expiry === expiry && l.left > 0).id;
+const take = (s, from, to, picks, at = NOW) => moveLots(s, { from, to, picks: picks.map(([l, count]) => ({ lot: l, count })) }, rp(s, at), at);
+function stash() {
+  let s = { ...enableSupplies(SUPPLIES_DEFAULTS, IN), countNeedles: false };
+  const add = (item, count, expiry, insulin = null) => { s = addBox(s, { place: "london", item, count, expiry, insulin }, IN); };
+  add("bolusPen", 4, "2026-12-31"); add("bolusPen", 5, "2027-05-31"); add("bolusPen", 12, "2027-08-31");
+  add("basalPen", 5, "2027-05-01", "levemir"); add("basalPen", 3, "2027-09-30", "lantus");
+  add("needles", 100, "2030-06-30"); add("needles", 100, "2030-08-31");
+  add("sensors", 6, null, "libre3"); add("sensors", 1, null, "libre2");
+  return s;
+}
+const pensIn = s => ["london", "bologna", TRAVEL_ID].flatMap(p => lots(s, p, "bolusPen")).reduce((t, l) => t + l[1], 0);
+
+test("the chosen boxes are the ones that leave London, not the ones expiring first", () => {
+  assert.equal(take(stash(), "london", TRAVEL_ID, []), null, "nothing picked, nothing moved");
+  const a = stash(), b = take(a, "london", TRAVEL_ID, [[lot(a, "london", "bolusPen", "2027-08-31"), 2], [lot(a, "london", "basalPen", "2027-09-30"), 1]]);
+  assert.deepEqual(lots(b, TRAVEL_ID, "bolusPen"), [["2027-08-31", 2]]);
+  assert.deepEqual(lots(b, "london", "bolusPen"), [["2026-12-31", 4], ["2027-05-31", 5], ["2027-08-31", 10]]);
+  assert.deepEqual(lots(b, TRAVEL_ID, "basalPen"), [["2027-09-30", 1]]);
+  assert.equal(pensIn(b), pensIn(a), "nothing lost or made up");
+  assert.equal(suppliesRule(b).active, "london", "packing ahead doesn't switch to the kit");
+});
+
+test("more than a box has, or a box that's somewhere else, is refused", () => {
+  const a = stash(), id = lot(a, "london", "bolusPen", "2026-12-31");
+  assert.equal(take(a, "london", TRAVEL_ID, [[id, 5]]), null);
+  assert.equal(take(a, "bologna", TRAVEL_ID, [[id, 1]]), null);
+  assert.equal(take(a, "london", "london", [[id, 1]]), null);
+});
+
+test("boxes in the travel kit can be opened, corrected, thrown away and used for a new pen (they couldn't before)", () => {
+  let s = stash();
+  s = take(s, "london", TRAVEL_ID, [[lot(s, "london", "needles", "2030-06-30"), 100], [lot(s, "london", "bolusPen", "2027-05-31"), 3]]);
+  s = switchPlace(s, TRAVEL_ID, NOW);
+  const t = NOW + DAY;
+  s = openBox(s, lot(s, TRAVEL_ID, "needles", "2030-06-30", t), t, rp(s, t));
+  const r = suppliesRule(s);
+  assert.ok(placeStock(r, TRAVEL_ID, rp(s, t)).needles.inUse, "the kit's box is in use");
+  s = fixLot(s, lot(s, TRAVEL_ID, "bolusPen", "2027-05-31", t), { count: 2 }, t);
+  assert.deepEqual(lots(s, TRAVEL_ID, "bolusPen", t), [["2027-05-31", 2]]);
+  s = usePen(s, "bolusPen", null, t, lot(s, TRAVEL_ID, "bolusPen", "2027-05-31", t));
+  assert.deepEqual(lots(s, TRAVEL_ID, "bolusPen", t), [["2027-05-31", 1]]);
+  assert.equal(lots(s, "london", "bolusPen", t).find(l => l[0] === "2027-05-31")[1], 2, "London untouched");
+});
+
+test("merged back into London, what's left rejoins the box it came from", () => {
+  let s = stash();
+  s = switchPlace(take(s, "london", TRAVEL_ID, [[lot(s, "london", "bolusPen", "2027-08-31"), 3]]), TRAVEL_ID, NOW);
+  assert.deepEqual(suppliesRule(s).holiday, { since: NOW, home: "london" });
+  s = usePen(s, "bolusPen", null, NOW + DAY);
+  s = mergeKit(s, { to: "london" }, NOW + 2 * DAY);
+  const t = NOW + 3 * DAY;
+  assert.equal(suppliesRule(s).active, "london"); assert.equal(suppliesRule(s).holiday, null);
+  assert.deepEqual(lots(s, "london", "bolusPen", t), [["2026-12-31", 4], ["2027-05-31", 5], ["2027-08-31", 11]], "12 − 1 used, in one row");
+  assert.deepEqual(lots(s, TRAVEL_ID, "bolusPen", t), []);
+});
+
+test("merged into Bologna, then packed again from there: dates kept, still changeable after several trips", () => {
+  let s = stash(), t = NOW;
+  s = switchPlace(take(s, "london", TRAVEL_ID, [[lot(s, "london", "bolusPen", "2027-08-31"), 3]]), TRAVEL_ID, t);
+  s = mergeKit(s, { to: "bologna" }, t += DAY);
+  assert.equal(suppliesRule(s).active, "bologna");
+  assert.deepEqual(lots(s, "bologna", "bolusPen", t), [["2027-08-31", 3]]);
+  for (let i = 0; i < 12; i++) {
+    s = take(s, "bologna", TRAVEL_ID, [[lot(s, "bologna", "bolusPen", "2027-08-31", t), 2]], t += DAY);
+    s = mergeKit(s, { to: "bologna" }, t += DAY);
+  }
+  assert.deepEqual(lots(s, "bologna", "bolusPen", t), [["2027-08-31", 3]]);
+  s = fixLot(s, lot(s, "bologna", "bolusPen", "2027-08-31", t), { count: 1 }, t);
+  assert.deepEqual(lots(s, "bologna", "bolusPen", t), [["2027-08-31", 1]]);
+  assert.equal(mergeKit(s, { to: TRAVEL_ID }), null);
+});
+
+test("the box of needles in use stays in use in the kit, and arrives as a spare where another is in use", () => {
+  let s = stash(), id = lot(s, "london", "needles", "2030-06-30");
+  s = openBox(s, id, NOW - DAY, rp(s));
+  s = take(s, "london", TRAVEL_ID, [[id, 100]]);
+  let st = placeStock(suppliesRule(s), TRAVEL_ID, rp(s));
+  assert.equal(st.needles.inUse.openedAt, NOW - DAY);
+  assert.equal(placeStock(suppliesRule(s), "london", rp(s)).needles.inUse, null);
+  const t = NOW + DAY;
+  s = openBox(s, lot(s, "london", "needles", "2030-08-31", t), t, rp(s, t));
+  s = mergeKit(s, { to: "london" }, t + DAY);
+  st = placeStock(suppliesRule(s), "london", rp(s, t + DAY));
+  assert.equal(st.needles.inUse.expiry, "2030-08-31"); assert.equal(st.needles.boxes, 1);
+});
+
+test("suggested boxes: in date for the whole trip, expiring first; nothing past its date, nor the box in use", () => {
+  const all = rp(stash()).lots, pens = all.filter(l => l.item === "bolusPen"), by = p => Object.entries(p).map(([id, n]) => [all.find(l => l.id === id).expiry, n]);
+  assert.deepEqual(by(suggestPicks(pens, 2, { until: "2027-01-08", now: NOW })), [["2027-05-31", 2]], "not the pens expiring on 31 December");
+  assert.deepEqual(by(suggestPicks(pens, 2, { until: "2026-12-25", now: NOW })), [["2026-12-31", 2]]);
+  assert.deepEqual(by(suggestPicks(pens, 18, { until: "2027-01-08", now: NOW })), [["2027-05-31", 5], ["2027-08-31", 12], ["2026-12-31", 1]], "short ones only when the rest isn't enough");
+  const n = all.filter(l => l.item === "needles");
+  assert.deepEqual(by(suggestPicks(n, 60, { now: NOW, whole: true })), [["2030-06-30", 100]]);
+  assert.deepEqual(suggestPicks(n.map(l => ({ ...l, open: true })), 60, { now: NOW, whole: true }), {});
+  assert.deepEqual(suggestPicks(pens.map(l => ({ ...l, expiry: "2026-12-01" })), 2, { now: NOW }), {});
+});

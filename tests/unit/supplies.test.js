@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   suppliesRule, SUPPLIES_DEFAULTS, replay, placeStock, supplyAlerts, needlesPerDay, isInjection, placeAt,
-  addBox, moveStock, fixLot, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday,
+  addBox, moveStock, fixLot, usePen, switchPlace, enableSupplies, packSuggestion, moveLots, suggestPicks, mergeKit,
   addPlace, renamePlace, removePlace, homePlaces, shownPlaces, TRAVEL_ID, fmtDate, penChoices
 } from "../../js/supplies.js";
 import { makeBasalEntry } from "../../js/history.js";
@@ -13,6 +13,10 @@ const NOW = Date.UTC(2026, 10, 30, 20, 0);
 const meal = (ts, mealDose, correctionDose = 0, extra = {}) => ({ id: `m${ts}`, ts, mealType: "lunch", items: [], totalCarbs: 40, mealDose, correctionDose, noInsulin: false, ...extra });
 const basal = (ts, units, extra = {}) => ({ ...makeBasalEntry({ units, ts, slot: "pm", now: ts }), ...extra });
 const on = (at = NOW - 10 * DAY) => enableSupplies(SUPPLIES_DEFAULTS, at);
+// Packing the travel kit: chosen boxes { lot: count } from a place, then used from now
+const pack = (s, from, picks, at, h = []) => switchPlace(moveLots(s, { from, to: TRAVEL_ID, picks: Object.entries(picks).map(([lot, count]) => ({ lot, count })) }, replay(suppliesRule(s), h, at), at), TRAVEL_ID, at);
+const lotsIn = (s, place, item, at = NOW, h = []) => replay(suppliesRule(s), h, at).lots.filter(l => l.place === place && l.item === item && l.left > 0);
+const idOf = (s, item, at = NOW) => lotsIn(s, "london", item, at)[0].id;
 const stockOf = (s, place, h, now = NOW) => { const r = suppliesRule(s); return placeStock(r, place, replay(r, h, now), { perDay: needlesPerDay(h, now), now }); };
 
 test("defaults: London, Bologna and the travel kit; odd values are dropped", () => {
@@ -181,7 +185,7 @@ test("holiday: pack the travel kit, use it, come back and unpack what's left", (
   const sug = packSuggestion({ days: 7, needlesPerDay: 4, pens: { bolusPen: { perDay: 12, capacity: 300 }, basalPen: { perDay: 22, capacity: 300 } } });
   assert.deepEqual(sug, { needles: 56, bolusPen: 1, basalPen: 2, sensors: 1 });
   assert.equal(packSuggestion({ days: 0 }), null);
-  s = startHoliday(s, { from: "london", what: { needles: 56, bolusPen: 1, basalPen: 2 }, basalInsulin: "lantus" }, NOW - 7 * DAY);
+  s = pack(s, "london", { [idOf(s, "needles")]: 56, [idOf(s, "bolusPen")]: 1, [idOf(s, "basalPen")]: 2 }, NOW - 7 * DAY);
   let r = suppliesRule(s);
   assert.equal(r.active, TRAVEL_ID);
   assert.deepEqual(r.holiday, { since: NOW - 7 * DAY, home: "london" });
@@ -191,7 +195,7 @@ test("holiday: pack the travel kit, use it, come back and unpack what's left", (
   assert.equal(kit.needles.left, 56 - 24);
   assert.equal(kit.needles.lots[0].expiry, "2028-01-01", "the packed needles keep their box's date");
   assert.equal(stockOf(s, "london", h).needles.left, 44, "nothing taken from London while away");
-  s = endHoliday(s, { to: "london", unpack: true, history: h }, NOW - H);
+  s = mergeKit(s, { to: "london" }, NOW - H);
   r = suppliesRule(s);
   assert.equal(r.active, "london");
   assert.equal(r.holiday, null);
@@ -201,8 +205,10 @@ test("holiday: pack the travel kit, use it, come back and unpack what's left", (
   assert.equal(lon.bolusPen.left, 5);
   assert.deepEqual(lon.basalPens.map(b => [b.insulin, b.left]), [["lantus", 5]]);
   // Going back to Bologna instead, without unpacking
-  let t = startHoliday(addBox(on(NOW - 20 * DAY), { place: "london", item: "needles", count: 10 }, NOW - 20 * DAY), { from: "london", what: { needles: 4 } }, NOW - 5 * DAY);
-  t = endHoliday(t, { to: "bologna", unpack: false, history: [] }, NOW - DAY);
+  let t = addBox(on(NOW - 20 * DAY), { place: "london", item: "needles", count: 10 }, NOW - 20 * DAY);
+  t = pack(t, "london", { [idOf(t, "needles")]: 4 }, NOW - 5 * DAY);
+  t = switchPlace(t, "bologna", NOW - DAY);
+  assert.equal(suppliesRule(t).holiday, null);
   assert.equal(suppliesRule(t).active, "bologna");
   assert.equal(stockOf(t, TRAVEL_ID, []).needles.left, 4, "the kit stays packed");
 });
@@ -230,10 +236,10 @@ test("places: add, rename, remove only when empty and not in use", () => {
 
 test("leaving and coming back in the same minute as a dose: the needle is counted once", () => {
   let s = addBox(on(NOW - 20 * DAY), { place: "london", item: "needles", count: 100 }, NOW - 20 * DAY);
-  s = startHoliday(s, { from: "london", what: { needles: 30 } }, NOW + 10000);
+  s = pack(s, "london", { [idOf(s, "needles")]: 30 }, NOW + 10000);
   const h = [meal(NOW + 30000, 4)];   // logged "now": its time is picked to the minute
   assert.equal(stockOf(s, TRAVEL_ID, h, NOW + 50000).needles.left, 29, "a dose in the minute you leave is a holiday dose");
-  s = endHoliday(s, { to: "london", unpack: true }, NOW + 40000);
+  s = mergeKit(s, { to: "london" }, NOW + 40000);
   const lon = stockOf(s, "london", h, NOW + 50000), kit = stockOf(s, TRAVEL_ID, h, NOW + 50000);
   assert.equal(lon.needles.left + kit.needles.left, 99);
   assert.equal(kit.needles.left, 0);

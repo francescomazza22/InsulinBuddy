@@ -1608,10 +1608,32 @@ input.pen-started { font-family: var(--font-ui); font-size: var(--fs-input); col
 .supply-where { margin-bottom: var(--space-2xs); }
 .supply-where .segmented__btn:disabled { opacity: 0.5; cursor: default; }
 .supply-where-hint { margin-top: var(--space-2xs); }
-.supply-holiday { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); flex-wrap: wrap; margin: var(--space-s) 0 var(--space-m); padding: var(--space-s) var(--space-m); border-radius: var(--radius-m); border: 1px solid var(--line); background: var(--surface); }
-.supply-holiday.is-away { border-color: var(--acc-1); }
-.supply-holiday__text { margin: 0; flex: 999 1 12em; font-size: var(--fs-m); color: var(--ink); }
-.supply-holiday .btn { width: auto; flex: 1 0 auto; }   /* beside the text it stays its own size; on its own line it fills it */
+/* 2.142.0: the travel kit: what's in it and what you can do with it now */
+.supply-kit { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-xs) var(--space-s); align-items: center; margin: var(--space-s) 0 var(--space-m); padding: var(--space-m); border-radius: var(--radius-m); border: 1px solid var(--line); background: var(--surface); }
+.supply-kit.is-away { border-color: var(--acc-1); }
+.supply-kit__icon { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; align-self: start; background: color-mix(in srgb, var(--acc-1) 16%, transparent); color: var(--acc-1); }
+.supply-kit__icon svg { width: 21px; height: 21px; }
+.supply-kit__text b { font-size: var(--fs-m); color: var(--ink); }
+.supply-kit__text p { margin: 2px 0 0; font-size: var(--fs-s); color: var(--ink-soft); }
+.supply-kit__btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.supply-kit__btns .btn { flex: 1 1 auto; width: auto; min-height: 44px; padding-left: var(--space-s); padding-right: var(--space-s); white-space: nowrap; }
+/* Taking boxes from a place: a row per expiry date, a stepper each */
+.sheet:has(#suptake-list) { max-width: 640px; }
+.take-list { margin-top: var(--space-m); }
+.take-group { margin: 0 0 var(--space-l); display: grid; gap: var(--space-xs); }
+.take-row { display: flex; align-items: center; gap: var(--space-s); padding: var(--space-xs) var(--space-s); border-radius: var(--radius-m); border: 1px solid var(--line); background: var(--surface); }
+.take-row[hidden], .take-more[hidden] { display: none; }
+.take-more { width: auto; justify-self: start; min-height: 44px; }
+.take-row.is-taken { border-color: var(--t); background: color-mix(in srgb, var(--t) 12%, var(--surface)); }
+.take-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--fs-s); color: var(--ink); }
+.take-row__note { font-size: var(--fs-xs); color: var(--ink-soft); }
+.take-row__note.is-soon { color: var(--amber); font-weight: 600; }
+.take-row__note.is-bad { color: var(--brick); font-weight: 600; }
+.take-row .lot-step { flex: none; }
+.take-row .lot-step__btn { width: 44px; height: 44px; }
+.take-row .lot-step__btn:disabled { opacity: 0.35; cursor: default; }
+.take-row input.take-row__n[type="text"] { width: 44px; min-height: 44px; padding: 0; margin: 0; border: none; background: transparent; box-shadow: none; text-align: center; font-size: 16px; font-weight: 700; color: var(--ink); }
+.take-sum { margin: 0 0 var(--space-s); font-size: var(--fs-m); font-weight: 600; color: var(--ink); }
 .supply-places { display: grid; gap: var(--space-s); margin-bottom: var(--space-m); }
 @media (min-width: 1000px) { .supply-places { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } }
 button.supply-place { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2xs); width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius-m); padding: var(--space-s) var(--space-m); cursor: pointer; }

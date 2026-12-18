@@ -109,29 +109,28 @@ t.check("Bologna in use from now", s.active === "bologna" && s.usedFrom.slice(-1
 t.check("hint follows", /from Bologna/.test(await dev.text("#supply-where-hint")));
 await dev.click('#supply-where [data-supply-where="london"]'); await sleep(300);
 
-t.section("HOLIDAY: pack, use, come back");
-await dev.click("#supply-holiday-btn"); await sleep(400);
-const v = id => dev.eval(`document.getElementById(${JSON.stringify(id)}).value`);
-t.check("7 days at 4 a day, twice: 56 needles suggested", (await v("supgo-needles")) === "56", await v("supgo-needles"));
-t.check("pens capped at what London has (0 bolus)", (await v("supgo-bolusPen")) === "0", await v("supgo-bolusPen"));
+t.section("TRAVEL KIT: pack, use, merge");
+const kit = act => dev.click(`#supply-kit [data-kit="${act}"]`);
+await kit("pack"); await sleep(400);
+const takeSum = () => dev.text("#suptake-sum");
+t.check("7 days at 4 a day, twice: 56 needles", /Taking 56 needles/.test(await takeSum()), await takeSum());
+await typeIn("#suptake-days", "3"); await sleep(100);
+t.check("3 days: 24 needles", /Taking 24 needles/.test(await takeSum()), await takeSum());
+await typeIn('[data-take-row="1"] input', "500");
+await dev.click("#suptake-save"); await sleep(200);
+t.check("more than a box has is refused", /Only 100 in the/.test(await dev.text("#suptake-error")), await dev.text("#suptake-error"));
+await typeIn('[data-take-row="0"] input', "0"); await typeIn('[data-take-row="1"] input', "30");
 if (SHOTS) await dev.shot(`${SHOTS}/supplies-holiday-${sfx}.png`);
-await typeIn("#supgo-days", "3"); await sleep(100);
-t.check("3 days: 24 needles", (await v("supgo-needles")) === "24", await v("supgo-needles"));
-await typeIn("#supgo-needles", "500");
-await dev.click("#supgo-save"); await sleep(200);
-t.check("more than London has is refused", /London has only 106 needles/.test(await dev.text("#supgo-error")), await dev.text("#supgo-error"));
-await typeIn("#supgo-needles", "30");
-await dev.click("#supgo-save"); await sleep(400);
+await dev.click("#suptake-save"); await sleep(400);
 s = await saved();
-t.check("on holiday, travel kit in use", s.active === "travel" && s.holiday && s.holiday.home === "london");
+t.check("travel kit in use", s.active === "travel" && s.holiday && s.holiday.home === "london");
 t.check("travel kit shows 30 needles", /30 needles/.test(await placeText("travel")), await placeText("travel"));
 t.check("the packed pen went too (box added this same minute)", /Lantus pens\s*1 spare pen/.test(await placeText("travel")) && /Lantus pens\s*4 spare pens/.test(await placeText("london")), await placeText("travel"));
 t.check("London down to 76", /76 needles/.test(await placeText("london")), await placeText("london"));
-t.check("place switch disabled while away", await dev.eval(`[...document.querySelectorAll("#supply-where button")].every(b => b.disabled)`));
-t.check("button now says I'm back", (await dev.text("#supply-holiday-btn")) === "I'm back");
+t.check("Travel kit is the stock in use in the switch", (await dev.text("#supply-where .is-active")) === "Travel kit");
 if (SHOTS) await dev.shot(`${SHOTS}/supplies-away-${sfx}.png`);
 
-t.section("LOG A DOSE ON HOLIDAY: needle from the travel kit");
+t.section("LOG A DOSE WHILE AWAY: needle from the travel kit");
 await dev.tab("history"); await dev.click('[data-seg="log"]'); await sleep(250); await dev.click("#btn-log-basal"); await sleep(500);
 await dev.eval(`(() => { const t = document.getElementById("basal-time"); const d = new Date(); const p = n => String(n).padStart(2, "0"); t.value = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); t.dispatchEvent(new Event("input", { bubbles: true })); t.dispatchEvent(new Event("change", { bubbles: true })); })()`);
 await dev.eval(`(() => { const i = document.getElementById("basal-units"); i.value = "14"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(100);
@@ -145,16 +144,20 @@ await goSettings(); await dev.eval(`document.getElementById("supply-card").scrol
   t.check("its needle came from the travel kit (29), not London (76)", /29 needles/.test(await placeText("travel")) && /76 needles/.test(await placeText("london")), (await placeText("travel")) + " | " + (await placeText("london")));
 }
 
-await dev.click("#supply-holiday-btn"); await sleep(400);
-t.check("back sheet offers to unpack", /The travel kit has/.test(await dev.text("#supback-body")), await dev.text("#supback-body"));
+await kit("merge"); await sleep(400);
+t.check("merge sheet says what's left", /Left in the kit: 29 needles/.test(await dev.text("#supmerge-body")), await dev.text("#supmerge-body"));
+await dev.click("#supmerge-save"); await sleep(200);
+t.check("you must say which stash", /Pick the stash/.test(await dev.text("#supmerge-error")));
+await dev.click('#supmerge-body [data-sup-to="london"]'); await sleep(100);
+t.check("it says what London will have", /London will have 105 needles/.test(await dev.text("#supmerge-after")), await dev.text("#supmerge-after"));
 if (SHOTS) await dev.shot(`${SHOTS}/supplies-back-${sfx}.png`);
-await dev.click("#supback-save"); await sleep(400);
+await dev.click("#supmerge-save"); await sleep(400);
 s = await saved();
-t.check("home again: London in use, no holiday", s.active === "london" && s.holiday === null);
-t.check("kit unpacked into London", !(await dev.eval(`!!document.querySelector('[data-supply-place="travel"]')`)) && /105 needles/.test(await placeText("london")), await placeText("london"));
+t.check("home again: London in use", s.active === "london" && s.holiday === null);
+t.check("kit merged into London", !(await dev.eval(`!!document.querySelector('[data-supply-place="travel"]')`)) && /105 needles/.test(await placeText("london")), await placeText("london"));
 await dev.click("#undo-toast-btn"); await sleep(300);
-t.check("undo puts the holiday back", (await saved()).active === "travel");
-await dev.click("#supply-holiday-btn"); await sleep(400); await dev.click("#supback-save"); await sleep(400);
+t.check("undo puts the kit back", (await saved()).active === "travel");
+await kit("merge"); await sleep(400); await dev.click('#supmerge-body [data-sup-to="london"]'); await dev.click("#supmerge-save"); await sleep(400);
 
 t.section("PLACES: add, rename, remove");
 await dev.click("#supply-places-btn"); await sleep(400);

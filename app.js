@@ -32,7 +32,7 @@ import { LocalBackups, shouldAutoSnapshot } from "./js/backup.js";
 import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matchesQuery, recentDistinctMeals, mealLabel, dosingSummary, insulinStats, isBasalEntry, basalSlotForTime, basalSlotLabel, lastBasalDose, basalDoseCheck, makeBasalEntry, basalBaseline, basalStartDose, basalVsUsual, BASAL_BASELINE_DEFAULTS, isNonMealEntry, entryCountText, PAGE_SIZE } from "./js/history.js";
 import { PENS_DEFAULTS, PEN_SIZES, penRule, pensRule, newPen, setUnitsLeft, penStatus, penSummary, afterDose, leftText, PEN_ALERT_MAX } from "./js/pens.js";
 import { SENSOR_TYPES, SENSOR_DEFAULTS, sensorRule, sensorStatus, sensorLeftText, newSensor, sensorTypeName, sensorShortName, latestSensorChange, sensorGaps, sensorStartAdvice } from "./js/sensors.js";
-import { SUPPLIES_DEFAULTS, SUPPLY_ITEMS, TRAVEL_ID, MAX_PLACES, NEEDLE_LOW_DAYS, suppliesRule, homePlaces, shownPlaces, placeName, replay, placeStock, supplyAlerts, needlesPerDay, dayText, lotName, fmtDate, addBox, moveStock, fixLot, openBox, usePen, switchPlace, enableSupplies, packSuggestion, startHoliday, endHoliday, addPlace, renamePlace, removePlace, penChoices, EXPIRY_SOON_DAYS, hasVariant, usageRates, stashPlan, MONTH_DAYS, PEN_BOX, penBoxes } from "./js/supplies.js";
+import { SUPPLIES_DEFAULTS, SUPPLY_ITEMS, TRAVEL_ID, MAX_PLACES, NEEDLE_LOW_DAYS, suppliesRule, homePlaces, shownPlaces, placeName, replay, placeStock, supplyAlerts, needlesPerDay, dayText, lotName, fmtDate, addBox, moveLots, suggestPicks, mergeKit, fixLot, openBox, usePen, switchPlace, enableSupplies, packSuggestion, addPlace, renamePlace, removePlace, penChoices, EXPIRY_SOON_DAYS, hasVariant, usageRates, stashPlan, MONTH_DAYS, PEN_BOX, penBoxes } from "./js/supplies.js";
 import { basalDue, dueClock } from "./js/basal-due.js";
 import { BASAL_INSULINS, BASAL_PLAN_DEFAULTS, basalPlan, updatePlan, insulinName, insulinInfo, planName, planSlots, entryBasalKind, sameBasalKind, planEntryFields } from "./js/basal-insulin.js";
 import { ACTIVITY_TYPES, INTENSITIES, DURATION_CHIPS, ACTIVITY_MAX_MINUTES, ACTIVITY_NAME_MAX, ACTIVITY_NOTE_MAX, isActivityEntry, isIntensity, activityLabel, intensityLabel, formatDuration as formatMinutes, activityCheck, makeActivityEntry, applyActivityEdit, lastActivity, describeActivity } from "./js/activity.js";
@@ -5582,23 +5582,30 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     el("supply-fields").hidden = !r.enabled;
     if (!r.enabled) return;
     const { byPlace, perDay } = supStock();
-    const homes = homePlaces(r), away = !!r.holiday;
-    el("supply-where").innerHTML = homes.map(p => {
-      const on = !away && p.id === r.active;
-      return `<button type="button" class="segmented__btn${on ? " is-active" : ""}" data-supply-where="${escapeAttr(p.id)}" aria-pressed="${on}"${away ? " disabled" : ""}>${escapeHtml(p.name)}</button>`;
+    const away = r.active === TRAVEL_ID, kit = byPlace[TRAVEL_ID], packed = !kit.empty;
+    // 2.142.0: the travel kit is a place to use stock from like the others, once there's something in it
+    el("supply-where").innerHTML = shownPlaces(r).filter(p => p.id !== TRAVEL_ID || away || packed).map(p => {
+      const on = p.id === r.active;
+      return `<button type="button" class="segmented__btn${on ? " is-active" : ""}" data-supply-where="${escapeAttr(p.id)}" aria-pressed="${on}">${escapeHtml(p.name)}</button>`;
     }).join("");
     const rate = perDay ? ` You use about ${Math.round(perDay * 10) / 10} a day.` : "";
     el("supply-count-needles").checked = r.countNeedles;   // 2.97.0
     el("supply-where-hint").textContent = !r.countNeedles
       ? `Needles are kept as whole boxes${away ? " (the travel kit's are used now)" : ""}: when you open one, tap it in Boxes and Start using this box. It shows as In use, and the box you were using is marked finished.`
       : away
-        ? `On holiday: each injection uses a needle from the travel kit.${rate}`
+        ? `Each injection uses one new needle from the travel kit.${rate}`
         : `Each injection uses one new needle from ${placeName(r, r.active)}.${rate}`;
-    el("supply-holiday-text").textContent = away
-      ? `On holiday since ${new Date(r.holiday.since).toLocaleDateString(undefined, { day: "numeric", month: "short" })}, using the travel kit.`
-      : "Going away? Pack a travel kit and use it while you're away.";
-    el("supply-holiday-btn").textContent = away ? "I'm back" : "Going on holiday";
-    el("supply-holiday").classList.toggle("is-away", away);
+    const held = stashList(supHeldTexts(kit));
+    const since = r.holiday ? new Date(r.holiday.since).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "";
+    el("supply-kit-title").textContent = away ? `Travel kit, in use${since ? ` since ${since}` : ""}` : packed ? "Travel kit, packed" : "Travel kit";
+    el("supply-kit-text").textContent = !packed ? (away ? "It's empty. Add to it, or go back to a stash." : "Going away? Pick what you take from a stash. It leaves that stash and goes with you.")
+      : away ? `${held}. Merge what's left into London or Bologna when you get there.`.replace("London or Bologna", homePlaces(r).map(p => p.name).join(" or "))
+      : `${held}. You're still using ${placeName(r, r.active)}.`;
+    const kb = (act, label, main) => `<button type="button" class="btn ${main ? "btn--secondary" : "btn--ghost"}" data-kit="${act}">${label}</button>`;
+    el("supply-kit-btns").innerHTML = !packed && !away ? kb("pack", "Pack travel kit", true)
+      : away ? kb("merge", packed ? "Merge into a stash" : "Back to a stash", true) + kb("pack", "Add more")
+      : kb("use", "Use it now", true) + kb("pack", "Add more") + kb("merge", "Merge back");
+    el("supply-kit").classList.toggle("is-away", away);
     const places = shownPlaces(r).filter(p => p.id !== TRAVEL_ID || away || !byPlace[p.id].empty);
     el("supply-places").innerHTML = places.map(p => supplyPlaceHtml(byPlace[p.id], p.id === r.active)).join("");
     renderStash();
@@ -5848,7 +5855,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     supplySheetRefresh = draw;
     api.backdrop.addEventListener("click", e => {
       if (e.target.closest("#supplace-add")) return openSupplyBoxSheet({ place: placeId });
-      if (e.target.closest("#supplace-move")) return openSupplyMoveSheet({ from: placeId });
+      if (e.target.closest("#supplace-move")) return openSupplyTakeSheet({ from: placeId });
       const row = e.target.closest("[data-batch]"); if (row) return openBatchSheet(row.dataset.batch.split(","), row.dataset.tone, placeId);
       const jump = e.target.closest("[data-shelf-jump]");
       if (jump) { e.preventDefault(); const t = api.$(`#shelf-${jump.dataset.shelfJump}`); if (t) t.scrollIntoView({ block: "start", behavior: "smooth" }); }
@@ -6049,142 +6056,171 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     });
     return api;
   }
-  // Move some supplies from one place to another (the boxes expiring first go)
-  function openSupplyMoveSheet({ from = null } = {}) {
-    const r = supRule();
-    const places = shownPlaces(r);
-    let src = from || r.active, dst = (places.find(p => p.id !== src) || {}).id, what = "needles";
-    let ins = null, typed = false;
+  // 2.142.0: one sheet to take supplies from a place: you see its boxes and say how many of each you took. With `kit` it packs
+  // the travel kit (amounts filled in for the days away, to change to what you took); without, it moves between any two places.
+  function openSupplyTakeSheet({ from = null, kit = false } = {}) {
+    const r = supRule(), byBoxes = !r.countNeedles;
+    const places = kit ? homePlaces(r) : shownPlaces(r), TAKE_ROWS = 3;
+    const start = supStock().byPlace;
+    const adding = kit && !start[TRAVEL_ID].empty;   // more into a kit already packed: nothing filled in
+    let src = from || (r.active !== TRAVEL_ID || !kit ? r.active : (r.holiday && r.holiday.home) || places[0].id);
+    if (kit && start[src].empty) src = (places.find(p => !start[p.id].empty) || { id: src }).id;
+    let dst = kit ? TRAVEL_ID : (places.find(p => p.id !== src) || {}).id;
+    let rows = [], groups = [], took = {};
+    const touched = new Set(), shown = new Set(), opened = new Set();   // shown: rows past the first few that have been picked; opened: types with every date listed
+    const ins = basalPlan(state.settings.basalPlan).insulin, worn = curSensorType();
     const api = supplySheet({
-      id: "supmove", title: "Move supplies", saveText: "Move",
-      body: `<div class="field"><span class="field__label">From</span>${supChoices("sup-from", places.map(p => ({ id: p.id, label: p.name })), "From")}</div>
-        <div class="field"><span class="field__label">To</span>${supChoices("sup-to", places.map(p => ({ id: p.id, label: p.name })), "To")}</div>
-        <div class="field"><span class="field__label">What</span>${supChoices("sup-item", SUP_ITEM_OPTS, "What")}</div>
-        <div class="field" id="supmove-ins-field" hidden><label for="supmove-ins" id="supmove-ins-label">Which insulin</label><select id="supmove-ins"></select></div>
-        ${supNumField("supmove-count", "How many", "needles")}
-        <p class="basal-hint" id="supmove-have"></p>`,
+      id: "suptake", title: !kit ? "Move supplies" : adding ? "Add to the travel kit" : "Pack the travel kit", saveText: !kit ? "Move" : adding ? "Add to kit" : "Pack kit",
+      body: `${places.length > 1 ? `<div class="field"><span class="field__label">${kit ? "Taking from" : "From"}</span>${supChoices("sup-from", places.map(p => ({ id: p.id, label: p.name })), "From")}</div>` : ""}
+        ${kit ? "" : `<div class="field"><span class="field__label">To</span>${supChoices("sup-to", places.map(p => ({ id: p.id, label: p.name })), "To")}</div>`}
+        ${kit && !adding ? `${supNumField("suptake-days", "How long you're away", "days", 7)}<p class="basal-hint" id="suptake-why"></p>` : ""}
+        ${kit && r.active !== TRAVEL_ID ? `<div class="toggle-row supply-unpack"><span id="suptake-use-label">Use the kit from now</span><label class="switch"><input type="checkbox" id="suptake-use" checked aria-labelledby="suptake-use-label"><span class="switch__track"></span></label></div>
+        <p class="basal-hint">Packing ahead? Turn this off, then tap Use it now when you go.</p>` : ""}
+        <div class="take-list" id="suptake-list"></div>
+        <p class="take-sum" id="suptake-sum" role="status"></p>`,
       onSave(a) {
-        const have = haveNow();
-        const n = supWhole(a.$("#supmove-count").value);
         if (src === dst) return a.error("Pick two different places.");
-        if (!(n >= 1)) return a.error("Type how many to move.");
-        if (n > have) return a.error(`${placeName(r, src)} has only ${supCount(what, have, ins)}.`);
-        const next = moveStock(state.settings.supplies, { from: src, to: dst, item: what, insulin: hasVariant(what) ? ins : null, count: n });
+        const bad = rows.find(w => !(valOf(w) >= 0));
+        if (bad) return a.error("Type whole numbers (0 to leave a box where it is).");
+        const over = rows.find(w => valOf(w) > w.max);
+        if (over) return a.error(`Only ${over.max} in the ${over.date} box.`);
+        const picks = rows.flatMap(w => w.whole ? w.lots.slice(0, valOf(w)).map(l => ({ lot: l.id, count: l.left })) : [{ lot: w.lots[0].id, count: valOf(w) }]).filter(p => p.count > 0);
+        if (!picks.length) return a.error(`Tap + on what you're ${kit ? "taking" : "moving"}.`);
+        let next = moveLots(state.settings.supplies, { from: src, to: dst, picks }, supStock().rp);
+        if (!next) return a.error("These boxes changed while this was open. Close it and try again.");
+        const use = !!(a.$("#suptake-use") && a.$("#suptake-use").checked);
+        if (use) next = switchPlace(next, TRAVEL_ID);
+        const what = tookText();
         a.close();
-        changeSupplies(next, `Moved ${supCount(what, n, ins)} to ${placeName(r, dst)}`);
+        changeSupplies(next, kit ? `${adding ? "Added to the travel kit" : use ? "Travel kit packed and in use" : "Travel kit packed"}` : `Moved ${what} to ${placeName(next, dst)}`);
       }
     });
-    const countIn = api.$("#supmove-count");
-    // What the From place has of the chosen item (basal pens: of the chosen insulin exactly)
-    function haveNow() {
-      const st = supStock().byPlace[src];
-      const vs = variantsOf(st);
-      return vs ? (vs.find(b => (b.v || "") === (ins || "")) || { left: 0 }).left : supAvailable(st, what);
-    }
-    // Basal pens by insulin, sensors by type (2.95.0): [{ v, left }], or null for the others
-    function variantsOf(st) { return what === "basalPen" ? st.basalPens.map(b => ({ v: b.insulin, left: b.left })) : what === "sensors" ? st.sensorTypes.map(x => ({ v: x.type, left: x.left })) : null; }
-    const draw = () => {
-      supPick(api, "sup-from", src); supPick(api, "sup-to", dst); supPick(api, "sup-item", what);
-      const st = supStock().byPlace[src];
-      const insField = api.$("#supmove-ins-field");
-      insField.hidden = !hasVariant(what);
-      api.$("#supmove-ins-label").textContent = what === "sensors" ? "Which sensor" : "Which insulin";
-      if (hasVariant(what)) {
-        const kinds = variantsOf(st).filter(b => b.left > 0);
-        if (!kinds.some(b => (b.v || "") === (ins || ""))) ins = kinds.length ? kinds[0].v : null;
-        api.$("#supmove-ins").innerHTML = kinds.length ? kinds.map(b => `<option value="${escapeAttr(b.v || "")}"${(b.v || "") === (ins || "") ? " selected" : ""}>${escapeHtml(b.v ? supInsulin(b.v) : "Not specified")}</option>`).join("") : `<option value="">None here</option>`;
-      }
-      const have = haveNow();
-      countIn.closest(".field").querySelector(".field__unit").textContent = supUnit(what);
-      if (!typed) countIn.value = have ? String(have) : "";
-      api.$("#supmove-have").textContent = `${placeName(r, src)} has ${supCount(what, have, hasVariant(what) ? ins : null)}.`;
+    const valOf = w => took[w.key] === undefined ? 0 : supWhole(took[w.key]);
+    const tookOf = g => g.rows.reduce((t, w) => t + (valOf(w) || 0), 0);
+    const boxWord = n => `${n} ${n === 1 ? "box" : "boxes"} of needles`;
+    const countText = (g, n) => g.item === "needles" && byBoxes ? boxWord(n) : supCount(g.item, n, g.variant);
+    const tookText = () => stashList(groups.filter(g => tookOf(g) > 0).map(g => countText(g, tookOf(g))));
+    const backOn = days => { const d = new Date(); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+    const daysNow = () => { const f = api.$("#suptake-days"); const d = f ? parseDecimalInput(f.value) : NaN; return d >= 1 && d <= 365 ? Math.ceil(d) : null; };
+    const row = (lots, whole, g, open = false) => {
+      const l = lots[0];
+      return { key: lots.map(x => x.id).join(","), lots, whole, open, g, max: whole ? lots.length : l.left, step: g.item === "needles" && !whole ? 10 : 1, date: l.expiry ? fmtDate(l.expiry).split(" ").slice(1).join(" ") : "undated" };
     };
+    // The place's boxes, as in its own sheet
+    const load = () => {
+      took = {}; touched.clear(); shown.clear(); opened.clear();
+      const st = supStock().byPlace[src];
+      groups = supTypeGroups(st).map(g => ({ ...g, variant: hasVariant(g.item) ? g.lots[0].insulin : null }));
+      rows = [];
+      for (const g of groups) {
+        const whole = g.item === "needles" && byBoxes;
+        g.rows = [...(g.inUse ? [row([g.inUse], whole, g, true)] : []), ...(whole ? supBatches(g.lots).map(b => row(b.lots, true, g)) : g.lots.map(l => row([l], false, g)))];
+        rows.push(...g.rows);
+      }
+      api.$("#suptake-list").innerHTML = !groups.length ? `<div class="shelf-empty">${supIcon("box")}<p>Nothing in ${escapeHtml(placeName(r, src))}.</p></div>` : groups.map((g, gi) => `<section class="take-group lot-tone--${g.tone}">
+          <div class="shelf__head"><span class="shelf__icon" aria-hidden="true">${g.icon}</span><span class="shelf__name">${escapeHtml(g.name)}</span><span class="shelf__total" data-take-total="${gi}"></span></div>
+          ${g.rows.map(w => { const l = w.lots[0], [mon, yr] = l.expiry ? fmtDate(l.expiry).split(" ").slice(1) : ["No", "date"], i = rows.indexOf(w);
+            const what = `${g.name}, ${l.expiry ? `expires ${fmtDate(l.expiry)}` : "no expiry date"}`;
+            return `<div class="take-row" data-take-row="${i}"><span class="cal-chip" aria-hidden="true"><span class="cal-chip__m">${escapeHtml(mon)}</span><span class="cal-chip__y">${escapeHtml(yr)}</span></span>
+              <span class="take-row__text"><span class="take-row__left"></span><span class="take-row__note"></span></span>
+              <span class="lot-step"><button type="button" class="lot-step__btn" data-take-dec="${i}" aria-label="${escapeAttr(`Take fewer: ${what}`)}">−</button><input type="text" class="take-row__n" inputmode="numeric" autocomplete="off" data-take-n="${i}" aria-label="${escapeAttr(`How many to take: ${what}`)}"><button type="button" class="lot-step__btn" data-take-inc="${i}" aria-label="${escapeAttr(`Take more: ${what}`)}">+</button></span></div>`; }).join("")}
+          <button type="button" class="btn btn--ghost take-more" data-take-more="${gi}" hidden></button>
+        </section>`).join("");
+      suggest();
+    };
+    // Amounts for the days away, in the types you haven't changed by hand yet
+    const suggest = () => {
+      const days = daysNow();
+      const sug = days && packSuggestion({ days, needlesPerDay: needlesPerDay(state.history), pens: supPensInfo(), sensorDays: sensorRule(state.settings.sensor).wearDays });
+      for (const g of groups) {
+        const mine = !hasVariant(g.item) || (g.item === "basalPen" ? !ins || g.variant === ins || !g.variant : !g.backup);   // not the other basal insulin, nor backup sensors
+        g.need = sug && mine ? sug[g.item] : null;
+        if (touched.has(g)) continue;
+        const p = g.need ? suggestPicks(g.lots, g.need, { until: backOn(days), whole: g.item === "needles" && byBoxes }) : {};
+        for (const w of g.rows) took[w.key] = String(w.whole ? w.lots.filter(l => p[l.id]).length : p[w.lots[0].id] || 0);
+      }
+      const why = api.$("#suptake-why");
+      if (why) why.textContent = days ? `Filled in with twice what you'd use. Change it to what you take: each one leaves ${placeName(r, src)}.` : "Type the days to fill in the amounts, or tap + on what you take.";
+      draw();
+    };
+    const draw = (typing = null) => {
+      supPick(api, "sup-from", src); if (!kit) supPick(api, "sup-to", dst);
+      const days = daysNow(), until = days ? backOn(days) : null, today = backOn(0);
+      rows.forEach((w, i) => {
+        const box = api.$(`[data-take-row="${i}"]`), n = valOf(w), l = w.lots[0], inp = box.querySelector("input");
+        if (inp !== typing) inp.value = took[w.key] === undefined ? "0" : took[w.key];
+        box.classList.toggle("is-taken", n > 0);
+        box.querySelector("[data-take-dec]").disabled = !(n > 0);
+        box.querySelector("[data-take-inc]").disabled = n >= w.max;
+        const left = w.max - (n || 0), unit = x => w.whole ? (x === 1 ? "box" : "boxes") : supUnit(w.g.item).replace(/s$/, x === 1 ? "" : "s");
+        box.querySelector(".take-row__left").textContent = !(n >= 0) || left < 0 ? `Only ${w.max} here` : n > 0 ? `${w.max} ${unit(w.max)}, leaves ${left}` : `${w.max} ${unit(w.max)} here`;
+        const bad = l.expiry && l.expiry < today, soon = !bad && until && l.expiry && l.expiry < until;
+        const note = box.querySelector(".take-row__note");
+        note.textContent = w.open ? "The box in use" : bad ? "Past its date" : soon ? "Expires before you're back" : "";
+        note.className = `take-row__note${bad ? " is-bad" : soon ? " is-soon" : ""}`;
+      });
+      // A long list shows the first few dates and whatever is picked; the rest on request
+      groups.forEach((g, gi) => {
+        g.rows.forEach(w => { if (valOf(w) > 0) shown.add(w); });
+        const hide = opened.has(g) || g.rows.length <= TAKE_ROWS + 1 ? [] : g.rows.filter((w, i) => i >= TAKE_ROWS && !shown.has(w));
+        g.rows.forEach(w => { api.$(`[data-take-row="${rows.indexOf(w)}"]`).hidden = hide.includes(w); });
+        const more = api.$(`[data-take-more="${gi}"]`);
+        more.hidden = !hide.length; more.textContent = `Show ${hide.length} more`;
+      });
+      groups.forEach((g, i) => { const n = tookOf(g), needN = g.need && g.item === "needles" && byBoxes ? Math.ceil(g.need / 100) : g.need; api.$(`[data-take-total="${i}"]`).innerHTML = `${kit ? "Taking" : "Moving"} <b>${n}</b>${needN ? `, about ${needN} advised` : ""}`; });
+      const t = tookText();
+      api.$("#suptake-sum").textContent = !groups.length ? "" : t ? `${kit ? "Taking" : "Moving"} ${t} from ${placeName(r, src)}${kit ? "" : ` to ${placeName(r, dst)}`}.` : "Nothing picked yet.";
+    };
+    const set = (i, v, typing = null) => { const w = rows[i]; took[w.key] = v; touched.add(w.g); api.error(""); draw(typing); };
     api.backdrop.addEventListener("click", e => {
-      const f = e.target.closest("[data-sup-from]"); if (f) { src = f.dataset.supFrom; if (dst === src) dst = (places.find(p => p.id !== src) || {}).id; typed = false; api.error(""); return draw(); }
-      const t = e.target.closest("[data-sup-to]"); if (t) { dst = t.dataset.supTo; api.error(""); return draw(); }
-      const it = e.target.closest("[data-sup-item]"); if (it) { what = it.dataset.supItem; typed = false; api.error(""); return draw(); }
+      const f = e.target.closest("[data-sup-from]"); if (f) { src = f.dataset.supFrom; if (dst === src) dst = (places.find(p => p.id !== src) || {}).id; api.error(""); return load(); }
+      const to = e.target.closest("[data-sup-to]"); if (to) { if (to.dataset.supTo === src) return api.error("Pick two different places."); dst = to.dataset.supTo; api.error(""); return draw(); }
+      const more = e.target.closest("[data-take-more]"); if (more) { opened.add(groups[more.dataset.takeMore]); return draw(); }
+      const dec = e.target.closest("[data-take-dec]"); if (dec) { const w = rows[dec.dataset.takeDec]; return set(dec.dataset.takeDec, String(Math.max(0, (valOf(w) || 0) - w.step))); }
+      const inc = e.target.closest("[data-take-inc]"); if (inc) { const w = rows[inc.dataset.takeInc]; return set(inc.dataset.takeInc, String(Math.min(w.max, (valOf(w) || 0) + w.step))); }
     });
-    api.$("#supmove-ins").addEventListener("change", e => { ins = e.target.value || null; typed = false; draw(); });
-    countIn.addEventListener("input", () => { typed = true; api.error(""); });
-    draw();
+    api.backdrop.addEventListener("input", e => {
+      if (e.target.id === "suptake-days") { api.error(""); return suggest(); }
+      if (e.target.dataset.takeN !== undefined) set(e.target.dataset.takeN, e.target.value.trim() || "0", e.target);
+    });
+    api.backdrop.addEventListener("focusin", e => { if (e.target.dataset && e.target.dataset.takeN !== undefined) e.target.select(); });
+    load();
   }
-
-  // Going on holiday: how long, packed from where; suggested amounts are twice what you'd use
-  function openHolidayStartSheet() {
-    const r = supRule();
-    const homes = homePlaces(r);
-    let src = r.active !== TRAVEL_ID ? r.active : homes[0].id;
-    const ins = basalPlan(state.settings.basalPlan).insulin;
-    const byHand = { needles: false, bolusPen: false, basalPen: false, sensors: false };
-    const sType = curSensorType();
-    const vOf = it => it === "basalPen" ? ins : it === "sensors" ? sType : null;   // which insulin / which sensor to pack
+  // What a place holds, in words, e.g. ["1 box of needles", "3 bolus pens"]
+  function supHeldTexts(st) {
+    return supTypeGroups(st).map(g => {
+      const n = g.lots.reduce((t, l) => t + l.left, 0) + (g.inUse ? g.inUse.left : 0);
+      if (g.item !== "needles") return supCount(g.item, n, hasVariant(g.item) ? g.lots[0].insulin : null);
+      const b = g.lots.length + (g.inUse ? 1 : 0);
+      return supRule().countNeedles ? supCount("needles", n) : `${b} ${b === 1 ? "box" : "boxes"} of needles`;
+    });
+  }
+  // 2.142.0: what's left in the travel kit joins the stash where you are. Nothing is picked for you: a wrong tap would put it in the wrong city.
+  function openKitMergeSheet() {
+    const r = supRule(), homes = homePlaces(r);
+    let dst = homes.length === 1 ? homes[0].id : null;
+    const held = supHeldTexts(supStock().byPlace[TRAVEL_ID]);
     const api = supplySheet({
-      id: "supgo", title: "Going on holiday", saveText: "Pack and go",
-      body: `<div class="field"><span class="field__label">Packing from</span>${supChoices("sup-from", homes.map(p => ({ id: p.id, label: p.name })), "Packing from")}</div>
-        ${supNumField("supgo-days", "How long you're away", "days", 7)}
-        <p class="basal-hint" id="supgo-why"></p>
-        ${supNumField("supgo-needles", "Needles to pack", "needles")}<p class="basal-hint" id="supgo-needles-have"></p>
-        ${supNumField("supgo-bolusPen", "Bolus pens to pack", "pens")}<p class="basal-hint" id="supgo-bolusPen-have"></p>
-        ${supNumField("supgo-basalPen", `${ins ? supInsulin(ins) : "Basal"} pens to pack`, "pens")}<p class="basal-hint" id="supgo-basalPen-have"></p>
-        ${supNumField("supgo-sensors", `${sType ? supInsulin(sType) : ""} sensors to pack`.trim().replace(/^s/, "S"), "sensors")}<p class="basal-hint" id="supgo-sensors-have"></p>
-        <p class="basal-note">The travel kit is used from now until you tap I'm back. What's packed leaves ${"the place you pack from"} and keeps its expiry dates.</p>`,
+      id: "supmerge", title: "Merge the travel kit", saveText: "Merge",
+      body: `<p class="basal-hint">${held.length ? `Left in the kit: ${escapeHtml(stashList(held))}.` : "The travel kit is empty."}</p>
+        <div class="field"><span class="field__label">Merge into</span>${supChoices("sup-to", homes.map(p => ({ id: p.id, label: p.name })), "Merge into")}</div>
+        <p class="take-sum" id="supmerge-after" role="status"></p>`,
       onSave(a) {
-        const st = supStock().byPlace[src];
-        const what = {};
-        for (const item of SUPPLY_ITEMS) {
-          const raw = a.$(`#supgo-${item}`).value.trim();
-          const n = raw === "" ? 0 : supWhole(raw);
-          if (!(n >= 0)) return a.error("Type whole numbers (0 to pack none).");
-          const have = supAvailable(st, item, vOf(item));
-          if (n > have) return a.error(`${placeName(r, src)} has only ${supCount(item, have, vOf(item))}. Pack fewer, or add a box there first.`);
-          what[item] = n;
-        }
-        const next = startHoliday(state.settings.supplies, { from: src, what, basalInsulin: ins, sensorType: sType });
+        if (!dst) return a.error("Pick the stash you're putting it in.");
+        const next = mergeKit(state.settings.supplies, { to: dst });
         a.close();
-        const packed = SUPPLY_ITEMS.filter(i => what[i] > 0).map(i => supCount(i, what[i], vOf(i))).join(", ");
-        changeSupplies(next, packed ? `Packed ${packed}. Using the travel kit` : "Using the travel kit");
+        changeSupplies(next, `${held.length ? `Travel kit merged into ${placeName(r, dst)}` : `Using ${placeName(r, dst)}`}`);
       }
     });
-    const fill = () => {
-      supPick(api, "sup-from", src);
-      const st = supStock().byPlace[src];
-      const days = parseDecimalInput(api.$("#supgo-days").value);
-      const pens = supPensInfo();
-      const sug = packSuggestion({ days, needlesPerDay: needlesPerDay(state.history), pens, sensorDays: sensorRule(state.settings.sensor).wearDays });
-      for (const item of SUPPLY_ITEMS) {
-        const have = supAvailable(st, item, vOf(item));
-        if (!byHand[item] && sug) api.$(`#supgo-${item}`).value = String(Math.min(sug[item], have));
-        api.$(`#supgo-${item}-have`).textContent = `${placeName(r, src)} has ${supCount(item, have, vOf(item))}.` + (sug && sug[item] > have ? ` You'd want about ${sug[item]}.` : "");
-      }
-      api.$("#supgo-why").textContent = sug ? "Filled in with twice what you'd use (the usual advice for travel), from your recent injections and pen use. Change any number." : "Type how many days to fill in the amounts.";
+    const draw = () => {
+      supPick(api, "sup-to", dst);
+      if (!dst) { api.$("#supmerge-after").textContent = "Everything keeps its expiry date."; return; }
+      const next = suppliesRule(mergeKit(r, { to: dst })), now = Date.now();
+      const after = supHeldTexts(placeStock(next, dst, replay(next, state.history, now), { now }));
+      api.$("#supmerge-after").textContent = `${placeName(r, dst)} will have ${stashList(after) || "nothing"}${next.active === dst ? ", and is used from now" : ""}.`;
     };
-    api.backdrop.addEventListener("click", e => { const f = e.target.closest("[data-sup-from]"); if (f) { src = f.dataset.supFrom; api.error(""); fill(); } });
-    api.$("#supgo-days").addEventListener("input", () => { api.error(""); fill(); });
-    for (const item of SUPPLY_ITEMS) api.$(`#supgo-${item}`).addEventListener("input", () => { byHand[item] = true; api.error(""); });
-    fill();
-  }
-  // Back home: where to, and whether what's left in the travel kit goes back there
-  function openHolidayEndSheet() {
-    const r = supRule();
-    const homes = homePlaces(r);
-    let dst = r.holiday && homes.some(p => p.id === r.holiday.home) ? r.holiday.home : homes[0].id;
-    const kit = supStock().byPlace[TRAVEL_ID];
-    const left = kit ? [kit.needles.left ? supCount("needles", kit.needles.left) : "", kit.bolusPen.left ? supCount("bolusPen", kit.bolusPen.left) : "", ...kit.sensorTypes.filter(x => x.left).map(x => supCount("sensors", x.left, x.type)),
-      ...kit.basalPens.filter(b => b.left).map(b => supCount("basalPen", b.left, b.insulin))].filter(Boolean) : [];
-    const api = supplySheet({
-      id: "supback", title: "Back from holiday", saveText: "I'm back",
-      body: `<div class="field"><span class="field__label">Back in</span>${supChoices("sup-to", homes.map(p => ({ id: p.id, label: p.name })), "Back in")}</div>
-        ${left.length ? `<div class="toggle-row supply-unpack"><span id="supback-unpack-label">Put what's left back</span><label class="switch"><input type="checkbox" id="supback-unpack" checked aria-labelledby="supback-unpack-label"><span class="switch__track"></span></label></div>
-        <p class="basal-hint" id="supback-left">The travel kit has ${escapeHtml(left.join(", "))}.</p>` : `<p class="basal-hint">The travel kit is empty.</p>`}`,
-      onSave(a) {
-        const unpack = !!(a.$("#supback-unpack") && a.$("#supback-unpack").checked);
-        const next = endHoliday(state.settings.supplies, { to: dst, unpack });
-        a.close();
-        changeSupplies(next, `Back in ${placeName(next, dst)}${unpack && left.length ? `: unpacked ${left.join(", ")}` : ""}`);
-      }
-    });
-    api.backdrop.addEventListener("click", e => { const t = e.target.closest("[data-sup-to]"); if (t) { dst = t.dataset.supTo; supPick(api, "sup-to", dst); } });
-    supPick(api, "sup-to", dst);
+    api.backdrop.addEventListener("click", e => { const t = e.target.closest("[data-sup-to]"); if (t) { dst = t.dataset.supTo; api.error(""); draw(); } });
+    draw();
   }
   // Places: add, rename, remove (only an empty one that isn't in use)
   function openSupplyPlacesSheet() {
@@ -6525,10 +6561,16 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     // Switching counting back on starts from the boxes as they are now: earlier injections aren't taken off afterwards
     changeSupplies(suppliesRule({ ...r, countNeedles: e.target.checked, needlesFrom: e.target.checked && !r.countNeedles ? Date.now() : r.needlesFrom }), e.target.checked ? "Needles counted again for each injection" : "Needles kept as whole boxes");
   });
-  bind("supply-holiday-btn", "click", () => supRule().holiday ? openHolidayEndSheet() : openHolidayStartSheet());
+  bind("supply-kit", "click", e => {   // 2.142.0
+    const b = e.target.closest("[data-kit]");
+    if (!b) return;
+    if (b.dataset.kit === "pack") return openSupplyTakeSheet({ kit: true });
+    if (b.dataset.kit === "merge") return openKitMergeSheet();
+    changeSupplies(switchPlace(supRule(), TRAVEL_ID), "Using the travel kit");
+  });
   bind("supply-places", "click", e => { const p = e.target.closest("[data-supply-place]"); if (p) openSupplyPlaceSheet(p.dataset.supplyPlace); });
   bind("supply-add", "click", () => openSupplyBoxSheet());
-  bind("supply-move", "click", () => openSupplyMoveSheet());
+  bind("supply-move", "click", () => openSupplyTakeSheet());
   bind("supply-places-btn", "click", () => openSupplyPlacesSheet());
   document.addEventListener("click", e => {
     const t = e.target.closest && e.target.closest("[data-supply-throw], [data-supply-addbox], [data-supply-dismiss]");
@@ -10848,7 +10890,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const sp = supStock().byPlace[r.active];
       const spare = sp ? sp.bolusPen.left + sp.basalPen.left : 0;
       const stashSum = supStashPlan().plan;   // 2.101.0
-      out.supplies = { text: `${r.holiday ? "On holiday: travel kit" : `In ${placeName(r, r.active)}`}${sp && sp.needles.stocked ? `, ${supCount("needles", sp.needles.left)}` : ""} ${sp && (sp.bolusPen.stocked || sp.basalPen.stocked) ? `, ${spare} spare ${spare === 1 ? "pen" : "pens"}` : ""}${sp && sp.sensors.stocked ? `, ${supCount("sensors", sp.sensors.left)}` : ""}${stashSum.next ? stashSum.due.length ? ", time to ask for more" : `, ask for more by ${stashDay(stashSum.next)}` : ""}`, warn: stashSum.due.length > 0 || supplyAlertsNow().some(a => a.level === "bad" || a.key.startsWith("needles")) };
+      out.supplies = { text: `${r.active === TRAVEL_ID ? "Using the travel kit" : `In ${placeName(r, r.active)}`}${sp && sp.needles.stocked ? `, ${supCount("needles", sp.needles.left)}` : ""} ${sp && (sp.bolusPen.stocked || sp.basalPen.stocked) ? `, ${spare} spare ${spare === 1 ? "pen" : "pens"}` : ""}${sp && sp.sensors.stocked ? `, ${supCount("sensors", sp.sensors.left)}` : ""}${stashSum.next ? stashSum.due.length ? ", time to ask for more" : `, ask for more by ${stashDay(stashSum.next)}` : ""}`, warn: stashSum.due.length > 0 || supplyAlertsNow().some(a => a.level === "bad" || a.key.startsWith("needles")) };
     }
     const sn = sensorStatus(st.sensor);   // 2.95.0
     out.sensor = sn.tracking ? { text: `${sensorTypeName(sn.rule.type).replace(/^FreeStyle /, "")}, ${sensorLeftText(sn)}`, warn: !!(sn.soon || sn.inGrace || sn.ended) } : { text: "Not tracked" };

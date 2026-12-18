@@ -311,6 +311,10 @@ export function addFeatureCases(add) {
   S("suppliesRule: bad boxes and events dropped, a place always left", "suppliesRule", { places: [{ id: "bad id!", name: "x" }], boxes: [{ id: "ok", place: "nowhere", item: "needles", count: 5, addedAt: 1 }, { id: "z", place: "home", item: "cake", count: 1, addedAt: 1 }], events: [{ id: "e", at: 5, type: "move", from: "home", to: "home", item: "needles", count: 1 }], stash: { months: 40, leadDays: -1 } });
   S("placeAt: before and after a switch", "placeAt", { ...sup, usedFrom: [{ at: T0 - 20 * DAY, place: "london" }, { at: T0 - 2 * DAY, place: "bologna" }] }, T0 - DAY);
   S("replay: every box, move, pen and fix, then the injections", "suppliesReplay", sup, ROUTINE, T0);
+  S("replay: chosen boxes moved, what's left rejoins its box (2.142.0)", "suppliesReplay", { ...sup, events: [...sup.events,
+    { id: "e-k1", at: T0 - 9 * DAY, type: "move", from: "london", to: "travel", item: sup.boxes[0].item, count: 2, lot: sup.boxes[0].id },
+    { id: "e-k2", at: T0 - 8 * DAY, type: "fix", lot: `e-k1~${sup.boxes[0].id}`, count: 1 },
+    { id: "e-k3", at: T0 - 7 * DAY, type: "move", from: "travel", to: "london", item: sup.boxes[0].item, count: 1, all: true }] }, ROUTINE, T0);
   S("replay: needles kept as whole boxes", "suppliesReplay", { ...sup, countNeedles: false }, ROUTINE, T0);
   S("needlesPerDay: five injections a day", "needlesPerDay", ROUTINE, T0);
   S("needlesPerDay: nothing logged", "needlesPerDay", [], T0);

@@ -100,7 +100,7 @@ Anything grouped by local calendar day isn't in the files (see `docs/CONFORMANCE
 | Calculator | food search and list (by use in the current time slot), Browse, the dose card (glucose pill, carbs, ratio dial, Add/Subtract, Clear All), portions and quantities, Eating out, Not sure of the carbs, Log |
 | Insights | Meals (log, swipe Use again / Edit / Delete, merge, basal and activity rows), Trends (ratios over time, ideal ratio, calories, nutrients, activity), Glucose (charts with the value scale, Next 2 hours, Day view) |
 | Settings | Dosing (ratios by time and activity, ISF, target, insulin model, basal plan, pens, sensor, reminders), Library (foods, recipes), Sync (sign-in, two-step, Nightscout, Apple Health), Data (backups, supplies, clinic report), General (theme, backgrounds, layout) |
-| Sheets | about 30 (`grep "function open" app.js`): log basal, activity, edit meal, food, recipe, swap, new pen, new sensor, supply box/move/place/holiday, calories day/extras, sync, two-step setup, changelog |
+| Sheets | about 30 (`grep "function open" app.js`): log basal, activity, edit meal, food, recipe, swap, new pen, new sensor, supply box/take (travel kit, move)/merge/place, calories day/extras, sync, two-step setup, changelog |
 
 ## Keeping both apps right
 - The web app stays the reference: the conformance files are made from it (`node tools/make-conformance.mjs`) and a changed

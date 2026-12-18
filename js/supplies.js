@@ -37,7 +37,7 @@ export const SUPPLIES_DEFAULTS = {
   places: [{ id: "london", name: "London" }, { id: "bologna", name: "Bologna" }, { id: TRAVEL_ID, name: "Travel kit" }],
   active: "london",
   usedFrom: [],      // [{ at, place }]: from `at`, injections take from `place`
-  holiday: null,     // { since, home }: on holiday, using the travel kit; `home` is where you go back to
+  holiday: null,     // { since, home }: using the travel kit; `home` is the place used before it
   boxes: [],         // [{ id, place, item, insulin, count, expiry, addedAt }]
   events: [],        // [{ id, at, type: "move" | "fix" | "pen", ... }]
   stash: { ...STASH_DEFAULTS }
@@ -48,6 +48,10 @@ const DAY = 86400000;
 // switching place, packing or adding a box is counted after it. Changes in the same minute keep the order they were made.
 const toMinute = at => Math.floor(at / 60000) * 60000;
 const SAFE = /^[A-Za-z0-9_.:-]{1,64}$/;
+// A box's id; part of a box moved elsewhere is "<move>~<box>" (2.142.0: "~" wasn't allowed, so changes to a moved box were lost)
+const LOT = /^[A-Za-z0-9_.:~-]{1,160}$/;
+const lotOk = v => typeof v === "string" && LOT.test(v);
+const rootOf = id => id.slice(id.lastIndexOf("~") + 1);
 const num = v => { const n = typeof v === "string" ? Number(v.trim().replace(",", ".")) : v; return typeof n === "number" && isFinite(n) ? n : NaN; };
 const str = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
 const isDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + "T00:00:00Z"));
@@ -89,13 +93,13 @@ export function suppliesRule(s) {
     if (!e || !SAFE.test(String(e.id)) || !(num(e.at) > 0)) continue;
     const base = { id: String(e.id), at: num(e.at), type: e.type };
     if (e.type === "move" && has(e.from) && has(e.to) && e.from !== e.to && SUPPLY_ITEMS.includes(e.item) && count(e.count) >= 1)
-      events.push({ ...base, from: e.from, to: e.to, item: e.item, insulin: hasVariant(e.item) ? insulinOk(e.insulin) : null, count: count(e.count), ...(e.all === true ? { all: true } : {}) });
-    else if (e.type === "fix" && SAFE.test(String(e.lot)) && (count(e.count) >= 0 || isDate(e.expiry)))
-      events.push({ ...base, lot: String(e.lot), ...(count(e.count) >= 0 ? { count: count(e.count) } : {}), ...(isDate(e.expiry) ? { expiry: e.expiry } : {}) });
+      events.push({ ...base, from: e.from, to: e.to, item: e.item, insulin: hasVariant(e.item) ? insulinOk(e.insulin) : null, count: count(e.count), ...(e.all === true ? { all: true } : {}), ...(e.all !== true && lotOk(e.lot) ? { lot: e.lot } : {}) });
+    else if (e.type === "fix" && lotOk(e.lot) && (count(e.count) >= 0 || isDate(e.expiry)))
+      events.push({ ...base, lot: e.lot, ...(count(e.count) >= 0 ? { count: count(e.count) } : {}), ...(isDate(e.expiry) ? { expiry: e.expiry } : {}) });
     else if (e.type === "pen" && (e.item === "bolusPen" || e.item === "basalPen" || e.item === "sensors") && has(e.place))   // "pen": one taken to start using (a sensor too)
-      events.push({ ...base, place: e.place, item: e.item, insulin: hasVariant(e.item) ? insulinOk(e.insulin) : null, ...(SAFE.test(String(e.lot)) ? { lot: String(e.lot) } : {}) });
-    else if (e.type === "open" && SAFE.test(String(e.lot)))   // 2.126.0: a box of needles opened
-      events.push({ ...base, lot: String(e.lot) });
+      events.push({ ...base, place: e.place, item: e.item, insulin: hasVariant(e.item) ? insulinOk(e.insulin) : null, ...(lotOk(e.lot) && e.lot !== "undefined" ? { lot: e.lot } : {}) });
+    else if (e.type === "open" && lotOk(e.lot))   // 2.126.0: a box of needles opened
+      events.push({ ...base, lot: e.lot });
   }
   // countNeedles (2.97.0): false keeps needles as whole boxes; injections don't take one each
   // needlesFrom: when counting was last switched back on; injections before it aren't counted
@@ -149,6 +153,22 @@ function take(lots, place, item, insulin, n, openFirst = false) {
   return { took: out, short: need };
 }
 
+// Something moved: `k` from `src` reaches e.to. Part of the same box already there (what stayed behind when the travel kit
+// was packed) takes it back, so it's one box again; else it's a box of its own there, keeping its date. The box of needles
+// in use stays in use when it's moved whole, unless the place has one in use already (2.142.0).
+function arrive(lots, e, src, k) {
+  const root = rootOf(src.id), open = !!src.open && src.left === 0;
+  if (!src.open) {
+    const home = lots.find(l => l !== src && l.place === e.to && l.item === src.item && l.insulin === src.insulin && l.expiry === src.expiry && !l.open && !l.finishedAt && rootOf(l.id) === root);
+    if (home) { home.left += k; home.count = Math.max(home.count, home.left); return; }
+  }
+  const taken = open && lots.some(l => l.place === e.to && l.item === "needles" && l.open && l.left > 0);
+  let id = `${e.id}~${root}`;
+  for (let i = 2; lots.some(l => l.id === id); i++) id = `${e.id}.${i}~${root}`;
+  lots.push({ id, place: e.to, item: src.item, insulin: src.insulin, expiry: src.expiry, count: open ? src.count : k, left: k, addedAt: e.at, movedFrom: e.from,
+    ...(open && !taken ? { open: true, openedAt: src.openedAt } : {}) });
+}
+
 /**
  * Replays everything up to `now`. Returns { lots, uncovered, injections } where `lots` are every box (and every part of a
  * box moved somewhere else) with { id, place, item, insulin, expiry, count, left, addedAt }, `uncovered` counts per place
@@ -176,10 +196,12 @@ export function replay(rule, history, now = Date.now()) {
       if (e.type === "move") {
         // `all`: everything of that item there at that moment (unpacking the travel kit)
         const n = e.all ? lots.filter(l => l.place === e.from && l.item === e.item).reduce((t, l) => t + l.left, 0) : e.count;
-        const { took } = take(lots, e.from, e.item, e.all ? null : e.insulin, n);
-        for (const [src, k] of took) {
-          lots.push({ id: `${e.id}~${src.id}`, place: e.to, item: src.item, insulin: src.insulin, expiry: src.expiry, count: k, left: k, addedAt: e.at, movedFrom: e.from });
-        }
+        // 2.142.0: `lot` is the very box it came from; otherwise the box expiring first
+        const picked = e.lot ? lots.find(l => l.id === e.lot && l.place === e.from && l.item === e.item) : null;
+        let took;
+        if (e.lot) { const k = picked ? Math.min(picked.left, n) : 0; took = k ? [[picked, k]] : []; if (k) picked.left -= k; }
+        else took = take(lots, e.from, e.item, e.all ? null : e.insulin, n).took;
+        for (const [src, k] of took) arrive(lots, e, src, k);
         if (took.length) started.add(`${e.to}|${e.item}`);
       } else if (e.type === "open") {
         // 2.126.0: this box is in use now; the one in use in the same place is finished
@@ -328,6 +350,21 @@ export function moveStock(s, { from, to, item, insulin = null, count: c }, at = 
   if (!(n >= 1) || from === to) return null;
   return suppliesRule({ ...r, events: [...r.events, { id: supplyId("m", at), at, type: "move", from, to, item, insulin, count: n }] });
 }
+/** 2.142.0: moving chosen boxes: `picks` [{ lot, count }] from one place to another now. Null when there's nothing to move
+ *  or a pick asks for more than its box has there (nothing is moved then). */
+export function moveLots(s, { from, to, picks = [] }, rp, at = Date.now()) {
+  at = toMinute(at);
+  const r = suppliesRule(s);
+  if (from === to || !r.places.some(p => p.id === from) || !r.places.some(p => p.id === to)) return null;
+  const evs = [];
+  for (const p of picks) {
+    const n = count(p.count), l = rp.lots.find(x => x.id === p.lot);
+    if (n === 0) continue;
+    if (!(n >= 1) || !l || l.place !== from || n > l.left || evs.some(e => e.lot === l.id)) return null;
+    evs.push({ id: supplyId("m", at), at, type: "move", from, to, item: l.item, insulin: l.insulin, count: n, lot: l.id });
+  }
+  return evs.length ? suppliesRule({ ...r, events: [...r.events, ...evs] }) : null;
+}
 /** Correcting what is left in a box (0 throws it away) and/or its expiry date. */
 export function fixLot(s, lot, { count: c = null, expiry = null } = {}, at = Date.now()) {
   at = toMinute(at);
@@ -394,13 +431,14 @@ export function penChoices(rule, rp, item, insulin = null, now = Date.now()) {
   if (pick) pick.suggested = true;
   return out;
 }
-/** Taking supplies from another place from now on. */
+/** Taking supplies from another place from now on. Using the travel kit is being away (`holiday`), until another place is used. */
 export function switchPlace(s, place, at = Date.now()) {
   at = toMinute(at);
   const r = suppliesRule(s);
   if (!r.places.some(p => p.id === place) || place === r.active) return r;
+  const holiday = place === TRAVEL_ID ? { since: at, home: r.active } : null;
   const usedFrom = r.usedFrom.length ? r.usedFrom : [{ at: 1, place: r.active }];
-  return suppliesRule({ ...r, active: place, usedFrom: [...usedFrom, { at, place }] });
+  return suppliesRule({ ...r, active: place, holiday, usedFrom: [...usedFrom, { at, place }] });
 }
 /** Switching tracking on: injections are taken from the place in use from now (earlier doses aren't counted anyway). */
 export function enableSupplies(s, at = Date.now()) {
@@ -419,30 +457,32 @@ export function packSuggestion({ days, needlesPerDay: npd, pens = {}, sensorDays
   const sensors = Math.max(1, Math.ceil((d / (sensorDays > 0 ? sensorDays : 14)) * TRAVEL_FACTOR));
   return { needles, bolusPen: penCount(pens.bolusPen), basalPen: penCount(pens.basalPen), sensors };
 }
-/** Going on holiday: pack `what` ({ needles, bolusPen, basalPen } counts) from `from` into the travel kit and use it. */
-export function startHoliday(s, { from, what = {}, basalInsulin = null, sensorType = null }, at = Date.now()) {
-  at = toMinute(at);
-  let r = suppliesRule(s);
-  const home = r.places.some(p => p.id === from && p.id !== TRAVEL_ID) ? from : r.active === TRAVEL_ID ? homePlaces(r)[0].id : r.active;
-  for (const item of SUPPLY_ITEMS) {
-    const n = count(what[item]);
-    if (n >= 1) r = moveStock(r, { from: home, to: TRAVEL_ID, item, insulin: item === "basalPen" ? basalInsulin : item === "sensors" ? sensorType : null, count: n }, at) || r;
+/**
+ * 2.142.0: which boxes to take for `want` of one item: the ones still in date on `until` (YYYY-MM-DD, the day you're back),
+ * expiring first; then, only if those aren't enough, ones that expire while you're away. Never a box past its date, nor the
+ * box of needles in use. `whole`: full boxes (needles kept as boxes). Returns { lotId: count }.
+ */
+export function suggestPicks(lots, want, { until = null, now = Date.now(), whole = false } = {}) {
+  const out = {};
+  let need = Math.max(0, Math.round(num(want)) || 0);
+  const ok = lots.filter(l => l.left > 0 && !l.open && !(l.expiry && daysTo(l.expiry, now) < 0)).sort(fefo);
+  const short = l => !!(until && l.expiry && l.expiry < until);
+  for (const l of [...ok.filter(l => !short(l)), ...ok.filter(short)]) {
+    if (need <= 0) break;
+    const k = whole ? l.left : Math.min(l.left, need);
+    out[l.id] = k; need -= k;
   }
-  r = switchPlace(r, TRAVEL_ID, at);
-  return suppliesRule({ ...r, holiday: { since: at, home } });
+  return out;
 }
-/** Back from holiday to `to`; with `unpack`, everything left in the travel kit goes back there. */
-export function endHoliday(s, { to, unpack = true } = {}, at = Date.now()) {
+/** Everything left in the travel kit joins the stash in `to`; if the kit was in use, `to` is used from now. */
+export function mergeKit(s, { to } = {}, at = Date.now()) {
   at = toMinute(at);
   let r = suppliesRule(s);
-  const home = r.places.some(p => p.id === to && p.id !== TRAVEL_ID) ? to : (r.holiday && r.holiday.home) || homePlaces(r)[0].id;
-  if (unpack) {
-    // Everything left in the kit at that moment goes home, whatever was used in the meantime (worked out when replayed)
-    const ev = SUPPLY_ITEMS.map((item, i) => ({ id: supplyId("m", at), at, type: "move", from: TRAVEL_ID, to: home, item, insulin: null, count: 1, all: true }));
-    r = suppliesRule({ ...r, events: [...r.events, ...ev] });
-  }
-  r = switchPlace(r, home, at);
-  return suppliesRule({ ...r, holiday: null });
+  if (!r.places.some(p => p.id === to && p.id !== TRAVEL_ID && !p.hidden)) return null;
+  // `all`: whatever is left at that moment, worked out when replayed
+  const ev = SUPPLY_ITEMS.map(item => ({ id: supplyId("m", at), at, type: "move", from: TRAVEL_ID, to, item, insulin: null, count: 1, all: true }));
+  r = suppliesRule({ ...r, events: [...r.events, ...ev] });
+  return r.active === TRAVEL_ID ? switchPlace(r, to, at) : r;
 }
 /** A new home place. Returns null if the name is empty, already used, or there are already MAX_PLACES. */
 export function addPlace(s, name, at = Date.now()) {

@@ -270,8 +270,7 @@
      "type": "pen",
      "place": "london",
      "item": "bolusPen",
-     "insulin": null,
-     "lot": "undefined"
+     "insulin": null
     },
     {
      "id": "e-s1",
@@ -279,8 +278,7 @@
      "type": "pen",
      "place": "london",
      "item": "sensors",
-     "insulin": "libre3",
-     "lot": "undefined"
+     "insulin": "libre3"
     },
     {
      "id": "e-fx",
@@ -2054,6 +2052,1806 @@
      "left": 2,
      "addedAt": 1789819200000,
      "movedFrom": "london"
+    }
+   ],
+   "uncovered": {},
+   "injections": [
+    {
+     "ts": 1789977600000,
+     "place": "london"
+    },
+    {
+     "ts": 1789981200000,
+     "place": "london"
+    },
+    {
+     "ts": 1789995600000,
+     "place": "london"
+    },
+    {
+     "ts": 1790017200000,
+     "place": "london"
+    },
+    {
+     "ts": 1790028000000,
+     "place": "london"
+    },
+    {
+     "ts": 1790064000000,
+     "place": "london"
+    },
+    {
+     "ts": 1790067600000,
+     "place": "london"
+    },
+    {
+     "ts": 1790082000000,
+     "place": "london"
+    },
+    {
+     "ts": 1790103600000,
+     "place": "london"
+    },
+    {
+     "ts": 1790114400000,
+     "place": "london"
+    },
+    {
+     "ts": 1790150400000,
+     "place": "london"
+    },
+    {
+     "ts": 1790154000000,
+     "place": "london"
+    },
+    {
+     "ts": 1790168400000,
+     "place": "london"
+    },
+    {
+     "ts": 1790190000000,
+     "place": "london"
+    },
+    {
+     "ts": 1790200800000,
+     "place": "london"
+    },
+    {
+     "ts": 1790236800000,
+     "place": "london"
+    },
+    {
+     "ts": 1790240400000,
+     "place": "london"
+    },
+    {
+     "ts": 1790254800000,
+     "place": "london"
+    },
+    {
+     "ts": 1790276400000,
+     "place": "london"
+    },
+    {
+     "ts": 1790287200000,
+     "place": "london"
+    },
+    {
+     "ts": 1790323200000,
+     "place": "london"
+    },
+    {
+     "ts": 1790326800000,
+     "place": "london"
+    },
+    {
+     "ts": 1790341200000,
+     "place": "london"
+    },
+    {
+     "ts": 1790362800000,
+     "place": "london"
+    },
+    {
+     "ts": 1790373600000,
+     "place": "london"
+    },
+    {
+     "ts": 1790409600000,
+     "place": "london"
+    },
+    {
+     "ts": 1790413200000,
+     "place": "london"
+    },
+    {
+     "ts": 1790427600000,
+     "place": "london"
+    },
+    {
+     "ts": 1790449200000,
+     "place": "london"
+    },
+    {
+     "ts": 1790460000000,
+     "place": "london"
+    },
+    {
+     "ts": 1790496000000,
+     "place": "london"
+    },
+    {
+     "ts": 1790499600000,
+     "place": "london"
+    },
+    {
+     "ts": 1790514000000,
+     "place": "london"
+    },
+    {
+     "ts": 1790535600000,
+     "place": "london"
+    },
+    {
+     "ts": 1790546400000,
+     "place": "london"
+    },
+    {
+     "ts": 1790582400000,
+     "place": "london"
+    },
+    {
+     "ts": 1790586000000,
+     "place": "london"
+    },
+    {
+     "ts": 1790600400000,
+     "place": "london"
+    },
+    {
+     "ts": 1790622000000,
+     "place": "london"
+    },
+    {
+     "ts": 1790632800000,
+     "place": "london"
+    },
+    {
+     "ts": 1790668800000,
+     "place": "london"
+    },
+    {
+     "ts": 1790672400000,
+     "place": "london"
+    },
+    {
+     "ts": 1790686800000,
+     "place": "london"
+    },
+    {
+     "ts": 1790708400000,
+     "place": "london"
+    },
+    {
+     "ts": 1790719200000,
+     "place": "london"
+    },
+    {
+     "ts": 1790755200000,
+     "place": "london"
+    },
+    {
+     "ts": 1790758800000,
+     "place": "london"
+    },
+    {
+     "ts": 1790773200000,
+     "place": "london"
+    },
+    {
+     "ts": 1790794800000,
+     "place": "london"
+    },
+    {
+     "ts": 1790805600000,
+     "place": "london"
+    }
+   ]
+  }
+ },
+ {
+  "name": "replay: chosen boxes moved, what's left rejoins its box (2.142.0)",
+  "fn": "suppliesReplay",
+  "args": [
+   {
+    "enabled": true,
+    "countNeedles": true,
+    "places": [
+     {
+      "id": "london",
+      "name": "London"
+     },
+     {
+      "id": "bologna",
+      "name": "Bologna"
+     },
+     {
+      "id": "travel",
+      "name": "Travel kit"
+     }
+    ],
+    "active": "london",
+    "usedFrom": [
+     {
+      "at": 1789128000000,
+      "place": "london"
+     }
+    ],
+    "boxes": [
+     {
+      "id": "b-n1",
+      "place": "london",
+      "item": "needles",
+      "count": 100,
+      "expiry": "2028-01-31",
+      "addedAt": 1789128000000
+     },
+     {
+      "id": "b-n2",
+      "place": "london",
+      "item": "needles",
+      "count": 100,
+      "expiry": "2027-03-31",
+      "addedAt": 1789560000000
+     },
+     {
+      "id": "b-p1",
+      "place": "london",
+      "item": "bolusPen",
+      "count": 5,
+      "expiry": "2026-10-20",
+      "addedAt": 1789128000000
+     },
+     {
+      "id": "b-p2",
+      "place": "london",
+      "item": "basalPen",
+      "insulin": "levemir",
+      "count": 5,
+      "expiry": "2027-06-30",
+      "addedAt": 1789128000000
+     },
+     {
+      "id": "b-s1",
+      "place": "london",
+      "item": "sensors",
+      "insulin": "libre3",
+      "count": 2,
+      "expiry": "2027-02-28",
+      "addedAt": 1789128000000
+     },
+     {
+      "id": "b-s2",
+      "place": "london",
+      "item": "sensors",
+      "insulin": "libre2",
+      "count": 1,
+      "expiry": "2026-09-25",
+      "addedAt": 1789128000000
+     },
+     {
+      "id": "b-n3",
+      "place": "bologna",
+      "item": "needles",
+      "count": 100,
+      "expiry": "2027-12-31",
+      "addedAt": 1789128000000
+     }
+    ],
+    "events": [
+     {
+      "id": "e-mv",
+      "at": 1789819200000,
+      "type": "move",
+      "from": "london",
+      "to": "bologna",
+      "item": "bolusPen",
+      "count": 2
+     },
+     {
+      "id": "e-p1",
+      "at": 1790337600000,
+      "type": "pen",
+      "place": "london",
+      "item": "bolusPen"
+     },
+     {
+      "id": "e-s1",
+      "at": 1790510400000,
+      "type": "pen",
+      "place": "london",
+      "item": "sensors",
+      "insulin": "libre3"
+     },
+     {
+      "id": "e-fx",
+      "at": 1790596800000,
+      "type": "fix",
+      "lot": "b-n2",
+      "count": 40
+     },
+     {
+      "id": "e-k1",
+      "at": 1790078400000,
+      "type": "move",
+      "from": "london",
+      "to": "travel",
+      "item": "needles",
+      "count": 2,
+      "lot": "b-n1"
+     },
+     {
+      "id": "e-k2",
+      "at": 1790164800000,
+      "type": "fix",
+      "lot": "e-k1~b-n1",
+      "count": 1
+     },
+     {
+      "id": "e-k3",
+      "at": 1790251200000,
+      "type": "move",
+      "from": "travel",
+      "to": "london",
+      "item": "needles",
+      "count": 1,
+      "all": true
+     }
+    ],
+    "stash": {
+     "months": 3,
+     "leadDays": 7
+    }
+   },
+   [
+    {
+     "id": "h-1789977600000",
+     "ts": 1789977600000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "morning",
+     "basalDose": 7,
+     "basalSlot": "am",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1789981200000",
+     "ts": 1789981200000,
+     "mealType": "breakfast",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 40,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1789995600000",
+     "ts": 1789995600000,
+     "mealType": "lunch",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 60,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 6,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790017200000",
+     "ts": 1790017200000,
+     "mealType": "dinner",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 50,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4.5,
+     "correctionDose": 0.5,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790028000000",
+     "ts": 1790028000000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "evening",
+     "basalDose": 9,
+     "basalSlot": "pm",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790064000000",
+     "ts": 1790064000000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "morning",
+     "basalDose": 7,
+     "basalSlot": "am",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790067600000",
+     "ts": 1790067600000,
+     "mealType": "breakfast",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 40,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790082000000",
+     "ts": 1790082000000,
+     "mealType": "lunch",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 60,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 6,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790103600000",
+     "ts": 1790103600000,
+     "mealType": "dinner",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 50,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4.5,
+     "correctionDose": 0.5,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790114400000",
+     "ts": 1790114400000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "evening",
+     "basalDose": 9,
+     "basalSlot": "pm",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790150400000",
+     "ts": 1790150400000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "morning",
+     "basalDose": 7,
+     "basalSlot": "am",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790154000000",
+     "ts": 1790154000000,
+     "mealType": "breakfast",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 40,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790168400000",
+     "ts": 1790168400000,
+     "mealType": "lunch",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 60,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 6,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790190000000",
+     "ts": 1790190000000,
+     "mealType": "dinner",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 50,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4.5,
+     "correctionDose": 0.5,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790200800000",
+     "ts": 1790200800000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "evening",
+     "basalDose": 9,
+     "basalSlot": "pm",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790236800000",
+     "ts": 1790236800000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "morning",
+     "basalDose": 7,
+     "basalSlot": "am",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790240400000",
+     "ts": 1790240400000,
+     "mealType": "breakfast",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 40,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790254800000",
+     "ts": 1790254800000,
+     "mealType": "lunch",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 60,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 6,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790276400000",
+     "ts": 1790276400000,
+     "mealType": "dinner",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 50,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4.5,
+     "correctionDose": 0.5,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790287200000",
+     "ts": 1790287200000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "evening",
+     "basalDose": 9,
+     "basalSlot": "pm",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790323200000",
+     "ts": 1790323200000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "morning",
+     "basalDose": 7,
+     "basalSlot": "am",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790326800000",
+     "ts": 1790326800000,
+     "mealType": "breakfast",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 40,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790341200000",
+     "ts": 1790341200000,
+     "mealType": "lunch",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 60,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 6,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790362800000",
+     "ts": 1790362800000,
+     "mealType": "dinner",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 50,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4.5,
+     "correctionDose": 0.5,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790373600000",
+     "ts": 1790373600000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "evening",
+     "basalDose": 9,
+     "basalSlot": "pm",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790409600000",
+     "ts": 1790409600000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "morning",
+     "basalDose": 7,
+     "basalSlot": "am",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790413200000",
+     "ts": 1790413200000,
+     "mealType": "breakfast",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 40,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790427600000",
+     "ts": 1790427600000,
+     "mealType": "lunch",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 60,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 6,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790449200000",
+     "ts": 1790449200000,
+     "mealType": "dinner",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 50,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4.5,
+     "correctionDose": 0.5,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790460000000",
+     "ts": 1790460000000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "evening",
+     "basalDose": 9,
+     "basalSlot": "pm",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790496000000",
+     "ts": 1790496000000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "morning",
+     "basalDose": 7,
+     "basalSlot": "am",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790499600000",
+     "ts": 1790499600000,
+     "mealType": "breakfast",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 40,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790514000000",
+     "ts": 1790514000000,
+     "mealType": "lunch",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 60,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 6,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790535600000",
+     "ts": 1790535600000,
+     "mealType": "dinner",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 50,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4.5,
+     "correctionDose": 0.5,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790546400000",
+     "ts": 1790546400000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "evening",
+     "basalDose": 9,
+     "basalSlot": "pm",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790582400000",
+     "ts": 1790582400000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "morning",
+     "basalDose": 7,
+     "basalSlot": "am",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790586000000",
+     "ts": 1790586000000,
+     "mealType": "breakfast",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 40,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790600400000",
+     "ts": 1790600400000,
+     "mealType": "lunch",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 60,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 6,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790622000000",
+     "ts": 1790622000000,
+     "mealType": "dinner",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 50,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4.5,
+     "correctionDose": 0.5,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790632800000",
+     "ts": 1790632800000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "evening",
+     "basalDose": 9,
+     "basalSlot": "pm",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790668800000",
+     "ts": 1790668800000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "morning",
+     "basalDose": 7,
+     "basalSlot": "am",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790672400000",
+     "ts": 1790672400000,
+     "mealType": "breakfast",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 40,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790686800000",
+     "ts": 1790686800000,
+     "mealType": "lunch",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 60,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 6,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790708400000",
+     "ts": 1790708400000,
+     "mealType": "dinner",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 50,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4.5,
+     "correctionDose": 0.5,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790719200000",
+     "ts": 1790719200000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "evening",
+     "basalDose": 9,
+     "basalSlot": "pm",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790755200000",
+     "ts": 1790755200000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "morning",
+     "basalDose": 7,
+     "basalSlot": "am",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    },
+    {
+     "id": "h-1790758800000",
+     "ts": 1790758800000,
+     "mealType": "breakfast",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 40,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790773200000",
+     "ts": 1790773200000,
+     "mealType": "lunch",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 60,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 6,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790794800000",
+     "ts": 1790794800000,
+     "mealType": "dinner",
+     "periodName": "day",
+     "items": [
+      {
+       "refType": "food",
+       "refId": "f1",
+       "name": "Rice",
+       "grams": 100,
+       "carbs": 28,
+       "kcal": 130,
+       "carbsPer100g": 28,
+       "kcalPer100g": 130,
+       "gi": 70
+      }
+     ],
+     "totalCarbs": 50,
+     "totalKcal": 130,
+     "glycemicLoad": {
+      "value": 70,
+      "partial": false
+     },
+     "carbsUnknown": false,
+     "mealDose": 4.5,
+     "correctionDose": 0.5,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "Day",
+     "ratioValue": 10
+    },
+    {
+     "id": "h-1790805600000",
+     "ts": 1790805600000,
+     "entryType": "basal",
+     "mealType": "basal",
+     "periodName": "evening",
+     "basalDose": 9,
+     "basalSlot": "pm",
+     "items": [],
+     "totalCarbs": 0,
+     "totalKcal": 0,
+     "glycemicLoad": null,
+     "mealDose": 0,
+     "correctionDose": 0,
+     "noInsulin": false,
+     "glucose": null,
+     "ratioLabel": "",
+     "ratioValue": null
+    }
+   ],
+   1790856000000
+  ],
+  "expect": {
+   "lots": [
+    {
+     "id": "b-n1",
+     "place": "london",
+     "item": "needles",
+     "insulin": null,
+     "count": 100,
+     "expiry": "2028-01-31",
+     "addedAt": 1789128000000,
+     "left": 99
+    },
+    {
+     "id": "b-p1",
+     "place": "london",
+     "item": "bolusPen",
+     "insulin": null,
+     "count": 5,
+     "expiry": "2026-10-20",
+     "addedAt": 1789128000000,
+     "left": 2
+    },
+    {
+     "id": "b-p2",
+     "place": "london",
+     "item": "basalPen",
+     "insulin": "levemir",
+     "count": 5,
+     "expiry": "2027-06-30",
+     "addedAt": 1789128000000,
+     "left": 5
+    },
+    {
+     "id": "b-s1",
+     "place": "london",
+     "item": "sensors",
+     "insulin": "libre3",
+     "count": 2,
+     "expiry": "2027-02-28",
+     "addedAt": 1789128000000,
+     "left": 1
+    },
+    {
+     "id": "b-s2",
+     "place": "london",
+     "item": "sensors",
+     "insulin": "libre2",
+     "count": 1,
+     "expiry": "2026-09-25",
+     "addedAt": 1789128000000,
+     "left": 1
+    },
+    {
+     "id": "b-n3",
+     "place": "bologna",
+     "item": "needles",
+     "insulin": null,
+     "count": 100,
+     "expiry": "2027-12-31",
+     "addedAt": 1789128000000,
+     "left": 100
+    },
+    {
+     "id": "b-n2",
+     "place": "london",
+     "item": "needles",
+     "insulin": null,
+     "count": 100,
+     "expiry": "2027-03-31",
+     "addedAt": 1789560000000,
+     "left": 27,
+     "fixed": true
+    },
+    {
+     "id": "e-mv~b-p1",
+     "place": "bologna",
+     "item": "bolusPen",
+     "insulin": null,
+     "expiry": "2026-10-20",
+     "count": 2,
+     "left": 2,
+     "addedAt": 1789819200000,
+     "movedFrom": "london"
+    },
+    {
+     "id": "e-k1~b-n1",
+     "place": "travel",
+     "item": "needles",
+     "insulin": null,
+     "expiry": "2028-01-31",
+     "count": 2,
+     "left": 0,
+     "addedAt": 1790078400000,
+     "movedFrom": "london",
+     "fixed": true
     }
    ],
    "uncovered": {},

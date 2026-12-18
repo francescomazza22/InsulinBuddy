@@ -68,10 +68,11 @@ await dev.click('[data-supply-place="london"]'); await sleep(500);
 t.check("a Sensors group with one disc per sensor", /Sensors\s*3 sensors, 2 boxes/.test(await dev.text("#supplace-lots")) && (await dev.eval(`document.querySelectorAll(".lot-tone--sensors .sensor-glyph.is-full").length`)) === 3, await dev.text("#supplace-lots"));
 if (SHOTS) await dev.shot(`${SHOTS}/sensor-boxes-${sfx}.png`);
 await dev.click("#supplace-close"); await sleep(300);
-await dev.click("#supply-holiday-btn"); await sleep(400);
-await dev.eval(`(() => { const i = document.getElementById("supgo-days"); i.value = "20"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(200);
-t.check("holiday packs sensors: 20 days of 16-day sensors, twice = 3", (await dev.eval(`document.getElementById("supgo-sensors").value`)) === "3", await dev.eval(`document.getElementById("supgo-sensors").value`));
-await dev.click("#supgo-cancel"); await sleep(300);
+await dev.click('#supply-kit [data-kit="pack"]'); await sleep(400);
+await dev.eval(`(() => { const i = document.getElementById("suptake-days"); i.value = "20"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(200);
+const packedSensors = () => dev.eval(`[...document.querySelectorAll(".take-group.lot-tone--sensors [data-take-n]")].reduce((t, i) => t + Number(i.value), 0)`);
+t.check("the travel kit packs sensors: 20 days of 16-day sensors, twice = 3", (await packedSensors()) === 3, await packedSensors());
+await dev.click("#suptake-cancel"); await sleep(300);
 
 t.section("LIBRE 2 AND LIBRE 3 KEPT APART");
 await dev.eval(`(() => { const s = document.getElementById("sensor-type"); s.value = "libre3"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(200);
