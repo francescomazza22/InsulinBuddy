@@ -1619,7 +1619,7 @@ input.pen-started { font-family: var(--font-ui); font-size: var(--fs-input); col
 .supply-kit__btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .supply-kit__btns .btn { flex: 1 1 auto; width: auto; min-height: 44px; padding-left: var(--space-s); padding-right: var(--space-s); white-space: nowrap; }
 /* 2.149.0: My borsino */
-.supply-pouch { margin-bottom: var(--space-s); }
+.supply-pouch { margin-bottom: var(--space-m); border-color: var(--acc-1); }
 .supply-pouch.is-low { border-color: var(--brick); }
 .supply-pouch__tiles { grid-column: 1 / -1; margin: 0; }
 /* 2.146.0: how long the kit lasts: your use beside the app's estimate */

@@ -5,6 +5,16 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.150.0",
+    date: "2026-12-18",
+    summary: "My borsino is always in use: London, Bologna and the travel kit are where it's refilled from.",
+    changes: [
+      "My borsino is at the top of Needles, pens and sensors and is always in use, at home and away. There's nothing to set up or switch off: the pens you're using are in it already. Count the needles once and each injection takes one.",
+      "Using stock from is now Refill my borsino from: pick London, Bologna or the travel kit. New pens, sensors and needles come from there.",
+      "The travel kit always counts your borsino in its days.",
+    ],
+  },
+  {
     version: "2.149.0",
     date: "2026-12-18",
     summary: "My borsino: the pens you're using and the needles you carry, always with you.",

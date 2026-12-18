@@ -316,7 +316,7 @@ export function addFeatureCases(add) {
     { id: "e-k1", at: T0 - 9 * DAY, type: "move", from: "london", to: "travel", item: sup.boxes[0].item, count: 2, lot: sup.boxes[0].id },
     { id: "e-k2", at: T0 - 8 * DAY, type: "fix", lot: `e-k1~${sup.boxes[0].id}`, count: 1 },
     { id: "e-k3", at: T0 - 7 * DAY, type: "move", from: "travel", to: "london", item: sup.boxes[0].item, count: 1, all: true }] }, ROUTINE, T0);
-  S("replay: My borsino filled, then used by each injection (2.149.0)", "suppliesReplay", { ...sup, pouch: { on: true, size: 10 }, events: [...sup.events, { id: "e-c1", at: T0 - 6 * DAY, type: "count", count: 4 }, { id: "e-c2", at: T0 - 4 * DAY, type: "move", from: "london", to: "borsino", item: "needles", count: 6 }] }, ROUTINE, T0);
+  S("replay: My borsino filled, then used by each injection (2.149.0)", "suppliesReplay", { ...sup, pouch: { size: 10 }, events: [...sup.events, { id: "e-c1", at: T0 - 6 * DAY, type: "count", count: 4 }, { id: "e-c2", at: T0 - 4 * DAY, type: "move", from: "london", to: "borsino", item: "needles", count: 6 }] }, ROUTINE, T0);
   S("replay: needles kept as whole boxes", "suppliesReplay", { ...sup, countNeedles: false }, ROUTINE, T0);
   S("needlesPerDay: five injections a day", "needlesPerDay", ROUTINE, T0);
   S("needlesPerDay: nothing logged", "needlesPerDay", [], T0);

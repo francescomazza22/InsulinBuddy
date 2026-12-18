@@ -51,11 +51,11 @@ await goSettings();
 await dev.eval(`document.getElementById("supply-card").scrollIntoView({ block: "start" })`); await sleep(200);
 // 24 injections since the boxes were added: 30 from the early box, so 6 from the new one -> 106 left
 t.check("London: 106 needles, about 27 days", /106 needles/.test(await placeText("london")) && /about 27 days/.test(await placeText("london")), await placeText("london"));
-t.check("London marked in use", /In use/.test(await placeText("london")));
+t.check("London marked as where the borsino refills from", /Refilling from/.test(await placeText("london")));
 t.check("Bologna untouched: 50 needles", /50 needles/.test(await placeText("bologna")), await placeText("bologna"));
 t.check("travel kit hidden while empty and at home", !(await dev.eval(`!!document.querySelector('[data-supply-place="travel"]')`)));
 t.check("expired box shown on London", /1 box past expiry/.test(await placeText("london")));
-t.check("hint names where needles come from", /one new needle from London\. You use about 4 a day/.test(await dev.text("#supply-where-hint")), await dev.text("#supply-where-hint"));
+t.check("hint names where needles come from", /come from London; .* You use about 4 a day/.test(await dev.text("#supply-where-hint")), await dev.text("#supply-where-hint"));
 if (SHOTS) await dev.shot(`${SHOTS}/supplies-settings-${sfx}.png`);
 
 t.section("ADD A BOX: Lantus pens with an expiry date");
@@ -106,7 +106,7 @@ t.section("SWITCH PLACE");
 await dev.click('#supply-where [data-supply-where="bologna"]'); await sleep(300);
 s = await saved();
 t.check("Bologna in use from now", s.active === "bologna" && s.usedFrom.slice(-1)[0].place === "bologna" && Math.abs(s.usedFrom.slice(-1)[0].at - Date.now()) < 120000);   // switches count from the start of their minute
-t.check("hint follows", /from Bologna/.test(await dev.text("#supply-where-hint")));
+t.check("hint follows", /come from Bologna/.test(await dev.text("#supply-where-hint")));
 await dev.click('#supply-where [data-supply-where="london"]'); await sleep(300);
 
 t.section("TRAVEL KIT: pack, use, merge");

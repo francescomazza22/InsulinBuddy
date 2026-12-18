@@ -21,6 +21,10 @@
     {
      "id": "travel",
      "name": "Travel kit"
+    },
+    {
+     "id": "borsino",
+     "name": "My borsino"
     }
    ],
    "active": "london",
@@ -42,7 +46,9 @@
     "basal": false,
     "sensor": false
    },
-   "pouch": null
+   "pouch": {
+    "size": 10
+   }
   }
  },
  {
@@ -189,6 +195,10 @@
     {
      "id": "travel",
      "name": "Travel kit"
+    },
+    {
+     "id": "borsino",
+     "name": "My borsino"
     }
    ],
    "active": "london",
@@ -313,7 +323,9 @@
     "basal": false,
     "sensor": false
    },
-   "pouch": null
+   "pouch": {
+    "size": 10
+   }
   }
  },
  {
@@ -372,6 +384,10 @@
     {
      "id": "travel",
      "name": "Travel kit"
+    },
+    {
+     "id": "borsino",
+     "name": "My borsino"
     }
    ],
    "active": "home",
@@ -393,7 +409,9 @@
     "basal": false,
     "sensor": false
    },
-   "pouch": null
+   "pouch": {
+    "size": 10
+   }
   }
  },
  {
@@ -4235,7 +4253,6 @@
      "leadDays": 7
     },
     "pouch": {
-     "on": true,
      "size": 10
     }
    },

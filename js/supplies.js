@@ -46,7 +46,7 @@ export const SUPPLIES_DEFAULTS = {
   stash: { ...STASH_DEFAULTS },
   use: { needles: null, bolusUnits: null, basalUnits: null },
   usedPens: { bolus: false, basal: false, sensor: false },
-  pouch: null        // 2.149.0: { on, size } once My borsino is set up
+  pouch: { size: POUCH_SIZE }   // 2.150.0: My borsino, always there; size = needles to fill it up to
 };
 
 const DAY = 86400000;
@@ -87,9 +87,9 @@ export function suppliesRule(s) {
   const h = o.holiday && typeof o.holiday === "object" && num(o.holiday.since) > 0 ? o.holiday : null;
   const holiday = h ? { since: num(h.since), home: has(h.home) && h.home !== TRAVEL_ID ? h.home : homes[0].id } : null;
   // My borsino holds needles like a place does, but is never the place in use: it's always with you (2.149.0)
-  const po = o.pouch && typeof o.pouch === "object" ? o.pouch : null;
-  const pouch = po ? { on: po.on !== false, size: num(po.size) >= 1 && num(po.size) <= 100 ? Math.round(num(po.size)) : POUCH_SIZE } : null;
-  if (pouch) places.push({ id: POUCH_ID, name: "My borsino" });
+  const po = o.pouch && typeof o.pouch === "object" ? o.pouch : {};
+  const pouch = { size: num(po.size) >= 1 && num(po.size) <= 100 ? Math.round(num(po.size)) : POUCH_SIZE };
+  places.push({ id: POUCH_ID, name: "My borsino" });
   const boxes = [];
   for (const b of Array.isArray(o.boxes) ? o.boxes : []) {
     if (!b || !SAFE.test(String(b.id)) || !has(b.place) || !SUPPLY_ITEMS.includes(b.item) || !(num(b.addedAt) > 0)) continue;
@@ -108,7 +108,7 @@ export function suppliesRule(s) {
       events.push({ ...base, lot: e.lot, ...(count(e.count) >= 0 ? { count: count(e.count) } : {}), ...(isDate(e.expiry) ? { expiry: e.expiry } : {}) });
     else if (e.type === "pen" && (e.item === "bolusPen" || e.item === "basalPen" || e.item === "sensors") && has(e.place))   // "pen": one taken to start using (a sensor too)
       events.push({ ...base, place: e.place, item: e.item, insulin: hasVariant(e.item) ? insulinOk(e.insulin) : null, ...(lotOk(e.lot) && e.lot !== "undefined" ? { lot: e.lot } : {}) });
-    else if (e.type === "count" && pouch && count(e.count) >= 0)   // 2.149.0: the needles counted in My borsino
+    else if (e.type === "count" && count(e.count) >= 0)   // 2.149.0: the needles counted in My borsino
       events.push({ ...base, count: count(e.count) });
     else if (e.type === "open" && lotOk(e.lot))   // 2.126.0: a box of needles opened
       events.push({ ...base, lot: e.lot });
@@ -399,20 +399,22 @@ export function needlesLeft(rule, lot, history, now = Date.now()) {
   const since = Math.max(lot.openedAt || 0, lot.addedAt || 0, ...rule.events.filter(e => e.type === "fix" && e.lot === lot.id && e.count != null && e.at <= now).map(e => e.at));
   const used = (history || []).filter(e => isInjection(e) && e.ts >= since && e.ts <= now && placeAt(rule, e.ts) === lot.place).length;
   // Needles used out of My borsino had already left the box when it was filled (2.149.0)
-  const pouch = rule.pouch && used ? replay(rule, history, now).injections.filter(i => i.place === POUCH_ID && i.ts >= since && placeAt(rule, i.ts) === lot.place).length : 0;
+  const pouch = used && pouchCounted(rule) ? replay(rule, history, now).injections.filter(i => i.place === POUCH_ID && i.ts >= since && placeAt(rule, i.ts) === lot.place).length : 0;
   return Math.max(0, lot.left - used + pouch);
 }
-/** 2.149.0: needles in My borsino; null when it isn't set up. */
-export const pouchLeft = (rule, rp) => rule.pouch && rule.pouch.on ? rp.lots.filter(l => l.place === POUCH_ID && l.left > 0).reduce((t, l) => t + l.left, 0) : null;
+/** 2.150.0: whether the needles in My borsino have ever been counted or filled; until then they're unknown, not 0. */
+export const pouchCounted = rule => rule.events.some(e => e.type === "count" || (e.type === "move" && e.to === POUCH_ID));
+/** 2.149.0: needles in My borsino; null until they've been counted. */
+export const pouchLeft = (rule, rp) => pouchCounted(rule) ? rp.lots.filter(l => l.place === POUCH_ID && l.left > 0).reduce((t, l) => t + l.left, 0) : null;
 /** The needles in My borsino as counted now (setting it up, or putting the number right). Nothing leaves a box. Doses already
  *  logged in this same minute are replayed after the count, so their needles are added back: the number typed is what's left. */
 export function setPouch(s, { count: c, size = null }, history = [], at = Date.now()) {
   const now = at;
   at = toMinute(at);
   const logged = (history || []).filter(e => isInjection(e) && e.ts >= at && e.ts <= now).length;
-  const n = count(c), r0 = suppliesRule(s), z = size == null ? (r0.pouch ? r0.pouch.size : POUCH_SIZE) : num(size);
+  const n = count(c), r0 = suppliesRule(s), z = size == null ? r0.pouch.size : num(size);
   if (!(n >= 0 && n <= 100) || !(z >= 1 && z <= 100)) return null;
-  const r = suppliesRule({ ...r0, pouch: { on: true, size: z } });
+  const r = suppliesRule({ ...r0, pouch: { size: z } });
   return suppliesRule({ ...r, events: [...r.events, { id: supplyId("c", at), at, type: "count", count: n + logged }] });
 }
 /** Where `n` needles for My borsino would come from in `from`: { takes: [{ lot, count, opens }], short }. The box in use
@@ -435,7 +437,6 @@ export function pouchPlan(rule, rp, history, { from, n }, now = Date.now()) {
 /** Putting `n` needles into My borsino from a place. Null when the place hasn't that many. */
 export function fillPouch(s, { from, n }, history, at = Date.now()) {
   let next = suppliesRule(s);
-  if (!next.pouch) next = suppliesRule({ ...next, pouch: { on: true } });
   const plan = pouchPlan(next, replay(next, history, at), history, { from, n }, at);
   if (!plan.takes.length || plan.short > 0) return null;
   for (const t of plan.takes) {
@@ -444,13 +445,6 @@ export function fillPouch(s, { from, n }, history, at = Date.now()) {
     if (!next) return null;
   }
   return next;
-}
-/** Not using My borsino any more: what's in it goes back to the place in use. */
-export function stopPouch(s, at = Date.now()) {
-  at = toMinute(at);
-  const r = suppliesRule(s);
-  if (!r.pouch) return r;
-  return suppliesRule({ ...r, pouch: { ...r.pouch, on: false }, events: [...r.events, { id: supplyId("m", at), at, type: "move", from: POUCH_ID, to: r.active, item: "needles", insulin: null, count: 1, all: true }] });
 }
 /** 2.146.0: taking the opened box itself, with `count` needles left in it, to another place (it stays in use there). */
 export function takeOpened(s, { to, lot, count: c }, history, at = Date.now()) {

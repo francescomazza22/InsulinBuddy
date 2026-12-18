@@ -22,14 +22,14 @@ const stockOf = (s, place, h, now = NOW) => { const r = suppliesRule(s); return 
 test("defaults: London, Bologna and the travel kit; odd values are dropped", () => {
   const r = suppliesRule(null);
   assert.equal(r.enabled, false);
-  assert.deepEqual(r.places.map(p => p.id), ["london", "bologna", "travel"]);
+  assert.deepEqual(r.places.map(p => p.id), ["london", "bologna", "travel", "borsino"]);
   assert.equal(r.active, "london");
   const bad = suppliesRule({ places: [{ id: "<x>", name: "Bad" }, { id: "a", name: "" }], active: "nowhere",
     boxes: [{ id: "b1", place: "nowhere", item: "needles", count: 10, addedAt: 1 }, { id: "b2", place: "travel", item: "syringes", count: 10, addedAt: 1 },
       { id: "b3", place: "travel", item: "needles", count: 0, addedAt: 1 }, { id: "b4", place: "travel", item: "needles", count: "50", expiry: "2027-13-40", addedAt: 1 }],
     events: [{ id: "e1", at: 5, type: "move", from: "travel", to: "travel", item: "needles", count: 3 }, { id: "e2", at: 5, type: "boom" }] });
-  assert.deepEqual(r.places.length, 3);
-  assert.deepEqual(bad.places.map(p => p.id), ["home", "travel"], "always a home place and the travel kit");
+  assert.deepEqual(r.places.length, 4);
+  assert.deepEqual(bad.places.map(p => p.id), ["home", "travel", "borsino"], "always a home place, the travel kit and My borsino");
   assert.equal(bad.active, "home");
   assert.deepEqual(bad.boxes.map(b => [b.id, b.count, b.expiry]), [["b4", 50, null]], "a bad date is dropped, the box kept");
   assert.equal(bad.events.length, 0);

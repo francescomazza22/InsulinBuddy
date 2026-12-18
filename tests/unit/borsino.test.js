@@ -1,7 +1,7 @@
 // 2.149.0: My borsino: a few needles and the pens in use, always with you; each injection takes a needle from it
 import test from "node:test";
 import assert from "node:assert/strict";
-import { suppliesRule, SUPPLIES_DEFAULTS, replay, addBox, openBox, switchPlace, enableSupplies, needlesLeft, setPouch, fillPouch, pouchPlan, stopPouch, pouchLeft, shownPlaces, homePlaces, addPlace, stashPlan, POUCH_ID, TRAVEL_ID } from "../../js/supplies.js";
+import { suppliesRule, SUPPLIES_DEFAULTS, replay, addBox, openBox, switchPlace, enableSupplies, needlesLeft, setPouch, fillPouch, pouchPlan, pouchLeft, shownPlaces, homePlaces, addPlace, stashPlan, POUCH_ID, TRAVEL_ID } from "../../js/supplies.js";
 const DAY = 86400000, H = 3600000, NOW = Date.UTC(2026, 11, 18, 12, 0);
 const inj = ts => ({ id: `m${ts}`, ts, mealType: "lunch", items: [], totalCarbs: 40, mealDose: 4, correctionDose: 0, noInsulin: false });
 const rp = (s, h = [], at = NOW) => replay(suppliesRule(s), h, at), left = (s, h, at) => pouchLeft(suppliesRule(s), rp(s, h, at));
@@ -13,13 +13,13 @@ function start(countNeedles = false) {   // b1 opened 5 days ago, b2 sealed
   if (!countNeedles) s = openBox(s, b1, NOW - 5 * DAY, rp(s));
   return { s, b1, b2 };
 }
-test("off until it's set up, never a place you can be in, move to or rename", () => {
+test("always there, its needles unknown until counted; never a place you can be in, move to or rename", () => {
   const { s } = start(); assert.equal(left(s), null);
   const t = setPouch(s, { count: 8 }, [], NOW);
   assert.equal(left(t), 8); assert.equal(suppliesRule(t).pouch.size, 10);
   assert.ok(![...shownPlaces(t), ...homePlaces(t)].some(p => p.id === POUCH_ID));
   assert.equal(suppliesRule(switchPlace(t, POUCH_ID, NOW)).active, "london");
-  assert.equal(suppliesRule({ places: [{ id: POUCH_ID, name: "x" }, { id: "london", name: "London" }] }).places.some(p => p.id === POUCH_ID), false);
+  assert.equal(suppliesRule({ places: [{ id: POUCH_ID, name: "x" }, { id: "london", name: "London" }] }).places.filter(p => p.id === POUCH_ID).map(p => p.name).join(), "My borsino", "once, under its own name");
   assert.equal(setPouch(s, { count: 101 }, [], NOW), null); assert.equal(setPouch(s, { count: -1 }, [], NOW), null);
   assert.ok(addPlace(t, "Office"));
 });
@@ -50,14 +50,14 @@ test("refilling: the box in use first, then the next one is opened; never more t
   assert.equal(fillPouch(s, { from: "bologna", n: 1 }, h, NOW), null);
   assert.equal(pouchPlan(suppliesRule(s), rp(s), [], { from: "london", n: 300 }, NOW).short, 100);
 });
-test("counting it again, the whole box taken, and not using it any more", () => {
+test("counting it again, and the next prescription", () => {
   const { s, b1 } = start();
   let t = setPouch(fillPouch(s, { from: "london", n: 10 }, [], NOW), { count: 6, size: 12 }, [], NOW + H);
   assert.equal(left(t, [], NOW + H), 6); assert.equal(suppliesRule(t).pouch.size, 12);
-  t = stopPouch(fillPouch(s, { from: "london", n: 10 }, [], NOW), NOW + H);
-  assert.equal(left(t, [], NOW + H), null); assert.equal(at(t, b1, [], NOW + H), 100, "back in the box they came from");
-  const h = [inj(NOW + 2 * H)];
-  assert.equal(at(t, b1, h, NOW + 3 * H), 99);
+  const off = suppliesRule({ ...suppliesRule(t), pouch: { on: false, size: 12 } });
+  assert.deepEqual(off.pouch, { size: 12 }, "it can't be switched off"); assert.equal(left(off, [], NOW + H), 6);
+  const u = suppliesRule({ ...s, pouch: null }); assert.deepEqual(u.pouch, { size: 10 }); assert.equal(left(u), null);
+  assert.equal(at(u, b1, [inj(NOW)], NOW + H), 99, "not counted yet: injections go by the box in use");
   assert.equal(stashPlan(suppliesRule(setPouch(s, { count: 10 }, [], NOW)), rp(setPouch(s, { count: 10 }, [], NOW)), { needles: 5 }, { now: NOW }).items[0].have, 210, "next prescription counts them");
 });
 
