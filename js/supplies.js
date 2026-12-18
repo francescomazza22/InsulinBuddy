@@ -474,6 +474,45 @@ export function suggestPicks(lots, want, { until = null, now = Date.now(), whole
   }
   return out;
 }
+/**
+ * 2.145.0: the travel kit beside the stash it can be changed with: one row per box (per date and size for `whole` needle boxes),
+ * [{ item, insulin, expiry, open, whole, kit: [lots in the kit], from: [lots in `home`], have, max }]. `have` is how many are
+ * in the kit and `max` that plus what `home` has (in boxes when whole). What's in the kit first, then expiring first.
+ */
+export function kitRows(rp, home, { whole = false } = {}) {
+  const rows = new Map();
+  for (const l of rp.lots.filter(x => x.left > 0 && (x.place === TRAVEL_ID || x.place === home)).sort(fefo)) {
+    const boxes = whole && l.item === "needles";
+    const key = [l.item, l.insulin || "", boxes ? (l.open ? l.id : `${l.expiry || ""}|${l.left}`) : `${rootOf(l.id)}|${l.expiry || ""}`].join("|");
+    if (!rows.has(key)) rows.set(key, { item: l.item, insulin: l.insulin, expiry: l.expiry, open: false, whole: boxes, kit: [], from: [], have: 0, max: 0 });
+    const w = rows.get(key), n = boxes ? 1 : l.left;
+    if (l.open) w.open = true;
+    (l.place === TRAVEL_ID ? w.kit : w.from).push(l);
+    if (l.place === TRAVEL_ID) w.have += n;
+    w.max += n;
+  }
+  return [...rows.values()].sort((a, b) => (b.have > 0 ? 1 : 0) - (a.have > 0 ? 1 : 0));
+}
+/** 2.145.0: changing a packed kit: `want` [{ row (from kitRows), count }]. More than the kit has comes out of `home`, less goes
+ *  back there. Null when nothing changes or a count isn't possible (nothing is moved then). */
+export function amendKit(s, { home, want = [] }, rp, at = Date.now()) {
+  const take = [], back = [];
+  for (const { row, count: c } of want) {
+    const n = count(c);
+    if (!(n >= 0) || n > row.max) return null;
+    let need = Math.abs(n - row.have);
+    for (const l of n > row.have ? row.from : row.kit) {
+      if (need <= 0) break;
+      const k = row.whole ? 1 : Math.min(l.left, need);
+      (n > row.have ? take : back).push({ lot: l.id, count: row.whole ? l.left : k });
+      need -= k;
+    }
+  }
+  let next = s;
+  if (back.length) next = moveLots(next, { from: TRAVEL_ID, to: home, picks: back }, rp, at);
+  if (next && take.length) next = moveLots(next, { from: home, to: TRAVEL_ID, picks: take }, rp, at);
+  return back.length || take.length ? next : null;
+}
 /** Everything left in the travel kit joins the stash in `to`; if the kit was in use, `to` is used from now. */
 export function mergeKit(s, { to } = {}, at = Date.now()) {
   at = toMinute(at);

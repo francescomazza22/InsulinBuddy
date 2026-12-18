@@ -5,6 +5,17 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.145.0",
+    date: "2026-12-18",
+    summary: "Edit the travel kit after you've packed it: add more, or put things back.",
+    changes: [
+      "Edit kit (it was Add more) shows what's in the travel kit by expiry date. + takes more from the stash you packed from, − puts it back there, in the box it came from.",
+      "Nothing moves until you tap Save changes. It says what you're adding and putting back first, and you can undo it.",
+      "Add from London lists the dates that aren't in the kit yet. You can change the kit with Bologna too.",
+      "Edit kit is also in the travel kit's Boxes. Used or lost something? Correct it there instead, so it isn't counted back in a stash.",
+    ],
+  },
+  {
     version: "2.144.0",
     date: "2026-12-18",
     summary: "Foods you save from a label are marked Shop-bought, so they're easy to find next time.",

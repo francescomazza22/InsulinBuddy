@@ -1,7 +1,7 @@
 // 2.142.0: the travel kit: you pick which boxes it's packed from, they leave that place, and it's merged into either stash
 import test from "node:test";
 import assert from "node:assert/strict";
-import { suppliesRule, SUPPLIES_DEFAULTS, replay, placeStock, addBox, fixLot, openBox, usePen, switchPlace, enableSupplies, moveLots, suggestPicks, mergeKit, TRAVEL_ID } from "../../js/supplies.js";
+import { suppliesRule, SUPPLIES_DEFAULTS, replay, placeStock, addBox, fixLot, openBox, usePen, switchPlace, enableSupplies, moveLots, suggestPicks, kitRows, amendKit, mergeKit, TRAVEL_ID } from "../../js/supplies.js";
 
 const DAY = 86400000, NOW = Date.UTC(2026, 11, 18, 12, 0), IN = NOW - 15 * DAY;
 const rp = (s, at = NOW) => replay(suppliesRule(s), [], at);
@@ -102,4 +102,21 @@ test("suggested boxes: in date for the whole trip, expiring first; nothing past 
   assert.deepEqual(by(suggestPicks(n, 60, { now: NOW, whole: true })), [["2030-06-30", 100]]);
   assert.deepEqual(suggestPicks(n.map(l => ({ ...l, open: true })), 60, { now: NOW, whole: true }), {});
   assert.deepEqual(suggestPicks(pens.map(l => ({ ...l, expiry: "2026-12-01" })), 2, { now: NOW }), {});
+});
+
+test("editing a packed kit: more comes out of London, less goes back into the box it came from, in one go", () => {
+  let s = stash(), t = NOW;
+  s = take(s, "london", TRAVEL_ID, [[lot(s, "london", "bolusPen", "2026-12-31"), 2], [lot(s, "london", "bolusPen", "2027-05-31"), 1], [lot(s, "london", "needles", "2030-06-30"), 100]]);
+  s = switchPlace(s, TRAVEL_ID, NOW); t += DAY;
+  const rows = kitRows(rp(s, t), "london", { whole: true }), r = (item, e) => rows.find(w => w.item === item && w.expiry === e);
+  assert.deepEqual([r("bolusPen", "2026-12-31"), r("bolusPen", "2027-05-31"), r("bolusPen", "2027-08-31"), r("needles", "2030-06-30"), r("needles", "2030-08-31")].map(w => [w.have, w.max]), [[2, 4], [1, 5], [0, 12], [1, 1], [0, 1]]);
+  const total = pensIn(s);
+  const e = amendKit(s, { home: "london", want: [{ row: r("bolusPen", "2026-12-31"), count: 0 }, { row: r("bolusPen", "2027-05-31"), count: 3 }, { row: r("needles", "2030-06-30"), count: 0 }, { row: r("needles", "2030-08-31"), count: 1 }] }, rp(s, t), t);
+  assert.deepEqual(lots(e, TRAVEL_ID, "bolusPen", t), [["2027-05-31", 3]]);
+  assert.deepEqual(lots(e, "london", "bolusPen", t), [["2026-12-31", 4], ["2027-05-31", 2], ["2027-08-31", 12]]);
+  assert.deepEqual([lots(e, TRAVEL_ID, "needles", t), lots(e, "london", "needles", t)], [[["2030-08-31", 100]], [["2030-06-30", 100]]]);
+  assert.equal(lots(e, "london", "bolusPen", t).concat(lots(e, TRAVEL_ID, "bolusPen", t)).reduce((a, l) => a + l[1], 0), total);
+  assert.equal(suppliesRule(e).active, TRAVEL_ID, "still using the kit");
+  assert.equal(amendKit(s, { home: "london", want: rows.map(row => ({ row, count: row.have })) }, rp(s, t), t), null, "nothing changed");
+  assert.equal(amendKit(s, { home: "london", want: [{ row: r("bolusPen", "2027-05-31"), count: 6 }] }, rp(s, t), t), null, "more than there is");
 });
