@@ -31,6 +31,11 @@
    "stash": {
     "months": 3,
     "leadDays": 7
+   },
+   "use": {
+    "needles": null,
+    "bolusUnits": null,
+    "basalUnits": null
    }
   }
  },
@@ -291,6 +296,11 @@
    "stash": {
     "months": 3,
     "leadDays": 7
+   },
+   "use": {
+    "needles": null,
+    "bolusUnits": null,
+    "basalUnits": null
    }
   }
  },
@@ -360,6 +370,11 @@
    "stash": {
     "months": 3,
     "leadDays": 7
+   },
+   "use": {
+    "needles": null,
+    "bolusUnits": null,
+    "basalUnits": null
    }
   }
  },
@@ -3851,6 +3866,7 @@
      "left": 0,
      "addedAt": 1790078400000,
      "movedFrom": "london",
+     "of": 100,
      "fixed": true
     }
    ],
@@ -8485,7 +8501,8 @@
     "inUse": null,
     "stocked": true,
     "daysLeft": 25.4,
-    "boxes": 2
+    "boxes": 1,
+    "part": 27
    },
    "bolusPen": {
     "left": 2,
@@ -10113,7 +10130,8 @@
     "inUse": null,
     "stocked": true,
     "daysLeft": 20,
-    "boxes": 1
+    "boxes": 1,
+    "part": 0
    },
    "bolusPen": {
     "left": 2,
@@ -14615,6 +14633,248 @@
    "basalPen": 0.05245901639344263,
    "sensors": 0.06666666666666667,
    "days": 10.2
+  }
+ },
+ {
+  "name": "ownRates: own needles and bolus units, the estimate for the rest (2.146.0)",
+  "fn": "ownRates",
+  "args": [
+   {
+    "enabled": true,
+    "countNeedles": true,
+    "places": [
+     {
+      "id": "london",
+      "name": "London"
+     },
+     {
+      "id": "bologna",
+      "name": "Bologna"
+     },
+     {
+      "id": "travel",
+      "name": "Travel kit"
+     }
+    ],
+    "active": "london",
+    "usedFrom": [
+     {
+      "at": 1789128000000,
+      "place": "london"
+     }
+    ],
+    "boxes": [
+     {
+      "id": "b-n1",
+      "place": "london",
+      "item": "needles",
+      "count": 100,
+      "expiry": "2028-01-31",
+      "addedAt": 1789128000000
+     },
+     {
+      "id": "b-n2",
+      "place": "london",
+      "item": "needles",
+      "count": 100,
+      "expiry": "2027-03-31",
+      "addedAt": 1789560000000
+     },
+     {
+      "id": "b-p1",
+      "place": "london",
+      "item": "bolusPen",
+      "count": 5,
+      "expiry": "2026-10-20",
+      "addedAt": 1789128000000
+     },
+     {
+      "id": "b-p2",
+      "place": "london",
+      "item": "basalPen",
+      "insulin": "levemir",
+      "count": 5,
+      "expiry": "2027-06-30",
+      "addedAt": 1789128000000
+     },
+     {
+      "id": "b-s1",
+      "place": "london",
+      "item": "sensors",
+      "insulin": "libre3",
+      "count": 2,
+      "expiry": "2027-02-28",
+      "addedAt": 1789128000000
+     },
+     {
+      "id": "b-s2",
+      "place": "london",
+      "item": "sensors",
+      "insulin": "libre2",
+      "count": 1,
+      "expiry": "2026-09-25",
+      "addedAt": 1789128000000
+     },
+     {
+      "id": "b-n3",
+      "place": "bologna",
+      "item": "needles",
+      "count": 100,
+      "expiry": "2027-12-31",
+      "addedAt": 1789128000000
+     }
+    ],
+    "events": [
+     {
+      "id": "e-mv",
+      "at": 1789819200000,
+      "type": "move",
+      "from": "london",
+      "to": "bologna",
+      "item": "bolusPen",
+      "count": 2
+     },
+     {
+      "id": "e-p1",
+      "at": 1790337600000,
+      "type": "pen",
+      "place": "london",
+      "item": "bolusPen"
+     },
+     {
+      "id": "e-s1",
+      "at": 1790510400000,
+      "type": "pen",
+      "place": "london",
+      "item": "sensors",
+      "insulin": "libre3"
+     },
+     {
+      "id": "e-fx",
+      "at": 1790596800000,
+      "type": "fix",
+      "lot": "b-n2",
+      "count": 40
+     }
+    ],
+    "stash": {
+     "months": 3,
+     "leadDays": 7
+    },
+    "use": {
+     "needles": 6,
+     "bolusUnits": 20
+    }
+   },
+   {
+    "needles": 5,
+    "bolusUnits": 15,
+    "basalUnits": 16,
+    "bolusPen": 0.05,
+    "basalPen": 0.06,
+    "sensors": 0.06666666666666667
+   },
+   {
+    "bolus": {
+     "capacity": 300,
+     "discardDays": 28
+    },
+    "basal": {
+     "capacity": 300,
+     "discardDays": 28
+    }
+   }
+  ],
+  "expect": {
+   "needles": 6,
+   "bolusUnits": 20,
+   "basalUnits": 16,
+   "bolusPen": 0.06666666666666667,
+   "basalPen": 0.06,
+   "sensors": 0.06666666666666667
+  }
+ },
+ {
+  "name": "kitDays: what runs out first, pens expiring before their turn (2.146.0)",
+  "fn": "kitDays",
+  "args": [
+   [
+    {
+     "id": "a",
+     "item": "needles",
+     "left": 140,
+     "expiry": null,
+     "insulin": null,
+     "addedAt": 1
+    },
+    {
+     "id": "b",
+     "item": "bolusPen",
+     "left": 2,
+     "expiry": "2026-12-31",
+     "insulin": null,
+     "addedAt": 1
+    },
+    {
+     "id": "c",
+     "item": "basalPen",
+     "left": 2,
+     "expiry": null,
+     "insulin": "levemir",
+     "addedAt": 1
+    },
+    {
+     "id": "d",
+     "item": "sensors",
+     "left": 1,
+     "expiry": null,
+     "insulin": "libre2",
+     "addedAt": 1
+    }
+   ],
+   {
+    "needles": 5,
+    "bolusPen": 0.06,
+    "basalPen": 0.1,
+    "sensors": 0.06666666666666667
+   },
+   {
+    "now": 1790856000000,
+    "basalInsulin": "levemir",
+    "sensorType": "libre3"
+   }
+  ],
+  "expect": {
+   "items": [
+    {
+     "item": "needles",
+     "insulin": null,
+     "left": 140,
+     "days": 28,
+     "wasted": 0
+    },
+    {
+     "item": "bolusPen",
+     "insulin": null,
+     "left": 2,
+     "days": 33,
+     "wasted": 0
+    },
+    {
+     "item": "basalPen",
+     "insulin": "levemir",
+     "left": 2,
+     "days": 20,
+     "wasted": 0
+    }
+   ],
+   "first": {
+    "item": "basalPen",
+    "insulin": "levemir",
+    "left": 2,
+    "days": 20,
+    "wasted": 0
+   }
   }
  },
  {

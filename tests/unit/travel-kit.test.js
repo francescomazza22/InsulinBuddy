@@ -1,7 +1,7 @@
 // 2.142.0: the travel kit: you pick which boxes it's packed from, they leave that place, and it's merged into either stash
 import test from "node:test";
 import assert from "node:assert/strict";
-import { suppliesRule, SUPPLIES_DEFAULTS, replay, placeStock, addBox, fixLot, openBox, usePen, switchPlace, enableSupplies, moveLots, suggestPicks, kitRows, amendKit, mergeKit, TRAVEL_ID } from "../../js/supplies.js";
+import { suppliesRule, SUPPLIES_DEFAULTS, replay, placeStock, addBox, fixLot, openBox, usePen, switchPlace, enableSupplies, moveLots, suggestPicks, kitRows, amendKit, mergeKit, needlesLeft, takeOpened, ownRates, usageRates, kitDays, isPart, TRAVEL_ID } from "../../js/supplies.js";
 
 const DAY = 86400000, NOW = Date.UTC(2026, 11, 18, 12, 0), IN = NOW - 15 * DAY;
 const rp = (s, at = NOW) => replay(suppliesRule(s), [], at);
@@ -119,4 +119,53 @@ test("editing a packed kit: more comes out of London, less goes back into the bo
   assert.equal(suppliesRule(e).active, TRAVEL_ID, "still using the kit");
   assert.equal(amendKit(s, { home: "london", want: rows.map(row => ({ row, count: row.have })) }, rp(s, t), t), null, "nothing changed");
   assert.equal(amendKit(s, { home: "london", want: [{ row: r("bolusPen", "2027-05-31"), count: 6 }] }, rp(s, t), t), null, "more than there is");
+});
+
+const meal = ts => ({ id: `m${ts}`, ts, mealType: "lunch", items: [], totalCarbs: 40, mealDose: 4, correctionDose: 0, noInsulin: false });
+
+test("the opened box goes in the kit with the needles left in it, and stays in use", () => {
+  let s = stash(); const id = lot(s, "london", "needles", "2030-06-30"), opened = NOW - 8 * DAY;
+  s = openBox(s, id, opened, rp(s));
+  const h = Array.from({ length: 40 }, (_, i) => meal(opened + (i + 1) * 4 * 3600000));
+  const l = replay(suppliesRule(s), h, NOW).lots.find(x => x.id === id);
+  assert.equal(needlesLeft(suppliesRule(s), l, h, NOW), 60, "100 less an injection each since it was opened");
+  s = switchPlace(takeOpened(s, { to: TRAVEL_ID, lot: id, count: 55 }, h, NOW), TRAVEL_ID, NOW);
+  assert.equal(placeStock(suppliesRule(s), "london", rp(s)).needles.inUse, null);
+  const kit = placeStock(suppliesRule(s), TRAVEL_ID, rp(s)).needles.inUse;
+  assert.equal(kit.left, 55);
+  const later = [...h, meal(NOW + DAY), meal(NOW + DAY + 1)];
+  assert.equal(needlesLeft(suppliesRule(s), kit, later, NOW + 2 * DAY), 53, "counted on from the 55 typed");
+  assert.equal(takeOpened(stash(), { to: TRAVEL_ID, lot: "nope", count: 5 }, h, NOW), null);
+});
+
+test("some needles out of the opened box: the box stays in use in London, and what comes back goes in it", () => {
+  let s = stash(); const id = lot(s, "london", "needles", "2030-06-30");
+  s = openBox(s, id, NOW - DAY, rp(s));
+  s = take(s, "london", TRAVEL_ID, [[id, 30]]);
+  const st = placeStock(suppliesRule(s), TRAVEL_ID, rp(s)).needles;
+  assert.deepEqual([st.boxes, st.part, st.inUse], [0, 30, null], "not counted as a full box");
+  assert.ok(isPart(st.lots[0]));
+  assert.equal(placeStock(suppliesRule(s), "london", rp(s)).needles.inUse.left, 70);
+  const t = NOW + DAY; s = mergeKit(s, { to: "london" }, t);
+  const lon = placeStock(suppliesRule(s), "london", rp(s, t)).needles;
+  assert.deepEqual([lon.inUse.left, lon.boxes, lon.part], [100, 1, 0]);
+});
+
+test("days the kit lasts: at your own use beside the app's estimate, expiry and the 28 days of an open pen counted", () => {
+  const h = []; for (let d = 1; d <= 10; d++) for (let i = 0; i < 4; i++) h.push(meal(NOW - d * DAY + i * 3600000));   // 4 needles, 16u a day
+  const pens = { bolus: { capacity: 300, discardDays: 28 }, basal: { capacity: 300, discardDays: 28 } };
+  const est = usageRates(h, { now: NOW, pens, sensorDays: 15 });
+  const lot1 = (item, left, expiry = null, insulin = null) => ({ id: item + expiry, item, left, expiry, insulin, addedAt: 1 });
+  const kit = [lot1("needles", 120), lot1("bolusPen", 2, "2026-12-31"), lot1("bolusPen", 1, "2027-05-31"), lot1("sensors", 2, null, "libre3"), lot1("sensors", 1, null, "libre2")];
+  const days = r => Object.fromEntries(kitDays(kit, r, { now: NOW, sensorType: "libre3" }).items.map(i => [i.item, i.days]));
+  assert.equal(days(est).needles, 30); assert.equal(days(est).sensors, 30, "the backup sensor isn't counted");
+  const own = ownRates(suppliesRule({ ...stash(), use: { needles: "6", bolusUnits: 30 } }), est, pens);
+  assert.equal(days(own).needles, 20);
+  // 30u a day = 10 days a pen: one in date till 31 Dec plus 4 days of the second, then 10 from the May one
+  const b = kitDays(kit, own, { now: NOW }).items.find(i => i.item === "bolusPen");
+  assert.equal(b.days, 24); assert.equal(kitDays(kit, own, { now: NOW, sensorType: "libre3" }).first.item, "needles");
+  const slow = ownRates(suppliesRule({ ...stash(), use: { bolusUnits: 2 } }), est, pens);
+  assert.equal(kitDays([lot1("bolusPen", 1)], slow, { now: NOW }).items[0].days, 28, "an open pen is thrown away after 28 days");
+  assert.deepEqual(suppliesRule({ use: { needles: -1, bolusUnits: "x", basalUnits: 0 } }).use, { needles: null, bolusUnits: null, basalUnits: null });
+  assert.equal(kitDays([], est).first, null);
 });

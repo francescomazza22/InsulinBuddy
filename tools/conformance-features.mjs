@@ -7,7 +7,7 @@
 // meal types per day) is left out on purpose: a port needs its own time-zone tests for those (docs/CONFORMANCE.md).
 import { penRule, pensRule, penDoseOf, inPen, newPen, setUnitsLeft, penStatus, leftText, penSummary, afterDose } from "../js/pens.js";
 import { sensorRule, sensorStatus, sensorLeftText, sensorTypeName, sensorShortName, latestSensorChange, sensorGaps, sensorStartAdvice } from "../js/sensors.js";
-import { suppliesRule, replay, placeAt, needlesPerDay, placeStock, supplyAlerts, packSuggestion, usageRates, coverDays, stashPlan } from "../js/supplies.js";
+import { suppliesRule, replay, placeAt, needlesPerDay, placeStock, supplyAlerts, packSuggestion, usageRates, coverDays, stashPlan, ownRates, kitDays } from "../js/supplies.js";
 import { parsePortion, parseQuantity } from "../js/portion.js";
 import { carbsForGrams, canAdjust, solveSwap, setGrams } from "../js/swap.js";
 import { mergeBlockReason, mergeMeals } from "../js/merge-meals.js";
@@ -38,7 +38,8 @@ export const FEATURE_FUNCTIONS = {
   needlesPerDay,
   placeStock: (s, place, history, opts) => { const r = suppliesRule(s); return placeStock(r, place, replay(r, history, opts.now), opts); },
   supplyAlerts: (s, place, history, opts, alertOpts) => { const r = suppliesRule(s); return supplyAlerts(r, placeStock(r, place, replay(r, history, opts.now), opts), alertOpts); },
-  packSuggestion, usageRates, coverDays,
+  packSuggestion, usageRates, coverDays, kitDays,
+  ownRates: (s, rates, pens) => ownRates(suppliesRule(s), rates, pens),
   stashPlan: (s, history, rates, opts) => { const r = suppliesRule(s); return stashPlan(r, replay(r, history, opts.now), rates, opts); },
   // portions and swapping foods
   parsePortion, parseQuantity, carbsForGrams, canAdjust, solveSwap, setGrams: (item, grams) => setGrams(clone(item), grams),
@@ -327,6 +328,8 @@ export function addFeatureCases(add) {
   S("packSuggestion: refused", "packSuggestion", { days: 0 });
   const rates = { now: T0, window: 28, pens: { bolus: { capacity: 300, discardDays: 28 }, basal: { capacity: 300, discardDays: 42 } }, sensorDays: 15 };
   S("usageRates: ten days of routine", "usageRates", ROUTINE, rates);
+  S("ownRates: own needles and bolus units, the estimate for the rest (2.146.0)", "ownRates", { ...sup, use: { needles: 6, bolusUnits: 20 } }, { needles: 5, bolusUnits: 15, basalUnits: 16, bolusPen: 0.05, basalPen: 0.06, sensors: 1 / 15 }, { bolus: { capacity: 300, discardDays: 28 }, basal: { capacity: 300, discardDays: 28 } });
+  S("kitDays: what runs out first, pens expiring before their turn (2.146.0)", "kitDays", [{ id: "a", item: "needles", left: 140, expiry: null, insulin: null, addedAt: 1 }, { id: "b", item: "bolusPen", left: 2, expiry: "2026-12-31", insulin: null, addedAt: 1 }, { id: "c", item: "basalPen", left: 2, expiry: null, insulin: "levemir", addedAt: 1 }, { id: "d", item: "sensors", left: 1, expiry: null, insulin: "libre2", addedAt: 1 }], { needles: 5, bolusPen: 0.06, basalPen: 0.1, sensors: 1 / 15 }, { now: T0, basalInsulin: "levemir", sensorType: "libre3" });
   S("usageRates: too little log", "usageRates", ROUTINE.slice(-4), rates);
   S("coverDays: two boxes, one would expire first", "coverDays", [{ id: "a", left: 100, expiry: "2026-10-10", addedAt: 1 }, { id: "b", left: 100, expiry: null, addedAt: 2 }], 5, T0, 0);
   S("coverDays: starting after the pen in use", "coverDays", [{ id: "p", left: 3, expiry: "2027-06-30", addedAt: 1 }], 1 / 19.4, T0, 12);

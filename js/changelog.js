@@ -5,6 +5,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.146.0",
+    date: "2026-12-18",
+    summary: "See how many days the travel kit lasts, and take a box of needles you've already opened.",
+    changes: [
+      "The travel kit says about how many days it lasts and what runs out first, with the days for needles, bolus pens, basal pens and sensors.",
+      "Set your own use a day: type the needles and units you use, and their days are shown beside the app's estimate from your last 4 weeks. Packing suggestions go by your numbers too. It never changes a dose.",
+      "Packing and editing the kit show the days as you tap − and +, in red when it's shorter than your trip. Pens count up to their expiry date, and no longer than an opened pen may be kept.",
+      "Opened boxes of needles: the box in use can go in the kit with the needles left in it. The app suggests a number from the injections logged since you opened it; type the real one if you count them.",
+      "Turn off I'm taking the box itself to take only some needles out of it: the box stays in use where it is.",
+    ],
+  },
+  {
     version: "2.145.0",
     date: "2026-12-18",
     summary: "Edit the travel kit after you've packed it: add more, or put things back.",

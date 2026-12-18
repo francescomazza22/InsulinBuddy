@@ -1618,6 +1618,30 @@ input.pen-started { font-family: var(--font-ui); font-size: var(--fs-input); col
 .supply-kit__text p { margin: 2px 0 0; font-size: var(--fs-s); color: var(--ink-soft); }
 .supply-kit__btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .supply-kit__btns .btn { flex: 1 1 auto; width: auto; min-height: 44px; padding-left: var(--space-s); padding-right: var(--space-s); white-space: nowrap; }
+/* 2.146.0: how long the kit lasts: your use beside the app's estimate */
+.supply-kit__days { grid-column: 1 / -1; }
+.supply-kit__days:empty { display: none; }
+.kit-days { border-top: 1px solid var(--line); margin-top: var(--space-2xs); padding-top: var(--space-s); }
+.kit-days__head { margin: 0 0 var(--space-xs); font-size: var(--fs-m); color: var(--ink); }
+.kit-days__row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-xs); align-items: center; padding: var(--space-xs) 0; border-top: 1px solid var(--line); font-size: var(--fs-s); color: var(--ink); }
+.kit-days__grid.has-own .kit-days__row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); }
+.kit-days__cols { border-top: none; padding: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-soft); }
+.kit-days__name { display: flex; align-items: center; gap: var(--space-xs); font-weight: 600; min-width: 0; }
+.kit-days__icon { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--t); color: var(--t-on, #fff); display: flex; align-items: center; justify-content: center; }
+.kit-days__icon svg { width: 15px; height: 15px; }
+.kit-days__row b { display: block; font-size: var(--fs-m); color: var(--ink); }
+.kit-days__row small { display: block; font-size: var(--fs-xs); color: var(--ink-soft); }
+.kit-days__none { color: var(--ink-soft); }
+.kit-days__warn { margin: var(--space-xs) 0 0; font-size: var(--fs-s); font-weight: 600; color: var(--brick); }
+.kit-days__note { margin: var(--space-xs) 0; font-size: var(--fs-xs); color: var(--ink-soft); }
+.take-use { display: flex; align-items: center; gap: var(--space-s); margin-top: var(--space-s); }
+.take-use .basal-hint { flex: 1; margin: 0; }
+.take-use .btn { width: auto; flex: none; min-height: 44px; }
+.take-days { margin: 0; font-size: var(--fs-s); font-weight: 600; color: var(--ink); }
+.take-days:empty { display: none; }
+.take-days.is-short { color: var(--brick); }
+.take-itself { padding: 0 var(--space-s); }
+.take-itself[hidden] { display: none; }
 /* Taking boxes from a place: a row per expiry date, a stepper each */
 .sheet:has(#suptake-list) { max-width: 640px; }
 .take-list { margin-top: var(--space-m); }

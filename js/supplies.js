@@ -40,7 +40,8 @@ export const SUPPLIES_DEFAULTS = {
   holiday: null,     // { since, home }: using the travel kit; `home` is the place used before it
   boxes: [],         // [{ id, place, item, insulin, count, expiry, addedAt }]
   events: [],        // [{ id, at, type: "move" | "fix" | "pen", ... }]
-  stash: { ...STASH_DEFAULTS }
+  stash: { ...STASH_DEFAULTS },
+  use: { needles: null, bolusUnits: null, basalUnits: null }
 };
 
 const DAY = 86400000;
@@ -107,7 +108,11 @@ export function suppliesRule(s) {
   const st = o.stash && typeof o.stash === "object" ? o.stash : {};
   const months = num(st.months), lead = num(st.leadDays);
   const stash = { months: months >= 1 && months <= 12 ? Math.round(months) : STASH_DEFAULTS.months, leadDays: lead >= 0 && lead <= 60 ? Math.round(lead) : STASH_DEFAULTS.leadDays };
-  return { enabled: o.enabled === true, countNeedles: o.countNeedles !== false, needlesFrom: num(o.needlesFrom) > 0 ? num(o.needlesFrom) : null, places, active, usedFrom, holiday, boxes, events, stash };
+  // use (2.146.0): what you say you use a day, to see how long the travel kit lasts; null = the app's estimate from the log
+  const u = o.use && typeof o.use === "object" ? o.use : {};
+  const own = (v, max) => { const n = num(v); return n > 0 && n <= max ? Math.round(n * 10) / 10 : null; };
+  const use = { needles: own(u.needles, 50), bolusUnits: own(u.bolusUnits, 300), basalUnits: own(u.basalUnits, 300) };
+  return { enabled: o.enabled === true, countNeedles: o.countNeedles !== false, needlesFrom: num(o.needlesFrom) > 0 ? num(o.needlesFrom) : null, places, active, usedFrom, holiday, boxes, events, stash, use };
 }
 
 /** Home places (everything but the travel kit). */
@@ -158,15 +163,16 @@ function take(lots, place, item, insulin, n, openFirst = false) {
 // in use stays in use when it's moved whole, unless the place has one in use already (2.142.0).
 function arrive(lots, e, src, k) {
   const root = rootOf(src.id), open = !!src.open && src.left === 0;
+  const size = src.of || src.count, part = src.item === "needles" && !open && k < size;   // 2.146.0: needles out of an opened box of `size`
   if (!src.open) {
-    const home = lots.find(l => l !== src && l.place === e.to && l.item === src.item && l.insulin === src.insulin && l.expiry === src.expiry && !l.open && !l.finishedAt && rootOf(l.id) === root);
+    const home = lots.find(l => l !== src && l.place === e.to && l.item === src.item && l.insulin === src.insulin && l.expiry === src.expiry && (!l.open || part) && !l.finishedAt && rootOf(l.id) === root);
     if (home) { home.left += k; home.count = Math.max(home.count, home.left); return; }
   }
   const taken = open && lots.some(l => l.place === e.to && l.item === "needles" && l.open && l.left > 0);
   let id = `${e.id}~${root}`;
   for (let i = 2; lots.some(l => l.id === id); i++) id = `${e.id}.${i}~${root}`;
   lots.push({ id, place: e.to, item: src.item, insulin: src.insulin, expiry: src.expiry, count: open ? src.count : k, left: k, addedAt: e.at, movedFrom: e.from,
-    ...(open && !taken ? { open: true, openedAt: src.openedAt } : {}) });
+    ...(part ? { of: size } : {}), ...(open && !taken ? { open: true, openedAt: src.openedAt } : {}) });
 }
 
 /**
@@ -272,7 +278,7 @@ export function placeStock(rule, place, rp, { perDay = null, now = Date.now() } 
     place, name: (rule.places.find(p => p.id === place) || {}).name || "",
     needles: { left: needleLeft, uncovered: u.needles, lots: spareNeedles, inUse, stocked: mine.some(l => l.item === "needles"),
       daysLeft: rule.countNeedles !== false && perDay > 0 ? Math.floor((needleLeft / perDay) * 10) / 10 : null,
-      boxes: spareNeedles.length },
+      boxes: spareNeedles.filter(l => !isPart(l)).length, part: spareNeedles.filter(isPart).reduce((t, l) => t + l.left, 0) },   // part (2.146.0): needles in opened boxes
     bolusPen: { left: sum(of("bolusPen")), uncovered: u.bolusPen, lots: of("bolusPen"), stocked: mine.some(l => l.item === "bolusPen") },
     sensors: { left: sum(of("sensors")), uncovered: u.sensors, lots: of("sensors"), stocked: mine.some(l => l.item === "sensors") },
     basalPen: { left: sum(of("basalPen")), uncovered: u.basalPen, stocked: mine.some(l => l.item === "basalPen") },
@@ -364,6 +370,23 @@ export function moveLots(s, { from, to, picks = [] }, rp, at = Date.now()) {
     evs.push({ id: supplyId("m", at), at, type: "move", from, to, item: l.item, insulin: l.insulin, count: n, lot: l.id });
   }
   return evs.length ? suppliesRule({ ...r, events: [...r.events, ...evs] }) : null;
+}
+/** 2.146.0: an opened box of needles: fewer in it than it came with. */
+export const isPart = l => l.item === "needles" && l.left < (l.of || l.count);
+/** 2.146.0: about how many needles are left in a box. Kept as whole boxes, nothing is taken off a box in use, so this takes
+ *  one off for every injection logged in its place since it was opened, brought there or last corrected. */
+export function needlesLeft(rule, lot, history, now = Date.now()) {
+  if (!lot.open || rule.countNeedles) return lot.left;
+  const since = Math.max(lot.openedAt || 0, lot.addedAt || 0, ...rule.events.filter(e => e.type === "fix" && e.lot === lot.id && e.count != null && e.at <= now).map(e => e.at));
+  const used = (history || []).filter(e => isInjection(e) && e.ts >= since && e.ts <= now && placeAt(rule, e.ts) === lot.place).length;
+  return Math.max(0, lot.left - used);
+}
+/** 2.146.0: taking the opened box itself, with `count` needles left in it, to another place (it stays in use there). */
+export function takeOpened(s, { to, lot, count: c }, history, at = Date.now()) {
+  const n = count(c), rp = replay(suppliesRule(s), history, at), l = rp.lots.find(x => x.id === lot);
+  if (!(n >= 1) || !l || l.item !== "needles" || n > l.left) return null;
+  const next = n === l.left ? s : fixLot(s, lot, { count: n }, at);
+  return moveLots(next, { from: l.place, to, picks: [{ lot, count: n }] }, replay(suppliesRule(next), history, at), at);
 }
 /** Correcting what is left in a box (0 throws it away) and/or its expiry date. */
 export function fixLot(s, lot, { count: c = null, expiry = null } = {}, at = Date.now()) {
@@ -482,8 +505,8 @@ export function suggestPicks(lots, want, { until = null, now = Date.now(), whole
 export function kitRows(rp, home, { whole = false } = {}) {
   const rows = new Map();
   for (const l of rp.lots.filter(x => x.left > 0 && (x.place === TRAVEL_ID || x.place === home)).sort(fefo)) {
-    const boxes = whole && l.item === "needles";
-    const key = [l.item, l.insulin || "", boxes ? (l.open ? l.id : `${l.expiry || ""}|${l.left}`) : `${rootOf(l.id)}|${l.expiry || ""}`].join("|");
+    const boxes = whole && l.item === "needles" && !l.open && !isPart(l);   // an opened box goes by its needles (2.146.0)
+    const key = [l.item, l.insulin || "", boxes ? `${l.expiry || ""}|${l.left}` : `${rootOf(l.id)}|${l.expiry || ""}`].join("|");
     if (!rows.has(key)) rows.set(key, { item: l.item, insulin: l.insulin, expiry: l.expiry, open: false, whole: boxes, kit: [], from: [], have: 0, max: 0 });
     const w = rows.get(key), n = boxes ? 1 : l.left;
     if (l.open) w.open = true;
@@ -553,6 +576,37 @@ export function removePlace(s, id, history = [], at = Date.now()) {
 // (plus anything already short). Needles go by injections, pens by units (or the days a pen may be used, if that is
 // sooner), sensors by their wear length. Nothing here changes a dose.
 
+// Pens a day at `u` units a day: by units, or by the days an open pen may be used if that is sooner
+function penRate(u, p) {
+  const r = Math.max(u > 0 && p && p.capacity > 0 ? u / p.capacity : 0, p && p.discardDays > 0 ? 1 / p.discardDays : 0);
+  return r > 0 ? r : null;
+}
+/** 2.146.0: the same rates with what you say you use a day (rule.use) in place of the estimate, where you've said. */
+export function ownRates(rule, rates, pens = {}) {
+  const u = rule.use, out = { ...rates };
+  if (u.needles) out.needles = u.needles;
+  if (u.bolusUnits) { out.bolusUnits = u.bolusUnits; out.bolusPen = penRate(u.bolusUnits, pens.bolus); }
+  if (u.basalUnits) { out.basalUnits = u.basalUnits; out.basalPen = penRate(u.basalUnits, pens.basal); }
+  return out;
+}
+/**
+ * 2.146.0: how long `lots` (the travel kit's) last at `rates`: { items: [{ item, insulin, left, days, wasted }], first: the
+ * item that runs out first, or null }. Spares only: the pen and sensor in use come on top. Boxes are used before their date
+ * (`wasted` = what would expire first). Another basal insulin than the plan's and backup sensors aren't counted.
+ */
+export function kitDays(lots, rates, { now = Date.now(), basalInsulin = null, sensorType = null } = {}) {
+  const items = [];
+  for (const item of SUPPLY_ITEMS) {
+    const want = item === "basalPen" ? basalInsulin : item === "sensors" ? sensorType : null;
+    const mine = lots.filter(l => l.item === item && l.left > 0 && (!want || l.insulin === want || l.insulin == null));
+    if (!mine.length) continue;
+    const c = coverDays(mine, rates[item], now);
+    items.push({ item, insulin: want || mine[0].insulin, left: mine.reduce((t, l) => t + l.left, 0), days: c ? Math.floor(c.days) : null, wasted: c ? c.wasted : 0 });
+  }
+  const known = items.filter(i => i.days != null);
+  return { items, first: known.length ? known.reduce((a, b) => b.days < a.days ? b : a) : null };
+}
+
 /** Use a day of each item: { needles, bolusPen, basalPen, sensors, bolusUnits, basalUnits, days } (null where the log can't
  *  tell yet). `days` is the stretch of log used: the last `window` days, or since the first injection if that is sooner;
  *  under 3 days of log is too little to go on. `pens` = { bolus: { capacity, discardDays }, basal: { ... } }. */
@@ -564,12 +618,6 @@ export function usageRates(history, { now = Date.now(), window = 28, pens = {}, 
   const enough = span >= 3 && recent.length > 0;
   const per = n => enough ? n / span : null;
   const units = kind => per(recent.reduce((t, e) => t + penDoseOf(e, kind), 0));
-  const penRate = (u, p) => {
-    const byUnits = u > 0 && p && p.capacity > 0 ? u / p.capacity : 0;
-    const byDays = p && p.discardDays > 0 ? 1 / p.discardDays : 0;   // an open pen is thrown away after this, however full
-    const r = Math.max(byUnits, enough || byDays ? byDays : 0);
-    return r > 0 ? r : null;
-  };
   const bolusUnits = units("bolus"), basalUnits = units("basal");
   return {
     needles: per(recent.length), bolusUnits, basalUnits,
