@@ -3004,12 +3004,18 @@ html[data-input="mouse"] .merge-bar button { min-height: 34px; }
    Card titles inside carry a small badge in the section's colour. Plain colours only: nothing moves or blurs more. */
 .dose-sec--meal { --sec: #FF9500; --sec-ink: #C93400; }
 .dose-sec--basal { --sec: #5856D6; --sec-ink: #5856D6; }
+.dose-sec--correction { --sec: #FF2D55; --sec-ink: #C9184A; }   /* 2.152.0 */
+.dose-sec--timing { --sec: #30B0C7; --sec-ink: #0B7285; }
+.dose-sec--suggest { --sec: #AF52DE; --sec-ink: #8944AB; }
 .dose-sec--pens { --sec: #32ADE6; --sec-ink: #0071A4; }
 .dose-sec--sensor { --sec: #FFD100; --sec-ink: #8A6500; --sec-on: #3D2E00; }   /* 2.100.3: FreeStyle Libre yellow; dark icons on it */
 .dose-sec--supplies { --sec: #34C759; --sec-ink: #248A3D; }
 .dose-sec--reminders { --sec: #FF3B30; --sec-ink: #D70015; }
 html[data-theme="dark"] .dose-sec--meal { --sec: #FF9F0A; --sec-ink: #FF9F0A; }
 html[data-theme="dark"] .dose-sec--basal { --sec: #5E5CE6; --sec-ink: #9F9DFF; }
+html[data-theme="dark"] .dose-sec--correction { --sec: #FF375F; --sec-ink: #FF8FA3; }
+html[data-theme="dark"] .dose-sec--timing { --sec: #2B9BB0; --sec-ink: #5DE0F5; }
+html[data-theme="dark"] .dose-sec--suggest { --sec: #BF5AF2; --sec-ink: #DA8FFF; }
 html[data-theme="dark"] .dose-sec--pens { --sec: #2A9FD6; --sec-ink: #64D2FF; }
 html[data-theme="dark"] .dose-sec--sensor { --sec: #FFD60A; --sec-ink: #FFD60A; --sec-on: #3D2E00; }
 html[data-theme="dark"] .dose-sec--supplies { --sec: #30A14E; --sec-ink: #30D158; }
@@ -3021,6 +3027,9 @@ button.dose-sec__head:active { transform: scale(0.99); }
 .dose-sec__icon { flex: none; width: 40px; height: 40px; border-radius: var(--radius-s); background: var(--sec); color: var(--sec-on, #fff); display: flex; align-items: center; justify-content: center; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25); }
 .dose-sec__icon svg { width: 22px; height: 22px; }
 .dose-sec__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dose-sec__titles { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--space-xs); }
+.dose-sec__titles .supply-tag[hidden] { display: none; }
+#view-settings h2.dose-group { break-after: avoid; }
 .dose-sec__title { font-size: var(--fs-l); font-weight: 700; }
 .dose-sec__sum { font-size: var(--fs-s); color: var(--ink-soft); }
 .dose-sec__sum--warn { color: var(--brick); font-weight: 600; }
@@ -3765,6 +3774,22 @@ html[data-input="mouse"] .browse-list > .browse-item:hover { background: color-m
 .profiles-switch { margin-bottom: var(--space-s); }
 .profiles-start { margin-top: var(--space-xs); }
 .profiles-list { margin-top: var(--space-s); }
+/* 2.152.0: the profile in use at a glance; a tap edits its basal or opens its ratios */
+.profile-tiles { grid-template-columns: 1fr 1fr; margin: 0 0 var(--space-xs); }
+button.profile-tile { border: none; font: inherit; text-align: left; cursor: pointer; color: var(--ink); }
+button.profile-tile:active { transform: scale(0.98); }
+.profiles-manage { width: 100%; min-height: 44px; margin: 0; }
+.prof-h { font-size: var(--fs-m); font-weight: 700; color: var(--ink); margin: var(--space-m) 0 var(--space-2xs); }
+.supply-sheet__body > .prof-h:first-child { margin-top: 0; }
+.profile-basal { margin-top: var(--space-s); }
+.prof-changes { margin: 0; padding: 0 0 0 1.1em; font-size: var(--fs-m); color: var(--ink); }
+.prof-changes li { margin: 2px 0; }
+.prof-shared { margin-top: var(--space-s); }
+#basal-profiles:empty { display: none; }
+#basal-profiles { margin-top: var(--space-s); }
+.basal-profile { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); padding: var(--space-xs) 0 0; border-top: 1px solid var(--line); font-size: var(--fs-m); color: var(--ink-soft); }
+.basal-profile + .basal-profile { margin-top: var(--space-xs); }
+.basal-profile b { color: var(--ink); margin-right: var(--space-2xs); }
 .profiles-stop { margin: var(--space-s) 0 0; }
 .ratio-picker__profiles { display: flex; align-items: center; gap: var(--space-s); padding: var(--space-3xs) var(--space-s) var(--space-s); margin-bottom: var(--space-3xs); border-bottom: 1px solid var(--line); }
 .ratio-picker__profiles .segmented { flex: 1; min-width: 0; margin: 0; }

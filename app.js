@@ -69,7 +69,7 @@ import { sportAfterIndex, sportOverride, gapText as sportGapText } from "./js/sp
 import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, tileMeals, carbsPerUnit, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
 import { nutrientSummary, per100Index, compareToGuide, NUTRIENTS, missingReport, CHECKED_FIELDS } from "./js/nutrients.js";
 import { foodNameMatches } from "./js/food-search.js";
-import { profilesOn, activeProfile, profileList, startProfiles, syncActiveProfile, profilePreview, switchProfile, addProfile, renameProfile, removeProfile, stopProfiles, copyProfile, valuesOf, namesInOtherProfiles, profileNameProblem, MAX_PROFILES, STARTING_PROFILES } from "./js/dosing-profiles.js";
+import { profilesOn, activeProfile, profileList, startProfiles, syncActiveProfile, profilePreview, switchProfile, addProfile, renameProfile, removeProfile, stopProfiles, copyProfile, setProfileBasal, basalForSwitch, valuesOf, namesInOtherProfiles, profileNameProblem, MAX_PROFILES, STARTING_PROFILES } from "./js/dosing-profiles.js";
 import { foodTileHtml, iconTileHtml, autoFoodIcon, isFoodIcon, FOOD_ICON_LABELS, FOOD_ICON_ORDER } from "./js/food-icons.js";
 import { healthShortcutUrl, healthBatchUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
 import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
@@ -157,7 +157,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   const SENSOR_CHECK_KEY = "insulinBuddy.sensorCheck";   // 2.96.0: when the sensor start was last looked for, and what was turned down
   let sensorSuggestion = null, sensorCheckBusy = false;
   const DOSING_OPEN_KEY = "insulinBuddy.dosingOpen";   // 2.92.1: which Settings > Dosing sections are open on this device
-  const DOSE_SECS = ["meal", "basal", "pens", "sensor", "supplies", "reminders"];
+  const DOSE_SECS = ["meal", "correction", "basal", "supplies", "pens", "sensor", "timing", "suggest", "reminders"];
   let ratioDialDay = null;   // 2.100.0: the day the ratio dial shows (null = today)
   const DAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   let dosingSumQueued = false;   // up here: start-up can draw the pens (which queue the summaries) before later lines run   // 2.91.0: dismissed needle / spare pen / expiry notices
@@ -515,7 +515,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     setTimeout(async () => {
       try {
         const go = await dialogs.confirm(`Another device changed settings that decide your doses:\n\n${lines.slice(0, 12).join("\n")}${lines.length > 12 ? `\n…and ${lines.length - 12} more` : ""}\n\nIf you didn't change these, don't dose from them: check Settings > Dosing.`, { title: "Dosing settings changed", confirmText: "Check settings", cancelText: "OK" });
-        if (go) { setDosingOpen("meal", true); openSettingsPanel("ratios"); renderDosingSections(); }
+        if (go) { for (const k of ["meal", "correction", "basal"]) setDosingOpen(k, true); openSettingsPanel("ratios"); renderDosingSections(); }
       } finally { dosingNoticeOpen = false; }
     }, 0);
   }
@@ -11258,9 +11258,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
 
   // ================= Dosing sections (2.92.1) =================
-  // Settings > Dosing is five sections (meal and correction, basal, pens, needles and spare pens, reminders), each a
-  // coloured header with a one-line summary that opens and closes its cards. Which are open is kept on this device. Long
-  // explanations show their first sentence, with More for the rest. Nothing here changes a setting.
+  // Settings > Dosing: the profile in use, then short sections in three groups (2.152.0): Your doses (meal ratios, corrections
+  // and limits, basal), What you carry (borsino and supplies, pens, sensor) and Fine-tuning (timing, ratio suggestions,
+  // reminders). Each is a coloured header with a one-line summary that opens and closes its cards. Which are open is kept on
+  // this device. Long explanations show their first sentence, with More for the rest. Nothing here changes a setting.
   function readDosingOpen() { try { const o = JSON.parse(store.getItem(DOSING_OPEN_KEY) || "null"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
   function dosingIsOpen(key, o = readDosingOpen()) { return o.all === true || o[key] === true; }
   function setDosingOpen(key, open) {
@@ -11272,8 +11273,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
   function dosingSummaries() {
     const st = state.settings, u = unitLabel();
-    const n = (st.timeRatios || []).length;
-    const out = { meal: { text: `${n} meal ${n === 1 ? "ratio" : "ratios"}, 1u lowers ${st.isf} ${u}, target ${st.target} ${u}` } };
+    const n = (st.timeRatios || []).length, now = currentTimeRatio(), acts = (st.activityRatios || []).length;
+    const im = st.insulinModel || {}, dia = Number(im.diaMinutes);
+    const out = {
+      meal: { text: `${n} by time${acts ? `, ${acts} for activity` : ""}${now && now.ratio ? `, now 1u:${now.ratio}g` : ""}` },
+      correction: { text: `1u lowers ${st.isf} ${u}, target ${st.target} ${u}, ${st.maxDose > 0 ? `cap ${st.maxDose}u` : "no safety cap"}` },
+      timing: { text: `${im.preset === "fiasp" ? "Fiasp / Lyumjev" : im.preset === "custom" ? "Custom insulin" : "NovoRapid / Humalog"}${dia > 0 ? `, active for ${Math.round(dia / 6) / 10} hours` : ""}` },
+      suggest: { text: "How Trends works out an ideal ratio" }
+    };
     const p = basalPlan(st.basalPlan), b = basalBaseline(st.basalBaseline);
     const usual = planSlots(p).map(sl => b[sl]).filter(v => v != null);
     out.basal = { text: p.insulin ? `${planName(p)}, ${p.perDay === 1 ? "once" : "twice"} a day${usual.length ? `, usual ${usual.map(v => `${v}u`).join(" + ")}` : ""}` : "Which insulin: not set yet" };
@@ -11367,17 +11374,101 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (!body) return;
     const list = profileList(state.settings);
     if (!list.length) {
+      renderProfileExtras();
       body.innerHTML = `<p class="panel-card__hint">Keep separate meal ratios and usual basal doses for different places, for example London, where you cycle, and Bologna or travelling, where you move less. Correction factor, target and maximum dose stay the same in every profile.</p>
         <button type="button" class="btn btn--secondary profiles-start" id="profiles-start">Set up ${STARTING_PROFILES.map(escapeHtml).join(" and ")}</button>`;
       return;
     }
-    const act = list.find(p => p.active);
+    renderProfileExtras();
+    const slots = planSlots(state.settings.basalPlan), n = (state.settings.timeRatios || []).length, now = currentTimeRatio();
+    const moon = iconPath('<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>'), fork = iconPath('<path d="M7 3v7M5 3v4.5a2 2 0 0 0 4 0V3M7 10v11M17 21v-8h-2.5V8.5C14.5 5 16 3 17 3v10"/>');
+    const tile = (act, tone, icon, label, value, sub) => `<button type="button" class="supply-line profile-tile lot-tone--${tone}" data-profile-act="${act}"><span class="supply-line__icon" aria-hidden="true">${icon}</span><span class="supply-line__label">${label}</span><span class="supply-line__value">${escapeHtml(value)}</span><span class="supply-line__sub">${escapeHtml(sub)}</span></button>`;
     body.innerHTML = `<div class="segmented segmented--sub profiles-switch" role="group" aria-label="Dosing profile in use">${list.map(p => `<button type="button" class="segmented__btn${p.active ? " is-active" : ""}" aria-pressed="${p.active}" data-profile-switch="${escapeAttr(p.id)}">${escapeHtml(p.name)}</button>`).join("")}</div>
-      <p class="panel-card__hint" role="status">In use: <b>${escapeHtml(act.name)}</b>. The time-based ratios, activity ratios and usual basal doses below belong to ${escapeHtml(act.name)}; changing them changes only this profile. Switching is always by hand.</p>
-      <div class="supply-lots profiles-list">${list.map(p => `<div class="supply-lot"><div class="supply-lot__text"><b>${escapeHtml(p.name)}</b>${p.active ? "<span>In use</span>" : ""}</div>
-        <div class="supply-lot__btns"><button type="button" class="reminder-btn" data-profile-copy="${escapeAttr(p.id)}">Copy from…</button><button type="button" class="reminder-btn" data-profile-rename="${escapeAttr(p.id)}">Rename</button>${p.active ? "" : `<button type="button" class="reminder-btn" data-profile-remove="${escapeAttr(p.id)}">Remove</button>`}</div></div>`).join("")}</div>
+      <div class="supply-lines profile-tiles">${tile("basal", "basal", moon, "Usual basal", basalText(state.settings.basalBaseline), slots.length === 1 ? (slots[0] === "am" ? "morning" : "evening") : "morning + evening")}${tile("ratios", "bolus", fork, "Meal ratios", now && now.ratio ? `1u:${now.ratio}g now` : `${n}`, `${n} by time of day`)}</div>
+      <button type="button" class="btn btn--ghost profiles-manage" data-profile-act="manage">Manage profiles</button>`;
+  }
+  function iconPath(d) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`; }
+  // "9u + 17u", "22u", "Not set": a profile's usual basal, for the doses a day in the plan
+  function basalText(b) {
+    const v = basalBaseline(b), slots = planSlots(state.settings.basalPlan);
+    return slots.some(sl => v[sl] != null) ? slots.map(sl => v[sl] == null ? "not set" : `${v[sl]}u`).join(" + ") : "Not set";
+  }
+  // 2.152.0: renaming, copying, adding and removing live in their own sheet, so the card shows only what's in use
+  let profManage = null;
+  function profileManageHtml() {
+    const list = profileList(state.settings);
+    return `<p class="basal-hint">Each profile keeps its own meal ratios, activity ratios and usual basal. Everything else is shared.</p>
+      <div class="supply-lots profiles-list">${list.map(p => { const v = valuesOf(state.settings, p.id); return `<div class="supply-lot"><div class="supply-lot__text"><b>${escapeHtml(p.name)}${p.active ? ` <span class="supply-tag">In use</span>` : ""}</b><span>Basal ${escapeHtml(basalText(v.basalBaseline))}, ${v.timeRatios.length} meal ratios</span></div>
+        <div class="supply-lot__btns"><button type="button" class="reminder-btn" data-profile-basal="${escapeAttr(p.id)}">Edit basal</button><button type="button" class="reminder-btn" data-profile-copy="${escapeAttr(p.id)}">Copy from…</button><button type="button" class="reminder-btn" data-profile-rename="${escapeAttr(p.id)}">Rename</button>${p.active ? "" : `<button type="button" class="reminder-btn" data-profile-remove="${escapeAttr(p.id)}">Remove</button>`}</div></div>`; }).join("")}</div>
       ${list.length < MAX_PROFILES ? `<button class="dashed-btn" id="profiles-add" type="button"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Add profile</button>` : ""}
       <button type="button" class="link-btn profiles-stop" id="profiles-stop">Stop using profiles</button>`;
+  }
+  function openProfileManageSheet() {
+    profManage = supplySheet({ id: "profmanage", title: "Manage profiles", body: profileManageHtml(), onClose() { profManage = null; } });
+    profManage.backdrop.addEventListener("click", onProfileClick);
+  }
+  // After any change to the profiles: the open sheet, the profile's name on its sections, and the other profiles' basal
+  function renderProfileExtras() {
+    const list = profileList(state.settings), act = list.find(p => p.active);
+    if (profManage) { if (list.length) profManage.$("#profmanage-body").innerHTML = profileManageHtml(); else profManage.close(); }
+    document.querySelectorAll("[data-profile-tag]").forEach(t => { t.hidden = !act; t.textContent = act ? act.name : ""; });
+    const box = el("basal-profiles");
+    if (box) box.innerHTML = list.filter(p => !p.active).map(p => `<div class="basal-profile"><span><b>${escapeHtml(p.name)}</b> ${escapeHtml(basalText(valuesOf(state.settings, p.id).basalBaseline))}</span><button type="button" class="reminder-btn" data-profile-basal="${escapeAttr(p.id)}" aria-label="${escapeAttr(`Edit basal in ${p.name}`)}">Edit</button></div>`).join("");
+  }
+  // Morning / evening boxes for a profile's usual basal, with another profile's doses beside them
+  function profileBasalFields(doses, other) {
+    const slots = planSlots(state.settings.basalPlan), o = other ? basalBaseline(other.doses) : null;
+    return `<div class="field-grid profile-basal">${slots.map(sl => `<div class="field"><label for="profbasal-${sl}">${sl === "am" ? "Morning" : "Evening"}</label><div class="field__row"><input type="text" id="profbasal-${sl}" inputmode="decimal" autocomplete="off" placeholder="Not set" value="${doses[sl] == null ? "" : escapeAttr(String(doses[sl]))}"><span class="field__unit">units</span></div>${o ? `<p class="basal-hint" data-basal-vs="${sl}"></p>` : ""}</div>`).join("")}</div>
+      ${o ? `<button type="button" class="btn btn--ghost" id="profbasal-same" hidden>Same as ${escapeHtml(other.name)}</button>` : ""}`;
+  }
+  function wireProfileBasal(api, other) {
+    if (!other) return;
+    const slots = planSlots(state.settings.basalPlan), o = basalBaseline(other.doses);
+    const draw = () => {
+      let differs = false;
+      for (const sl of slots) {
+        const raw = api.$(`#profbasal-${sl}`).value.trim(), v = raw === "" ? null : basalBaseline({ [sl]: parseDecimalInput(raw) })[sl];
+        const d = v != null && o[sl] != null ? Math.round((v - o[sl]) * 100) / 100 : 0;
+        if (v !== o[sl]) differs = true;
+        api.$(`[data-basal-vs="${sl}"]`).textContent = `${other.name}: ${o[sl] == null ? "not set" : `${o[sl]}u`}${d ? `, ${Math.abs(d)}u ${d > 0 ? "more" : "less"} here` : ""}`;
+      }
+      api.$("#profbasal-same").hidden = !differs || !slots.some(sl => o[sl] != null);
+    };
+    slots.forEach(sl => api.$(`#profbasal-${sl}`).addEventListener("input", () => { api.error(""); draw(); }));
+    api.$("#profbasal-same").addEventListener("click", () => { slots.forEach(sl => { api.$(`#profbasal-${sl}`).value = o[sl] == null ? "" : String(o[sl]); }); api.error(""); draw(); });
+    draw();
+  }
+  // The typed doses, or null (with the error shown) when one isn't a dose. Only the slots on screen are returned.
+  function readProfileBasal(api) {
+    const out = {};
+    for (const sl of planSlots(state.settings.basalPlan)) {
+      const raw = api.$(`#profbasal-${sl}`).value.trim();
+      out[sl] = raw === "" ? null : basalBaseline({ [sl]: parseDecimalInput(raw) })[sl];
+      if (raw !== "" && out[sl] == null) { api.error(`${sl === "am" ? "Morning" : "Evening"}: type a dose above 0, or leave it empty.`); return null; }
+    }
+    return out;
+  }
+  function basalPlanLabel() { const p = basalPlan(state.settings.basalPlan); return p.insulin ? planName(p) : "basal"; }
+  // Any profile's usual basal, in use or not
+  function openProfileBasalSheet(id) {
+    const list = profileList(state.settings), prof = list.find(p => p.id === id);
+    if (!prof) return;
+    const other = list.find(p => !p.active && p.id !== id && prof.active) || list.find(p => p.active && p.id !== id);
+    const ref = other ? { name: other.name, doses: valuesOf(state.settings, other.id).basalBaseline } : null;
+    const before = basalBaseline(valuesOf(state.settings, id).basalBaseline);
+    const api = supplySheet({
+      id: "profbasal", title: `Basal in ${prof.name}`, saveText: "Save",
+      body: `<p class="basal-hint">Your usual ${escapeHtml(basalPlanLabel())} ${planSlots(state.settings.basalPlan).length === 1 ? "dose" : "doses"} with the ${escapeHtml(prof.name)} profile. ${prof.active ? "It's in use: your next basal dose starts from these." : "Used once you switch to it."} Change them only as agreed with your diabetes team.</p>${profileBasalFields(before, ref)}`,
+      async onSave(a) {
+        const doses = readProfileBasal(a);
+        if (!doses) return;
+        a.close();
+        if (!setProfileBasal(state.settings, id, doses)) return;
+        await saveState(); afterProfileChange();
+        showUndoToast(`Basal in ${prof.name}: ${basalText(valuesOf(state.settings, id).basalBaseline)}`, async () => { if (setProfileBasal(state.settings, id, before)) { await saveState(); afterProfileChange(); } });
+      }
+    });
+    wireProfileBasal(api, ref);
   }
   function afterProfileChange() {
     draft.manualRatioId = null;   // a range picked by hand belonged to the other profile's ratios
@@ -11392,23 +11483,51 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const target = profileList(state.settings).find(p => p.id === id);
     if (!prof || !target || target.active) return;
     let lines = [];
-    try { lines = dosingChanges(state.settings, profilePreview(state.settings, id), { glucoseUnit: unitLabel() }); } catch (e) { diag.log("warn", "settings", "Couldn't compare profiles: " + ((e && e.message) || e)); }
-    const what = lines.length ? `These change:\n\n${lines.slice(0, 14).join("\n")}${lines.length > 14 ? `\n…and ${lines.length - 14} more` : ""}` : `Nothing changes yet: ${target.name} has the same ratios and basal doses as ${prof.name}. Change them in Settings > Dosing once you've switched.`;
-    const ok = await dialogs.confirm(`${what}\n\nCorrection factor, target and maximum dose stay the same.`, { title: `Switch to ${target.name}?`, confirmText: `Use ${target.name}`, cancelText: "Cancel" });
-    if (!ok) return;
-    const fromId = prof.id;
-    const done = switchProfile(state.settings, id);
-    if (!done) return;
-    diag.log("info", "settings", `Dosing profile ${done.from} → ${done.to}`);
-    await saveState();
-    afterProfileChange();
-    showUndoToast(`Using ${done.to}`, async () => {
-      if (!switchProfile(state.settings, fromId)) return;
-      await saveState();
-      afterProfileChange();
+    try { lines = dosingChanges(state.settings, profilePreview(state.settings, id), { glucoseUnit: unitLabel() }).filter(l => !/^Usual (morning|evening) basal/.test(l)); } catch (e) { diag.log("warn", "settings", "Couldn't compare profiles: " + ((e && e.message) || e)); }
+    const fromId = prof.id, basal = basalForSwitch(state.settings, id), had = basalBaseline(valuesOf(state.settings, id).basalBaseline), slots = planSlots(state.settings.basalPlan);
+    const carried = basal.carried.filter(sl => slots.includes(sl));
+    // 2.152.0: the switch shows the basal it will use, ready to change, so it's never swapped (or lost) unseen
+    const api = supplySheet({
+      id: "profswitch", title: `Switch to ${target.name}?`, saveText: `Use ${target.name}`,
+      body: `<h3 class="prof-h">Usual ${escapeHtml(basalPlanLabel())} in ${escapeHtml(target.name)}</h3>
+        ${carried.length ? `<p class="basal-hint">${escapeHtml(target.name)} had no ${carried.length === 2 || slots.length === 1 ? "basal" : carried[0] === "am" ? "morning basal" : "evening basal"} yet, so it's copied from ${escapeHtml(prof.name)}.</p>` : ""}
+        ${profileBasalFields(basal.doses, { name: prof.name, doses: basal.from })}
+        <p class="basal-hint">Saved in ${escapeHtml(target.name)} only; ${escapeHtml(prof.name)} keeps its own. Change doses only as agreed with your diabetes team.</p>
+        <h3 class="prof-h">Meal ratios</h3>
+        ${lines.length ? `<ul class="prof-changes">${lines.map(l => `<li>${escapeHtml(l)}</li>`).join("")}</ul>` : `<p class="basal-hint">The same as ${escapeHtml(prof.name)} for now. Change them in Meal ratios once you've switched.</p>`}
+        <p class="basal-hint prof-shared">Correction factor, target and maximum dose stay the same.</p>`,
+      async onSave(a) {
+        const doses = readProfileBasal(a);
+        if (!doses) return;
+        a.close();
+        setProfileBasal(state.settings, id, doses);
+        const done = switchProfile(state.settings, id);
+        if (!done) return;
+        diag.log("info", "settings", `Dosing profile ${done.from} → ${done.to}`);
+        await saveState();
+        afterProfileChange();
+        showUndoToast(`Using ${done.to}, basal ${basalText(state.settings.basalBaseline)}`, async () => {
+          if (!switchProfile(state.settings, fromId)) return;
+          setProfileBasal(state.settings, id, had);
+          await saveState();
+          afterProfileChange();
+        });
+      }
     });
+    wireProfileBasal(api, { name: prof.name, doses: basal.from });
   }
-  bind("profiles-card", "click", async e => {
+  bind("profiles-card", "click", e => onProfileClick(e));
+  bind("basal-profiles", "click", e => onProfileClick(e));
+  async function onProfileClick(e) {
+    const act = e.target.closest("[data-profile-act]");
+    if (act) {
+      if (act.dataset.profileAct === "manage") return openProfileManageSheet();
+      if (act.dataset.profileAct === "basal") return openProfileBasalSheet(activeProfile(state.settings).id);
+      setDosingOpen("meal", true); renderDosingSections();
+      return el("dose-head-meal").scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+    const bs = e.target.closest("[data-profile-basal]");
+    if (bs) return openProfileBasalSheet(bs.dataset.profileBasal);
     if (e.target.closest("#profiles-start")) {
       if (!startProfiles(state.settings)) return;
       await saveState();
@@ -11457,7 +11576,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       if (!ok || !stopProfiles(state.settings)) return;
       await saveState(); afterProfileChange();
     }
-  });
+  }
   // 2.116.0: make one profile the same as another (e.g. Bologna back to London). Pick the source (straight away when there is
   // only one other), see what changes, confirm, Undo.
   async function askCopyProfile(targetId) {
@@ -11831,12 +11950,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (JSON.stringify(next) === JSON.stringify(before)) { renderBasalPlanSettings(); return; }
     state.settings.basalPlan = next;
     saveState();
-    renderBasalPlanSettings(); renderBasalUsualSettings(); renderPenNotice(); renderPenSettings(); renderHistory();
+    renderProfilesCard(); renderBasalPlanSettings(); renderBasalUsualSettings(); renderPenNotice(); renderPenSettings(); renderHistory();
     // A different insulin comes in a different pen: offer to start one, at that insulin's usual pen size
     const pen = pensRule(state.settings.pens).basal;
     if (next.insulin && next.insulin !== before.insulin && pen.enabled && pen.insulin !== next.insulin) {
       const info = insulinInfo(next.insulin), size = info && next.insulin !== "other" ? info.pen : pen.capacity;
-      if (await dialogs.confirm(`Start a new ${insulinName(next.insulin, next.customName)} pen now (${size} units)? Choose Not yet if you're finishing the old pen first: tap New pen in Insulin pens when you start it.`, { title: "New basal pen?", confirmText: "Start new pen", cancelText: "Not yet" })) {
+      if (await dialogs.confirm(`Start a new ${insulinName(next.insulin, next.customName)} pen now (${size} units)? Choose Not yet if you're finishing the old pen first: tap New pen in Pens in use when you start it.`, { title: "New basal pen?", confirmText: "Start new pen", cancelText: "Not yet" })) {
         const all = pensRule(state.settings.pens);
         const at = Date.now();
         all.basal = { ...newPen({ ...all.basal, capacity: size }, at), insulin: next.insulin };
@@ -11882,6 +12001,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (raw === "") v = null;
     else { v = basalBaseline({ [slot]: parseDecimalInput(raw) })[slot]; if (v == null) { renderBasalUsualSettings(); return; } }
     if (cur[slot] !== v) { state.settings.basalBaseline = { ...cur, [slot]: v }; saveState(); }
+    renderProfilesCard();   // its basal tile
     renderBasalUsualSettings();
     renderBasalActivitySettings();
     renderIdealRuleSettings();
@@ -12080,7 +12200,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     renderIdealRuleSettings();
   }
   function openIdealRuleSettings() {
-    setDosingOpen("meal", true);
+    setDosingOpen("suggest", true);
     openSettingsPanel("ratios");
     renderDosingSections();
     renderIdealRuleSettings();
@@ -13496,7 +13616,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     else el("set-target").value = state.settings.target;
     state.settings.units = el("set-units").value;
     state.settings.rounding = el("set-rounding").value;
-    state.settings.maxDose = parseDecimalInput(el("set-max").value) || 0;
+    // 2.152.0: a blank box used to save 0, which silently switched the safety cap off. Only a typed 0 does that now.
+    { const v = parseDecimalInput(el("set-max").value); if (Number.isFinite(v) && v >= 0) state.settings.maxDose = v; else el("set-max").value = state.settings.maxDose; }
     saveState();
     const conf = el("save-confirm");
     conf.hidden = false;

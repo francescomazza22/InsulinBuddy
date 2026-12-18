@@ -8,6 +8,7 @@
 // and keeps a copy of each one: the active profile's copy is refreshed from the live settings on every save
 // (syncActiveProfile), and switching copies the chosen profile into the live settings. Switching is always by hand.
 // Pure: no DOM.
+import { basalBaseline } from "./history.js";
 
 export const PROFILE_FIELDS = ["timeRatios", "activityRatios", "basalBaseline"];
 export const MAX_PROFILES = 6;
@@ -149,6 +150,29 @@ export function copyProfile(settings, targetId, sourceId) {
   for (const k of PROFILE_FIELDS) t[k] = clone(src[k]);
   if (targetId === p.active) for (const k of PROFILE_FIELDS) settings[k] = clone(src[k]);
   return JSON.stringify(PROFILE_FIELDS.map(k => t[k])) !== before;
+}
+
+/** 2.152.0: sets a profile's usual basal doses ({ am, pm }, null = not set); a slot left out keeps what it has. For the profile
+ * in use the live settings change too. Returns true when anything changed. */
+export function setProfileBasal(settings, id, doses = {}) {
+  if (!profilesOn(settings)) return false;
+  syncActiveProfile(settings);
+  const p = settings.dosingProfiles, t = p.list.find(x => x.id === id);
+  if (!t) return false;
+  const now = basalBaseline(t.basalBaseline), next = basalBaseline({ ...now, ...doses });
+  if (next.am === now.am && next.pm === now.pm) return false;
+  t.basalBaseline = next;
+  if (id === p.active) settings.basalBaseline = { ...next };
+  return true;
+}
+/** 2.152.0: the basal a switch to `id` starts from: the profile's own doses, and for a slot it has none for, the dose of the
+ * profile in use, so basal is never lost by switching. { doses: { am, pm }, carried: [slots], from: { am, pm } }. */
+export function basalForSwitch(settings, id) {
+  const t = valuesOf(settings, id);
+  if (!t) return null;
+  const from = basalBaseline(settings.basalBaseline), own = basalBaseline(t.basalBaseline);
+  const carried = ["am", "pm"].filter(s => own[s] == null && from[s] != null);
+  return { doses: { am: own.am ?? from.am, pm: own.pm ?? from.pm }, carried, from };
 }
 
 export function renameProfile(settings, id, raw) {

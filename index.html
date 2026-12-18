@@ -763,11 +763,12 @@
       <!-- Insulin Ratios -->
       <div class="settings-panel" id="panel-ratios">
       <div class="panel-card" id="profiles-card">
-        <h2 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span> <span class="panel-card__title-text">Dosing profiles</span></h2>
+        <h2 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span> <span class="panel-card__title-text">Dosing profile</span></h2>
         <div id="profiles-body"></div>
       </div>
+      <h2 class="settings-group dose-group">Your doses</h2>
       <section class="dose-sec dose-sec--meal" data-sec="meal">
-        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-meal" aria-expanded="true" aria-controls="dose-sec-meal" data-dose-sec="meal"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7M5 3v4.5a2 2 0 0 0 4 0V3M7 10v11M17 21v-8h-2.5V8.5C14.5 5 16 3.5 17 3v18"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Meal and correction insulin</span><span class="dose-sec__sum" id="dose-sum-meal"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
+        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-meal" aria-expanded="true" aria-controls="dose-sec-meal" data-dose-sec="meal"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7M5 3v4.5a2 2 0 0 0 4 0V3M7 10v11M17 21v-8h-2.5V8.5C14.5 5 16 3.5 17 3v18"/></svg></span><span class="dose-sec__text"><span class="dose-sec__titles"><span class="dose-sec__title">Meal ratios</span><span class="supply-tag profile-tag" data-profile-tag hidden></span></span><span class="dose-sec__sum" id="dose-sum-meal"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
         <div class="dose-sec__body" id="dose-sec-meal" role="region" aria-labelledby="dose-head-meal">
         <div class="panel-card">
           <h2 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span> Time-based ratios</h2>
@@ -788,8 +789,13 @@
           </button>
         </div>
 
+        </div>
+      </section>
+      <section class="dose-sec dose-sec--correction" data-sec="correction">
+        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-correction" aria-expanded="true" aria-controls="dose-sec-correction" data-dose-sec="correction"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Corrections and limits</span><span class="dose-sec__sum" id="dose-sum-correction"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
+        <div class="dose-sec__body" id="dose-sec-correction" role="region" aria-labelledby="dose-head-correction">
         <div class="panel-card">
-          <h2 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span> Correction settings</h2>
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span> Correction factor and target</h2>
           <div class="field">
             <label for="set-isf">Correction factor <span class="field__optional">(1 unit lowers glucose by)</span></label>
             <div class="field__row">
@@ -813,81 +819,7 @@
           
             <p class="panel-card__hint" id="units-convert-note" role="status" hidden></p>
           </div>
-          <div class="field">
-            <label for="set-rounding">Round doses to nearest</label>
-            <select id="set-rounding">
-              <option value="0.1">0.1 unit</option>
-              <option value="0.5">0.5 unit</option>
-              <option value="1">1 unit</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="set-max">Safety cap <span class="field__optional">(highest dose it will ever suggest)</span></label>
-            <div class="field__row">
-              <input type="number" id="set-max" min="0" step="1" inputmode="decimal">
-              <span class="field__unit">units</span>
-            </div>
-          </div>
           <p class="save-confirm" id="save-confirm" role="status" hidden>Saved.</p>
-        </div>
-
-        <div class="panel-card">
-          <h2 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg></span> Insulin &amp; carb timing</h2>
-          <p class="panel-card__hint">Powers the "Active insulin &amp; carbs" panel on the Calculator only — these numbers never change your suggested dose.</p>
-
-          <label class="block-label">Insulin type</label>
-          <div class="insulin-preset-grid" id="insulin-preset-buttons" style="margin-bottom:16px;">
-            <button class="insulin-preset-btn" data-preset="rapid" type="button">NovoRapid / Humalog</button>
-            <button class="insulin-preset-btn" data-preset="fiasp" type="button">Fiasp / Lyumjev</button>
-            <button class="insulin-preset-btn insulin-preset-btn--wide" data-preset="custom" type="button">Custom</button>
-          </div>
-
-          <div class="field">
-            <label for="insulin-peak-input">Peak activity time</label>
-            <div class="field__row"><input type="number" id="insulin-peak-input" min="20" max="120" step="1" inputmode="numeric"><span class="field__unit">min</span></div>
-          </div>
-          <div class="field">
-            <label for="insulin-dia-input">Duration of insulin action (DIA)</label>
-            <div class="field__row"><input type="number" id="insulin-dia-input" min="180" max="600" step="5" inputmode="numeric"><span class="field__unit">min</span></div>
-          </div>
-
-          <div style="border-top:1px solid var(--line); margin:16px 0 14px;"></div>
-          <label class="block-label">Carb absorption time by GI</label>
-          <p class="panel-card__hint" style="margin-top:2px;">Matches the same High / Medium / Low bands used by the compound GI shown on meals elsewhere in the app.</p>
-          <div class="field">
-            <label for="carb-abs-high">High GI <span class="field__optional">(&ge;70)</span></label>
-            <div class="field__row"><input type="number" id="carb-abs-high" min="30" max="360" step="5" inputmode="numeric"><span class="field__unit">min</span></div>
-          </div>
-          <div class="field">
-            <label for="carb-abs-medium">Medium GI <span class="field__optional">(56&ndash;69)</span></label>
-            <div class="field__row"><input type="number" id="carb-abs-medium" min="30" max="360" step="5" inputmode="numeric"><span class="field__unit">min</span></div>
-          </div>
-          <div class="field">
-            <label for="carb-abs-low">Low GI <span class="field__optional">(&le;55)</span></label>
-            <div class="field__row"><input type="number" id="carb-abs-low" min="30" max="480" step="5" inputmode="numeric"><span class="field__unit">min</span></div>
-          </div>
-          <div class="field">
-            <label for="carb-abs-unknown">No GI data <span class="field__optional">(default)</span></label>
-            <div class="field__row"><input type="number" id="carb-abs-unknown" min="30" max="480" step="5" inputmode="numeric"><span class="field__unit">min</span></div>
-          </div>
-        </div>
-
-        <div class="panel-card" id="learned-abs-card">
-          <div class="aiog-head"><h2 class="panel-card__title" style="margin:0;"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8L18 15z"/></svg></span> Learn from my readings</h2><button type="button" class="info-btn" aria-expanded="false" aria-label="How are learned times worked out?">i</button></div>
-          <div class="info-panel" hidden>
-            <p>For each past meal eaten on its own (at least 15 g, no other carbs 4 hours either side, readings throughout), the app adds back the glucose the insulin removed. What is left is the rise from the carbs alone. It measures how long that rise took to reach 90% of its peak, which gives that meal's absorption time.</p>
-            <p>The time for each GI group is the middle value (median) of its meals, and only shown once there are 3 such meals. With the switch on, these replace the fixed times everywhere carbs on board is worked out. Basal insulin, exercise and sensor error aren't modelled, so treat them as a guide.</p>
-          </div>
-          <p class="panel-card__hint">Looks at past meals that were eaten alone (no other carbs for 4 hours, at least 15 g, with glucose readings) and works out how long your glucose really took to level off. Needs 3 such meals per GI group.</p>
-          <div id="learned-abs-result" class="panel-card__hint"></div>
-          <div class="toggle-row">
-            <span>Use my learned times</span>
-            <label class="switch">
-              <input type="checkbox" id="use-learned-abs-toggle">
-              <span class="switch__track"></span>
-            </label>
-          </div>
-          <button type="button" class="btn btn--ghost" id="btn-learn-abs">Learn from my history now</button>
         </div>
 
         <div class="panel-card">
@@ -899,7 +831,7 @@
             </label>
           </div>
           <p class="dose-chip-row"><span class="dose-chip">Changes your suggested dose</span></p>
-          <p class="panel-card__hint" style="margin-top:6px;">Unlike the settings above, this one changes your suggested dose: when on, a correction is reduced by your current Active Insulin (IOB) — your meal dose is never affected. Off by default.</p>
+          <p class="panel-card__hint" style="margin-top:6px;">When on, a correction is reduced by your current Active Insulin (IOB) — your meal dose is never affected. Off by default.</p>
         </div>
 
         <div class="panel-card">
@@ -914,53 +846,47 @@
           <p class="panel-card__hint" style="margin-top:6px;">Like the one above, this changes your suggested dose. When on, a reading below your target takes insulin off the meal dose: (reading − target) ÷ correction factor, so 55 against a target of 100 and a factor of 50 takes off about 1 unit. It never takes the dose below zero. When off, a low reading adds nothing and takes nothing off. If you're actually low, treating the low comes first.</p>
         </div>
 
-        <div class="panel-card" id="ideal-rule-card">
-          <h3 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2"/></svg></span>Ratio suggestions in Trends</h3>
-          <p class="panel-card__hint">How the Ratio by time of day card in Trends (and the full report) works out the ideal ratio. These never change a dose: they only decide what the suggestion counts.</p>
-          <p class="ideal-rule__label" id="ideal-rule-lowcheck-lbl">Carbs eaten with no insulin count as a low treatment</p>
-          <div class="ideal-window" id="ideal-rule-lowcheck" role="group" aria-labelledby="ideal-rule-lowcheck-lbl">
-            <button type="button" class="glucose-range-btn" data-lowcheck="glucose">Only when glucose was low</button>
-            <button type="button" class="glucose-range-btn" data-lowcheck="all">Always</button>
-          </div>
-          <div id="ideal-rule-glucose-fields">
-            <div class="field">
-              <label for="ideal-rule-below">Low means at or below</label>
-              <div class="field__row"><input type="text" id="ideal-rule-below" inputmode="decimal" autocomplete="off"><span class="field__unit" id="ideal-rule-below-unit">mmol/L</span></div>
-            </div>
-            <div class="field">
-              <label for="ideal-rule-look">Look at readings from</label>
-              <div class="field__row"><input type="number" id="ideal-rule-look" min="5" max="60" step="5" inputmode="numeric"><span class="field__unit">min before the carbs</span></div>
-            </div>
-            <p class="ideal-rule__label" id="ideal-rule-noreading-lbl">With no reading then</p>
-            <div class="ideal-window" id="ideal-rule-noreading" role="group" aria-labelledby="ideal-rule-noreading-lbl">
-              <button type="button" class="glucose-range-btn" data-noreading="count">Count it as a low</button>
-              <button type="button" class="glucose-range-btn" data-noreading="skip">Leave it out</button>
-            </div>
-          </div>
-          <div class="toggle-row ideal-rule__toggle"><span class="toggle-row__title"><span>Count corrections given after a meal</span></span><label class="switch"><input type="checkbox" id="ideal-rule-corr"><span class="switch__track"></span></label></div>
-          <div class="toggle-row ideal-rule__toggle"><span class="toggle-row__title"><span>Count the correction part of the next meal</span></span><label class="switch"><input type="checkbox" id="ideal-rule-nextcorr"><span class="switch__track"></span></label></div>
-          <div class="toggle-row ideal-rule__toggle"><span class="toggle-row__title"><span>Count insulin added or taken off by hand at the meal</span></span><label class="switch"><input type="checkbox" id="ideal-rule-extras"><span class="switch__track"></span></label></div>
+        <div class="panel-card" id="limits-card">
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5-4.5-1.5-7.5-5-7.5-9.5V6L12 3zM9 12l2.2 2.2L15.2 10"/></svg></span> Rounding and safety cap</h2>
           <div class="field">
-            <label for="ideal-rule-min">Offer a change from</label>
-            <div class="field__row"><input type="number" id="ideal-rule-min" min="1" max="20" step="1" inputmode="numeric"><span class="field__unit">meals</span></div>
+            <label for="set-rounding">Round doses to nearest</label>
+            <select id="set-rounding">
+              <option value="0.1">0.1 unit</option>
+              <option value="0.5">0.5 unit</option>
+              <option value="1">1 unit</option>
+            </select>
           </div>
           <div class="field">
-            <label for="ideal-rule-close">Call it "About right" within</label>
-            <div class="field__row"><input type="text" id="ideal-rule-close" inputmode="decimal" autocomplete="off"><span class="field__unit">% insulin</span></div>
+            <label for="set-max">Safety cap <span class="field__optional">(highest dose it will ever suggest; 0 = no cap)</span></label>
+            <div class="field__row">
+              <input type="number" id="set-max" min="0" step="1" inputmode="decimal">
+              <span class="field__unit">units</span>
+            </div>
           </div>
-          <div class="field">
-            <label for="ideal-rule-step">Offer a halfway step from</label>
-            <div class="field__row"><input type="text" id="ideal-rule-step" inputmode="decimal" autocomplete="off"><span class="field__unit">% insulin</span></div>
-          </div>
-          <p class="panel-card__hint" id="ideal-rule-status" role="status"></p>
-          <button type="button" class="idr__btn idr__btn--soft" id="ideal-rule-reset">Back to the defaults</button>
         </div>
 
         </div>
       </section>
       <section class="dose-sec dose-sec--basal" data-sec="basal">
-        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-basal" aria-expanded="true" aria-controls="dose-sec-basal" data-dose-sec="basal"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Basal insulin</span><span class="dose-sec__sum" id="dose-sum-basal"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
+        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-basal" aria-expanded="true" aria-controls="dose-sec-basal" data-dose-sec="basal"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/></svg></span><span class="dose-sec__text"><span class="dose-sec__titles"><span class="dose-sec__title">Basal insulin</span><span class="supply-tag profile-tag" data-profile-tag hidden></span></span><span class="dose-sec__sum" id="dose-sum-basal"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
         <div class="dose-sec__body" id="dose-sec-basal" role="region" aria-labelledby="dose-head-basal">
+        <div class="panel-card" id="basal-usual-card">
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--basal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span> <span class="panel-card__title-text">Usual basal doses</span></h2>
+          <p class="panel-card__hint">Your normal long-acting doses. When you log basal, the dose starts from these, and you're told when what you enter is different. Leave one empty to start from your last dose instead. Change them only as agreed with your diabetes team.</p>
+          <div class="field-grid basal-usual-grid">
+            <div class="field">
+              <label for="basal-usual-am">Morning</label>
+              <div class="field__row"><input type="text" id="basal-usual-am" inputmode="decimal" autocomplete="off" placeholder="Not set"><span class="field__unit">units</span></div>
+            </div>
+            <div class="field">
+              <label for="basal-usual-pm">Evening</label>
+              <div class="field__row"><input type="text" id="basal-usual-pm" inputmode="decimal" autocomplete="off" placeholder="Not set"><span class="field__unit">units</span></div>
+            </div>
+          </div>
+          <p class="panel-card__hint basal-usual-status" id="basal-usual-status" role="status"></p>
+          <div id="basal-profiles"></div>
+        </div>
+
         <div class="panel-card" id="basal-plan-card">
           <h2 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--basal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M6 9h12M10 13h4"/></svg></span> Basal insulin and schedule</h2>
           <p class="panel-card__hint">Which long-acting insulin you take and how often. Each basal dose is saved with it, and the basal sheet starts from (and compares with) your last dose of the same insulin on the same schedule, so a switch isn't flagged against the old insulin. Change it on the day you switch. It never works out a dose.</p>
@@ -988,22 +914,6 @@
           </div>
           <p class="panel-card__hint basal-plan-status" id="basal-plan-status" role="status"></p>
         </div>
-        <div class="panel-card" id="basal-usual-card">
-          <h2 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--basal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span> <span class="panel-card__title-text">Usual basal doses</span></h2>
-          <p class="panel-card__hint">Your normal long-acting doses. When you log basal, the dose starts from these, and you're told when what you enter is different. Leave one empty to start from your last dose instead. Change them only as agreed with your diabetes team.</p>
-          <div class="field-grid basal-usual-grid">
-            <div class="field">
-              <label for="basal-usual-am">Morning</label>
-              <div class="field__row"><input type="text" id="basal-usual-am" inputmode="decimal" autocomplete="off" placeholder="Not set"><span class="field__unit">units</span></div>
-            </div>
-            <div class="field">
-              <label for="basal-usual-pm">Evening</label>
-              <div class="field__row"><input type="text" id="basal-usual-pm" inputmode="decimal" autocomplete="off" placeholder="Not set"><span class="field__unit">units</span></div>
-            </div>
-          </div>
-          <p class="panel-card__hint basal-usual-status" id="basal-usual-status" role="status"></p>
-        </div>
-
         <div class="panel-card" id="basal-activity-card">
           <div class="toggle-row">
             <span class="toggle-row__title"><span class="panel-card__icon-badge dose-badge--basal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span> <span>Suggest less basal after activity</span></span>
@@ -1032,8 +942,68 @@
 
         </div>
       </section>
+      <h2 class="settings-group dose-group">What you carry</h2>
+      <section class="dose-sec dose-sec--supplies" data-sec="supplies">
+        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-supplies" aria-expanded="true" aria-controls="dose-sec-supplies" data-dose-sec="supplies"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5v-9zM3 7.5l9 4.5 9-4.5M12 12v9"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Borsino and supplies</span><span class="dose-sec__sum" id="dose-sum-supplies"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
+        <div class="dose-sec__body" id="dose-sec-supplies" role="region" aria-labelledby="dose-head-supplies">
+        <div class="panel-card supply-card" id="supply-card">
+          <div class="toggle-row">
+            <span class="toggle-row__title"><span class="panel-card__icon-badge dose-badge--supplies" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5v-9zM3 7.5l9 4.5 9-4.5M12 12v9"/></svg></span> <span>Track my supplies</span></span>
+            <label class="switch">
+              <input type="checkbox" id="supply-toggle">
+              <span class="switch__track"></span>
+            </label>
+          </div>
+          <p class="panel-card__hint" style="margin-top:6px;">Needles, spare pens and sensors in each place you keep them, with the expiry date of every box. Each injection you log uses one new needle from your borsino, and New pen (above) takes one spare pen. The box that expires first is always used first. Nothing about your doses changes.</p>
+          <div class="supply-fields" id="supply-fields" hidden>
+            <div class="supply-now" id="supply-now">
+            <div class="supply-kit supply-pouch" id="supply-pouch"></div>
+            <div class="field">
+              <span class="field__label" id="supply-where-label">Refill my borsino from</span>
+              <div class="segmented segmented--sub supply-where" id="supply-where" role="group" aria-labelledby="supply-where-label"></div>
+            </div>
+            <div class="supply-active" id="supply-active"></div>
+            <p class="panel-card__hint supply-where-hint" id="supply-where-hint"></p>
+            </div>
+            <div class="supply-kit" id="supply-kit">
+              <span class="supply-kit__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16M12 11.5v3"/></svg></span>
+              <div class="supply-kit__text"><b id="supply-kit-title">Travel kit</b><p id="supply-kit-text"></p></div>
+              <div class="supply-kit__btns" id="supply-kit-btns"></div>
+              <div class="supply-kit__days" id="supply-kit-days"></div>
+            </div>
+            <span class="field__label supply-others" id="supply-others" hidden>Your other stashes</span>
+            <div class="supply-places" id="supply-places"></div>
+            <div class="toggle-row supply-count-row">
+              <span id="supply-count-label">Count every needle in my boxes</span>
+              <label class="switch">
+                <input type="checkbox" id="supply-count-needles" aria-labelledby="supply-count-label">
+                <span class="switch__track"></span>
+              </label>
+            </div>
+            <div class="pen-actions supply-actions">
+              <button type="button" class="btn btn--secondary" id="supply-add">Add a box</button>
+              <button type="button" class="btn btn--ghost" id="supply-move">Move</button>
+              <button type="button" class="btn btn--ghost" id="supply-places-btn">Places</button>
+            </div>
+            <div class="stash" id="supply-stash">
+              <div class="stash__head">
+                <span id="stash-chip"></span>
+                <div class="stash__head-text"><span class="stash__title">Next prescription</span><span class="stash__when" id="stash-when"></span></div>
+              </div>
+              <div class="stash__items" id="stash-items"></div>
+              <div class="stash__set">
+                <label class="stash__field"><span class="stash__label">Always keep</span><span class="stash__input"><input type="number" class="stash__num" id="stash-months" min="1" max="12" step="1" inputmode="numeric" aria-label="Months of supplies to always keep"><span>months</span></span></label>
+                <label class="stash__field"><span class="stash__label">A prescription takes</span><span class="stash__input"><input type="number" class="stash__num" id="stash-lead" min="0" max="60" step="1" inputmode="numeric" aria-label="Days a prescription takes to arrive"><span>days</span></span></label>
+              </div>
+              <p class="panel-card__hint" id="stash-hint"></p>
+            </div>
+          </div>
+        </div>
+
+        </div>
+      </section>
       <section class="dose-sec dose-sec--pens" data-sec="pens">
-        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-pens" aria-expanded="true" aria-controls="dose-sec-pens" data-dose-sec="pens"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3l6 6M18 6l-9.5 9.5-3.5 1 1-3.5L15.5 3.5M3 21l3-3"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Insulin pens</span><span class="dose-sec__sum" id="dose-sum-pens"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
+        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-pens" aria-expanded="true" aria-controls="dose-sec-pens" data-dose-sec="pens"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3l6 6M18 6l-9.5 9.5-3.5 1 1-3.5L15.5 3.5M3 21l3-3"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Pens in use</span><span class="dose-sec__sum" id="dose-sum-pens"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
         <div class="dose-sec__body" id="dose-sec-pens" role="region" aria-labelledby="dose-head-pens">
         <div class="panel-card pen-card" id="pen-bolus-card">
           <div class="toggle-row">
@@ -1129,7 +1099,7 @@
               <span class="switch__track"></span>
             </label>
           </div>
-          <p class="panel-card__hint" style="margin-top:6px;">How long the sensor you're wearing has left, with a warning on the Calculator the day before it ends. Starting a new one takes a spare from your supplies (Needles, pens and sensors). It never changes a dose.</p>
+          <p class="panel-card__hint" style="margin-top:6px;">How long the sensor you're wearing has left, with a warning on the Calculator the day before it ends. Starting a new one takes a spare from your supplies (Borsino and supplies). It never changes a dose.</p>
           <div class="sensor-fields" id="sensor-fields" hidden>
             <div class="sensor-now">
               <div class="sensor-dial" id="sensor-dial" aria-hidden="true"></div>
@@ -1161,61 +1131,114 @@
         </div>
         </div>
       </section>
-      <section class="dose-sec dose-sec--supplies" data-sec="supplies">
-        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-supplies" aria-expanded="true" aria-controls="dose-sec-supplies" data-dose-sec="supplies"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5v-9zM3 7.5l9 4.5 9-4.5M12 12v9"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Needles, pens and sensors</span><span class="dose-sec__sum" id="dose-sum-supplies"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
-        <div class="dose-sec__body" id="dose-sec-supplies" role="region" aria-labelledby="dose-head-supplies">
-        <div class="panel-card supply-card" id="supply-card">
+      <h2 class="settings-group dose-group">Fine-tuning</h2>
+      <section class="dose-sec dose-sec--timing" data-sec="timing">
+        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-timing" aria-expanded="true" aria-controls="dose-sec-timing" data-dose-sec="timing"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Insulin and carb timing</span><span class="dose-sec__sum" id="dose-sum-timing"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
+        <div class="dose-sec__body" id="dose-sec-timing" role="region" aria-labelledby="dose-head-timing">
+        <div class="panel-card">
+          <h2 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg></span> Insulin &amp; carb timing</h2>
+          <p class="panel-card__hint">Works out the active insulin and carbs shown on the Calculator. These times change a suggested dose only if Subtract active insulin from corrections is on (in Corrections).</p>
+
+          <label class="block-label">Insulin type</label>
+          <div class="insulin-preset-grid" id="insulin-preset-buttons" style="margin-bottom:16px;">
+            <button class="insulin-preset-btn" data-preset="rapid" type="button">NovoRapid / Humalog</button>
+            <button class="insulin-preset-btn" data-preset="fiasp" type="button">Fiasp / Lyumjev</button>
+            <button class="insulin-preset-btn insulin-preset-btn--wide" data-preset="custom" type="button">Custom</button>
+          </div>
+
+          <div class="field">
+            <label for="insulin-peak-input">Peak activity time</label>
+            <div class="field__row"><input type="number" id="insulin-peak-input" min="20" max="120" step="1" inputmode="numeric"><span class="field__unit">min</span></div>
+          </div>
+          <div class="field">
+            <label for="insulin-dia-input">Duration of insulin action (DIA)</label>
+            <div class="field__row"><input type="number" id="insulin-dia-input" min="180" max="600" step="5" inputmode="numeric"><span class="field__unit">min</span></div>
+          </div>
+
+          <div style="border-top:1px solid var(--line); margin:16px 0 14px;"></div>
+          <label class="block-label">Carb absorption time by GI</label>
+          <p class="panel-card__hint" style="margin-top:2px;">Matches the same High / Medium / Low bands used by the compound GI shown on meals elsewhere in the app.</p>
+          <div class="field">
+            <label for="carb-abs-high">High GI <span class="field__optional">(&ge;70)</span></label>
+            <div class="field__row"><input type="number" id="carb-abs-high" min="30" max="360" step="5" inputmode="numeric"><span class="field__unit">min</span></div>
+          </div>
+          <div class="field">
+            <label for="carb-abs-medium">Medium GI <span class="field__optional">(56&ndash;69)</span></label>
+            <div class="field__row"><input type="number" id="carb-abs-medium" min="30" max="360" step="5" inputmode="numeric"><span class="field__unit">min</span></div>
+          </div>
+          <div class="field">
+            <label for="carb-abs-low">Low GI <span class="field__optional">(&le;55)</span></label>
+            <div class="field__row"><input type="number" id="carb-abs-low" min="30" max="480" step="5" inputmode="numeric"><span class="field__unit">min</span></div>
+          </div>
+          <div class="field">
+            <label for="carb-abs-unknown">No GI data <span class="field__optional">(default)</span></label>
+            <div class="field__row"><input type="number" id="carb-abs-unknown" min="30" max="480" step="5" inputmode="numeric"><span class="field__unit">min</span></div>
+          </div>
+        </div>
+
+        <div class="panel-card" id="learned-abs-card">
+          <div class="aiog-head"><h2 class="panel-card__title" style="margin:0;"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8L18 15z"/></svg></span> Learn from my readings</h2><button type="button" class="info-btn" aria-expanded="false" aria-label="How are learned times worked out?">i</button></div>
+          <div class="info-panel" hidden>
+            <p>For each past meal eaten on its own (at least 15 g, no other carbs 4 hours either side, readings throughout), the app adds back the glucose the insulin removed. What is left is the rise from the carbs alone. It measures how long that rise took to reach 90% of its peak, which gives that meal's absorption time.</p>
+            <p>The time for each GI group is the middle value (median) of its meals, and only shown once there are 3 such meals. With the switch on, these replace the fixed times everywhere carbs on board is worked out. Basal insulin, exercise and sensor error aren't modelled, so treat them as a guide.</p>
+          </div>
+          <p class="panel-card__hint">Looks at past meals that were eaten alone (no other carbs for 4 hours, at least 15 g, with glucose readings) and works out how long your glucose really took to level off. Needs 3 such meals per GI group.</p>
+          <div id="learned-abs-result" class="panel-card__hint"></div>
           <div class="toggle-row">
-            <span class="toggle-row__title"><span class="panel-card__icon-badge dose-badge--supplies" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5v-9zM3 7.5l9 4.5 9-4.5M12 12v9"/></svg></span> <span>Track my supplies</span></span>
+            <span>Use my learned times</span>
             <label class="switch">
-              <input type="checkbox" id="supply-toggle">
+              <input type="checkbox" id="use-learned-abs-toggle">
               <span class="switch__track"></span>
             </label>
           </div>
-          <p class="panel-card__hint" style="margin-top:6px;">Needles, spare pens and sensors in each place you keep them, with the expiry date of every box. Each injection you log uses one new needle from your borsino, and New pen (above) takes one spare pen. The box that expires first is always used first. Nothing about your doses changes.</p>
-          <div class="supply-fields" id="supply-fields" hidden>
-            <div class="supply-now" id="supply-now">
-            <div class="supply-kit supply-pouch" id="supply-pouch"></div>
+          <button type="button" class="btn btn--ghost" id="btn-learn-abs">Learn from my history now</button>
+        </div>
+
+        </div>
+      </section>
+      <section class="dose-sec dose-sec--suggest" data-sec="suggest">
+        <h2 class="dose-sec__h"><button type="button" class="panel-card dose-sec__head" id="dose-head-suggest" aria-expanded="true" aria-controls="dose-sec-suggest" data-dose-sec="suggest"><span class="dose-sec__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l5-6 4 3.5L20 7M15 7h5v5"/></svg></span><span class="dose-sec__text"><span class="dose-sec__title">Ratio suggestions</span><span class="dose-sec__sum" id="dose-sum-suggest"></span></span><svg class="dose-sec__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
+        <div class="dose-sec__body" id="dose-sec-suggest" role="region" aria-labelledby="dose-head-suggest">
+        <div class="panel-card" id="ideal-rule-card">
+          <h3 class="panel-card__title"><span class="panel-card__icon-badge dose-badge--meal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2"/></svg></span>How the ideal ratio is worked out</h3>
+          <p class="panel-card__hint">How the Ratio by time of day card in Trends (and the full report) works out the ideal ratio. These never change a dose: they only decide what the suggestion counts.</p>
+          <p class="ideal-rule__label" id="ideal-rule-lowcheck-lbl">Carbs eaten with no insulin count as a low treatment</p>
+          <div class="ideal-window" id="ideal-rule-lowcheck" role="group" aria-labelledby="ideal-rule-lowcheck-lbl">
+            <button type="button" class="glucose-range-btn" data-lowcheck="glucose">Only when glucose was low</button>
+            <button type="button" class="glucose-range-btn" data-lowcheck="all">Always</button>
+          </div>
+          <div id="ideal-rule-glucose-fields">
             <div class="field">
-              <span class="field__label" id="supply-where-label">Refill my borsino from</span>
-              <div class="segmented segmented--sub supply-where" id="supply-where" role="group" aria-labelledby="supply-where-label"></div>
+              <label for="ideal-rule-below">Low means at or below</label>
+              <div class="field__row"><input type="text" id="ideal-rule-below" inputmode="decimal" autocomplete="off"><span class="field__unit" id="ideal-rule-below-unit">mmol/L</span></div>
             </div>
-            <div class="supply-active" id="supply-active"></div>
-            <p class="panel-card__hint supply-where-hint" id="supply-where-hint"></p>
+            <div class="field">
+              <label for="ideal-rule-look">Look at readings from</label>
+              <div class="field__row"><input type="number" id="ideal-rule-look" min="5" max="60" step="5" inputmode="numeric"><span class="field__unit">min before the carbs</span></div>
             </div>
-            <div class="supply-kit" id="supply-kit">
-              <span class="supply-kit__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16M12 11.5v3"/></svg></span>
-              <div class="supply-kit__text"><b id="supply-kit-title">Travel kit</b><p id="supply-kit-text"></p></div>
-              <div class="supply-kit__btns" id="supply-kit-btns"></div>
-              <div class="supply-kit__days" id="supply-kit-days"></div>
-            </div>
-            <span class="field__label supply-others" id="supply-others" hidden>Your other stashes</span>
-            <div class="supply-places" id="supply-places"></div>
-            <div class="toggle-row supply-count-row">
-              <span id="supply-count-label">Count every needle in my boxes</span>
-              <label class="switch">
-                <input type="checkbox" id="supply-count-needles" aria-labelledby="supply-count-label">
-                <span class="switch__track"></span>
-              </label>
-            </div>
-            <div class="pen-actions supply-actions">
-              <button type="button" class="btn btn--secondary" id="supply-add">Add a box</button>
-              <button type="button" class="btn btn--ghost" id="supply-move">Move</button>
-              <button type="button" class="btn btn--ghost" id="supply-places-btn">Places</button>
-            </div>
-            <div class="stash" id="supply-stash">
-              <div class="stash__head">
-                <span id="stash-chip"></span>
-                <div class="stash__head-text"><span class="stash__title">Next prescription</span><span class="stash__when" id="stash-when"></span></div>
-              </div>
-              <div class="stash__items" id="stash-items"></div>
-              <div class="stash__set">
-                <label class="stash__field"><span class="stash__label">Always keep</span><span class="stash__input"><input type="number" class="stash__num" id="stash-months" min="1" max="12" step="1" inputmode="numeric" aria-label="Months of supplies to always keep"><span>months</span></span></label>
-                <label class="stash__field"><span class="stash__label">A prescription takes</span><span class="stash__input"><input type="number" class="stash__num" id="stash-lead" min="0" max="60" step="1" inputmode="numeric" aria-label="Days a prescription takes to arrive"><span>days</span></span></label>
-              </div>
-              <p class="panel-card__hint" id="stash-hint"></p>
+            <p class="ideal-rule__label" id="ideal-rule-noreading-lbl">With no reading then</p>
+            <div class="ideal-window" id="ideal-rule-noreading" role="group" aria-labelledby="ideal-rule-noreading-lbl">
+              <button type="button" class="glucose-range-btn" data-noreading="count">Count it as a low</button>
+              <button type="button" class="glucose-range-btn" data-noreading="skip">Leave it out</button>
             </div>
           </div>
+          <div class="toggle-row ideal-rule__toggle"><span class="toggle-row__title"><span>Count corrections given after a meal</span></span><label class="switch"><input type="checkbox" id="ideal-rule-corr"><span class="switch__track"></span></label></div>
+          <div class="toggle-row ideal-rule__toggle"><span class="toggle-row__title"><span>Count the correction part of the next meal</span></span><label class="switch"><input type="checkbox" id="ideal-rule-nextcorr"><span class="switch__track"></span></label></div>
+          <div class="toggle-row ideal-rule__toggle"><span class="toggle-row__title"><span>Count insulin added or taken off by hand at the meal</span></span><label class="switch"><input type="checkbox" id="ideal-rule-extras"><span class="switch__track"></span></label></div>
+          <div class="field">
+            <label for="ideal-rule-min">Offer a change from</label>
+            <div class="field__row"><input type="number" id="ideal-rule-min" min="1" max="20" step="1" inputmode="numeric"><span class="field__unit">meals</span></div>
+          </div>
+          <div class="field">
+            <label for="ideal-rule-close">Call it "About right" within</label>
+            <div class="field__row"><input type="text" id="ideal-rule-close" inputmode="decimal" autocomplete="off"><span class="field__unit">% insulin</span></div>
+          </div>
+          <div class="field">
+            <label for="ideal-rule-step">Offer a halfway step from</label>
+            <div class="field__row"><input type="text" id="ideal-rule-step" inputmode="decimal" autocomplete="off"><span class="field__unit">% insulin</span></div>
+          </div>
+          <p class="panel-card__hint" id="ideal-rule-status" role="status"></p>
+          <button type="button" class="idr__btn idr__btn--soft" id="ideal-rule-reset">Back to the defaults</button>
         </div>
 
         </div>

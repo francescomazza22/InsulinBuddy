@@ -1,7 +1,7 @@
 // 2.92.1: Settings > Dosing in five sections with coloured headers, one-line summaries, open/close kept on this device,
 // long explanations behind More. Env: DS_WIDTH (default 390), DS_DARK=1, SHOTS=<dir>.
 import { startApp, openDevice, makeChecker, seedLocal } from "./harness.js";
-import { FOODS_JS, stateBlob } from "./helpers.js";
+import { FOODS_JS, stateBlob, localState } from "./helpers.js";
 
 const DIR = new URL("../..", import.meta.url).pathname;
 const t = makeChecker();
@@ -21,13 +21,16 @@ const sum = k => dev.text(`#dose-sum-${k}`);
 
 t.section(`OVERVIEW (${W}px${DARK ? ", dark" : ""})`);
 await goDosing();
-t.check("six sections, all closed on a new device", (await dev.eval(`document.querySelectorAll("#panel-ratios .dose-sec").length`)) === 6 && !(await open("meal")) && !(await open("reminders")));
-t.check("meal summary", (await sum("meal")) === "4 meal ratios, 1u lowers 50 mg/dL, target 100 mg/dL", await sum("meal"));
+t.check("nine short sections in three groups, all closed on a new device", (await dev.eval(`document.querySelectorAll("#panel-ratios .dose-sec").length`)) === 9 && (await dev.eval(`[...document.querySelectorAll("#panel-ratios .dose-group")].map(h => h.textContent).join()`)) === "Your doses,What you carry,Fine-tuning" && !(await open("meal")) && !(await open("reminders")));
+t.check("meal summary", /^4 by time, \d+ for activity, now 1u:[\d.]+g$/.test(await sum("meal")), await sum("meal"));
+t.check("corrections summary", (await sum("correction")) === "1u lowers 50 mg/dL, target 100 mg/dL, cap 15u", await sum("correction"));
+t.check("timing summary", (await sum("timing")) === "NovoRapid / Humalog, active for 6 hours", await sum("timing"));
+t.check("every Dosing card sits in a section (or is the profile)", await dev.eval(`[...document.querySelectorAll("#panel-ratios > *")].every(x => x.id === "profiles-card" || x.matches(".dose-sec, .dose-group"))`));
 t.check("basal summary", (await sum("basal")) === "Lantus, once a day, usual 22u", await sum("basal"));
 t.check("pens summary", (await sum("pens")) === "Bolus 300u left, Basal off", await sum("pens"));
 t.check("supplies summary", (await sum("supplies")) === "Not tracked", await sum("supplies"));
 t.check("reminders summary", (await sum("reminders")) === "Glucose check 2 hours after meals", await sum("reminders"));
-t.check("fits on one phone screen when closed", (await dev.eval(`document.getElementById("dose-head-reminders").getBoundingClientRect().bottom`)) < 900);
+t.check("your doses and what you carry fit on one phone screen when closed", (await dev.eval(`document.getElementById("dose-head-supplies").getBoundingClientRect().bottom`)) < 900);
 if (SHOTS) await dev.shot(`${SHOTS}/dosing-closed-${sfx}.png`);
 
 t.section("OPEN, CLOSE, REMEMBERED");
@@ -48,16 +51,24 @@ t.check("summary follows a change", /Bolus 600u left/.test(await sum("pens")), a
 if (SHOTS) await dev.shot(`${SHOTS}/dosing-pens-${sfx}.png`);
 await dev.click('[data-dose-close="pens"]'); await sleep(300);
 t.check("Close at the end closes it", !(await open("pens")));
-await dev.click("#dose-head-meal"); await sleep(300);
+await dev.click("#dose-head-meal"); await dev.click("#dose-head-correction"); await dev.click("#dose-head-timing"); await sleep(300);
+t.check("Rounding and cap are in Corrections", await dev.eval(`!!document.querySelector("#dose-sec-correction #set-max") && !!document.querySelector("#dose-sec-correction #set-rounding") && !!document.querySelector("#dose-sec-timing #insulin-dia-input") && !!document.querySelector("#dose-sec-suggest #ideal-rule-min")`));
+if (SHOTS) await dev.shot(`${SHOTS}/dosing-open-${sfx}.png`);
 await dev.eval(`location.reload()`); await sleep(1800); await goDosing();
 t.check("after a reload, meal is still open", await open("meal"));
 
 t.section("MORE / LESS");
-const hintBtn = `#dose-sec-meal .hint-more-btn`;
+const hintBtn = `#dose-sec-correction .hint-more-btn`;
 t.check("long explanations are shortened", await dev.eval(`document.querySelectorAll("#panel-ratios .hint-more-btn").length >= 4`), String(await dev.eval(`document.querySelectorAll("#panel-ratios .hint-more-btn").length`)));
 await dev.click(hintBtn); await sleep(150);
-t.check("More shows the rest", await dev.eval(`!document.querySelector("${hintBtn}").previousElementSibling.hidden || !document.querySelector("#dose-sec-meal .hint-more").hidden`) && (await dev.text(hintBtn)) === "Less");
-t.check("dose-changing switches are marked", (await dev.eval(`document.querySelectorAll("#dose-sec-meal .dose-chip").length`)) === 2);
+t.check("More shows the rest", await dev.eval(`!document.querySelector("${hintBtn}").previousElementSibling.hidden || !document.querySelector("#dose-sec-correction .hint-more").hidden`) && (await dev.text(hintBtn)) === "Less");
+t.check("dose-changing switches are marked", (await dev.eval(`document.querySelectorAll("#dose-sec-correction .dose-chip").length`)) === 2);
+
+t.section("SAFETY CAP");
+const setMax = async v => { await dev.eval(`(() => { const e = document.getElementById("set-max"); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(250); return (await localState(dev)).settings.maxDose; };
+t.check("an emptied box keeps the cap and shows it again", (await setMax("")) === 15 && (await dev.eval(`document.getElementById("set-max").value`)) === "15");
+t.check("a typed 0 switches it off, and the header says so", (await setMax("0")) === 0 && /no safety cap/.test(await sum("correction")), await sum("correction"));
+t.check("and a number brings it back", (await setMax("20")) === 20 && /cap 20u/.test(await sum("correction")));
 
 t.section("PAGE");
 t.check("no sideways scroll", await dev.eval(`document.documentElement.scrollWidth <= innerWidth + 1`));

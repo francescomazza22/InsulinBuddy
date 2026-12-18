@@ -5,6 +5,20 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.152.0",
+    date: "2026-12-18",
+    summary: "Switching profile now shows its basal, ready to change, and Dosing is easier to find your way around.",
+    changes: [
+      "Switch profile: a sheet shows that profile's usual morning and evening basal beside the one you're leaving. Change them there, or tap Same as London. They're saved in the new profile only, and each profile keeps its own.",
+      "A profile with no basal yet starts from the one in use, so it's never lost by switching.",
+      "Edit any profile's basal without switching to it: in Basal insulin, or in Manage profiles.",
+      "The Dosing profile card shows the basal and ratio in use. Copy, rename, add and remove are under Manage profiles.",
+      "Dosing is in three groups: Your doses (meal ratios, corrections and limits, basal), What you carry (borsino and supplies, pens, sensor) and Fine-tuning (insulin and carb timing, ratio suggestions, reminders).",
+      "Fixed: clearing the Safety cap box switched the cap off without saying so. Now an empty box keeps your cap; only typing 0 turns it off.",
+      "Corrected: the insulin timing card said it never changes a dose. It does when Subtract active insulin from corrections is on.",
+    ],
+  },
+  {
     version: "2.151.0",
     date: "2026-12-18",
     summary: "See My borsino together with the stash it refills from.",

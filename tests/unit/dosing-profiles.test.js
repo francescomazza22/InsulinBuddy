@@ -165,3 +165,33 @@ test("copy: into the profile in use changes the live settings (the next dose)", 
   assert.equal(copyProfile(s, lon.id, bol.id), false, "already the same");
   assert.deepEqual(valuesOf(s, lon.id).basalBaseline, { am: 9, pm: 10 });
 });
+
+import { setProfileBasal, basalForSwitch } from "../../js/dosing-profiles.js";
+import * as DP from "../../js/dosing-profiles.js";
+const basalSettings = () => { const s = { timeRatios: [{ id: "a", name: "Day", ratio: 10 }], activityRatios: [], basalBaseline: { am: 9, pm: 17 }, dosingProfiles: null }; DP.startProfiles(s); return s; };
+const basalOf = (s, id) => DP.valuesOf(s, id).basalBaseline;
+
+test("2.152.0: a profile's basal can be changed in use or not, and each profile keeps its own through switches", () => {
+  const s = basalSettings();
+  assert.equal(setProfileBasal(s, "bologna", { pm: 14 }), true);
+  assert.deepEqual([basalOf(s, "bologna"), basalOf(s, "london"), s.basalBaseline], [{ am: 9, pm: 14 }, { am: 9, pm: 17 }, { am: 9, pm: 17 }], "London's, in use, isn't touched");
+  DP.switchProfile(s, "bologna");
+  assert.deepEqual(s.basalBaseline, { am: 9, pm: 14 }, "live once switched");
+  assert.equal(setProfileBasal(s, "bologna", { am: 8 }), true);
+  assert.deepEqual([s.basalBaseline, basalOf(s, "bologna")], [{ am: 8, pm: 14 }, { am: 8, pm: 14 }], "in use: live and saved");
+  DP.switchProfile(s, "london");
+  assert.deepEqual([s.basalBaseline, basalOf(s, "bologna")], [{ am: 9, pm: 17 }, { am: 8, pm: 14 }]);
+  assert.equal(setProfileBasal(s, "london", { am: 9 }), false, "no change");
+  assert.equal(setProfileBasal(s, "nowhere", { am: 1 }), false);
+  assert.equal(setProfileBasal({ dosingProfiles: null, basalBaseline: { am: 9, pm: 17 } }, "london", { am: 1 }), false);
+  assert.equal(s.timeRatios[0].ratio, 10);
+});
+test("2.152.0: switching to a profile with no basal starts from the one in use; its own doses always win", () => {
+  const s = basalSettings();
+  s.dosingProfiles.list[1].basalBaseline = { am: null, pm: 12 };
+  assert.deepEqual(basalForSwitch(s, "bologna"), { doses: { am: 9, pm: 12 }, carried: ["am"], from: { am: 9, pm: 17 } });
+  s.dosingProfiles.list[1].basalBaseline = null;
+  assert.deepEqual(basalForSwitch(s, "bologna").doses, { am: 9, pm: 17 });
+  assert.equal(basalForSwitch(s, "nope"), null);
+  assert.deepEqual(basalOf(s, "bologna"), { am: null, pm: null }, "asking changes nothing");
+});
