@@ -106,12 +106,12 @@ await dev.click(`[data-take-inc="${op}"]`); await typeIn(`[data-take-row="${op}"
 await shot("edit-opened");
 await dev.eval(`document.querySelector('[data-take-used-row="sensors"]').scrollIntoView({ block: "center" })`); await shot("sensor");
 await dev.click("#suptake-save"); await sleep(400);
-t.check("the opened box went with 40 needles; London has none in use", /an opened box with 40 needles/.test(await dev.text("#supply-kit-text")) && /none in use/.test(await place("london")), (await dev.text("#supply-kit-text")) + " / " + (await place("london")).replace(/\n/g, " "));
+t.check("the opened box went with 40 needles; London has none in use", /2 opened boxes with about 140 needles/.test(await dev.text("#supply-kit-text")) && /none in use/.test(await place("london")), (await dev.text("#supply-kit-text")) + " / " + (await place("london")).replace(/\n/g, " "));
 await dev.click("#undo-toast-btn"); await sleep(300);
 t.check("the card doesn't scroll sideways", await dev.eval(`(() => { const k = document.getElementById("supply-kit"); return k.scrollWidth <= k.clientWidth + 1; })()`));
 t.section("MERGE");
 await kit("merge"); await sleep(400); await dev.click('#supmerge-body [data-sup-to="bologna"]'); await sleep(100); await shot("merge");
-t.check("says what Bologna will have", /Bologna will have 1 box of needles, 4 bolus pens, 2 Levemir pens and 2 .* and is used from now/.test(await dev.text("#supmerge-after")), await dev.text("#supmerge-after"));
+t.check("says what Bologna will have", /Bologna will have an opened box with about 100 needles, 4 bolus pens, 2 Levemir pens and 2 .* and is used from now/.test(await dev.text("#supmerge-after")), await dev.text("#supmerge-after"));
 await dev.click("#supmerge-save"); await sleep(400);
 t.check("Bologna has it and is in use; the kit is gone", (await saved()).active === "bologna" && /4 spare pens/.test(await place("bologna")) && !(await dev.eval(`!!document.querySelector('[data-supply-place="travel"]')`)), await place("bologna"));
 await dev.click("#supply-move"); await sleep(400); await shot("move");

@@ -5,6 +5,19 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.149.0",
+    date: "2026-12-18",
+    summary: "My borsino: the pens you're using and the needles you carry, always with you.",
+    changes: [
+      "Settings, Dosing, Needles, pens and sensors: set up My borsino with the number of needles in it. It shows them beside the pens you're using and the units left in each.",
+      "Each injection you log takes one needle from it, in London, in Bologna or away. Edit puts the number right.",
+      "Refill takes needles from the box in use where you are, and opens the next box when that one runs out. You can take them from another stash, or from none.",
+      "With 3 needles or fewer left, the Calculator and the message after a dose say so.",
+      "The travel kit counts it in its days, so there's no need to add the pens you're using one by one.",
+      "Needles kept as boxes: the box in use now shows about how many are left in it.",
+    ],
+  },
+  {
     version: "2.148.0",
     date: "2026-12-18",
     summary: "Count the sensor you're wearing in the travel kit too.",
