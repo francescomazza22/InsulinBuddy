@@ -569,7 +569,10 @@ export function ratioByBracket(entries, settings) {
 // by a workout is counted with the activity ratio (js/sport-after.js); its own ratio and figures are unchanged.
 // `rule` / `lowCheck` (2.130.0, js/ideal-rules.js): the assumptions from Settings, and what glucose was doing when carbs
 // were eaten with no insulin. Without a rule it works as before 2.130.0 (every such carb is a low treatment).
-export function idealRatioByBracket(entries, settings, windowHours = 3, { skip = () => false, bracketOf = e => e.ratioLabel || "", rule = IDEAL_RULE_LEGACY, lowCheck = null } = {}) {
+// `include` (2.153.0): meals that belong in the figures at all (the dosing profile in use). A meal it leaves out still takes
+// the lows and corrections that followed it, so they never move onto another meal, and it is counted in `outside`, not in
+// a row's `skipped`.
+export function idealRatioByBracket(entries, settings, windowHours = 3, { skip = () => false, include = () => true, bracketOf = e => e.ratioLabel || "", rule = IDEAL_RULE_LEGACY, lowCheck = null } = {}) {
   const R0 = idealRule(rule);
   let notLowSkipped = 0, noReadingSkipped = 0, noReadingCounted = 0, correctionsOff = 0;
   const windowMs = Math.max(0, Number(windowHours) || 0) * 3600000;
@@ -589,28 +592,30 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
       if (!low.count) { if (low.why === "notLow") notLowSkipped++; else noReadingSkipped++; continue; }
       if (low.why === "noReading") noReadingCounted++;
       const m = target(e);
-      if (m) { rescue.set(m, (rescue.get(m) || 0) + g); lowsCounted++; rescueCarbs += g; } else lowsUnattached++;
+      if (m) { rescue.set(m, (rescue.get(m) || 0) + g); if (include(m)) { lowsCounted++; rescueCarbs += g; } } else lowsUnattached++;
     } else if (isMeal(e)) {
       // A correction added to this meal because glucose was high when eating is the previous meal's shortfall.
       const c = Number(e.correctionDose) || 0;
       if (c > 0 && !R0.countNextMealCorrection) { if (target(e)) correctionsOff++; }
       else if (c > 0) {
         const m = target(e);
-        if (m) { extra.set(m, (extra.get(m) || 0) + c); correctionsCounted++; correctionUnits += c; } else correctionsUnattached++;
+        if (m) { extra.set(m, (extra.get(m) || 0) + c); if (include(m)) { correctionsCounted++; correctionUnits += c; } } else correctionsUnattached++;
       }
       lastMeal = e;
     } else if (insulinOf(e) > 0) {
       const u = insulinOf(e);
       const m = target(e);
       if (!R0.countCorrections) { if (m) correctionsOff++; continue; }
-      if (m) { extra.set(m, (extra.get(m) || 0) + u); correctionsCounted++; correctionUnits += u; } else correctionsUnattached++;
+      if (m) { extra.set(m, (extra.get(m) || 0) + u); if (include(m)) { correctionsCounted++; correctionUnits += u; } } else correctionsUnattached++;
     }
   }
   const groups = new Map(), skipped = new Map();   // skipped: meals `skip` left out, per bracket (2.83.8)
+  let outside = 0;
   for (const e of list) {
     // `skip` (2.50.0) leaves a meal out of the figures (e.g. one eaten near a logged activity). Low treatments are still
     // credited to the meal before them above, so leaving a meal out never moves its lows onto another one.
     if (!ratioWasApplied(e)) continue;
+    if (!include(e)) { outside++; continue; }
     const key = bracketOf(e) || "";
     if (skip(e)) { skipped.set(key, (skipped.get(key) || 0) + 1); continue; }
     // An extra chosen at the meal (2.67.0) is insulin it got beyond C/R, so it counts like a correction credited to it.
@@ -644,7 +649,7 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
   return {
     rows, lowsCounted, lowsUnattached, rescueCarbs, correctionsCounted, correctionsUnattached,
     correctionUnits: Math.round(correctionUnits * 100) / 100, windowHours: windowMs / 3600000, total: rows.reduce((s, r) => s + r.count, 0),
-    rule: R0, notLowSkipped, noReadingSkipped, noReadingCounted, correctionsOff
+    rule: R0, notLowSkipped, noReadingSkipped, noReadingCounted, correctionsOff, outside
   };
 }
 

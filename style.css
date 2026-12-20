@@ -3050,11 +3050,21 @@ button.dose-sec__head:active { transform: scale(0.99); }
 .dose-chip { display: inline-flex; align-items: center; font-size: var(--fs-xs); font-weight: 600; color: var(--amber); border: 1px solid var(--amber); border-radius: var(--radius-pill); padding: 2px var(--space-xs); }
 .hint-more-btn { border: none; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--acc-1); cursor: pointer; }
 @media (min-width: 1000px) {
-  /* Two columns: an open section's cards flow through the columns like before; a closed one is just its header */
-  #view-settings #panel-ratios .dose-sec { display: contents; }
-  #view-settings #panel-ratios .dose-sec__h, #view-settings #panel-ratios .dose-sec__body > * { break-inside: avoid; }
-  #view-settings #panel-ratios .dose-sec__body:not([hidden]) { display: contents; }
+  /* 2.153.0: each section stays in one piece on every wide screen, iPad included (was the computer only, 2.103.2). The
+     cards used to flow through two page columns, so on the iPad an opened section's cards jumped to the top of the other
+     column, away from its header, and the page reshuffled on every tap (Francesco: "when clicking on things all the
+     layout get messed up"). Now each header spans the page and an open section lays its own cards out in two columns
+     underneath. The cards only fade in here (no slide), as moving cards inside columns can fail to draw in Safari. */
+  #view-settings #panel-ratios { column-count: auto; }
+  #view-settings #panel-ratios .dose-sec { display: block; }
+  #view-settings #panel-ratios .dose-sec__body:not([hidden]) { display: block; column-count: 2; column-gap: var(--space-xl); }
+  #view-settings #panel-ratios .dose-sec__body > * { break-inside: avoid; }
+  #view-settings #panel-ratios .dose-sec__close { column-span: all; }
 }
+@media (min-width: 1000px) and (prefers-reduced-motion: no-preference) {
+  #view-settings #panel-ratios .dose-sec.is-open .dose-sec__body > * { animation-name: dose-fade; }
+}
+@keyframes dose-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* ================= Pen picture (2.93.0) =================
    An insulin pen drawn in SVG; its window holds what is left. Colours from the Dosing pens section (blue), amber when
@@ -3508,14 +3518,7 @@ html[data-theme="dark"] button.idr__btn--soft { color: var(--ink); }
    A computer screen 1000px and wider, in the mouse layout only (iPhone and iPad never get html[data-input="mouse"], so
    their layout is untouched). Francesco on a ~1900px Windows screen: "please do a whole tidy up". */
 @media (min-width: 1000px) {
-  /* Settings > Dosing: each section stays in one piece. The cards used to flow through two page columns, so a section's
-     header sat at the bottom of one column, its cards carried on at the top of the other and its "Close" link floated in
-     between. Now each header spans the page and an open section lays its own cards out in two columns underneath. */
-  html[data-input="mouse"] #view-settings #panel-ratios { column-count: auto; }
-  html[data-input="mouse"] #view-settings #panel-ratios .dose-sec { display: block; }
-  html[data-input="mouse"] #view-settings #panel-ratios .dose-sec__body:not([hidden]) { display: block; column-count: 2; column-gap: var(--space-xl); }
-  html[data-input="mouse"] #view-settings #panel-ratios .dose-sec__body > * { break-inside: avoid; }
-  html[data-input="mouse"] #view-settings #panel-ratios .dose-sec__close { column-span: all; }
+  /* Settings > Dosing: each section stays in one piece (2.153.0: now for every wide screen, in the Dosing sections block). */
   /* Trends: protein, carbs, fat and salt two by two instead of four bars the width of the page. */
   html[data-input="mouse"] #trend-nutrients .nut-rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-xl); row-gap: var(--space-m); }
   /* Meals log: a reading column instead of rows the width of the screen, where the foods floated in the middle and the

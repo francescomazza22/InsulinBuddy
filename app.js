@@ -69,7 +69,7 @@ import { sportAfterIndex, sportOverride, gapText as sportGapText } from "./js/sp
 import { nearActivity, activitySkip, keepActivityRatioMeals, countNearActivity, tileMeals, carbsPerUnit, breakfastByActivity, activitySummary, ACTIVITY_FILTERS, NEAR_BEFORE_HOURS, NEAR_AFTER_HOURS } from "./js/activity-stats.js";
 import { nutrientSummary, per100Index, compareToGuide, NUTRIENTS, missingReport, CHECKED_FIELDS } from "./js/nutrients.js";
 import { foodNameMatches } from "./js/food-search.js";
-import { profilesOn, activeProfile, profileList, startProfiles, syncActiveProfile, profilePreview, switchProfile, addProfile, renameProfile, removeProfile, stopProfiles, copyProfile, setProfileBasal, basalForSwitch, valuesOf, namesInOtherProfiles, profileNameProblem, MAX_PROFILES, STARTING_PROFILES } from "./js/dosing-profiles.js";
+import { profilesOn, activeProfile, activeProfileFilter, profileList, startProfiles, syncActiveProfile, profilePreview, switchProfile, addProfile, renameProfile, removeProfile, stopProfiles, copyProfile, setProfileBasal, basalForSwitch, valuesOf, namesInOtherProfiles, profileNameProblem, MAX_PROFILES, STARTING_PROFILES } from "./js/dosing-profiles.js";
 import { foodTileHtml, iconTileHtml, autoFoodIcon, isFoodIcon, FOOD_ICON_LABELS, FOOD_ICON_ORDER } from "./js/food-icons.js";
 import { healthShortcutUrl, healthBatchUrl, HEALTH_MODE_KEY, HEALTH_SENT_KEY, readMode, readSent, pendingForHealth, markSent, triggersSend } from "./js/health-shortcut.js";
 import { WELCOME_KEY, WELCOME_STEPS, WELCOME_PROGRESS_STEPS, shouldShowWelcome, nextWelcomeStep, prevWelcomeStep, welcomeProgress, readWelcomeDosing, applyWelcomeDosing } from "./js/welcome.js";
@@ -1864,10 +1864,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const gl = v => (v == null || !Number.isFinite(v) ? "\u2014" : unit === "mmol" ? String(round1(convertGlucose(v, "mgdl", "mmol"))) : String(Math.round(v)));
       // 2.104.0: meals with carbs a best guess are left out of the ideal ratio and the glucose patterns, as in Trends by default
       const reportSkip = guessSkip("counted"), reportGuesses = guessSummary(inRange).guessed;
-      const ratios = ratioByBracket(inRange, state.settings), ideal = idealRatioByBracket(inRange, state.settings, 3, { skip: reportSkip, rule: idealRuleNow(), lowCheck: reportReadings && reportReadings.length ? lowReadingCheck(idealRuleNow(), reportReadings) : null });
+      const ratios = ratioByBracket(inRange, state.settings), reportProf = activeProfileFilter(state.settings), ideal = idealRatioByBracket(inRange, state.settings, 3, { skip: reportSkip, include: reportProf.test, rule: idealRuleNow(), lowCheck: reportReadings && reportReadings.length ? lowReadingCheck(idealRuleNow(), reportReadings) : null });
       const idealBy = new Map(ideal.rows.map(r => [r.label, r]));
       const ratioRows = ratios.rows.filter(r => r.count > 0).map(r => { const i = idealBy.get(r.label); return `<tr><td>${escapeHtml(r.label)}</td><td>${r.count}</td><td>${ratioText(round1(r.avg))}</td><td>${i && i.count ? ratioText(round1(i.ideal)) : "\u2014"}</td><td>${r.current ? ratioText(round1(r.current)) : "\u2014"}</td></tr>`; }).join("");
-      if (ratioRows) patternsHtml += `<h3>Insulin-to-carb ratios</h3><table class="report-table"><thead><tr><th>Bracket</th><th>Meals</th><th>Used (avg)</th><th>Ideal*</th><th>Set now</th></tr></thead><tbody>${ratioRows}</tbody></table><p class="panel-card__hint">*Ideal counts what followed each meal within 3 h: carbs eaten to treat a low are added to its carbs, correction insulin to its insulin. ${escapeHtml(idealRuleNow().lowCheck === "glucose" ? `Carbs eaten with no insulin count as a low treatment only when glucose was ${fmtG(idealRuleNow().lowBelowMgdl)} ${unitLabel} or lower in the ${idealRuleNow().lookBeforeMin} min before.` : "")}${reportGuesses ? ` ${reportGuesses} meal${reportGuesses === 1 ? "" : "s"} with carbs a best guess left out of the ideal ratio and the glucose patterns.` : ""}</p>`;
+      if (ratioRows) patternsHtml += `<h3>Insulin-to-carb ratios</h3><table class="report-table"><thead><tr><th>Bracket</th><th>Meals</th><th>Used (avg)</th><th>Ideal*</th><th>Set now</th></tr></thead><tbody>${ratioRows}</tbody></table><p class="panel-card__hint">*Ideal counts what followed each meal within 3 h: carbs eaten to treat a low are added to its carbs, correction insulin to its insulin. ${escapeHtml(idealRuleNow().lowCheck === "glucose" ? `Carbs eaten with no insulin count as a low treatment only when glucose was ${fmtG(idealRuleNow().lowBelowMgdl)} ${unitLabel} or lower in the ${idealRuleNow().lookBeforeMin} min before.` : "")}${reportGuesses ? ` ${reportGuesses} meal${reportGuesses === 1 ? "" : "s"} with carbs a best guess left out of the ideal ratio and the glucose patterns.` : ""}${reportProf.name ? ` The ideal is worked out from meals logged with the ${escapeHtml(reportProf.name)} profile${ideal.outside ? ` (${ideal.outside} from other profiles left out)` : ""}.` : ""}</p>`;
       if (reportReadings && reportReadings.length) {
         const out = outcomeByBracket(inRange, reportReadings, { afterHours: 3, skip: reportSkip });
         if (out.total) patternsHtml += `<h3>Glucose 3 hours after meals</h3><table class="report-table"><thead><tr><th>Bracket</th><th>Meals</th><th>Low</th><th>In range</th><th>High</th><th>Avg start \u2192 3 h (${unitLabel})</th></tr></thead><tbody>${[...out.rows, ...(out.rows.length > 1 ? [out.all] : [])].map(r => `<tr><td>${escapeHtml(r.label)}</td><td>${r.n}</td><td>${Math.round((r.low / r.n) * 100)}%</td><td>${Math.round((r.inRange / r.n) * 100)}%</td><td>${Math.round((r.high / r.n) * 100)}%</td><td>${gl(r.avgStart)} \u2192 ${gl(r.avgEnd)}</td></tr>`).join("")}</tbody></table>`;
@@ -10160,22 +10160,24 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       box.innerHTML = `<p class="trend-caption trend-caption--tight">Checking your glucose readings, to tell lows from snacks\u2026</p>`;
       return;
     }
-    const res = idealRatioByBracket(inRange, state.settings, idealWindowHours, { skip: anySkip(skipGuess, keepActivityRatioMeals(mealSkip(), state.settings, sport.retro)), bracketOf: sport.bracketOf, rule, lowCheck: glu.status === "ok" ? lowReadingCheck(rule, glu.readings) : null });
+    const prof = activeProfileFilter(state.settings);   // 2.153.0: only the meals logged with the profile in use
+    const res = idealRatioByBracket(inRange, state.settings, idealWindowHours, { skip: anySkip(skipGuess, keepActivityRatioMeals(mealSkip(), state.settings, sport.retro)), include: prof.test, bracketOf: sport.bracketOf, rule, lowCheck: glu.status === "ok" ? lowReadingCheck(rule, glu.readings) : null });
+    const profNote = prof.name ? `From meals logged with the ${prof.name} profile${res.outside ? ` (${plural(res.outside, "meal", "meals")} from other profiles left out)` : ""}.` : "";
     res.unrecorded = ratioByBracket(inRange, state.settings).unrecorded;   // dosed meals with no ratio saved (older entries)
     // Best-guess meals left out, per bracket (2.104.0), so "hidden" can say why
     const guessHidden = new Map();
-    for (const e of inRange) if (ratioWasApplied(e) && skipGuess(e)) { const k = sport.bracketOf(e); guessHidden.set(k, (guessHidden.get(k) || 0) + 1); }
+    for (const e of inRange) if (ratioWasApplied(e) && prof.test(e) && skipGuess(e)) { const k = sport.bracketOf(e); guessHidden.set(k, (guessHidden.get(k) || 0) + 1); }
     const filterNotes = [guessFilterNote(), activityFilterNote()].filter(Boolean).join(" ");
-    card.hidden = res.total === 0 && effectiveActivityFilter() === "all" && effectiveGuessFilter() === "all";
+    card.hidden = res.total === 0 && !res.outside && effectiveActivityFilter() === "all" && effectiveGuessFilter() === "all";
     if (idealPicker) idealPicker.querySelectorAll("[data-hours]").forEach(b => { const on = Number(b.dataset.hours) === idealWindowHours; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
-    if (res.total === 0) { box.innerHTML = card.hidden ? "" : `<p class="trend-caption trend-caption--tight">No ratio-dosed meals with this choice. ${escapeHtml(filterNotes)}</p>`; return; }
+    if (res.total === 0) { box.innerHTML = card.hidden ? "" : `<p class="trend-caption trend-caption--tight">${prof.name ? `No ratio-dosed meals logged with the ${escapeHtml(prof.name)} profile in this period yet${res.outside ? ` (${plural(res.outside, "meal", "meals")} from other profiles left out)` : ""}.` : "No ratio-dosed meals with this choice."} ${escapeHtml(filterNotes)}</p>`; return; }
     // 2.103.0 (Francesco: "not easy to read and hard to understand"): one block per range, full width. It says in words
     // whether the meals needed less or more insulin, shows "Set now → Ideal" side by side, and, for a range still in
     // Settings with enough meals, offers to change the ratio (ideal, or halfway for a big step), asked first, with Undo.
     const fmt = n => String(round1(n));
     const VERDICT = { less: "Less insulin needed", more: "More insulin needed", close: "About right", few: "Too few meals", none: "No meals" };
     const arrow = `<svg class="idr__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
-    box.innerHTML = res.rows.map(r => {
+    box.innerHTML = (profNote ? `<p class="trend-caption trend-caption--tight idr__profile">${escapeHtml(profNote)}</p>` : "") + res.rows.map(r => {
       const a = ratioAdvice(r, { minMeals: rule.minMeals, closePct: rule.closePct, stepPct: rule.stepPct });
       const hours = r.start ? `${escapeHtml(r.start)}\u2013${escapeHtml(r.end)}${daysLabel(r) ? ", " + escapeHtml(daysLabel(r)) : ""}` : (r.kind === "activity" ? "Activity ratio" : "No longer in Settings");
       const colour = r.color && /^#[0-9a-fA-F]{3,8}$/.test(r.color) ? r.color : "var(--acc-1)";

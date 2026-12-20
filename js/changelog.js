@@ -5,6 +5,17 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.153.0",
+    date: "2026-12-20",
+    summary: "Ratio suggestions now use only the meals from the dosing profile you're in, and Dosing no longer jumps around on the iPad.",
+    changes: [
+      "Ratio by time of day (Trends) and the full report work out the ideal ratio from the meals logged with the profile in use. In Bologna it looks at Bologna meals only; in London, London meals only. The card says how many meals from other profiles were left out.",
+      "Meals logged before profiles were switched on count as London (your first profile), which started as a copy of those settings.",
+      "Lows and corrections after a meal from another profile stay with that meal, so they never land on a meal of the profile in use.",
+      "Fixed on the iPad: opening a Dosing section (such as Ratio suggestions) put its cards at the top of the other column, away from its header, so it looked empty and the page reshuffled on every tap. Each section now opens right under its header, as on the computer.",
+    ],
+  },
+  {
     version: "2.152.0",
     date: "2026-12-18",
     summary: "Switching profile now shows its basal, ready to change, and Dosing is easier to find your way around.",

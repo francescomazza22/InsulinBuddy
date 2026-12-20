@@ -231,3 +231,30 @@ export function profileProblems(dp) {
   });
   return out;
 }
+
+/**
+ * Which profile a logged entry was dosed under (2.153.0): its id, or null when it can't be told. Entries keep the profile's
+ * NAME (2.115.0). A name that no longer matches (the profile was renamed) is matched by the id it was made from. Entries
+ * from before profiles were switched on (no name) belong to the first profile, which started as a copy of those settings.
+ */
+export function entryProfileId(entry, settings) {
+  if (!profilesOn(settings)) return null;
+  const list = settings.dosingProfiles.list;
+  const name = entry && entry.profile != null ? String(entry.profile).trim() : "";
+  if (!name) return list[0].id;
+  const byName = list.find(x => String(x.name).trim().toLowerCase() === name.toLowerCase());
+  if (byName) return byName.id;
+  const s = slug(name), bySlug = list.find(x => x.id === s);
+  return bySlug ? bySlug.id : null;
+}
+
+/**
+ * Francesco (Dec 2026): ratio suggestions only make sense from one place's meals, so Trends works out the ideal ratio from
+ * the meals logged with the profile in use. Returns a test for entries, plus the profile's name; with profiles off, every
+ * entry passes and name is null.
+ */
+export function activeProfileFilter(settings) {
+  const a = activeProfile(settings);
+  if (!a) return { name: null, test: () => true };
+  return { name: a.name, test: e => entryProfileId(e, settings) === a.id };
+}
