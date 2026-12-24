@@ -234,6 +234,7 @@
       <div class="calc-side">
       <div class="reminder-card basal-due" id="cc-basal-due" hidden></div>
       <div class="reminder-card" id="cc-reminder" hidden></div>
+      <div class="reminder-card" id="cc-alcohol-note" role="status" hidden></div>
       <div class="reminder-card pen-notice" id="cc-pen-notice" role="status" hidden></div>
       <div class="dose-card">
         <div class="dose-card__top">
@@ -277,6 +278,11 @@
           <button class="pill-btn" id="cc-eating-out-toggle" type="button">
             <svg viewBox="0 0 24 24" fill="none"><path d="M7 3v7a2 2 0 002 2v9M7 3v9M9 3v9M17 3c-1.5 0-3 1.5-3 4v3h2v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Eating Out
+          </button>
+          <!-- 2.154.0: carbs with no insulin that aren't for a low (a drink, a snack before a ride) -->
+          <button class="pill-btn" id="cc-plain-no-insulin-toggle" type="button">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 01-12 0c0-3.5 3-7 6-11zM4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            No Insulin
           </button>
           <!-- 2.83.4: no Adjust button any more (− / + beside the dose do it); kept hidden, with its row, as the store for − / + -->
           <button class="pill-btn" id="cc-extra-toggle" type="button" aria-controls="cc-extra-row" hidden>

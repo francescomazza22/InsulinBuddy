@@ -66,7 +66,7 @@ export const CARD_ICONS = {
   // Insights > Glucose and the insight cards
   pattern: ["wave", "purple"], tir: ["target", "green"], dayLog: ["list", "blue"], afterMeals: ["wave", "purple"],
   after3h: ["clock", "orange"], foodsWatch: ["eye", "orange"], corrections: ["target", "blue"], stacking: ["drop", "blue"],
-  overnight: ["moon", "indigo"], weekdays: ["calendar", "teal"], activity: ["stopwatch", "teal"], breakfast: ["sun", "orange"],
+  overnight: ["moon", "indigo"], beforeLows: ["down", "orange"], basalChange: ["updown", "indigo"], weekdays: ["calendar", "teal"], activity: ["stopwatch", "teal"], breakfast: ["sun", "orange"],
   // Summary tiles
   meals: ["meal", "orange"], perUnit: ["ratio", "indigo"], lows: ["down", "orange"], avgGlucose: ["wave", "purple"],
   a1c: ["drop", "purple"], search: ["eye", "grey"], lowHigh: ["updown", "orange"], eaten: ["flame", "orange"], needed: ["person", "green"], balance: ["scale", "purple"]
@@ -77,7 +77,7 @@ export const TITLE_ICONS = {
   "Glucose after meals": "afterMeals", "Where glucose is 3 hours after a meal": "after3h", "Foods to watch": "foodsWatch",
   "How well corrections work": "corrections", "Meals taken with insulin still active": "stacking", "Overnight (00:00–06:00)": "overnight",
   "Weekdays vs weekends": "weekdays", "Activity ratios vs everyday": "activity", "Activity and glucose": "activity",
-  "Activity summary": "activity", "Breakfast: active vs quiet mornings": "breakfast",
+  "Before my lows": "beforeLows", "Background insulin": "basalChange", "Activity summary": "activity", "Breakfast: active vs quiet mornings": "breakfast",
   "Daily pattern": "pattern", "Time in range": "tir", "Logged this day": "dayLog"
 };
 

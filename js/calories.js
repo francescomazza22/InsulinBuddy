@@ -10,6 +10,7 @@
 
 import { dayBounds, shiftDay } from "./day-timeline.js";
 import { isNonMealEntry } from "./history.js";
+import { isLowTreatment } from "./low-kind.js";
 
 export const CALORIE_LIMITS = {
   heightCm: [120, 230], weightKg: [30, 250], eatingOutKcal: [0, 5000], eatingOutMultiplier: [1, 5], lifeFactor: [1.1, 1.8], kcalPerUnit: [0, 2000], perDay: [0, 50],
@@ -494,7 +495,7 @@ export function calorieSummary(history, settings, { days = 14, now = Date.now() 
       continue;
     }
     d.food += foodKcal(e);
-    d.entries.push({ id: e.id, ts, mealType: e.mealType, kind: e.noInsulin ? "low" : "food", kcal: foodKcal(e), items: (Array.isArray(e.items) ? e.items : []).filter(Boolean).map(i => ({ name: i.name, kcal: Number(i.kcal) > 0 ? Number(i.kcal) : 0,
+    d.entries.push({ id: e.id, ts, mealType: e.mealType, kind: isLowTreatment(e) ? "low" : "food", kcal: foodKcal(e), items: (Array.isArray(e.items) ? e.items : []).filter(Boolean).map(i => ({ name: i.name, kcal: Number(i.kcal) > 0 ? Number(i.kcal) : 0,
       // 2.131.0: the amount and carbs too, for a meal's breakdown in Today's calories
       grams: Number(i.grams) > 0 ? Number(i.grams) : null, quantity: Number(i.quantity) > 0 ? Number(i.quantity) : null, unitLabel: i.unitLabel || null, portion: i.portion || null,
       carbs: Number(i.carbs) > 0 ? Number(i.carbs) : 0, noKcal: !(Number(i.kcal) > 0) && Number(i.carbs) > 0 })), missing: kcalMissing(e) });

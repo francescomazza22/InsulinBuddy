@@ -18973,7 +18973,7 @@
     }
    ]
   ],
-  "expect": "A treated low (no insulin) can only be merged with other treated lows."
+  "expect": "An entry with no insulin can only be merged with others with no insulin."
  },
  {
   "name": "mergeBlockReason: two lows",

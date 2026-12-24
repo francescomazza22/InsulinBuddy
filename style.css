@@ -602,6 +602,7 @@ html[data-theme="dark"] .cat-snacks, html[data-theme="dark"] .cat-other { filter
 .dose-pill { background: var(--acc-fill); color: var(--on-acc); font-size: var(--fs-s); font-weight: 700; padding: var(--space-3xs) 11px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; gap: var(--space-3xs); line-height: 1.2; }
 /* "No insulin" is information, not an alarm: an outlined amber chip rather than a big solid block. */
 .dose-pill--warn { background: transparent; color: #B45309; border: 1.5px solid #D97706; padding: 2.5px var(--space-s); font-weight: 600; }
+.dose-pill--none { background: transparent; color: var(--ink-soft); border: 1.5px solid var(--line); padding: 2.5px var(--space-s); font-weight: 600; }
 html[data-theme="dark"] .dose-pill--warn { color: #FBBF24; border-color: #FBBF2499; }
 .dose-pill svg { width: 11px; height: 11px; }
 .history-entry__detail { margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--line); font-size: var(--fs-s); color: var(--ink-soft); }
@@ -2559,8 +2560,10 @@ button.dx-step__btn:disabled { opacity: 0.35; cursor: default; }
 .extra-row__step:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 html[data-theme="dark"] .dose-card .extra-row__step { background: rgba(0,0,0,0.32); }
 /* Three mode buttons (2.83.4: Adjust went; − / + beside the dose do it) share one row. */
-.dose-card__controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dose-card__controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .dose-card__controls > [hidden] { display: none; }
+/* 2.154.0: four choices sit two by two on a phone, so "Treating a Low" stays on one line */
+@media (max-width: 459px) { .dose-card__controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Recipe sheet: one quiet line says whether the latest change is saved. */
 /* It sits in the sticky button bar, so it stays in view however far down the sheet you are. */
@@ -4444,3 +4447,30 @@ html[data-input="mouse"] .say-row__remove:hover { color: var(--ink); }
 .label-save b { font-weight: 600; }
 .label-save small { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-soft); }
 .label-sheet .sheet-actions #lb-add { flex: 2; white-space: nowrap; }
+
+/* 2.154.0: Before my lows and Background insulin (Trends, Glucose insights) */
+.low-row { display: grid; grid-template-columns: 1fr auto; gap: var(--space-3xs) var(--space-s); padding: var(--space-xs) 0; border-top: 1px solid var(--line); }
+.low-row:first-child { border-top: 0; }
+.low-row__name { font-weight: 600; color: var(--ink); }
+.low-row__n { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.low-row__bar { grid-column: 1 / -1; height: 8px; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; }
+.low-row__bar > span { display: block; height: 100%; border-radius: inherit; background: var(--ink-soft); }
+.low-row.is-top .low-row__bar > span { background: var(--brick); }
+.low-row__rate { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--ink-soft); }
+.low-parts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2xs); margin: var(--space-s) 0; padding-top: var(--space-s); border-top: 1px solid var(--line); }
+.low-part { display: flex; flex-direction: column; align-items: center; gap: var(--space-3xs); min-width: 0; }
+.low-part__n { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.low-part__track { display: flex; align-items: flex-end; width: 100%; max-width: 44px; height: 56px; border-radius: var(--radius-s); background: var(--line); overflow: hidden; }
+.low-part__track > span { display: block; width: 100%; background: var(--acc-1); }
+.low-part__name { font-size: var(--fs-2xs); color: var(--ink-soft); }
+.low-list { border-top: 1px solid var(--line); margin-top: var(--space-xs); }
+.low-list summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; color: var(--acc-1); cursor: pointer; list-style: none; }
+.low-list summary::-webkit-details-marker { display: none; }
+.low-list summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-right: var(--space-2xs); }
+.low-list[open] summary::after { transform: rotate(225deg); }
+.basal-cmp { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.basal-cmp th, .basal-cmp td { padding: var(--space-xs) 0; border-top: 1px solid var(--line); text-align: right; vertical-align: top; }
+.basal-cmp tr > :first-child { text-align: left; }
+.basal-cmp thead th { border-top: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-soft); padding-left: var(--space-xs); }
+.basal-cmp tbody th { font-weight: 500; color: var(--ink); }
+.basal-cmp td { white-space: nowrap; font-weight: 700; color: var(--ink); padding-left: var(--space-xs); }

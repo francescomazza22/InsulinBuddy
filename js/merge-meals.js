@@ -8,6 +8,7 @@
 //   - a merge of a merged meal keeps the flat list of the originals.
 import { round1 } from "./util.js";
 import { compoundGiInfo } from "./calc.js";
+import { isPlainNoInsulin } from "./low-kind.js";
 
 const isMeal = e => !!e && e.entryType !== "basal" && e.entryType !== "activity" && e.mealType !== "basal" && e.mealType !== "activity";
 const r2 = v => Math.round(v * 100) / 100;
@@ -19,7 +20,7 @@ export function mergeBlockReason(entries) {
   if (list.some(e => !isMeal(e))) return "Only meals can be merged, not basal doses or activities.";
   if (list.some(e => e.carbsUnknown)) return "An eating-out meal has no carbs counted, so it can't be merged with others.";
   const lows = list.filter(e => e.noInsulin).length;
-  if (lows && lows !== list.length) return "A treated low (no insulin) can only be merged with other treated lows.";
+  if (lows && lows !== list.length) return "An entry with no insulin can only be merged with others with no insulin.";
   if (new Set(list.map(e => e.id)).size !== list.length) return "The same meal was picked twice.";
   return null;
 }
@@ -77,6 +78,7 @@ export function mergeMeals(entries, { id }) {
     correctionDose: sum("correctionDose"),
     ...(extra ? { extraDose: extra } : {}),
     noInsulin: list.every(e => e.noInsulin),
+    ...(list.every(isPlainNoInsulin) ? { notLow: true } : {}),   // 2.154.0: one part eaten for a low makes the whole a treated low
     glucose: first.glucose ?? null,   // the reading before the first part of the meal
     ratioLabel: withRatio.ratioLabel || "",
     ratioValue: withRatio.ratioValue ?? null,

@@ -5,7 +5,7 @@ import { keepGuessFlag } from "../carb-guess.js";
 
 // input: { now:Date, mealType, periodEntry, ratioEntry, items, eatingOut, noInsulin, computed, glucoseVal, carbsEstimated }
 // carbsEstimated (2.104.0): the carbs are a best guess. Kept only with counted food (never for Eating Out), see js/carb-guess.js.
-export function buildMealEntry({ now, mealType, periodEntry, ratioEntry, items, eatingOut, noInsulin, computed, glucoseVal, carbsEstimated = false, profile = null }) {
+export function buildMealEntry({ now, mealType, periodEntry, ratioEntry, items, eatingOut, noInsulin, computed, glucoseVal, carbsEstimated = false, profile = null, notLow = false }) {
   const kept = eatingOut ? [] : items;   // Eating Out saves no item list: its carbs were never counted
   return {
     id: "h-" + now.getTime(),
@@ -33,6 +33,7 @@ export function buildMealEntry({ now, mealType, periodEntry, ratioEntry, items, 
     ...(computed.extraDose ? { extraDose: computed.extraDose } : {}),   // 2.68.0: negative = taken off by hand (inside correctionDose)
     ...(computed.capped ? { cappedFrom: computed.requested } : {}),   // what it calculated before the cap
     noInsulin: !!noInsulin,
+    ...(noInsulin && notLow ? { notLow: true } : {}),   // 2.154.0: had with no insulin, but not to treat a low (js/low-kind.js)
     glucose: glucoseVal,
     ratioLabel: ratioEntry ? ratioEntry.name : "",
     ratioValue: ratioEntry ? ratioEntry.ratio : null,

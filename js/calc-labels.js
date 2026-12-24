@@ -2,8 +2,8 @@
 // Nothing here works out a dose: the Log button only repeats the dose planDose already gave.
 
 /** The chip that opens Correction / Treating a low / Eating out. */
-export function modeChipLabel({ correctionOn = false, noInsulinOn = false, eatingOutOn = false, extraOn = false, hasFood = false } = {}) {
-  const base = noInsulinOn ? "Treating a low" : eatingOutOn ? "Eating out" : null;
+export function modeChipLabel({ correctionOn = false, noInsulinOn = false, notLow = false, eatingOutOn = false, extraOn = false, hasFood = false } = {}) {
+  const base = noInsulinOn ? (notLow ? "No insulin" : "Treating a low") : eatingOutOn ? "Eating out" : null;
   // A dose changed by hand (2.67.0 extra, 2.68.0 − / +) doesn't change the words (the chip is lit and the line under the dose
   // says it), so the chip keeps its width and the − / + beside the number don't get pushed onto another line.
   void extraOn;
@@ -47,8 +47,9 @@ const carbsText = c => `${Math.round((Number(c) || 0) * 10) / 10}g carbs`;
  * The Log button says what it will log, so the figure can be checked without looking back up.
  * hasDose: planDose's hasDose (something to log). empty: nothing in the meal and no mode on.
  */
-export function logButtonLabel({ hasDose, empty, noInsulinOn, eatingOutOn, finalDose, carbs }) {
+export function logButtonLabel({ hasDose, empty, noInsulinOn, notLow = false, eatingOutOn, finalDose, carbs }) {
   if (!hasDose) return empty ? "Add food to log a meal" : noInsulinOn ? "Add the carbs you had" : "Log Meal to History";
+  if (noInsulinOn && notLow) return `Log ${carbsText(carbs).replace(" carbs", "")}, no insulin`;
   if (noInsulinOn) return `Log ${carbsText(carbs)} for a low`;
   const u = `${doseText(finalDose)} u`;
   if (eatingOutOn) return `Log ${u} for eating out`;

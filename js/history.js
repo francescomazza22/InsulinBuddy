@@ -2,6 +2,7 @@
 
 import { dayKeyFromTs } from "./util.js";
 import { isActivityEntry, activitySearchText } from "./activity.js";
+import { isLowTreatment, isPlainNoInsulin } from "./low-kind.js";
 
 export const PAGE_SIZE = 60;
 
@@ -137,7 +138,7 @@ export function matchesQuery(entry, query, dateText = () => "") {
   const hay = [
     ...(entry.items || []).map(i => i.name),
     entry.mealType, entry.periodName, dateText(entry.ts),
-    entry.noInsulin ? "low treating hypo no insulin" : "",
+    isLowTreatment(entry) ? "low treating hypo no insulin" : entry.noInsulin ? "no insulin" : "",
     entry.carbsEstimated === true ? "guess guessed estimate estimated best-guess" : "",
     (entry.correctionDose || 0) > 0 ? "correction" : "",
     (entry.correctionDose || 0) < 0 ? "reduced lowered low" : "",
@@ -189,7 +190,7 @@ export function dosingSummary(history, sinceMs) {
   const meals = inRange.filter(e => e.mealType !== "correction" && !e.noInsulin && ((e.totalCarbs || 0) > 0 || e.carbsUnknown));
   const eatingOutCount = inRange.filter(e => e.carbsUnknown).length;
   const guessedCount = inRange.filter(e => e.carbsEstimated === true && !e.carbsUnknown && (e.totalCarbs || 0) > 0).length;   // 2.104.0
-  const lowsTreated = inRange.filter(e => e.noInsulin).length;
+  const lowsTreated = inRange.filter(isLowTreatment).length;
   const correctionsOnly = inRange.filter(e => e.mealType === "correction").length;
   const totalCarbs = inRange.reduce((s, e) => s + (e.totalCarbs || 0), 0);
   const totalInsulin = inRange.reduce((s, e) => s + (e.mealDose || 0) + (e.correctionDose || 0), 0);
@@ -234,7 +235,7 @@ export function insulinStats(history, sinceMs) {
   const countedMeals = mealEntries.filter(e => !e.carbsUnknown && (Number(e.totalCarbs) || 0) > 0);
   const mealCarbs = countedMeals.reduce((s, e) => s + e.totalCarbs, 0), mealInsulin = countedMeals.reduce((s, e) => s + (Number(e.mealDose) || 0), 0);
   const pos = bolusEntries.reduce((s, e) => s + Math.max(0, Number(e.correctionDose) || 0), 0);
-  const lows = all.filter(e => !isNonMealEntry(e) && e.noInsulin);
+  const lows = all.filter(e => !isNonMealEntry(e) && isLowTreatment(e));
   return {
     days: bolusDays, avgDailyBolus, avgDailyBasal, tdd,
     basalPct: tdd > 0 && basalDays ? (avgDailyBasal / tdd) * 100 : null, bolusPct: tdd > 0 && basalDays ? (avgDailyBolus / tdd) * 100 : null,
@@ -253,6 +254,7 @@ const fmtU = n => String(Math.round(n * 10) / 10);
  *  small line saying which is which. A treated low and a correction-only entry get their own look. */
 export function doseBadge(entry) {
   let meal = Number(entry && entry.mealDose) || 0, corr = Number(entry && entry.correctionDose) || 0;
+  if (isPlainNoInsulin(entry)) return { kind: "none", main: "No insulin", sub: "" };
   if (entry && entry.noInsulin) return { kind: "low", main: "Low treated", sub: "no insulin" };
   const total = Math.max(0, meal + corr);
   // 2.67.0/2.68.0: a dose changed by hand is shown apart. A positive extra sits in the meal dose (or the correction dose with no

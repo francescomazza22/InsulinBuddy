@@ -8,6 +8,9 @@ import { NightscoutClient, NsOutbox, nsToken, nsBaseUrl, nsConfigured, nsDetails
 import { createDiag, hookGlobalErrors } from "./js/diag.js";
 import { postMealCurves, outcomeByBracket, foodImpact, correctionEffectiveness, iobStacking, overnightStats, weekdayWeekend, lowTreatmentUsual, lastTimesFor, isfToMgdl, activityGlucose, activityImpact, ACTIVITY_AFTER_HOURS } from "./js/insights.js";
 import { expectedFromInsulin, EXPECTED_FLOOR, observedCarbs, cobAt, learnAbsorption, gapSummary, onBoardEffect } from "./js/glucose-model.js";
+import { beforeLows, BOLUS_HOURS, ACTIVITY_HOURS } from "./js/before-lows.js";
+import { compareBasal, kindText, SETTLE_DAYS, COMPARE_MIN_NIGHTS } from "./js/basal-compare.js";
+import { alcoholReminder } from "./js/alcohol.js";
 import { buildForecastLibrary, glucoseForecast, forecastSummary, forecastTrackRecord } from "./js/glucose-forecast.js";
 import { createGlucoseHistoryCache, idbGlucoseStorage } from "./js/glucose-history-cache.js";
 import { SIDE_HOURS, sideEvents, sidePoints, sideSummary } from "./js/side-glucose.js";
@@ -639,7 +642,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   let draft = {
     items: [],          // { refType, refId, name, grams, carbs, kcal }
     correctionOn: false,
-    noInsulinOn: false, // "Treating a Low" — logs carbs with zero insulin regardless of ratio/correction
+    notLow: false, noInsulinOn: false, // "Treating a Low" (with notLow: "No insulin", 2.154.0) — logs carbs with zero insulin regardless of ratio/correction
     glucose: "",
     glucoseUnit: null,  // "mgdl" | "mmol" — which unit the glucose reading is entered in; null = follow Settings
     manualRatioId: null // overrides time-of-day auto ratio; can be a timeRatio or activityRatio id
@@ -1871,7 +1874,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       if (reportReadings && reportReadings.length) {
         const out = outcomeByBracket(inRange, reportReadings, { afterHours: 3, skip: reportSkip });
         if (out.total) patternsHtml += `<h3>Glucose 3 hours after meals</h3><table class="report-table"><thead><tr><th>Bracket</th><th>Meals</th><th>Low</th><th>In range</th><th>High</th><th>Avg start \u2192 3 h (${unitLabel})</th></tr></thead><tbody>${[...out.rows, ...(out.rows.length > 1 ? [out.all] : [])].map(r => `<tr><td>${escapeHtml(r.label)}</td><td>${r.n}</td><td>${Math.round((r.low / r.n) * 100)}%</td><td>${Math.round((r.inRange / r.n) * 100)}%</td><td>${Math.round((r.high / r.n) * 100)}%</td><td>${gl(r.avgStart)} \u2192 ${gl(r.avgEnd)}</td></tr>`).join("")}</tbody></table>`;
-        const ov = overnightStats(inRange, reportReadings);
+        const repAll = state.history.filter(e => e && e.ts >= Date.now() - (days + 1) * 86400000);
+        const bl = beforeLows(repAll, reportReadings);
+        if (bl.lows.length) patternsHtml += `<h3>What came before each low</h3><table class="report-table"><thead><tr><th>Logged before</th><th>Lows</th><th>Hours like this</th><th>Lows per 24 h</th></tr></thead><tbody>${bl.groups.map(g => `<tr><td>${LOW_GROUP_NAMES[g.id]}</td><td>${g.n}</td><td>${Math.round(g.hours)}</td><td>${g.enough ? round1(g.perDay) : "\u2014"}</td></tr>`).join("")}</tbody></table><p class="panel-card__hint">${bl.lows.length} lows (under ${gl(70)} ${unitLabel} for 15 minutes or more). Bolus: within ${BOLUS_HOURS} h before. Activity: within ${ACTIVITY_HOURS} h before. By time of day: ${bl.parts.map(p => `${p.label.toLowerCase()} ${p.n}`).join(", ")}.</p>`;
+        const bc = compareBasal(state.history, reportReadings, state.settings.basalPlan, { since: Date.now() - days * 86400000 });
+        if (bc && bc.changeInPeriod && bc.before && bc.now) { const r = (n, p) => `<tr><td>${escapeHtml(n)}</td><td>${p.lowNights} of ${p.nights}</td><td>${gl(p.nightAvg)}</td><td>${gl(p.waking)}</td><td>${p.tir == null ? "\u2014" : Math.round(p.tir) + "%"}</td></tr>`; patternsHtml += `<h3>Background insulin</h3><table class="report-table"><thead><tr><th>Insulin</th><th>Nights with a low</th><th>Overnight (${unitLabel})</th><th>On waking (${unitLabel})</th><th>In range</th></tr></thead><tbody>${r(kindText(bc.beforeKind), bc.before)}${r(kindText(bc.nowKind), bc.now)}</tbody></table><p class="panel-card__hint">Changed ${fmtDate(new Date(bc.changedAt))}; the first ${SETTLE_DAYS} days after it are left out.</p>`; }
+        const ov = overnightStats(repAll, reportReadings);
         if (ov.n) patternsHtml += `<h3>Overnight (00:00\u201306:00, quiet nights)</h3><p>${ov.n} nights \u00b7 average drift ${ov.avgDrift >= 0 ? "+" : "\u2212"}${gl(Math.abs(ov.avgDrift))} ${unitLabel} \u00b7 ${ov.lowNights} with a low.</p>`;
         const cor = correctionEffectiveness(inRange, reportReadings, {});
         if (cor.n) patternsHtml += `<h3>Corrections</h3><p>${cor.n} isolated correction${cor.n === 1 ? "" : "s"}: glucose fell a median of ${gl(cor.medianPerUnit)} ${unitLabel} per unit by 3 hours (correction factor set to ${gl(isfToMgdl(state.settings.isf, state.settings.units))} ${unitLabel} per unit).</p>`;
@@ -2288,7 +2296,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (ev.carbsUnknown) parts.push("carbs not counted (eating out)");
     else if (ev.carbs > 0) parts.push(`${round1(ev.carbs)} g carbs`);
     if (ev.insulin !== 0) parts.push(`${round1(ev.insulin)} u`);
-    else if (ev.kind === "low") parts.push("no insulin");
+    else if (ev.kind === "low" || (ev.entry && ev.entry.noInsulin)) parts.push("no insulin");
     return parts.join(", ");
   }
   // An icon's own SVG, placed inside the chart at (cx, cy), white on a coloured disc.
@@ -4479,7 +4487,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     modeWasOn = opener;
     const chip = el("cc-mode-btn");
     if (!chip) return;
-    const label = modeChipLabel({ correctionOn: draft.correctionOn, noInsulinOn: draft.noInsulinOn, eatingOutOn: draft.eatingOutOn, extraOn: !!draft.extraOn, hasFood: draft.items.length > 0 });
+    const label = modeChipLabel({ correctionOn: draft.correctionOn, noInsulinOn: draft.noInsulinOn, notLow: !!draft.notLow, eatingOutOn: draft.eatingOutOn, extraOn: !!draft.extraOn, hasFood: draft.items.length > 0 });
     // 2.77.0 offered the mode that fits a fresh low or high reading. 2.78.3: a low switches Treating a low ON by itself
     // (autoLowOn, below), because an amber "Treating a low" that was only an offer read as on while insulin was being worked
     // out. A high is still only offered (switching on Correction by itself would add insulin), worded as an action.
@@ -4487,11 +4495,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     chipSuggestion = suggest;
     el("cc-mode-label").textContent = suggest === "high" ? "+ Correction" : label;
     chip.classList.toggle("is-on", on);
-    chip.classList.toggle("is-low", !!draft.noInsulinOn);
+    chip.classList.toggle("is-low", !!draft.noInsulinOn && !draft.notLow);
     chip.classList.toggle("is-suggest-low", false);
     chip.classList.toggle("is-suggest-high", suggest === "high");
     chip.setAttribute("aria-expanded", modeOpen ? "true" : "false");
-    chip.setAttribute("aria-label", suggest === "low" ? "Glucose is low. Turn on Treating a low" : suggest === "high" ? "Glucose is high. Turn on Correction and fill in the glucose" : `${label}. ${modeOpen ? "Hide" : "Show"} Correction, Treating a low, Eating out and Adjust`);
+    chip.setAttribute("aria-label", suggest === "low" ? "Glucose is low. Turn on Treating a low" : suggest === "high" ? "Glucose is high. Turn on Correction and fill in the glucose" : `${label}. ${modeOpen ? "Hide" : "Show"} Correction, Treating a low, Eating out and No insulin`);
     el("cc-mode-controls").hidden = !modeOpen;
     el("cc-extra-row").hidden = true;   // 2.83.4: the Adjust row is never shown; − / + beside the dose set the extra (Francesco: "the plus and minus is in the top")
   }
@@ -4570,9 +4578,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // a cloud pull, "delete all") used to leave a button looking on while the draft had it off, so the Calculator could work
   // out an insulin dose under a lit "Treating a low". Called from recompute, so every redraw puts them back in step.
   function syncModeButtons() {
-    const low = !!draft.noInsulinOn, out = !!draft.eatingOutOn, corr = !!draft.correctionOn;
+    if (!draft.noInsulinOn) draft.notLow = false;   // 2.154.0: whichever way no insulin was switched off
+    const plain = !!draft.noInsulinOn && !!draft.notLow;
+    const low = !!draft.noInsulinOn && !plain, out = !!draft.eatingOutOn, corr = !!draft.correctionOn;
+    el("cc-plain-no-insulin-toggle").classList.toggle("is-active", plain);
+    if (plain) el("quick-carb-usual").hidden = true;
     el("cc-no-insulin-toggle").classList.toggle("is-active", low);
-    el("cc-no-insulin-note").hidden = !low;
+    el("cc-no-insulin-note").hidden = !(low || plain);
+    el("cc-no-insulin-note").textContent = plain ? "Logging carbs only, no insulin. It won't count as a treated low." : "Logging carbs only — no insulin will be recorded for this entry.";
     el("quick-carb-row").hidden = !low;
     el("cc-eating-out-toggle").classList.toggle("is-active", out);
     el("cc-eating-out-note").hidden = !out;
@@ -4709,7 +4722,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     el("cc-dose-minus").disabled = !(finalDose > 0);
     const stepTxt = `${adjustStep()} u`;
     el("cc-dose-minus").setAttribute("aria-label", `Take ${stepTxt} off`); el("cc-dose-plus").setAttribute("aria-label", `Add ${stepTxt}`);
-    logBtn.textContent = logButtonLabel({ hasDose: hasSomethingToLog, empty: emptyDraft, noInsulinOn: draft.noInsulinOn, eatingOutOn: draft.eatingOutOn, finalDose, carbs });
+    logBtn.textContent = logButtonLabel({ hasDose: hasSomethingToLog, empty: emptyDraft, noInsulinOn: draft.noInsulinOn, notLow: !!draft.notLow, eatingOutOn: draft.eatingOutOn, finalDose, carbs });
     doseNumber.closest(".dose-card").classList.toggle("is-empty", emptyDraft);
     el("cc-dose-hint").hidden = !emptyDraft;
     renderModeChip();
@@ -4811,8 +4824,27 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     saveDraftLocal();
   });
 
+  // 2.154.0: both buttons give a dose of 0; they differ only in whether the entry counts as a treated low. A tap on the other
+  // one swaps the reason and never puts insulin back in between.
+  bind("cc-plain-no-insulin-toggle", "click", () => {
+    if (draft.noInsulinOn && !draft.notLow) {
+      draft.notLow = true; draft.lowAuto = false;
+      recompute(); saveDraftLocal();
+      return;
+    }
+    toggleNoInsulin(true);
+  });
   bind("cc-no-insulin-toggle", "click", () => {
+    if (draft.noInsulinOn && draft.notLow) {
+      draft.notLow = false; draft.lowAuto = false;
+      renderQuickUsual(); recompute(); saveDraftLocal();
+      return;
+    }
+    toggleNoInsulin(false);
+  });
+  function toggleNoInsulin(notLow) {
     draft.noInsulinOn = !draft.noInsulinOn;
+    draft.notLow = draft.noInsulinOn && notLow;
     draft.lowAuto = false;   // chosen by hand: autoLowOff leaves it alone
     if (!draft.noInsulinOn) lowTurnedOffByHand();
     el("cc-no-insulin-toggle").classList.toggle("is-active", draft.noInsulinOn);
@@ -4828,7 +4860,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (draft.noInsulinOn && draft.extraOn) setExtraMode(false);
     recompute();
     saveDraftLocal();
-  });
+  }
 
   // Eating Out: the opposite of Treating a Low -- insulin is known exactly (already decided or
   // already taken) but carbs aren't worth estimating precisely, so skip food entry entirely and
@@ -5021,6 +5053,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         correctionManualValue: el("cc-correction-manual-input").value || "",
         correctionSign: draft.correctionSign === -1 ? -1 : 1,
         noInsulinOn: draft.noInsulinOn,
+        notLow: !!draft.notLow,
         lowAuto: draft.lowAuto,
         eatingOutOn: draft.eatingOutOn,
         eatingOutValue: el("cc-eating-out-dose").value || "",
@@ -5076,6 +5109,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     }
     if (saved.noInsulinOn) {
       draft.noInsulinOn = true;
+      draft.notLow = saved.notLow === true;
       draft.lowAuto = typeof saved.lowAuto === "boolean" ? saved.lowAuto : undefined;
       el("cc-no-insulin-toggle").classList.add("is-active");
       el("cc-no-insulin-note").hidden = false;
@@ -5282,7 +5316,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const glucoseRaw = (draft.correctionOn && !draft.correctionManual) ? parseDecimalInput(glucoseInput.value) : NaN;
     const glucoseVal = !isNaN(glucoseRaw) ? round1(convertGlucose(glucoseRaw, draft.glucoseUnit || state.settings.units, state.settings.units)) : null;
     const entry = buildMealEntry({
-      now, mealType, periodEntry, ratioEntry, items: draft.items, eatingOut: draft.eatingOutOn, noInsulin: draft.noInsulinOn,
+      now, mealType, periodEntry, ratioEntry, items: draft.items, eatingOut: draft.eatingOutOn, noInsulin: draft.noInsulinOn, notLow: !!draft.notLow,
       computed: draft._computed, glucoseVal, carbsEstimated: !!draft.carbsGuess,
       profile: (activeProfile(state.settings) || {}).name || null
     });
@@ -5467,7 +5501,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     // 2.78.3: say plainly whether insulin is being worked out, since the mode switches on by itself at a low.
     // 2.83.1: when it is on, this one line replaces "Logging carbs only…", and the usual amount sits under Quick add.
     hint.innerHTML = `<b>Low (${fmtGluShort(liveGlucose.mgdl)} ${gluUnitShort()}).</b> ` + (draft.noInsulinOn
-      ? `Treating a low is on: carbs only, no insulin.`
+      ? (draft.notLow ? `No insulin is on: carbs only, not counted as a treated low.` : `Treating a low is on: carbs only, no insulin.`)
       : `Treating a low is off, so the dose above includes insulin.${usual}`);
     hint.classList.toggle("is-low-on", !!draft.noInsulinOn);
     hint.hidden = false;
@@ -5546,7 +5580,25 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     for (const k of ["bolus", "basal", "sensor"]) { const v = dismissedValue(`${k === "sensor" ? "" : "pen:"}${k}`); if (v !== undefined) out[k] = v; }
     return out;
   }
+  // 2.154.0: after an alcoholic drink is logged, one reminder until 10:00 the next morning. Dismiss covers the whole evening,
+  // on every device.
+  function renderAlcoholNote() {
+    const box = el("cc-alcohol-note");
+    if (!box) return;
+    const r = alcoholReminder(state.history, { categoryOf: i => { const f = i.refId && i.refType === "food" ? state.library.find(x => x.id === i.refId) : null; return f ? f.category || null : null; } });
+    if (!r || dismissedValue("alcohol") === r.until) { box.hidden = true; box.innerHTML = ""; return; }
+    box.innerHTML = `<div class="reminder-card__text"><b>Alcohol can cause lows later</b><span>You logged ${escapeHtml(r.names.slice(0, 3).join(", "))}. Glucose can drop for hours afterwards, often overnight. Check before bed and keep fast carbs close.</span></div>
+      <div class="reminder-card__btns"><button type="button" class="reminder-btn" data-alcohol-dismiss="${r.until}">Dismiss</button></div>`;
+    box.hidden = false;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-alcohol-dismiss]");
+    if (!b) return;
+    setDismissed("alcohol", Number(b.dataset.alcoholDismiss));
+    renderAlcoholNote();
+  });
   function renderPenNotice() {
+    renderAlcoholNote();
     const box = el("cc-pen-notice");
     if (!box) return;
     const dismissed = readPenDismissed();
@@ -8975,7 +9027,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         const DROP = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2C12 2 5 10.5 5 15.5C5 19.6 8.13 22 12 22C15.87 22 19 19.6 19 15.5C19 10.5 12 2 12 2Z" stroke="currentColor" stroke-width="2"/></svg>`;
         const PULSE = `<svg viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2.5-6 4 12 2.5-6H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         const DOWN = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5M12 19l-5-5M12 19l5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-        const dosePillHtml = `<span class="dose-badge dose-badge--${badge.kind}"><span class="dose-pill${badge.kind === "low" ? " dose-pill--warn" : badge.kind === "correction" ? " dose-pill--corr" : ""}">${badge.kind === "low" ? DOWN : badge.kind === "correction" ? PULSE : DROP}${escapeHtml(badge.main)}</span>${badge.sub ? `<span class="dose-badge__sub">${escapeHtml(badge.sub)}</span>` : ""}</span>`;
+        const dosePillHtml = `<span class="dose-badge dose-badge--${badge.kind}"><span class="dose-pill${badge.kind === "low" ? " dose-pill--warn" : badge.kind === "correction" ? " dose-pill--corr" : badge.kind === "none" ? " dose-pill--none" : ""}">${badge.kind === "low" ? DOWN : badge.kind === "correction" ? PULSE : badge.kind === "none" ? "" : DROP}${escapeHtml(badge.main)}</span>${badge.sub ? `<span class="dose-badge__sub">${escapeHtml(badge.sub)}</span>` : ""}</span>`;
         row.innerHTML = `
           <div class="history-entry__icon" style="background:${meal.color}">${meal.icon}${mergeSel ? `<span class="merge-tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 12.5l4 4 8-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : ""}</div>
           <div class="history-entry__main">
@@ -10316,6 +10368,65 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const peak = pts.reduce((a, b) => (b.p50 > a.p50 ? b : a)), last = pts[pts.length - 1];
     return `${escapeHtml(g.label)}: glucose typically peaks at <b>${fmtGluU(peak.p50)}</b> about ${hoursText(peak.minute)} after eating, and is at ${fmtGluU(last.p50)} by ${hoursText(last.minute)}.`;
   }
+  // ---- Before my lows (2.154.0, js/before-lows.js) ----
+  const LOW_GROUP_NAMES = { both: "Activity and bolus", activity: "Activity only", bolus: "Bolus only", neither: "Neither" };
+  const LOW_GROUP_LEAD = { both: "after activity with a bolus still working", activity: "after activity with no recent bolus", bolus: "after a bolus with no activity", neither: "with no bolus or activity logged before them" };
+  let lowsOpen = false;
+  const lowWhy = l => {
+    const bits = l.activities.map(a => activityLabel(a));
+    if (l.doses) bits.push(`${round1(l.units)} u ${l.doses > 1 ? `in ${l.doses} doses` : "bolus"}${l.correction ? ", with a correction" : ""}`);
+    return bits.length ? [...new Set(bits)].join(", ") : "No bolus or activity logged";
+  };
+  function lowsCard(all, readings) {
+    const b = beforeLows(all, readings);
+    if (!b.lows.length) return "";
+    const max = Math.max(...b.groups.map(g => g.perDay || 0), 0.01), partMax = Math.max(...b.parts.map(p => p.n), 1);
+    const group = g => `<div class="low-row${g.id === b.top ? " is-top" : ""}"><span class="low-row__name">${LOW_GROUP_NAMES[g.id]}</span><span class="low-row__n">${g.n} ${g.n === 1 ? "low" : "lows"}</span>
+      <span class="low-row__bar" aria-hidden="true"><span style="width:${(((g.perDay || 0) / max) * 100).toFixed(1)}%"></span></span>
+      <span class="low-row__rate">${g.enough ? `${round1(g.perDay)} for every 24 h like this` : g.n ? "too few to compare" : "none"}</span></div>`;
+    const part = p => `<div class="low-part" role="img" aria-label="${p.label}: ${plural(p.n, "low", "lows")}"><span class="low-part__n">${p.n}</span><span class="low-part__track"><span style="height:${((p.n / partMax) * 100).toFixed(1)}%"></span></span><span class="low-part__name">${p.label}</span></div>`;
+    const facts = [["with a correction in it", b.bolus.correction], ["two or more doses", b.bolus.stacked], ["units added by hand", b.bolus.extra], ["eating out", b.bolus.eatingOut]].filter(f => f[1]);
+    const list = b.lows.slice(0, 10).map(l => `<li><span class="ins-li__name">${new Date(l.at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}, ${formatTime(l.at)}</span><span class="ins-li__val">${fmtGluU(l.lowest)}</span><span class="rtrend__n">${escapeHtml(lowWhy(l))}, ${Math.round(l.minutes)} min</span></li>`).join("");
+    return insCard("Before my lows", `What was logged before each low (under ${fmtGluU(70)} for 15 minutes or more): a bolus in the ${BOLUS_HOURS} hours before, activity in the ${ACTIVITY_HOURS} hours before, both or neither. The bars show how often lows came in hours like those.`,
+      `<div class="low-rows">${b.groups.map(group).join("")}</div>
+       <div class="low-parts">${b.parts.map(part).join("")}</div>
+       ${facts.length ? `<p class="trend-caption trend-caption--tight">Of the ${plural(b.bolus.n, "low", "lows")} after a bolus: ${facts.map(f => `${f[1]} ${f[0]}`).join(", ")}.</p>` : ""}
+       ${b.groups[3].n ? `<p class="trend-caption trend-caption--tight">Lows with neither can point to background insulin, or to something that wasn't logged.</p>` : ""}
+       <details class="low-list"${lowsOpen ? " open" : ""}><summary>Latest lows</summary><ul class="ins-list ins-list--plain">${list}</ul></details>`,
+      `<b>${plural(b.lows.length, "low", "lows")}</b> in ${plural(Math.max(1, Math.round(b.days)), "day", "days")} of readings.${b.top ? ` They came most often ${LOW_GROUP_LEAD[b.top]}.` : ""}`);
+  }
+  document.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("low-list")) lowsOpen = e.target.open; }, true);
+
+  // ---- Background insulin before and after a change (2.154.0, js/basal-compare.js) ----
+  function basalCard(readings, days) {
+    const c = compareBasal(state.history, readings, state.settings.basalPlan, { since: Date.now() - days * 86400000 });
+    if (!c || (!c.now && !c.before)) return "";
+    const v = (p, f) => p && f(p) != null ? f(p) : "\u2014";
+    const rows = [
+      ["Nights with a low", p => p.nights ? `${p.lowNights} of ${p.nights}` : null],
+      ["Average overnight", p => p.nightAvg == null ? null : fmtGluU(p.nightAvg)],
+      ["On waking", p => p.waking == null ? null : fmtGluU(p.waking)],
+      ["Change on quiet nights", p => p.drift == null ? null : `${signedChange(p.drift, fmtGlu)} ${gluUnit()}`],
+      ["In range", p => p.tir == null ? null : pctTxt(p.tir)],
+      ["Under range", p => p.lowPct == null ? null : pctTxt(p.lowPct)],
+      ["Usual basal a day", p => p.basalPerDay == null ? null : `${round1(p.basalPerDay)} u`]
+    ];
+    const two = c.changeInPeriod;
+    const cell = (label, p) => v(p, rows.find(r => r[0] === label)[1]);
+    const head = two ? `<thead><tr><th></th><th scope="col">${escapeHtml(kindText(c.beforeKind))}</th><th scope="col">${escapeHtml(kindText(c.nowKind))}</th></tr></thead>` : "";
+    const table = `<table class="basal-cmp${two ? "" : " basal-cmp--one"}">${head}<tbody>${rows.map(([l]) => `<tr><th scope="row">${l}</th>${two ? `<td>${cell(l, c.before)}</td>` : ""}<td>${cell(l, c.now)}</td></tr>`).join("")}</tbody></table>`;
+    const few = two && (!c.now || c.now.nights < COMPARE_MIN_NIGHTS);
+    const profs = [...new Set([...(c.now ? c.now.profiles : []), ...(c.before ? c.before.profiles : [])])];
+    const notes = [
+      two ? `Changed on ${new Date(c.changedAt).toLocaleDateString(undefined, { day: "numeric", month: "long" })}. The first ${SETTLE_DAYS} days after it are left out while the new insulin settles.` : c.changedAt ? "To see the days before the change too, pick a longer period above." : "When you log a different background insulin, or go to once a day, this card compares the days before with the days after.",
+      few ? "Too few nights since the change to compare yet." : "",
+      profs.length > 1 ? `These days include meals logged in ${escapeHtml(profs.join(" and "))}, which can change glucose too.` : ""
+    ].filter(Boolean);
+    const lead = two ? (few ? `Now on <b>${escapeHtml(kindText(c.nowKind))}</b>.` : `Nights with a low: <b>${c.before.lowNights} of ${c.before.nights}</b> before, <b>${c.now.lowNights} of ${c.now.nights}</b> after.`)
+      : `<b>${escapeHtml(kindText(c.nowKind))}</b>${c.now && c.now.nights ? `: ${c.now.lowNights} of ${c.now.nights} nights had a low.` : "."}`;
+    return insCard("Background insulin", "All nights (00:00–06:00), glucose on waking, and the whole day. Quiet nights had no food or bolus from 21:00.", table + notes.map(n => `<p class="trend-caption trend-caption--tight">${n}</p>`).join(""), lead);
+  }
+
   function drawInsights() {
     const box = el("trend-insights");
     if (!box || !lastInsights) return;
@@ -10374,8 +10485,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         (() => { const d = (stk.stacked.avgEnd ?? NaN) - (stk.clean.avgEnd ?? NaN); if (!Number.isFinite(d)) return ""; return Math.abs(d) < 10 ? "3 hours later glucose ends up about the same either way." : `With insulin still active, glucose ends <b>${fmtGluU(Math.abs(d))} ${d < 0 ? "lower" : "higher"}</b> 3 hours later.`; })()));
     }
 
-    // 6. Overnight
-    const ov = overnightStats(entries, readings);
+    // 6. Before my lows, and the background insulin (2.154.0). Both need the whole log: basal doses and activities aren't in `entries`.
+    const allSince = state.history.filter(e => e && e.ts >= Date.now() - ((lastInsights.days || 14) + 1) * 86400000);
+    cards.unshift(...[lowsCard(allSince, readings)].filter(Boolean));
+    const basalHtml = basalCard(readings, lastInsights.days || 14);
+    if (basalHtml) cards.push(basalHtml);
+
+    // 6. Overnight. 2.154.0: with the basal doses, which `entries` leaves out, so nights are compared by dose as intended
+    const ov = overnightStats(allSince, readings);
     if (ov.n) {
       const sign = v => signedChange(v, fmtGlu);   // never "−0" (2.61.2)
       cards.push(insCard("Overnight (00:00–06:00)", "Quiet nights only: no food or mealtime insulin in the 3 hours before midnight or during the night.",
@@ -10686,7 +10803,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <div class="segmented em-kind" id="em-kind" role="group" aria-label="What this entry is">
           <button type="button" class="segmented__btn" data-kind="meal">Meal dose</button>
           <button type="button" class="segmented__btn" data-kind="correction">Correction</button>
-          <button type="button" class="segmented__btn" data-kind="low">Treated low</button>
+          <button type="button" class="segmented__btn" data-kind="low">No insulin</button>
           ${wasEatOut ? `<button type="button" class="segmented__btn" data-kind="eatout">Eating out</button>` : ""}
         </div>
         <p class="em-hint" id="em-kind-hint"></p>
@@ -10714,6 +10831,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
             <div id="em-items" class="em-card em-items"></div>
           </div>
           <div class="em-card">
+            <label class="em-row em-toggle" id="em-forlow-row">
+              <span class="em-row__icon tint--orange" aria-hidden="true">${iconSvg("down")}</span>
+              <span class="em-row__text"><span class="em-row__label">Treating a low</span><span class="em-row__sub">Off: a drink or snack without insulin, left out of your lows</span></span>
+              <span class="switch"><input type="checkbox" id="em-forlow"${entry.notLow === true ? "" : " checked"}><span class="switch__track"></span></span>
+            </label>
             <label class="em-row em-toggle" id="em-guess-row">
               <span class="em-row__icon tint--yellow" aria-hidden="true">${iconSvg("sparkle")}</span>
               <span class="em-row__text"><span class="em-row__label">Not sure of the carbs</span><span class="em-row__sub">A best guess: left out of ratio and glucose stats</span></span>
@@ -10808,22 +10930,25 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       return { meal: plan.mealDose, correction: plan.correctionDose, total: plan.finalDose, requested: plan.requested, capped: plan.capped, overMax: plan.overMax, extra: plan.extraDose };
     }
 
+    const forLow = () => backdrop.querySelector("#em-forlow").checked;   // 2.154.0
+    backdrop.querySelector("#em-forlow").addEventListener("change", () => applyKind());
     const KIND_HINTS = {
       meal: "Insulin for the food below, worked out from the ratio.",
       correction: "Insulin on its own to bring glucose down, with no food. Any food on the entry is removed.",
-      low: "Carbs eaten to treat a low. They are logged, but no insulin is recorded.",
+      low: "Carbs with no insulin, to treat a low or just without a dose.",
       eatout: "Insulin taken for a meal eaten out. Carbs weren't counted, so the dose is kept as you entered it."
     };
     function applyKind() {
       backdrop.querySelectorAll("#em-kind [data-kind]").forEach(b => { const on = b.dataset.kind === kind; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); });
       backdrop.querySelector("#em-kind-hint").textContent = KIND_HINTS[kind];
-      backdrop.querySelector("#em-title").textContent = { meal: "Edit meal", correction: "Edit correction", low: "Edit treated low", eatout: "Edit eating out" }[kind];
+      backdrop.querySelector("#em-title").textContent = { meal: "Edit meal", correction: "Edit correction", low: forLow() ? "Edit treated low" : "Edit no insulin", eatout: "Edit eating out" }[kind];
       backdrop.querySelector("#em-corr-field").hidden = kind !== "correction";
       backdrop.querySelector("#em-meal-part").hidden = kind === "correction";
       backdrop.querySelector("#em-eatout-field").hidden = kind !== "eatout";
       backdrop.querySelector("#em-eatout-kcal-field").hidden = kind !== "eatout";
       backdrop.querySelector("#em-items-part").hidden = kind === "eatout";
       backdrop.querySelector("#em-guess-row").hidden = kind === "eatout";   // 2.104.0 (a correction hides the whole meal part)
+      backdrop.querySelector("#em-forlow-row").hidden = kind !== "low";
       backdrop.querySelector("#em-sport-row").hidden = kind === "low";      // 2.110.0: a treated low isn't a meal dosed for sport
       backdrop.querySelectorAll("#em-meal-types [data-meal]").forEach(b => {
         // The meal's colour is in the outline, tint and icon (CSS, --mc); the label stays ink so it is readable (2.52.6).
@@ -10868,8 +10993,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       }
       if (kind === "low") {
         const c = round1(items.reduce((s, i) => s + i.carbs, 0));
-        setSummary(0, "no insulin", c, "to treat a low");
-        backdrop.querySelector("#em-preview").textContent = `Saved as treating a low: ${c}g carbs, no insulin.`;
+        setSummary(0, "no insulin", c, forLow() ? "to treat a low" : "carbs");
+        backdrop.querySelector("#em-preview").textContent = forLow() ? `Saved as treating a low: ${c}g carbs, no insulin.` : `Saved with no insulin: ${c}g carbs, not counted as a low.`;
         return;
       }
       if (extraUnreadable()) { setSummary(null, "insulin", carbsNow, "carbs"); backdrop.querySelector("#em-preview").textContent = "Adjusted by hand: that isn't a number I can read. Try something like 0.5, 0,5 or -0.5"; return; }
@@ -10944,7 +11069,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     backdrop.querySelector("#em-save").addEventListener("click", async () => {
       if (kind === "eatout" && isNaN(eatOutUnits())) { dialogs.alert("Enter the insulin you took, in units (for example 1.5 or 1,5)."); return; }
       if (extraUnreadable()) { dialogs.alert("Adjusted by hand isn't a number I can read. Try something like 0.5, 0,5 or -0.5, or leave it empty."); return; }
-      if (items.length === 0 && kind !== "correction" && kind !== "eatout") { dialogs.alert(kind === "low" ? "A treated low needs the food or drink you had — add an item, or delete the entry." : "A meal needs at least one item — delete it instead if you want it gone."); return; }
+      if (items.length === 0 && kind !== "correction" && kind !== "eatout") { dialogs.alert(kind === "low" ? "This entry needs the food or drink you had — add an item, or delete the entry." : "A meal needs at least one item — delete it instead if you want it gone."); return; }
       let corrDose = 0;
       if (kind === "correction") {
         corrDose = parseDecimalInput(backdrop.querySelector("#em-corr-dose").value);
@@ -10967,13 +11092,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         entry.items = []; entry.totalCarbs = 0; entry.totalKcal = 0;
         entry.mealDose = 0; entry.correctionDose = round1(corrDose);
         delete entry.extraDose;   // the dose typed here is the whole correction
-        delete entry.cappedFrom; delete entry.noInsulin; delete entry.carbsUnknown; delete entry.eatingOut; delete entry.knownKcal;
+        delete entry.cappedFrom; delete entry.noInsulin; delete entry.notLow; delete entry.carbsUnknown; delete entry.eatingOut; delete entry.knownKcal;
         delete entry.ratioValue; delete entry.ratioLabel; delete entry.periodName; delete entry.glycemicLoad;
         entry.glucose = newGlucose;
       } else if (kind === "eatout") {
         // still Eating Out: no food list, carbs not counted, the typed insulin kept
         entry.items = []; entry.totalCarbs = 0; entry.totalKcal = 0; entry.glycemicLoad = null;
-        entry.carbsUnknown = true; delete entry.noInsulin; delete entry.extraDose;
+        entry.carbsUnknown = true; delete entry.noInsulin; delete entry.notLow; delete entry.extraDose;
         entry.mealDose = mealDose; entry.correctionDose = correctionDose;
         if (parts.capped) entry.cappedFrom = parts.requested; else delete entry.cappedFrom;
         entry.glucose = newGlucose;
@@ -10988,6 +11113,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         entry.mealDose = mealDose;
         entry.correctionDose = correctionDose;
         if (kind === "low") entry.noInsulin = true; else delete entry.noInsulin;
+        if (kind === "low" && !forLow()) entry.notLow = true; else delete entry.notLow;
         if (kind === "meal" && parts.extra !== 0) entry.extraDose = parts.extra; else delete entry.extraDose;
         if (parts.capped) entry.cappedFrom = parts.requested; else delete entry.cappedFrom;
         entry.glucose = newGlucose;
@@ -11020,7 +11146,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       renderActivePanel();
       renderRecentMeals();
       closeSheet(backdrop);
-      showUndoToast(kind === "correction" ? "Saved as a correction" : kind === "low" ? "Saved as treating a low" : kind === "eatout" ? "Eating out updated" : "Meal updated", () => {
+      showUndoToast(kind === "correction" ? "Saved as a correction" : kind === "low" ? (entry.notLow ? "Saved with no insulin" : "Saved as treating a low") : kind === "eatout" ? "Eating out updated" : "Meal updated", () => {
         for (const k of Object.keys(entry)) delete entry[k];
         Object.assign(entry, before);
         state.history.sort((a, b) => b.ts - a.ts);

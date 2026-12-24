@@ -5,6 +5,20 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.154.0",
+    date: "2026-12-24",
+    summary: "See what came before your lows, log a drink or snack with no insulin, and compare nights before and after changing background insulin.",
+    changes: [
+      "New in Trends: Before my lows. It starts from each low and looks back: a bolus in the 4 hours before, activity in the 6 hours before, both or neither. It shows how often lows came in hours like those, the time of day, and your latest lows. It's in the full report too.",
+      "New on the Calculator: No Insulin, beside Treating a Low. For a drink or a snack you have without a dose. It isn't counted as a treated low, so your low figures stay true.",
+      "Edit meal: Treated low is now No insulin, with a Treating a low switch. Turn it off to put an older drink or snack right.",
+      "After you log an alcoholic drink, the Calculator reminds you until 10:00 the next morning that alcohol can cause lows later. Dismiss hides it on all your devices.",
+      "New in Trends: Background insulin. Nights with a low, glucose overnight and on waking, and time in range. When you go from Levemir to Lantus, or to once a day, it shows before and after side by side.",
+      "Fixed: the Overnight card never saw your basal doses, so it always asked you to log more than one amount. It now compares nights by dose.",
+      "No dose is worked out differently.",
+    ],
+  },
+  {
     version: "2.153.0",
     date: "2026-12-20",
     summary: "Ratio suggestions now use only the meals from the dosing profile you're in, and Dosing no longer jumps around on the iPad.",

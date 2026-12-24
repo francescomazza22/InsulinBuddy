@@ -65,7 +65,7 @@ test("what can't be merged, and why", () => {
   assert.match(mergeBlockReason([a]), /at least two/);
   assert.match(mergeBlockReason([a, { id: "bas", ts: T, entryType: "basal", mealType: "basal", basalDose: 18 }]), /Only meals/);
   assert.match(mergeBlockReason([a, { ...b, carbsUnknown: true }]), /eating-out/);
-  assert.match(mergeBlockReason([a, { ...b, noInsulin: true, mealDose: 0 }]), /treated low/);
+  assert.match(mergeBlockReason([a, { ...b, noInsulin: true, mealDose: 0 }]), /no insulin can only be merged/);
   assert.equal(mergeBlockReason([{ ...a, noInsulin: true }, { ...b, noInsulin: true }]), null);
   assert.match(mergeBlockReason([a, a]), /twice/);
 });

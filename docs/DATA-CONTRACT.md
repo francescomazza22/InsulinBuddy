@@ -38,7 +38,8 @@ only changes how glucose is shown and typed.
 | `correctionDose` | number | Units; positive adds to the meal dose, negative (since 2.31.0) is a reduction taken off it. `mealDose + correctionDose` is the injected total and never goes below 0. |
 | `extraDose` | number, optional | (2.67.0) Units changed by hand. Positive: added on top of the calculated dose, INCLUDED in `mealDose` (or in `correctionDose` when the entry has no meal part, i.e. `mealDose` < `extraDose`). Negative (2.68.0): taken off, INCLUDED in `correctionDose`, never more than the dose. Totals never add it again. Absent when nothing was changed. |
 | `cappedFrom` | number | Present only when the maximum-dose cap reduced the dose. |
-| `noInsulin` | boolean | Carbs logged with no insulin (treating a low). |
+| `noInsulin` | boolean | Carbs logged with no insulin (treating a low, unless `notLow`). |
+| `notLow` | boolean, optional | 2.154.0: true with `noInsulin`: the carbs were had without insulin but not for a low (a drink, a snack). Left out of every treated-low figure. Absent = a treated low. |
 | `glucose` | number or null | Reading used for the correction, in mg/dL. |
 | `ratioLabel`, `ratioValue` | text, number or null | The carb ratio used (1 unit per `ratioValue` g). |
 | `profile` | text (optional) | 2.115.0: the dosing profile in use when the meal was logged (e.g. "Bologna"), only when profiles are on. Never used for a dose. |

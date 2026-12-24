@@ -2,6 +2,7 @@
 // and dosed marked on it, so the context for the next dose is in view without opening anything. Describes only; the dose
 // itself still comes from computeDose alone.
 import { isNonMealEntry } from "./history.js";
+import { isLowTreatment } from "./low-kind.js";
 
 export const SIDE_HOURS = 3;
 
@@ -16,7 +17,7 @@ export function sideEvents(history, { now, hours = SIDE_HOURS } = {}) {
     const carbs = Math.max(0, Number(e.totalCarbs) || 0);
     const units = bolusOf(e);
     if (!(carbs > 0) && !(units > 0)) continue;
-    out.push({ t: e.ts, carbs: Math.round(carbs), units: Math.round(units * 10) / 10, guess: !!e.carbsUnknown, low: !!e.noInsulin && carbs > 0 });
+    out.push({ t: e.ts, carbs: Math.round(carbs), units: Math.round(units * 10) / 10, guess: !!e.carbsUnknown, low: isLowTreatment(e) && carbs > 0 });
   }
   return out.sort((a, b) => a.t - b.t);
 }

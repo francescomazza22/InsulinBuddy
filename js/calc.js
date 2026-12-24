@@ -3,6 +3,7 @@
 
 import { round1, dayKeyFromTs, parseDecimalInput } from "./util.js";
 import { idealRule, countsAsLow, IDEAL_RULE_LEGACY } from "./ideal-rules.js";
+import { isLowTreatment } from "./low-kind.js";
 
 export const MGDL_PER_MMOL = 18.0182;
 
@@ -381,7 +382,7 @@ export function buildTrendBuckets(history, days, nowMs = Date.now()) {
     b.entries += 1;
     b.carbs += entry.totalCarbs || 0;
     // Carbs eaten to treat a low (logged with no insulin) are kept apart from carbs eaten as meals.
-    if (entry.noInsulin) b.lowCarbs += entry.totalCarbs || 0; else b.mealCarbs += entry.totalCarbs || 0;
+    if (isLowTreatment(entry)) b.lowCarbs += entry.totalCarbs || 0; else b.mealCarbs += entry.totalCarbs || 0;
     if (entry.carbsEstimated === true && !entry.carbsUnknown) b.guessCarbs += entry.totalCarbs || 0;   // 2.104.0: of which a best guess
     // A reduction (negative correction) is meal insulin that was not taken, so it comes off the meal side; the correction side only ever counts added units.
     const c = entry.correctionDose || 0;
@@ -460,7 +461,7 @@ export function summarizeTrends(buckets, inRange, todayKey, { skip = () => false
 
   const regularMeals = tileMeals(inRange).length;
   const corrections = inRange.filter(e => (e.correctionDose || 0) > 0).length;
-  const lows = inRange.filter(e => e.noInsulin).length;
+  const lows = inRange.filter(isLowTreatment).length;
   const gPerU = carbsPerUnit(inRange, skip);
   const totalMealIns = inRange.reduce((s, e) => s + (e.mealDose || 0) + Math.min(0, e.correctionDose || 0), 0);
   const totalCorrIns = inRange.reduce((s, e) => s + Math.max(0, e.correctionDose || 0), 0);
@@ -588,6 +589,7 @@ export function idealRatioByBracket(entries, settings, windowHours = 3, { skip =
     if (e.noInsulin) {
       const g = Number(e.totalCarbs) || 0;
       if (g <= 0) continue;
+      if (!isLowTreatment(e)) { notLowSkipped++; continue; }   // 2.154.0: logged as "No insulin", not for a low
       const low = countsAsLow(R0, lowCheck, e);
       if (!low.count) { if (low.why === "notLow") notLowSkipped++; else noReadingSkipped++; continue; }
       if (low.why === "noReading") noReadingCounted++;

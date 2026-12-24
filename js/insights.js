@@ -3,6 +3,7 @@
 // HAPPENED after meals and doses. They are patterns to talk through with a care team, never dosing instructions.
 import { MGDL_PER_MMOL, ratioWasApplied } from "./calc.js";
 import { activityLabel } from "./activity.js";
+import { isLowTreatment } from "./low-kind.js";
 
 const MIN = 60000, HOUR = 3600000;
 export const LOW_MGDL = 70, HIGH_MGDL = 180;
@@ -278,7 +279,7 @@ export function weekdayWeekend(entries, readings, settings = {}, { bracketOf = e
 // ------------------------------------------------------------------ features that reuse the same history
 /** What you usually eat to treat a low: the carbs from your own low-treatment entries (food with no insulin). */
 export function lowTreatmentUsual(entries, { recent = 12 } = {}) {
-  const list = (entries || []).filter(e => e && !notMeal(e) && e.noInsulin && carbsOf(e) > 0 && Number.isFinite(e.ts)).sort((a, b) => b.ts - a.ts).slice(0, recent);
+  const list = (entries || []).filter(e => e && !notMeal(e) && isLowTreatment(e) && carbsOf(e) > 0 && Number.isFinite(e.ts)).sort((a, b) => b.ts - a.ts).slice(0, recent);
   return { n: list.length, medianCarbs: median(list.map(carbsOf)), minCarbs: list.length ? Math.min(...list.map(carbsOf)) : null, maxCarbs: list.length ? Math.max(...list.map(carbsOf)) : null };
 }
 

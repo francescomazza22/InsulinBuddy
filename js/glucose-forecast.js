@@ -16,6 +16,7 @@
 //      range 80% of them stayed within. Those changes are added to your current reading.
 // It describes your own past, not a guarantee, and never suggests a dose.
 import { iobFraction, cobGrams } from "./calc.js";
+import { isLowTreatment } from "./low-kind.js";
 
 const MIN = 60000;
 export const FORECAST_STEP_MIN = 15;                     // spacing of the moments and of the steps ahead
@@ -78,7 +79,7 @@ export function momentFeatures(meals, sorted, settings, t) {
     if (u > 0 && age < dia) insulinLeft += u * isfMgdl * (iobFraction(age, peak, dia) - iobFraction((end - e.ts) / MIN, peak, dia));
     const c = carbsOf(e);
     if (c > 0) {
-      const T = e.noInsulin ? LOW_TREAT_MINUTES : absMinutes(e);
+      const T = isLowTreatment(e) ? LOW_TREAT_MINUTES : absMinutes(e);
       if (age < T) {
         const ratio = Number(e.ratioValue) > 0 ? Number(e.ratioValue) : fallbackRatio;
         carbsLeft += (isfMgdl / ratio) * cobGrams(age, c, T);

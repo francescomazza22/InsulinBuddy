@@ -2,6 +2,7 @@
 // (meals, corrections, low treatments, basal, activities), plus the day's totals. Pure functions; app.js draws it.
 
 import { activityLabel, intensityLabel } from "./activity.js";
+import { isLowTreatment } from "./low-kind.js";
 
 const MIN = 60000;
 export const DAY_LOW = 70, DAY_HIGH = 180;
@@ -23,14 +24,14 @@ const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const isBasal = e => e.entryType === "basal" || e.mealType === "basal";
 const isActivity = e => e.entryType === "activity";
 
-/** What kind of marker a logged entry is: "basal", "activity", "low" (carbs, no insulin), "meal" (carbs with insulin),
+/** What kind of marker a logged entry is: "basal", "activity", "low" (carbs for a low, no insulin), "meal" (carbs with insulin, or had without it but not for a low),
  * "correction" (insulin only), or null for anything with neither. */
 export function eventKind(e) {
   if (!e || !Number.isFinite(e.ts)) return null;
   if (isBasal(e)) return num(e.basalDose) > 0 ? "basal" : null;
   if (isActivity(e)) return num(e.durationMin) > 0 ? "activity" : null;
   const carbs = num(e.totalCarbs), insulin = num(e.mealDose) + num(e.correctionDose);
-  if (e.noInsulin) return carbs > 0 ? "low" : null;
+  if (e.noInsulin) return carbs > 0 ? (isLowTreatment(e) ? "low" : "meal") : null;
   if (carbs > 0 || e.carbsUnknown) return "meal";
   return insulin !== 0 ? "correction" : null;
 }
