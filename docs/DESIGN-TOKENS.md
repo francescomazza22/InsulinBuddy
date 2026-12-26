@@ -45,6 +45,11 @@ move the iPhone or iPad. Field text uses `--fs-input` (at least 16px on touch so
 
 `tests/unit/tokens.test.js` also checks that every `var(--x)` used by the app is defined, and that `style.css` has no raw radius above a hairline or raw text size below 1.2rem. New CSS should use the tokens.
 
+Rendered sizes (2.155.1): `tests/e2e/type-audit.js` measures the text as it's drawn (charts at their scaled size) and
+`tests/e2e/type-audit.e2e.js` fails on text under 11 px (10 px with a mouse), sizes off the scale, lines that touch, and wrapped
+text tighter than 1.2. `tests/e2e/layout-sweep.mjs` runs it over every screen and sheet. Charts are drawn at the width they are
+shown at, with 11 px labels: never scale a phone-width drawing up. Small supporting text has line height 1.4, names 1.3.
+
 ## For the iOS app
 
 `design/DesignTokens.swift` has the same colours, palettes, radii, spacing and point sizes (1rem = 16pt). Liquid Glass is **not** exported: SwiftUI gets the real system material, so the CSS glass recipe is a web-only stand-in.

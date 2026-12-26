@@ -5,6 +5,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.155.1",
+    date: "2026-12-30",
+    summary: "Text sizes and spacing checked on every screen: chart labels you can read, and the same spacing everywhere.",
+    changes: [
+      "Charts: the numbers, days and times along the edges are now as large as the smallest text elsewhere (they were down to 7 or 8 points on the iPhone). The same goes for the ratio dial, the sensor dial and the small Now and Open tags.",
+      "Full and short reports: the glucose chart is drawn to fit the page. On an iPad or a computer its labels were two to three times too large. The line under it no longer runs into the chart, and sub-headings are smaller than the headings above them.",
+      "Settings and the pop-up panels: small text that runs over two or more lines has the same room between lines as in Insights.",
+      "Cards end the same distance under their last line, and lines that touched (the pen and sensor status, the totals in Edit meal and Edit recipe) have space between them.",
+      "Small fixes: units sit a little apart from their number, supply names such as Levemir pens aren't cut short, and the last time on the computer's Last 3 hours chart isn't cut off."
+    ]
+  },
+  {
     version: "2.155.0",
     date: "2026-12-30",
     summary: "The Day graph has a title with the date, and several faults on that screen are fixed.",

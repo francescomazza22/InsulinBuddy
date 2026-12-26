@@ -8,6 +8,7 @@ import { makeBasalEntry } from "../../js/history.js";
 import { makeActivityEntry } from "../../js/activity.js";
 import { entriesToGlucoseRows } from "../../js/nightscout.js";
 import { LAYOUT_AUDIT } from "./layout-audit.js";
+import { TYPE_AUDIT } from "./type-audit.js";
 const DIR = new URL("../..", import.meta.url).pathname, OUT = process.env.SWEEP_OUT || "/tmp/sweep";
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -33,7 +34,9 @@ for (let tt = at(14, 0); tt < now; tt += 5 * MIN) {
 const settings = { darkModeAuto: false,
   pens: { bolus: { enabled: true, startedAt: now - 9 * DAY }, basal: { enabled: true, startedAt: now - 12 * DAY } },
   sensor: { enabled: true, type: "libre3", startedAt: now - 6 * DAY },
-  supplies: { enabled: true }, backgroundPattern: "doodles", basalBaseline: { am: 10, pm: 18 },
+  supplies: { enabled: true, countNeedles: false, places: [{ id: "london", name: "London" }, { id: "bologna", name: "Bologna" }, { id: "travel", name: "Travel kit" }], active: "london", usedFrom: [{ at: now - 20 * DAY, place: "london" }], holiday: null, pouch: { needles: 6, at: now - DAY },
+    events: [{ id: "o1", at: now - 7 * DAY, type: "open", lot: "n3" }], boxes: [["b1", "bolusPen", 4], ["b2", "bolusPen", 5], ["l1", "basalPen", 5, "levemir"], ["n3", "needles", 100], ["n4", "needles", 100], ["s1", "sensors", 6, "libre3"], ["n9", "needles", 100, null, "bologna"]].map(([id, item, count, insulin = null, place = "london"]) => ({ id, item, count, insulin, place, expiry: "2030-08-31", addedAt: now - 15 * DAY })) },
+  backgroundPattern: "doodles", basalBaseline: { am: 10, pm: 18 },
   nightscoutUrl: "https://demo.ns.example.com/?token=tok-abcdef-123456",
   activityRatios: [{ id: "x", name: "Sport", color: "#8B5CF6", ratio: 18 }],
   timeRatios: [{ id: "a", name: "Morning", color: "#F59E0B", ratio: 10, start: "05:00", end: "11:00" }, { id: "b", name: "Lunch", color: "#D6A419", ratio: 12, start: "11:00", end: "16:00" }, { id: "c", name: "Evening", color: "#6366F1", ratio: 15, start: "16:00", end: "05:00" }] };
@@ -42,7 +45,7 @@ const DEVICES = ALL_DEVICES.filter(d => (process.env.SWEEP_DEVICES || "phone,ipa
 const only = process.env.SWEEP_ONLY, SHOTS = process.env.SWEEP_SHOTS !== "0";
 const be = createBackend();
 const app = await startApp(DIR, be, { "foods_data.js": FOODS_JS, "manifest.json": "{}" });
-const found = [], visited = new Set();
+const found = [], type = [], visited = new Set();
 for (const [dname, w, h, mobile] of DEVICES) for (const dark of [false, true]) {
   const tag = `${dname}-${dark ? "dark" : "light"}`; if (only && !only.split(",").includes(tag)) continue;
   be.glucose = entriesToGlucoseRows(entries, "user-1");
@@ -64,6 +67,9 @@ for (const [dname, w, h, mobile] of DEVICES) for (const dark of [false, true]) {
     visited.add(label);
     const res = await dev.eval(LAYOUT_AUDIT).catch(e => [{ kind: "error", where: label, detail: e.message }]);
     for (const x of res) found.push({ tag, label, ...x });
+    const ty = await dev.eval(TYPE_AUDIT).catch(e => ({ texts: [], boxes: [], found: [{ kind: "error", where: label, detail: e.message }] }));
+    type.push({ tag, label, ...ty });
+    for (const x of ty.found) found.push({ tag, label, ...x });
     if (SHOTS) {
       if (await sheetOpen()) await dev.shot(`${OUT}/${tag}--${label}.png`);
       else {
@@ -99,10 +105,19 @@ for (const [dname, w, h, mobile] of DEVICES) for (const dark of [false, true]) {
     await sheet("sheet-active", "#active-panel");
     await sheet("sheet-day-kcal", "#cc-day-kcal");
     await sheet("sheet-day-extras", "#cc-day-kcal", "#dc-extras");
+    await sheet("sheet-active-today", "#active-panel", '.sheet--aiog .graph-tabs button:nth-child(2)');
+    await sheet("sheet-active-glucose", "#active-panel", '.sheet--aiog .graph-tabs button:nth-child(3)');
+    await sheet("sheet-say", "#cc-say-btn");
+    await sheet("sheet-label", "#cc-label-btn");
+    await sheet("sheet-sync", "#sync-chip");
+    await click("#cc-ratio-pill"); await check("calc-ratio-picker"); await click("#cc-ratio-pill");
   });
   step("history", async () => {
     await dev.tab("history");
     for (const seg of ["log", "trends", "glucose"]) { await click(`#view-history [data-seg="${seg}"]`); await sleep(1500); await check(`history-${seg}`); }
+    for (const v of ["range", "stats", "day"]) { if (await dev.eval(`(() => { const b = [...document.querySelectorAll("#history-glucose-panel button")].find(b => new RegExp("^" + ${JSON.stringify("")} + "${v === "range" ? "in range" : v}$", "i").test(b.textContent.trim())); if (b) b.click(); return !!b; })()`)) { await sleep(900); await check(`glucose-${v}`); } else found.push({ tag, label: `glucose-${v}`, kind: "unreached", where: v, detail: "" }); }
+    await sheet("sheet-glucose-guide", "#btn-glucose-guide");
+    await click('#view-history [data-seg="trends"]'); await sleep(800); await sheet("sheet-missing", "#nut-missing-btn");
     await click('#view-history [data-seg="log"]'); await sleep(300);
     await sheet("sheet-basal", "#btn-log-basal");
     await sheet("sheet-activity", "#btn-log-activity");
@@ -134,11 +149,31 @@ for (const [dname, w, h, mobile] of DEVICES) for (const dark of [false, true]) {
     await sheet("sheet-supply-add", "#supply-add");
     await sheet("sheet-supply-move", "#supply-move");
     await sheet("sheet-supply-places", "#supply-places-btn");
+    await sheet("sheet-supply-place", '[data-supply-place="london"]');
+    await sheet("sheet-supply-batch", '[data-supply-place="london"]', '[data-batch]');
+    await sheet("sheet-supply-lot", '[data-supply-place="london"]', '[data-batch]', '[data-lot-edit]');
+    await sheet("sheet-pouch", '[data-pouch="edit"]');
+    await click('[data-pouch="edit"]'); await sleep(400);
+    await dev.eval(`(() => { const e = document.querySelector("#suppouch-n"); if (e) { e.value = "3"; e.dispatchEvent(new Event("input", { bubbles: true })); document.querySelector("#suppouch-save").click(); } })()`); await sleep(500);
+    await sheet("sheet-pouch-fill", '#supply-pouch [data-pouch="fill"]');
+    await sheet("sheet-new-pen", "[data-pen-new]");
+    await sheet("sheet-new-sensor", "#sensor-new");
     await sheet("sheet-holiday", '#supply-kit [data-kit="pack"]');
+    await click('#supply-kit [data-kit="pack"]'); await sleep(500); await click("#suptake-save"); await sleep(700); await check("settings-kit-packed");
+    await sheet("sheet-supply-use", '#supply-kit [data-kit="rates"], [data-kit="rates"]');
+    await sheet("sheet-kit-merge", '#supply-kit [data-kit="merge"]');
   });
   step("general-sheets", async () => {
     await dev.tab("settings"); await click('#settings-cog'); await sleep(400);
     await sheet("sheet-changelog", "#btn-open-changelog");
+    await click('#settings-segmented [data-seg="sync"]'); await sleep(300);
+    await sheet("sheet-diag-log", "#btn-diag-view");
+    await sheet("sheet-totp", "#btn-mfa-on");
+    await click('#settings-segmented [data-seg="ratios"]'); await sleep(300);
+    await sheet("sheet-profile-setup", "#profiles-start");
+    await check("settings-dosing-profiles");
+    await sheet("sheet-profile-manage", '#profiles-card [data-profile-act="manage"]');
+    await sheet("sheet-profile-basal", '#profiles-card [data-profile-act="basal"]');
   });
   step("reports", async () => {
     await dev.tab("history"); await click('#view-history [data-seg="glucose"]'); await sleep(1200);
@@ -149,8 +184,20 @@ for (const [dname, w, h, mobile] of DEVICES) for (const dark of [false, true]) {
   const errs = await dev.eval("window.__errs").catch(() => []);
   if ((errs && errs.length) || dev.errors.length) found.push({ tag, label: "page", kind: "jserror", where: "", detail: JSON.stringify(errs) + " " + dev.errors.join("|") });
   dev.close();
+  // Before signing in, and the first-run welcome.
+  for (const [label, opt] of [["sign-in", { inject: fakeSupabaseSource({ userId: null }) }], ["welcome", { welcome: true }]]) {
+    const d = await openDevice(app, { width: w, height: h, mobile, dark, wait: 2500, ...opt });
+    for (let i = 0; i < (label === "welcome" ? 4 : 1); i++) {
+      const ty = await d.eval(TYPE_AUDIT.replace("/*ROOT*/", "document.body ||")); const l = label + (i || "");
+      type.push({ tag, label: l, ...ty }); visited.add(l); for (const x of ty.found) found.push({ tag, label: l, ...x });
+      if (SHOTS) await d.shot(`${OUT}/${tag}--${l}.png`);
+      if (label === "welcome") { await d.eval(`(document.querySelector("#welcome-local:not([hidden])") || document.querySelector("#welcome-next") || document.body).click()`); await sleep(500); }
+    }
+    d.close();
+  }
 }
 await app.close();
+fs.writeFileSync(`${OUT}/type.json`, JSON.stringify(type));
 fs.writeFileSync(`${OUT}/layout.json`, JSON.stringify(found, null, 1));
 // Grouped: one line per problem and element, with the screens and sizes it shows up on.
 const groups = new Map();

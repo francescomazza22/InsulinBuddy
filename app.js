@@ -1814,7 +1814,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         const stats = glucoseSummaryStats(result.readings);
         const tir = timeInRangeBreakdown(result.readings);
         const buckets = dailyPatternBuckets(result.readings, 30);
-        const svg = renderDailyPatternSVG(buckets, GLUCOSE_BAND_PRESETS.narrow);
+        const svg = renderDailyPatternSVG(buckets, GLUCOSE_BAND_PRESETS.narrow, reportChartW());
         glucoseHtml = `
           <div class="report-stat-grid">
             <div class="report-stat-grid__cell"><div class="report-stat-grid__value">${fmtG(stats.avgMgdl)}</div><div class="report-stat-grid__label">Avg glucose (${unitLabel})</div></div>
@@ -2106,7 +2106,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const stats = glucoseSummaryStats(result.readings);
       const tir = timeInRangeBreakdown(result.readings);
       const buckets = dailyPatternBuckets(result.readings, 30);
-      const svg = renderDailyPatternSVG(buckets, GLUCOSE_BAND_PRESETS.narrow);
+      const svg = renderDailyPatternSVG(buckets, GLUCOSE_BAND_PRESETS.narrow, reportChartW());
       glucoseSectionHtml = `
         <h2>Glucose</h2>
         <table class="clinic-report__table">
@@ -2213,22 +2213,25 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // guessing between 70 and 180. A number that would sit on top of the 70 or 180 label is left out; near the top edge
   // the gridline stops short of the unit label printed there.
   // font: label size; unitInPlot false when the unit is written outside the plot, so every gridline runs full width (2.155.0).
-  function glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT, { font = 8, unitInPlot = true } = {}) {
+  function glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT, { font = 11, unitInPlot = true } = {}) {
     const avoid = [yFor(70), yFor(180)];
     return glucoseAxisTicks(axisMin, axisMax, dispUnits())
-      .filter(t => avoid.every(a => Math.abs(yFor(t.mgdl) - a) >= font + 1))
+      .filter(t => avoid.every(a => Math.abs(yFor(t.mgdl) - a) >= font))
       .map(t => {
-        const y = yFor(t.mgdl), x1 = unitInPlot && y < padT + 12 ? padL + 34 : padL;
+        const y = yFor(t.mgdl), x1 = unitInPlot && y < padT + 14 ? padL + 44 : padL;
         return `<line class="glu-grid" x1="${x1}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="0.75"/><text class="glu-tick" x="${padL - 4}" y="${(y + font * 0.375).toFixed(1)}" font-size="${font}" fill="var(--ink-soft)" text-anchor="end">${t.label}</text>`;
       }).join("");
   }
 
   // `width` (2.61.2): the on-screen width to draw for, so a wide iPad/desktop card gets a wider drawing with normal-size
   // text instead of a phone-width drawing stretched to twice the size. Left out (the reports), it is drawn 340 wide as before.
+  // 2.155.1: the reports' chart is drawn for the page it's on (at most 720, about a printed page): it used to be a phone-width
+  // drawing stretched over the whole screen, with labels three times the size of the text around it on a computer.
+  function reportChartW() { return Math.min(720, Math.max(280, window.innerWidth - 44)); }
   function renderDailyPatternSVG(buckets, preset, width) {
     if (buckets.length === 0) return null;
     const sorted = buckets.slice().sort((a, b) => a.minute - b.minute);
-    const W = width > 340 ? Math.round(width) : 340, H = W > 600 ? Math.round(Math.min(340, 220 + (W - 600) * 0.2)) : 220, padL = 32, padR = 10, padT = 10, padB = 26;
+    const W = width > 0 ? Math.max(280, Math.round(width)) : 340, H = W > 600 ? Math.round(Math.min(340, 220 + (W - 600) * 0.2)) : 220, padL = 32, padR = 10, padT = 10, padB = 26;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const unit = state.settings.units;
     const toDisplay = v => unit === "mmol" ? convertGlucose(v, "mgdl", "mmol") : v;
@@ -2256,7 +2259,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       // Ticks every 3 hours, labels every 6: nine labels ran into each other on a phone ("12 AM3 AM").
       if (h % 6) continue;
       const anchor = h === 0 ? "start" : h === 24 ? "end" : "middle";
-      xLabels += `<text class="glu-hour" x="${x}" y="${H - 6}" font-size="9" fill="var(--ink-soft)" text-anchor="${anchor}">${fmtHour(h)}</text>`;
+      xLabels += `<text class="glu-hour" x="${x}" y="${H - 6}" font-size="11" fill="var(--ink-soft)" text-anchor="${anchor}">${fmtHour(h)}</text>`;
     }
 
     return `
@@ -2265,9 +2268,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <rect x="${padL}" y="${highY}" width="${plotW}" height="${(parseFloat(lowY) - parseFloat(highY)).toFixed(1)}" fill="#22C55E" opacity="0.07"/>
         <line x1="${padL}" y1="${lowY}" x2="${padL + plotW}" y2="${lowY}" stroke="#EF4444" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
         <line x1="${padL}" y1="${highY}" x2="${padL + plotW}" y2="${highY}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
-        <text x="${padL - 4}" y="${(parseFloat(lowY) + 3).toFixed(1)}" font-size="8" fill="#EF4444" text-anchor="end">${fmtVal(70)}</text>
-        <text x="${padL - 4}" y="${(parseFloat(highY) + 3).toFixed(1)}" font-size="8" fill="#F59E0B" text-anchor="end">${fmtVal(180)}</text>
-        <text x="${padL + 4}" y="${(padT + 9).toFixed(1)}" font-size="8" fill="var(--ink-soft)">${unitLabel()}</text>
+        <text x="${padL - 4}" y="${(parseFloat(lowY) + 4).toFixed(1)}" font-size="11" fill="#EF4444" text-anchor="end">${fmtVal(70)}</text>
+        <text x="${padL - 4}" y="${(parseFloat(highY) + 4).toFixed(1)}" font-size="11" fill="#F59E0B" text-anchor="end">${fmtVal(180)}</text>
+        <text x="${padL + 4}" y="${(padT + 10).toFixed(1)}" font-size="11" fill="var(--ink-soft)">${unitLabel()}</text>
         ${preset.outer ? `<path d="${band(preset.outer[1], preset.outer[0])}" fill="#3B82F6" opacity="0.14"/>` : ""}
         ${preset.inner ? `<path d="${band(preset.inner[1], preset.inner[0])}" fill="#3B82F6" opacity="0.28"/>` : ""}
         <path d="${line("p50")}" fill="none" stroke="#2563EB" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>
@@ -2562,6 +2565,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // events (2.137.0): logged meals, corrections, lows, basal and activity ({ kind, t, ... } from eventsBetween) drawn as icons
   // in a lane above the line, each one tappable (class "aiog-mark", data-aiogev = its index). The chart keeps its size: the
   // lane comes out of the plot's height, so the sheet never changes size.
+  // 2.155.1: inside width of the Active insulin & carbs sheet, so its charts' labels are drawn at their real size on every screen
+  function aiogChartW() {
+    const box = document.querySelector(".sheet--aiog .aiog-chart");
+    return Math.max(280, Math.round((box && box.clientWidth) || (window.innerWidth < 700 ? window.innerWidth - 40 : 500)));
+  }
   function renderGlucoseGraphSVG(entries, { color = "#3B82F6", overlay = null, events = null } = {}) {
     const points = entries
       .filter(e => typeof e.sgv === "number")
@@ -2569,7 +2577,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       .sort((a, b) => a.t - b.t);
     if (points.length === 0) return null;
 
-    const W = 320, H = 165, padL = 30, padR = 10, padB = 22;
+    const W = aiogChartW(), H = Math.round(W * 165 / 320), padL = 30, padR = 10, padB = 22;
     const plotW = W - padL - padR;
     const startTime = points[0].t, endTime = points[points.length - 1].t;
     const MARK_R = 7.5, LANE = 18;
@@ -2608,13 +2616,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     for (let t = firstTick; t <= endTime; t += tickMs) {
       const x = xFor(t).toFixed(1);
       // 2.129.0: skip a label that would run into the one before (long "4:00 PM" labels; an edge label hangs to one side)
-      const w = fmtTime(t).length * 5.2, a0 = parseFloat(x) < padL + 14 ? "start" : parseFloat(x) > padL + plotW - 14 ? "end" : "middle";
+      const w = fmtTime(t).length * 6.2, a0 = parseFloat(x) < padL + 14 ? "start" : parseFloat(x) > padL + plotW - 14 ? "end" : "middle";
       const left = a0 === "start" ? +x : a0 === "end" ? +x - w : +x - w / 2;
       if (left < lastRight + 4) continue;
       lastRight = left + w;
       xTicks += `<line x1="${x}" y1="${padT + plotH}" x2="${x}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/>`;
       const anchor = parseFloat(x) < padL + 14 ? "start" : parseFloat(x) > padL + plotW - 14 ? "end" : "middle";
-      xLabels += `<text x="${x}" y="${H - 4}" font-size="9" fill="var(--ink-soft)" text-anchor="${anchor}">${fmtTime(t)}</text>`;
+      xLabels += `<text x="${x}" y="${H - 4}" font-size="11" fill="var(--ink-soft)" text-anchor="${anchor}">${fmtTime(t)}</text>`;
     }
 
     return `
@@ -2623,9 +2631,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <rect x="${padL}" y="${highY}" width="${plotW}" height="${(parseFloat(lowY) - parseFloat(highY)).toFixed(1)}" fill="#22C55E" opacity="0.08"/>
         <line x1="${padL}" y1="${lowY}" x2="${padL + plotW}" y2="${lowY}" stroke="#EF4444" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
         <line x1="${padL}" y1="${highY}" x2="${padL + plotW}" y2="${highY}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
-        <text x="${padL - 4}" y="${(parseFloat(lowY) + 3).toFixed(1)}" font-size="8" fill="#EF4444" text-anchor="end">${fmtVal(70)}</text>
-        <text x="${padL - 4}" y="${(parseFloat(highY) + 3).toFixed(1)}" font-size="8" fill="#F59E0B" text-anchor="end">${fmtVal(180)}</text>
-        <text x="${padL + 4}" y="${(padT + 9).toFixed(1)}" font-size="8" fill="var(--ink-soft)">${unitLabel()}</text>
+        <text x="${padL - 4}" y="${(parseFloat(lowY) + 4).toFixed(1)}" font-size="11" fill="#EF4444" text-anchor="end">${fmtVal(70)}</text>
+        <text x="${padL - 4}" y="${(parseFloat(highY) + 4).toFixed(1)}" font-size="11" fill="#F59E0B" text-anchor="end">${fmtVal(180)}</text>
+        <text x="${padL + 4}" y="${(padT + 10).toFixed(1)}" font-size="11" fill="var(--ink-soft)">${unitLabel()}</text>
         ${evs.filter(({ ev }) => ev.kind === "activity").map(({ ev }) => { const x = xForRaw(ev.t); return `<rect class="aiog-act-band" x="${x.toFixed(1)}" y="${padT}" width="${Math.max(2, xForRaw(ev.t1) - x).toFixed(1)}" height="${plotH}" fill="${ACTIVITY_COLOR}" opacity="0.12"/>`; }).join("")}
         ${over.length > 1 ? `<path class="glu-expected" d="${over.map((p, i) => `${i ? "L" : "M"}${xFor(p.t).toFixed(1)},${yFor(p.v).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--ink-soft)" stroke-width="1.8" stroke-dasharray="5,4" stroke-linejoin="round" stroke-linecap="round"/>` : ""}
         ${glucoseLineSvg(gluPaths, color)}
@@ -3423,7 +3431,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   function renderGlucoseLinesSVG(lines, nowT, markers) {
     const all = lines.flatMap(l => l.band ? l.band.flatMap(b => [{ t: b.t, v: b.lo }, { t: b.t, v: b.hi }]) : l.pts);
     if (all.length < 2) return "";
-    const W = 320, H = 165, padL = 30, padR = 10, padT = 10, padB = 22;
+    const W = aiogChartW(), H = Math.round(W * 165 / 320), padL = 30, padR = 10, padT = 10, padB = 22;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const t0 = Math.min(...all.map(p => p.t)), t1 = Math.max(...all.map(p => p.t));
     const span = Math.max(1, t1 - t0);
@@ -3438,10 +3446,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const x = xFor(t).toFixed(1);
       const anchor = x < padL + 14 ? "start" : x > padL + plotW - 14 ? "end" : "middle";
       // never let two time labels run into each other (2.129.0: by label length and which way it hangs)
-      const w = clockTime(t).length * 5.2, left = anchor === "start" ? +x : anchor === "end" ? x - w : x - w / 2;
+      const w = clockTime(t).length * 6.2, left = anchor === "start" ? +x : anchor === "end" ? x - w : x - w / 2;
       if (left < lastX + 4) continue;
       lastX = left + w;
-      ticks += `<line x1="${x}" y1="${padT + plotH}" x2="${x}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/><text x="${x}" y="${H - 4}" font-size="9" fill="var(--ink-soft)" text-anchor="${anchor}">${clockTime(t)}</text>`;
+      ticks += `<line x1="${x}" y1="${padT + plotH}" x2="${x}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/><text x="${x}" y="${H - 4}" font-size="11" fill="var(--ink-soft)" text-anchor="${anchor}">${clockTime(t)}</text>`;
     }
     const bands = lines.filter(l => l.band && l.band.length > 1).map(l => `<path class="glu-band" d="${[...l.band.map(b => [b.t, b.hi]), ...l.band.slice().reverse().map(b => [b.t, b.lo])].map(([t, v], i) => `${i ? "L" : "M"}${xFor(t).toFixed(1)},${yFor(v).toFixed(1)}`).join(" ")} Z" fill="${l.fill}" stroke="none"/>`).join("");
     const paths = lines.filter(l => l.pts).map(l => `<path d="${l.pts.map((p, i) => `${i ? "L" : "M"}${xFor(p.t).toFixed(1)},${yFor(p.v).toFixed(1)}`).join(" ")}" fill="none" stroke="${l.stroke}" stroke-width="${l.width || 2}"${l.dash ? ` stroke-dasharray="${l.dash}"` : ""} stroke-linejoin="round" stroke-linecap="round"/>`).join("");
@@ -3452,8 +3460,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <rect x="${padL}" y="${highY}" width="${plotW}" height="${(parseFloat(lowY) - parseFloat(highY)).toFixed(1)}" fill="#22C55E" opacity="0.08"/>
         <line x1="${padL}" y1="${lowY}" x2="${padL + plotW}" y2="${lowY}" stroke="#EF4444" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
         <line x1="${padL}" y1="${highY}" x2="${padL + plotW}" y2="${highY}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
-        <text x="${padL - 4}" y="${(parseFloat(lowY) + 3).toFixed(1)}" font-size="8" fill="#EF4444" text-anchor="end">${glucoseDisp(70)}</text>
-        <text x="${padL - 4}" y="${(parseFloat(highY) + 3).toFixed(1)}" font-size="8" fill="#F59E0B" text-anchor="end">${glucoseDisp(180)}</text>
+        <text x="${padL - 4}" y="${(parseFloat(lowY) + 4).toFixed(1)}" font-size="11" fill="#EF4444" text-anchor="end">${glucoseDisp(70)}</text>
+        <text x="${padL - 4}" y="${(parseFloat(highY) + 4).toFixed(1)}" font-size="11" fill="#F59E0B" text-anchor="end">${glucoseDisp(180)}</text>
         ${bands}${nowLine}${paths}${(markers || []).filter(m => m.t >= t0 && m.t <= t1).map(m => `<path d="M${xFor(m.t).toFixed(1)},${padT + plotH - 1} l-4,-8 h8 z" fill="#0D9488"><title>${m.label}</title></path>`).join("")}
         <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--line)" stroke-width="1"/>
         ${ticks}
@@ -3495,7 +3503,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // how far the carbs still push up, and the net. Changes, never an absolute glucose: this maths overstates real movement.
   const fmtChange = v => { const a = glucoseDisp(Math.abs(v)); return Number(a) === 0 ? "0" : `${v < 0 ? "\u2212" : "+"}${a}`; };
   function renderOnBoardSVG(eff) {
-    const W = 320, H = 170, padL = 34, padR = 44, padT = 10, padB = 22;
+    const W = aiogChartW(), H = Math.round(W * 170 / 320), padL = 34, padR = 44, padT = 10, padB = 22;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const pts = eff.points, t0 = pts[0].t, t1 = pts[pts.length - 1].t;
     const vals = pts.flatMap(p => [p.insulin, p.carbs, p.net]);
@@ -3510,23 +3518,23 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     let grid = "";
     for (let v = lo; v <= hi + 1e-6; v += step) {
       const y = yFor(v).toFixed(1), zero = Math.abs(v) < 1e-6;
-      grid += `<line x1="${padL}" y1="${y}" x2="${padL + plotW}" y2="${y}" stroke="${zero ? "var(--ink-soft)" : "var(--line)"}" stroke-width="${zero ? 1 : 0.75}"/><text x="${padL - 4}" y="${(+y + 3).toFixed(1)}" font-size="8" fill="var(--ink-soft)" text-anchor="end">${fmtChange(v)}</text>`;
+      grid += `<line x1="${padL}" y1="${y}" x2="${padL + plotW}" y2="${y}" stroke="${zero ? "var(--ink-soft)" : "var(--line)"}" stroke-width="${zero ? 1 : 0.75}"/><text x="${padL - 4}" y="${(+y + 4).toFixed(1)}" font-size="11" fill="var(--ink-soft)" text-anchor="end">${fmtChange(v)}</text>`;
     }
     const tickMin = [30, 60, 120].find(m => (t1 - t0) / (m * 60000) <= 5) || 120;
     const tickMs = tickMin * 60000;
-    let ticks = `<text x="${padL}" y="${H - 4}" font-size="9" fill="var(--ink-soft)" text-anchor="start">now</text>`;
+    let ticks = `<text x="${padL}" y="${H - 4}" font-size="11" fill="var(--ink-soft)" text-anchor="start">now</text>`;
     for (let t = Math.ceil((t0 + 20 * 60000) / tickMs) * tickMs; t <= t1; t += tickMs) {
       const x = xFor(t);
       if (x > padL + plotW - 4 || x < padL + 34) continue;
-      ticks += `<line x1="${x.toFixed(1)}" y1="${padT + plotH}" x2="${x.toFixed(1)}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/><text x="${x.toFixed(1)}" y="${H - 4}" font-size="9" fill="var(--ink-soft)" text-anchor="middle">${clockTime(t)}</text>`;
+      ticks += `<line x1="${x.toFixed(1)}" y1="${padT + plotH}" x2="${x.toFixed(1)}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/><text x="${x.toFixed(1)}" y="${H - 4}" font-size="11" fill="var(--ink-soft)" text-anchor="middle">${clockTime(t)}</text>`;
     }
     const path = (key, stroke, width, dash) => `<path class="onboard-${key}" d="${pts.map((p, i) => `${i ? "L" : "M"}${xFor(p.t).toFixed(1)},${yFor(p[key]).toFixed(1)}`).join(" ")}" fill="none" stroke="${stroke}" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}"` : ""} stroke-linejoin="round" stroke-linecap="round"/>`;
     // end labels, nudged apart so they never overlap
     const last = pts[pts.length - 1];
     const labels = [["insulin", "#3B82F6"], ["carbs", "#D97706"], ["net", "var(--ink)"]].filter(([k]) => k === "net" || Math.abs(last[k]) >= 0.5)
       .map(([k, c]) => ({ k, c, y: yFor(last[k]) + 3 })).sort((a, b) => a.y - b.y);
-    for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 10) labels[i].y = labels[i - 1].y + 10;
-    const endLabels = labels.map(l => `<text x="${padL + plotW + 4}" y="${l.y.toFixed(1)}" font-size="9" font-weight="${l.k === "net" ? 700 : 400}" fill="${l.c}">${fmtChange(last[l.k])}</text>`).join("");
+    for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 12) labels[i].y = labels[i - 1].y + 12;
+    const endLabels = labels.map(l => `<text x="${padL + plotW + 4}" y="${l.y.toFixed(1)}" font-size="11" font-weight="${l.k === "net" ? 700 : 400}" fill="${l.c}">${fmtChange(last[l.k])}</text>`).join("");
     return `
       <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;" role="img" aria-label="Glucose change still to come from insulin and carbs on board">
         ${grid}
@@ -3701,7 +3709,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   //    and grams on two axes stretched to their own maximum, so they could not be compared) --
   const niceTop = v => { const mag = 10 ** Math.floor(Math.log10(Math.max(v, 1e-6))); return [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => s >= v - 1e-9) || 10 * mag; };
   function renderTodayStackSVG({ points, startTime, endTime }) {
-    const W = 320, H = 170, padL = 30, padR = 10, top = 8, axis = 18, gap = 16;
+    const W = aiogChartW(), H = Math.round(W * 170 / 320), padL = 38, padR = 10, top = 8, axis = 20, gap = 16;
     const plotW = W - padL - padR, panelH = (H - top - axis - gap) / 2;
     const xFor = t => padL + ((t - startTime) / Math.max(1, endTime - startTime)) * plotW;
     const panel = (key, y0, color, unit, floor) => {
@@ -3711,8 +3719,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const base = (y0 + panelH).toFixed(1);
       const area = `${line} L${xFor(points[points.length - 1].t).toFixed(1)},${base} L${xFor(points[0].t).toFixed(1)},${base} Z`;
       return `<line x1="${padL}" y1="${y0}" x2="${padL + plotW}" y2="${y0}" stroke="var(--line)" stroke-width="0.75" stroke-dasharray="2,3"/>
-        <text x="${padL - 4}" y="${y0 + 3}" font-size="8" fill="${color}" text-anchor="end">${round1(max)}${unit}</text>
-        <text x="${padL - 4}" y="${(+base + 3).toFixed(1)}" font-size="8" fill="var(--ink-soft)" text-anchor="end">0</text>
+        <text x="${padL - 4}" y="${y0 + 4}" font-size="11" fill="${color}" text-anchor="end">${round1(max)}${unit}</text>
+        <text x="${padL - 4}" y="${(+base + 4).toFixed(1)}" font-size="11" fill="var(--ink-soft)" text-anchor="end">0</text>
         <path class="today-${key}-area" d="${area}" fill="${color}" opacity="0.16"/>
         <path class="today-${key}" d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
         <line x1="${padL}" y1="${base}" x2="${padL + plotW}" y2="${base}" stroke="var(--line)" stroke-width="1"/>`;
@@ -3723,10 +3731,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     for (let t = Math.ceil(startTime / (every * 3600000)) * every * 3600000; t <= endTime; t += every * 3600000) {
       const d = new Date(t); d.setMinutes(0, 0, 0);
       const x = xFor(d.getTime());
-      if (x < padL || x - lastX < 36) continue;
+      if (x < padL || x - lastX < 54) continue;
       lastX = x;
       const anchor = x < padL + 14 ? "start" : x > padL + plotW - 14 ? "end" : "middle";
-      ticks += `<text x="${x.toFixed(1)}" y="${H - 4}" font-size="9" fill="var(--ink-soft)" text-anchor="${anchor}">${clockTime(d.getTime())}</text>`;
+      ticks += `<text x="${x.toFixed(1)}" y="${H - 4}" font-size="11" fill="var(--ink-soft)" text-anchor="${anchor}">${clockTime(d.getTime())}</text>`;
     }
     return `
       <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;" role="img" aria-label="Insulin and carbs active since midnight">
@@ -4424,8 +4432,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       <p class="side-glu__sum">${summary ? escapeHtml(summary) : "Nothing eaten or dosed in the last " + SIDE_HOURS + " hours"}</p>`;
     box.setAttribute("aria-label", `Glucose over the last ${SIDE_HOURS} hours${latest ? `, now ${fmt(latest.sgv)} ${unitLabel()}` : ""}${summary ? ", " + summary : ""}. Opens the glucose details.`);
   }
+  function sideChartW() { const b = el("cc-side-glucose"), c = b && getComputedStyle(b); return b && b.clientWidth ? b.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) : 340; }
   function renderSideGlucoseSVG(points, events, now) {
-    const W = 340, H = 132, padL = 30, padR = 8, padT = 22, padB = 18;
+    const W = Math.max(280, Math.round(sideChartW())), H = Math.round(W * 0.39), padL = 30, padR = 8, padT = 26, padB = 20;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const start = now - SIDE_HOURS * 3600_000, span = SIDE_HOURS * 3600_000;
     const { min: axisMin, max: axisMax } = glucoseAxisRange(points.map(p => p.sgv));
@@ -4440,20 +4449,20 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const t = Math.floor(now / 3600_000) * 3600_000 - (h - 1) * 3600_000;
       if (t < start) continue;
       const x = xFor(t).toFixed(1);
-      ticks += `<line x1="${x}" y1="${padT + plotH}" x2="${x}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/><text x="${x}" y="${H - 4}" font-size="9" fill="var(--ink-soft)" text-anchor="middle">${new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</text>`;
+      ticks += `<line x1="${x}" y1="${padT + plotH}" x2="${x}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/><text x="${x}" y="${H - 4}" font-size="11" fill="var(--ink-soft)" text-anchor="${+x > W - 26 ? "end" : "middle"}">${new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</text>`;
     }
     // Each meal or dose: a dashed line at its time and a short label above the plot ("45 g · 4 u"). Labels that would
     // overlap take turns on two rows.
     let marks = "", lastX = -Infinity, row = 0;
     for (const e of events) {
       const x = xFor(e.t);
-      row = x - lastX < 70 ? 1 - row : 0;
+      row = x - lastX < 82 ? 1 - row : 0;
       lastX = x;
       const label = [e.carbs > 0 ? `${e.guess ? "\u2248" : ""}${e.carbs} g` : "", e.units > 0 ? `${e.units} u` : ""].filter(Boolean).join(", ");
-      const y = row ? 19 : 9;
+      const y = row ? 22 : 10;
       const anchor = x < padL + 30 ? "start" : x > padL + plotW - 30 ? "end" : "middle";
       marks += `<line class="side-glu__mark" x1="${x.toFixed(1)}" y1="${y + 2}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="${e.low ? "var(--brick)" : "#D97706"}" stroke-width="1" stroke-dasharray="2,3" opacity="0.8"/>`
-        + `<text x="${x.toFixed(1)}" y="${y}" font-size="9" font-weight="700" fill="${e.low ? "var(--brick)" : "var(--ink)"}" text-anchor="${anchor}">${escapeHtml(label)}</text>`;
+        + `<text x="${x.toFixed(1)}" y="${y}" font-size="11" font-weight="700" fill="${e.low ? "var(--brick)" : "var(--ink)"}" text-anchor="${anchor}">${escapeHtml(label)}</text>`;
     }
     return `
       <svg class="side-glu__chart" viewBox="0 0 ${W} ${H}" role="img" aria-hidden="true">
@@ -4461,8 +4470,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         <rect x="${padL}" y="${highY.toFixed(1)}" width="${plotW}" height="${(lowY - highY).toFixed(1)}" fill="#22C55E" opacity="0.08"/>
         <line x1="${padL}" y1="${lowY.toFixed(1)}" x2="${padL + plotW}" y2="${lowY.toFixed(1)}" stroke="#EF4444" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
         <line x1="${padL}" y1="${highY.toFixed(1)}" x2="${padL + plotW}" y2="${highY.toFixed(1)}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
-        <text x="${padL - 4}" y="${(lowY + 3).toFixed(1)}" font-size="8" fill="#EF4444" text-anchor="end">${fmtVal(70)}</text>
-        <text x="${padL - 4}" y="${(highY + 3).toFixed(1)}" font-size="8" fill="#F59E0B" text-anchor="end">${fmtVal(180)}</text>
+        <text x="${padL - 4}" y="${(lowY + 4).toFixed(1)}" font-size="11" fill="#EF4444" text-anchor="end">${fmtVal(70)}</text>
+        <text x="${padL - 4}" y="${(highY + 4).toFixed(1)}" font-size="11" fill="#F59E0B" text-anchor="end">${fmtVal(180)}</text>
         ${marks}
         ${glucoseLineSvg(gluPaths)}
         <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--line)" stroke-width="1"/>
@@ -9162,8 +9171,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // on readable numbers, and rounds the max up to the next step.
 
   function trendGeometry(n, maxVal, containerWidth) {
-    const W = Math.max(containerWidth || 320, 220), H = 172;
-    const padL = 30, padR = 6, padT = 10, padB = 30;
+    const W = Math.max(containerWidth || 320, 220), H = 176;
+    const padL = 34, padR = 6, padT = 12, padB = 34;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const slotW = plotW / n;
     const barW = Math.min(26, Math.max(3, slotW * 0.68));
@@ -9192,9 +9201,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
         const isToday = i === g.n - 1;
         const cx = (g.xSlot(i) + g.slotW / 2).toFixed(1);
         const todayCls = isToday ? " trend-chart__axis-label--today" : "";
-        labels += `<text class="trend-chart__axis-label${todayCls}" x="${cx}" y="${g.H - 17}" text-anchor="middle">${d.getDate()}</text>`;
+        labels += `<text class="trend-chart__axis-label${todayCls}" x="${cx}" y="${g.H - 19}" text-anchor="middle">${d.getDate()}</text>`;
         if (g.n <= 14) {
-          labels += `<text class="trend-chart__axis-label trend-chart__axis-label--dow${todayCls}" x="${cx}" y="${g.H - 6}" text-anchor="middle">${d.toLocaleDateString(undefined, { weekday: "narrow" })}</text>`;
+          labels += `<text class="trend-chart__axis-label trend-chart__axis-label--dow${todayCls}" x="${cx}" y="${g.H - 5}" text-anchor="middle">${d.toLocaleDateString(undefined, { weekday: "narrow" })}</text>`;
         }
       }
     });
@@ -9202,7 +9211,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     for (let k = 0; k <= ticks; k++) {
       const v = k * g.step, y = g.yFor(v);
       grid += `<line class="trend-chart__grid${k === 0 ? " is-base" : ""}" x1="${g.padL}" y1="${y.toFixed(1)}" x2="${g.W - g.padR}" y2="${y.toFixed(1)}"></line>`;
-      grid += `<text class="trend-chart__axis-label" x="${g.padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end">${fmtAxis(v)}${k === ticks && k > 0 ? unit : ""}</text>`;
+      grid += `<text class="trend-chart__axis-label" x="${g.padL - 5}" y="${(y + 4).toFixed(1)}" text-anchor="end">${fmtAxis(v)}${k === ticks && k > 0 ? unit : ""}</text>`;
     }
     let avg = "";
     if (avgValue > 0) {
@@ -9533,8 +9542,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       if (dow === 0 || dow === 6) under += `<rect class="trend-chart__weekend" x="${g.xSlot(i).toFixed(1)}" y="${g.padT}" width="${g.slotW.toFixed(1)}" height="${g.plotH}"></rect>`;
       if ((days.length - 1 - i) % step) return;
       const cx = (g.xSlot(i) + g.slotW / 2).toFixed(1), cls = d.isToday ? " trend-chart__axis-label--today" : "";
-      over += `<text class="trend-chart__axis-label${cls}" x="${cx}" y="${g.H - 17}" text-anchor="middle">${dt.getDate()}</text>`;
-      if (days.length <= 14) over += `<text class="trend-chart__axis-label trend-chart__axis-label--dow${cls}" x="${cx}" y="${g.H - 6}" text-anchor="middle">${dt.toLocaleDateString(undefined, { weekday: "narrow" })}</text>`;
+      over += `<text class="trend-chart__axis-label${cls}" x="${cx}" y="${g.H - 19}" text-anchor="middle">${dt.getDate()}</text>`;
+      if (days.length <= 14) over += `<text class="trend-chart__axis-label trend-chart__axis-label--dow${cls}" x="${cx}" y="${g.H - 5}" text-anchor="middle">${dt.toLocaleDateString(undefined, { weekday: "narrow" })}</text>`;
     });
     return { under, over };
   }
@@ -9542,7 +9551,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     return days.map((d, i) => `<rect class="trend-chart__hit" data-idx="${i}" x="${g.xSlot(i).toFixed(1)}" y="${g.padT}" width="${g.slotW.toFixed(1)}" height="${g.plotH}"></rect>`).join("");
   }
   function calGeometry(n, width) {
-    const W = Math.max(width || 320, 220), H = 196, padL = 40, padR = 6, padT = 12, padB = 30;
+    const W = Math.max(width || 320, 220), H = 200, padL = 44, padR = 6, padT = 12, padB = 34;
     const plotW = W - padL - padR, plotH = H - padT - padB, slotW = plotW / n;
     return { W, H, padL, padR, padT, padB, plotW, plotH, slotW, barW: Math.min(26, Math.max(3, slotW * 0.62)),
       xSlot: i => padL + i * slotW, xBar(i) { return padL + i * slotW + (slotW - this.barW) / 2; } };
@@ -9559,7 +9568,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     for (let v = -max; v <= max + 1e-9; v += step) {
       const y = yFor(v).toFixed(1);
       grid += `<line class="trend-chart__grid${v === 0 ? " cal-zero" : ""}" x1="${g.padL}" y1="${y}" x2="${g.W - g.padR}" y2="${y}"></line>` +
-        `<text class="trend-chart__axis-label" x="${g.padL - 5}" y="${(+y + 3).toFixed(1)}" text-anchor="end">${v === 0 ? "0" : sign(v)}</text>`;
+        `<text class="trend-chart__axis-label" x="${g.padL - 5}" y="${(+y + 4).toFixed(1)}" text-anchor="end">${v === 0 ? "0" : sign(v)}</text>`;
     }
     const lab = calDayLabels(days, g);
     const bars = days.map((d, i) => {
@@ -9578,7 +9587,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const y = yFor(Math.max(-max, Math.min(max, avgDiff))).toFixed(1);
       avg = `<line class="trend-chart__avg" x1="${g.padL}" y1="${y}" x2="${g.W - g.padR}" y2="${y}"></line>`;
     }
-    const words = `<text class="trend-chart__axis-label cal-side" x="${g.padL + 4}" y="${g.padT + 9}">over</text><text class="trend-chart__axis-label cal-side" x="${g.padL + 4}" y="${g.padT + g.plotH - 4}">under</text>`;
+    const words = `<text class="trend-chart__axis-label cal-side" x="${g.padL + 4}" y="${g.padT + 10}">over</text><text class="trend-chart__axis-label cal-side" x="${g.padL + 4}" y="${g.padT + g.plotH - 4}">under</text>`;
     return `<svg class="trend-chart cal-chart" viewBox="0 0 ${g.W} ${g.H}" style="width:100%;height:${g.H}px;display:block;" role="img" aria-label="Calories eaten compared with needed, per day">${lab.under}${grid}${words}${bars}${avg}${lab.over}${calHits(days, g)}</svg>`;
   }
   // Without body details: what was eaten per day (food + extras), nothing to compare with.
@@ -9591,7 +9600,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const h = Math.max(2, (d.eaten / g.max) * g.plotH);
       return `<rect class="trend-chart__bar cal-bar cal-bar--eaten${d.isToday || d.unknownMeals ? " cal-bar--partial" : ""}" data-idx="${i}" x="${g.xBar(i).toFixed(1)}" y="${(base - h).toFixed(1)}" width="${g.barW.toFixed(1)}" height="${h.toFixed(1)}" rx="2"></rect>`;
     }).join("");
-    const unit = `<text class="trend-chart__axis-label cal-side" x="${g.padL + 4}" y="${g.padT + 9}">kcal</text>`;
+    const unit = `<text class="trend-chart__axis-label cal-side" x="${g.padL + 4}" y="${g.padT + 10}">kcal</text>`;
     return `<svg class="trend-chart cal-chart" viewBox="0 0 ${g.W} ${g.H}" style="width:100%;height:${g.H}px;display:block;">${frame.under}${unit}${bars}${frame.over}${trendHitAreas(g)}</svg>`;
   }
   function renderCalorieTrend(days, show, fallbackWidth) {
@@ -9860,7 +9869,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const stepY = Math.max(1, Math.ceil((hi - lo) / 4));
     let grid = "";
     for (let v = Math.ceil(lo / stepY) * stepY; v <= hi; v += stepY)
-      grid += `<line class="trend-chart__grid" x1="${padL}" x2="${W - padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"></line><text class="trend-chart__axis-label" x="${padL - 5}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end">${v}</text>`;
+      grid += `<line class="trend-chart__grid" x1="${padL}" x2="${W - padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"></line><text class="trend-chart__axis-label" x="${padL - 5}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`;
     const fmtShort = t => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     const ticks = ratioTimeDays <= 7 ? ratioTimeDays : 4;
     for (let i = 0; i < ticks; i++) {
@@ -9973,7 +9982,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       (s.highest ? ` · highest ${round1(s.highest.dose)} u on ${escapeHtml(bolusDay(s.highest.key, { day: "numeric", month: "short" }))}` : "") + `</div>`;
 
     const bars = range.days <= 90;
-    const W = Math.max(chart.clientWidth || 320, 220), H = bars ? 200 : 190, padL = 28, padR = 10, padT = 14, padB = range.days <= 14 ? 30 : 20;
+    const W = Math.max(chart.clientWidth || 320, 220), H = bars ? 204 : 190, padL = 30, padR = 10, padT = 14, padB = range.days <= 14 ? 34 : 22;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const n = s.all.length, slot = plotW / n;
     const hi = Math.max(1, ...s.days.map(d => d.dose), ...s.rolling.map(p => p.avg));
@@ -9985,15 +9994,15 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     let svg = `<defs><linearGradient id="bolus-g-bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc-1)"/><stop offset="1" stop-color="var(--acc-2)" stop-opacity="0.85"/></linearGradient>` +
       `<linearGradient id="bolus-g-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc-1)" stop-opacity="0.38"/><stop offset="1" stop-color="var(--acc-1)" stop-opacity="0"/></linearGradient></defs>`;
     for (let v = 0; v <= top + 1e-9; v += step)
-      svg += `<line class="trend-chart__grid${v === 0 ? " is-base" : ""}" x1="${padL}" x2="${W - padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"></line><text class="trend-chart__axis-label" x="${padL - 5}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end">${v}${v >= top - 1e-9 ? "u" : ""}</text>`;
+      svg += `<line class="trend-chart__grid${v === 0 ? " is-base" : ""}" x1="${padL}" x2="${W - padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"></line><text class="trend-chart__axis-label" x="${padL - 5}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${v}${v >= top - 1e-9 ? "u" : ""}</text>`;
     // Day labels: every day up to 14 days (date + weekday), otherwise a handful of dates.
     if (n <= 14) {
       const every = n <= 7 ? 1 : 2;
       s.all.forEach((d, i) => {
         if ((n - 1 - i) % every) return;
         const dt = new Date(d.key);
-        svg += `<text class="trend-chart__axis-label" x="${xMid(i).toFixed(1)}" y="${H - 17}" text-anchor="middle">${dt.getDate()}</text>` +
-          `<text class="trend-chart__axis-label trend-chart__axis-label--dow" x="${xMid(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${escapeHtml(dt.toLocaleDateString(undefined, { weekday: "narrow" }))}</text>`;
+        svg += `<text class="trend-chart__axis-label" x="${xMid(i).toFixed(1)}" y="${H - 19}" text-anchor="middle">${dt.getDate()}</text>` +
+          `<text class="trend-chart__axis-label trend-chart__axis-label--dow" x="${xMid(i).toFixed(1)}" y="${H - 5}" text-anchor="middle">${escapeHtml(dt.toLocaleDateString(undefined, { weekday: "narrow" }))}</text>`;
       });
     } else {
       const k = W < 500 ? 4 : 6;
@@ -10382,9 +10391,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const area = band.length > 1 ? `<path d="M${band.map(p => `${x(p.minute).toFixed(1)},${y(p.p75).toFixed(1)}`).join(" L")} L${band.slice().reverse().map(p => `${x(p.minute).toFixed(1)},${y(p.p25).toFixed(1)}`).join(" L")} Z" fill="var(--acc-1)" opacity="0.18"/>` : "";
     const line = `<path d="M${pts.map(p => `${x(p.minute).toFixed(1)},${y(p.p50).toFixed(1)}`).join(" L")}" fill="none" stroke="var(--acc-1)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
     const target = `<rect x="${L}" y="${y(180).toFixed(1)}" width="${W - L - R}" height="${(y(70) - y(180)).toFixed(1)}" fill="#34C759" opacity="0.10"/>`;
-    const xt = []; for (let h = 0; h <= hours; h++) xt.push(`<text x="${x(h * 60).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--ink-soft)">${h}h</text>`);
-    const yt = [lo, Math.round((lo + hi) / 2 / 10) * 10, hi].map(v => `<text x="${L - 4}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--ink-soft)">${fmtGlu(v)}</text><line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line, rgba(128,128,128,.25))" stroke-width="0.6"/>`);
-    const yUnit = `<text x="${L + 4}" y="${(y(hi) + 11).toFixed(1)}" font-size="10" fill="var(--ink-soft)">${gluUnit()}</text>`;
+    const xt = []; for (let h = 0; h <= hours; h++) xt.push(`<text x="${x(h * 60).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--ink-soft)">${h}h</text>`);
+    const yt = [lo, Math.round((lo + hi) / 2 / 10) * 10, hi].map(v => `<text x="${L - 4}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--ink-soft)">${fmtGlu(v)}</text><line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line, rgba(128,128,128,.25))" stroke-width="0.6"/>`);
+    const yUnit = `<text x="${L + 4}" y="${(y(hi) + 11).toFixed(1)}" font-size="11" fill="var(--ink-soft)">${gluUnit()}</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Typical glucose after a meal, ${escapeAttr(group.label)}">${target}${yt.join("")}${area}${line}${xt.join("")}${yUnit}</svg>`;
   }
 
@@ -11447,7 +11456,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const sp = supStock().byPlace[r.active];
       const spare = sp ? sp.bolusPen.left + sp.basalPen.left : 0;
       const stashSum = supStashPlan().plan;   // 2.101.0
-      out.supplies = { text: `${(n => n == null ? "" : `${supCount("needles", n)} in your borsino. `)(pouchLeft(r, supStock().rp))}${r.active === TRAVEL_ID ? "Travel kit" : placeName(r, r.active)}${sp && sp.needles.stocked ? `, ${supCount("needles", sp.needles.left)}` : ""} ${sp && (sp.bolusPen.stocked || sp.basalPen.stocked) ? `, ${spare} spare ${spare === 1 ? "pen" : "pens"}` : ""}${sp && sp.sensors.stocked ? `, ${supCount("sensors", sp.sensors.left)}` : ""}${stashSum.next ? stashSum.due.length ? ", time to ask for more" : `, ask for more by ${stashDay(stashSum.next)}` : ""}`, warn: stashSum.due.length > 0 || supplyAlertsNow().some(a => a.level === "bad" || a.key.startsWith("needles")) };
+      out.supplies = { text: `${(n => n == null ? "" : `${supCount("needles", n)} in your borsino. `)(pouchLeft(r, supStock().rp))}${r.active === TRAVEL_ID ? "Travel kit" : placeName(r, r.active)}${sp && sp.needles.stocked ? `, ${supCount("needles", sp.needles.left)}` : ""}${sp && (sp.bolusPen.stocked || sp.basalPen.stocked) ? `, ${spare} spare ${spare === 1 ? "pen" : "pens"}` : ""}${sp && sp.sensors.stocked ? `, ${supCount("sensors", sp.sensors.left)}` : ""}${stashSum.next ? stashSum.due.length ? ", time to ask for more" : `, ask for more by ${stashDay(stashSum.next)}` : ""}`, warn: stashSum.due.length > 0 || supplyAlertsNow().some(a => a.level === "bad" || a.key.startsWith("needles")) };
     }
     const sn = sensorStatus(st.sensor);   // 2.95.0
     out.sensor = sn.tracking ? { text: `${sensorTypeName(sn.rule.type).replace(/^FreeStyle /, "")}, ${sensorLeftText(sn)}`, warn: !!(sn.soon || sn.inGrace || sn.ended) } : { text: "Not tracked" };
@@ -13448,7 +13457,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const [x1, y1] = pt(h * 60, R + W / 2 + 3), [x2, y2] = pt(h * 60, R + W / 2 + (h % 6 ? 6 : 10));
       ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="rdial__tick${h % 6 ? "" : " rdial__tick--major"}"/>`;
     }
-    const labels = [0, 6, 12, 18].map(h => { const [x, y] = pt(h * 60, R - W / 2 - 11); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" class="rdial__hour">${String(h).padStart(2, "0")}</text>`; }).join("");
+    const labels = [0, 6, 12, 18].map(h => { const [x, y] = pt(h * 60, R - W / 2 - 13); return `<text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" class="rdial__hour">${String(h).padStart(2, "0")}</text>`; }).join("");
     const arcs = segs.map(sg => `<g class="rdial__seg${cur && sg.r === cur ? " is-now" : ""}" stroke="${escapeAttr(sg.r.color)}"><title>${escapeHtml(`${sg.r.name}, ${ratioText(sg.r.ratio)}, ${hhmm(sg.start)}–${hhmm(sg.end)}`)}</title>${arc(sg.start, sg.end)}</g>`).join("");
     let hand = "";
     if (onToday) {
@@ -13456,7 +13465,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       hand = `<line x1="${ix.toFixed(1)}" y1="${iy.toFixed(1)}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" class="rdial__hand"/><circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="4" class="rdial__hand-dot"/>`;
     }
     const centre = cur
-      ? `<text x="${C}" y="${C - 14}" class="rdial__small">${onToday ? "Now" : DAY_LONG[day]}</text><text x="${C}" y="${C + 12}" class="rdial__big">${escapeHtml(ratioText(cur.ratio))}</text><text x="${C}" y="${C + 32}" class="rdial__name">${escapeHtml(cur.name.length > 16 ? cur.name.slice(0, 15) + "…" : cur.name)}</text>`
+      ? `<text x="${C}" y="${C - 14}" class="rdial__small">${onToday ? "Now" : DAY_LONG[day]}</text><text x="${C}" y="${C + 12}" class="rdial__big${ratioText(cur.ratio).length > 6 ? " rdial__big--long" : ""}">${escapeHtml(ratioText(cur.ratio))}</text><text x="${C}" y="${C + 32}" class="rdial__name">${escapeHtml(cur.name.length > 14 ? cur.name.slice(0, 13) + "…" : cur.name)}</text>`
       : `<text x="${C}" y="${C + 4}" class="rdial__small">No range</text>`;
     // Beside the dial: what's in force now, until when, and what comes next
     let side = "";
