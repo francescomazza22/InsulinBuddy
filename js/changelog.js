@@ -5,6 +5,20 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.155.0",
+    date: "2026-12-30",
+    summary: "The Day graph has a title with the date, and several faults on that screen are fixed.",
+    changes: [
+      "Glucose, Day: the graph now has the day as its title, with the unit under it.",
+      "Fixed: the colours under the graph didn't match the icons. Each meal now has its own colour there, and only what's on that day is listed.",
+      "Fixed: coming back to the app left the graph as it was. It now catches up, and moves to the new day if you left it on Today.",
+      "Fixed: the hours under the graph now use the same clock (24-hour or AM/PM) as the times in the list. Daily pattern too.",
+      "Fixed: when time in range is under target, its number is amber like its icon. It was showing green.",
+      "Tidier: larger numbers on the graph, full-width lines, and dashed guides behind the glucose line instead of over it.",
+      "No dose is worked out differently.",
+    ],
+  },
+  {
     version: "2.154.0",
     date: "2026-12-24",
     summary: "See what came before your lows, log a drink or snack with no insulin, and compare nights before and after changing background insulin.",

@@ -72,6 +72,43 @@ t.check("meal rows say the glucose at the time, with its unit", new RegExp(`, gl
 await dev.eval(`document.querySelectorAll(".day-mark")[4].dispatchEvent(new MouseEvent("click", { bubbles: true }))`); await sleep(300);
 t.check("tapping an icon picks out its row", await dev.eval(`document.querySelector(".day-ev.is-hl") && document.querySelector(".day-ev.is-hl").dataset.dayrow === "4"`));
 if (SHOTS) { await dev.eval(`window.scrollTo(0, 0)`); await dev.eval(`document.querySelector(".day-nav").scrollIntoView({ block: "start" })`); await sleep(300); await dev.shot(`${SHOTS}/day-${units}-${W}${dark ? "-dark" : ""}.png`); }
+t.section("2.155.0: title, legend, clock, coming back to the app");
+const dayLook = () => dev.eval(`(() => { const q = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)]; const hex = c => { const m = c.match(/\\d+/g); return m ? "#" + m.slice(0, 3).map(n => (+n).toString(16).padStart(2, "0")).join("").toUpperCase() : c; };
+  return { title: (q(".day-chart-title") || {}).textContent || "", sub: (q(".day-chart-sub") || {}).textContent || "",
+    legend: all(".glucose-legend__item:not(.glucose-legend__item--gap)").map(x => x.textContent.trim() + " " + hex(getComputedStyle(x.querySelector(".day-legend__dot")).backgroundColor)),
+    marks: [...new Set(all(".day-mark circle:nth-of-type(2)").map(c => c.getAttribute("fill").toUpperCase()))],
+    hours: all(".day-chart .glu-hour").map(x => x.textContent), top: Math.min(...all(".day-chart .glu-grid").map(l => +l.getAttribute("x1"))) === Math.max(...all(".day-chart .glu-grid").map(l => +l.getAttribute("x1"))),
+    sizes: all(".day-chart text").map(x => +x.getAttribute("font-size")), warn: all(".trend-stat-card--warn").map(c => getComputedStyle(c.querySelector(".trend-stat-card__value")).color === getComputedStyle(c.querySelector(".trend-stat-card__icon")).color),
+    radius: all(".day-ev:not(.is-hl)").map(r => getComputedStyle(r).borderTopLeftRadius) }; })()`);
+const longDay = ts => dev.eval(`(() => { const d = new Date(${ts}); return d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) }); })()`);
+let lk = await dayLook();
+t.check("the graph has a title with the day", lk.title === await longDay(Y), lk.title);
+t.check("the unit is said under the title, and every gridline runs full width", new RegExp(units === "mmol" ? "mmol/L" : "mg/dL").test(lk.sub) && lk.top, lk.sub);
+t.check("every icon colour is in the legend, and nothing else is", lk.legend.length === lk.marks.length && lk.marks.every(c => lk.legend.some(l => l.endsWith(c))), JSON.stringify([lk.legend, lk.marks]));
+t.check("chart text is at least 11", Math.min(...lk.sizes) >= 11, String(Math.min(...lk.sizes)));
+t.check("lines between rows are straight", lk.radius.every(r => r === "0px"), lk.radius.join());
+t.check("12-hour clock: hours say AM and PM", lk.hours[0] === "12 AM" && lk.hours[2] === "12 PM", lk.hours.join());
+await dev.eval(`(() => { const c = document.createElement("div"); c.className = "trend-stat-card trend-stat-card--warn trend-stat-card--tinted tint--green"; c.innerHTML = '<span class="trend-stat-card__icon"></span><div class="trend-stat-card__value">60</div>'; document.querySelector(".glucose-stats").append(c); })()`);
+lk = await dayLook();
+t.check("a tile that needs a look has its number in the same amber as its icon", lk.warn.length > 0 && lk.warn.every(Boolean), JSON.stringify(lk.warn));
+await dev.cdp.send("Emulation.setLocaleOverride", { locale: "en-GB" });
+await dev.click('[data-dayshift="-1"]'); await sleep(500); await dev.click('[data-dayshift="1"]'); await sleep(700);
+lk = await dayLook();
+t.check("24-hour clock: the chart uses the same clock as the list", lk.hours.join() === "00:00,06:00,12:00,18:00,24:00", lk.hours.join());
+if (SHOTS) { await dev.eval(`document.querySelector(".day-nav").scrollIntoView({ block: "start" })`); await sleep(300); await dev.shot(`${SHOTS}/day24-${units}-${W}${dark ? "-dark" : ""}.png`); }
+await dev.cdp.send("Emulation.setLocaleOverride", {});
+await dev.click('[data-dayshift="today"]'); await sleep(700);
+await dev.eval(`(() => { const D = Date, add = 86400000; window.__D = D; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + add); } static now() { return D.now() + add; } }; document.dispatchEvent(new Event("visibilitychange")); })()`);
+await sleep(1200);
+lk = await dayLook();
+t.check("left open past midnight on Today, coming back shows the new day", lk.title === await longDay(Date.now() + 86400000) && (await dev.text(".day-nav__label")) === "Today", lk.title);
+await dev.click('[data-dayshift="-1"]'); await sleep(700);
+await dev.eval(`document.dispatchEvent(new Event("visibilitychange"))`); await sleep(700);
+t.check("a day picked by hand stays put on coming back", (await dev.text(".day-nav__label")) === "Yesterday");
+await dev.eval(`(() => { window.Date = window.__D; })()`);
+await dev.eval(`document.dispatchEvent(new Event("visibilitychange"))`); await sleep(700);
+await dev.eval(`document.querySelector('[data-dayshift="-1"]').click()`); await sleep(700);
+
 await dev.click('[data-dayshift="today"]');
 await dev.waitFor(`document.querySelector(".day-nav__label").textContent === "Today"`, 8000).then(() => t.check("Today jumps back", true), () => t.check("Today jumps back", false));
 t.section("SWIPE between days (real touch events)");

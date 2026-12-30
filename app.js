@@ -17,7 +17,7 @@ import { SIDE_HOURS, sideEvents, sidePoints, sideSummary } from "./js/side-gluco
 import { summarizeSync } from "./js/sync-status.js";
 import { SEED_RECIPES } from "./js/seed-recipes.js";
 import { CHANGELOG } from "./js/changelog.js";
-import { titleBadge, statusIcon, iconSvg, emptyIcon, CARD_ICONS } from "./js/card-icons.js";
+import { titleBadge, cardBadge, statusIcon, iconSvg, emptyIcon, CARD_ICONS } from "./js/card-icons.js";
 import { ratioAdvice, adviceReason } from "./js/ratio-advice.js";
 import { idealRule, isDefaultIdealRule, lowReadingCheck, lowThresholdIn, lowThresholdFrom, IDEAL_RULE_DEFAULTS, IDEAL_RULE_LIMITS } from "./js/ideal-rules.js";
 import { fillMissingFoodDetails, stillBlank, applyPublishedGi } from "./js/food-reference.js";
@@ -2197,6 +2197,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // occupy. This scales tightly around the actual data instead (with the 70-180 band always
   // guaranteed visible, never cropped out, plus a little breathing room), the same way
   // LibreLink/Dexcom-style charts do.
+  // An hour under a glucose chart, on the same clock (24-hour or AM/PM) as the times in the lists (2.155.0).
+  const clockIs24h = () => /13/.test(new Date(2026, 0, 1, 13, 0).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+  const hourFormatter = () => clockIs24h() ? h => `${String(h).padStart(2, "0")}:00`
+    : h => h === 0 || h === 24 ? "12 AM" : h === 12 ? "12 PM" : h < 12 ? `${h} AM` : `${h - 12} PM`;
   function glucoseAxisRange(values) {
     const finite = (values || []).filter(v => typeof v === "number" && Number.isFinite(v));
     const dataMin = finite.length ? Math.min(70, ...finite) : 70;
@@ -2208,13 +2212,14 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // Round numbers up the left side of a glucose chart, each with a faint gridline, so a point can be read off without
   // guessing between 70 and 180. A number that would sit on top of the 70 or 180 label is left out; near the top edge
   // the gridline stops short of the unit label printed there.
-  function glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT) {
+  // font: label size; unitInPlot false when the unit is written outside the plot, so every gridline runs full width (2.155.0).
+  function glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT, { font = 8, unitInPlot = true } = {}) {
     const avoid = [yFor(70), yFor(180)];
     return glucoseAxisTicks(axisMin, axisMax, dispUnits())
-      .filter(t => avoid.every(a => Math.abs(yFor(t.mgdl) - a) >= 9))
+      .filter(t => avoid.every(a => Math.abs(yFor(t.mgdl) - a) >= font + 1))
       .map(t => {
-        const y = yFor(t.mgdl), x1 = y < padT + 12 ? padL + 34 : padL;
-        return `<line class="glu-grid" x1="${x1}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="0.75"/><text class="glu-tick" x="${padL - 4}" y="${(y + 3).toFixed(1)}" font-size="8" fill="var(--ink-soft)" text-anchor="end">${t.label}</text>`;
+        const y = yFor(t.mgdl), x1 = unitInPlot && y < padT + 12 ? padL + 34 : padL;
+        return `<line class="glu-grid" x1="${x1}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="0.75"/><text class="glu-tick" x="${padL - 4}" y="${(y + font * 0.375).toFixed(1)}" font-size="${font}" fill="var(--ink-soft)" text-anchor="end">${t.label}</text>`;
       }).join("");
   }
 
@@ -2243,7 +2248,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const line = key => sorted.map((b, i) => `${i === 0 ? "M" : "L"}${xFor(b.minute).toFixed(1)},${yFor(b[key]).toFixed(1)}`).join(" ");
     const lowY = yFor(70).toFixed(1), highY = yFor(180).toFixed(1);
 
-    const fmtHour = h => h === 0 || h === 24 ? "12 AM" : h === 12 ? "12 PM" : h < 12 ? `${h} AM` : `${h - 12} PM`;
+    const fmtHour = hourFormatter();
     let xTicks = "", xLabels = "";
     for (let h = 0; h <= 24; h += 3) {
       const x = xFor(h * 60).toFixed(1);
@@ -2279,6 +2284,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // js/day-timeline.js does the sums; this only draws.
   const DAY_VIEW_MAX_BACK = 89;   // the longest stored window is 90 days
   let glucoseDay = dayBounds(Date.now()).start;
+  let dayFollowsToday = true;   // showing Today: move on with the date when the app is left open past midnight (2.155.0)
   const LOW_TREAT = { label: "Treated low", color: "#D70015" };
   function dayEventLook(ev) {
     if (ev.kind === "basal") return { color: BASAL_COLOR, icon: iconBasal(), title: ev.slot === "am" ? "Basal (morning)" : ev.slot === "pm" ? "Basal (evening)" : "Basal" };
@@ -2323,29 +2329,30 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       return `<rect class="day-act-band" x="${x0.toFixed(1)}" y="${padT}" width="${Math.max(2, x1 - x0).toFixed(1)}" height="${plotH}" fill="${ACTIVITY_COLOR}" opacity="0.13"/>`;
     }).join("");
     const r = 10;
+    let guides = "";   // drawn under the glucose line, so they never cut across it (2.155.0)
     const icons = marks.map(({ ev, i, x }) => {
       const look = dayEventLook(ev), cy = lanesTop + rows[i] * laneH + laneH / 2;
-      const guide = `<line x1="${x.toFixed(1)}" y1="${(cy + r).toFixed(1)}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="${look.color}" stroke-width="1" stroke-dasharray="2,3" opacity="0.45"/>`;
-      return `${guide}<g class="day-mark" data-dayev="${i}" tabindex="0" role="button" aria-label="${escapeAttr(`${clockTime(ev.t)} ${look.title}: ${dayEventDetail(ev)}`)}"><circle cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r + 5}" fill="transparent"/><circle cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${look.color}" stroke="var(--surface)" stroke-width="1.5"/>${chartIcon(look.icon, x, cy, r)}<title>${escapeHtml(`${clockTime(ev.t)} ${look.title}: ${dayEventDetail(ev)}`)}</title></g>`;
+      guides += `<line x1="${x.toFixed(1)}" y1="${(cy + r).toFixed(1)}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="${look.color}" stroke-width="1" stroke-dasharray="2,3" opacity="0.45"/>`;
+      return `<g class="day-mark" data-dayev="${i}" tabindex="0" role="button" aria-label="${escapeAttr(`${clockTime(ev.t)} ${look.title}: ${dayEventDetail(ev)}`)}"><circle cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r + 5}" fill="transparent"/><circle cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${look.color}" stroke="var(--surface)" stroke-width="1.5"/>${chartIcon(look.icon, x, cy, r)}<title>${escapeHtml(`${clockTime(ev.t)} ${look.title}: ${dayEventDetail(ev)}`)}</title></g>`;
     }).join("");
-    const fmtHour = h => h === 0 || h === 24 ? "12 AM" : h === 12 ? "12 PM" : h < 12 ? `${h} AM` : `${h - 12} PM`;
+    const fmtHour = hourFormatter();
     let xTicks = "";
     for (let h = 0; h <= 24; h += 3) {
       const t = new Date(new Date(d.start).setHours(h, 0, 0, 0)).getTime(), x = h === 24 ? padL + plotW : xFor(t);
       xTicks += `<line x1="${x.toFixed(1)}" y1="${padT + plotH}" x2="${x.toFixed(1)}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/>`;
-      if (h % 6 === 0) xTicks += `<text class="glu-hour" x="${x.toFixed(1)}" y="${H - 6}" font-size="9" fill="var(--ink-soft)" text-anchor="${h === 0 ? "start" : h === 24 ? "end" : "middle"}">${fmtHour(h)}</text>`;
+      if (h % 6 === 0) xTicks += `<text class="glu-hour" x="${x.toFixed(1)}" y="${H - 6}" font-size="11" fill="var(--ink-soft)" text-anchor="${h === 0 ? "start" : h === 24 ? "end" : "middle"}">${fmtHour(h)}</text>`;
     }
     const nowLine = now > d.start && now < d.end ? `<line x1="${xFor(now).toFixed(1)}" y1="${padT}" x2="${xFor(now).toFixed(1)}" y2="${padT + plotH}" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="1,3"/>` : "";
-    const noData = d.readings.length ? "" : `<text x="${padL + plotW / 2}" y="${padT + plotH / 2}" font-size="10" fill="var(--ink-soft)" text-anchor="middle">No glucose readings for this day</text>`;
+    const noData = d.readings.length ? "" : `<text x="${padL + plotW / 2}" y="${padT + plotH / 2}" font-size="11" fill="var(--ink-soft)" text-anchor="middle">No glucose readings for this day</text>`;
     return `<svg class="day-chart" viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;" role="img" aria-label="Glucose and everything logged on this day">
-        ${glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT)}
+        ${glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT, { font: 11, unitInPlot: false })}
         <rect x="${padL}" y="${highY.toFixed(1)}" width="${plotW}" height="${(lowY - highY).toFixed(1)}" fill="#22C55E" opacity="0.08"/>
         ${bands}
         <line x1="${padL}" y1="${lowY.toFixed(1)}" x2="${padL + plotW}" y2="${lowY.toFixed(1)}" stroke="#EF4444" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
         <line x1="${padL}" y1="${highY.toFixed(1)}" x2="${padL + plotW}" y2="${highY.toFixed(1)}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
-        <text x="${padL - 4}" y="${(lowY + 3).toFixed(1)}" font-size="8" fill="#EF4444" text-anchor="end">${glucoseDisp(70)}</text>
-        <text x="${padL - 4}" y="${(highY + 3).toFixed(1)}" font-size="8" fill="#F59E0B" text-anchor="end">${glucoseDisp(180)}</text>
-        <text x="${padL + 4}" y="${(padT + 9).toFixed(1)}" font-size="8" fill="var(--ink-soft)">${unitLabel()}</text>
+        <text x="${padL - 4}" y="${(lowY + 4).toFixed(1)}" font-size="11" fill="#EF4444" text-anchor="end">${glucoseDisp(70)}</text>
+        <text x="${padL - 4}" y="${(highY + 4).toFixed(1)}" font-size="11" fill="#F59E0B" text-anchor="end">${glucoseDisp(180)}</text>
+        ${guides}
         ${nowLine}
         ${glucoseLineSvg(gluPaths)}
         ${noData}
@@ -2365,11 +2372,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   let dayLastSwipeAt = 0;
   function changeDay(dir) {
     const today = dayBounds(Date.now()).start;
+    if (dayFollowsToday) glucoseDay = today;
     const lim = dayLimits();
     if ((dir === 1 && !lim.canNext) || (dir === -1 && !lim.canPrev)) return false;
     const before = glucoseDay;
     glucoseDay = dir === "today" ? today : Math.min(today, shiftDay(glucoseDay, dir));
     if (glucoseDay === before) return false;
+    dayFollowsToday = glucoseDay === today;
     renderDayView(el("glucose-tab-content"), { enterFrom: dir === "today" ? 1 : dir });
     return true;
   }
@@ -2428,6 +2437,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
 
   async function renderDayView(box, { enterFrom = 0 } = {}) {
     const today = dayBounds(Date.now()).start;
+    if (dayFollowsToday) glucoseDay = today;
     const back = Math.round((today - glucoseDay) / 86400000);
     if (back < 0 || back > DAY_VIEW_MAX_BACK) glucoseDay = today;
     const daysBack = Math.max(0, Math.round((today - glucoseDay) / 86400000));
@@ -2477,9 +2487,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     }).join("")}</ul>` : `<p class="panel-card__hint">Nothing logged on this day.</p>`;
     // 2.123.0: when a short gap is bridged, the legend says what the dotted line means (HIG: don't leave a mark unexplained)
     const bridged = d.readings.some((r, i) => i > 0 && r.at - d.readings[i - 1].at > 15 * 60000 && r.at - d.readings[i - 1].at <= 30 * 60000);
-    const legend = `<div class="glucose-legend">${[["Meal", MEAL_TYPES.breakfast.color], ["Correction", MEAL_TYPES.correction.color], ["Treated low", LOW_TREAT.color], ["Basal", BASAL_COLOR], ["Activity", ACTIVITY_COLOR]].map(([t, c]) => `<span class="glucose-legend__item"><span class="glucose-legend__swatch day-legend__dot" style="background:${c}"></span>${t}</span>`).join("")}${bridged ? `<span class="glucose-legend__item glucose-legend__item--gap"><span class="glu-gap-swatch" aria-hidden="true"></span>No readings (under 30 min)</span>` : ""}</div>`;
+    // Only what is on this day's chart, in the colours it is drawn in (2.155.0; it used to say one orange "Meal" for all meals).
+    const legendKeys = new Map();
+    for (const ev of d.events) { const k = dayEventLook(ev), name = ev.kind === "basal" ? "Basal" : ev.kind === "activity" ? "Activity" : k.title; legendKeys.set(name, k.color); }
+    const legendOrder = ["Breakfast", "Lunch", "Dinner", "Snack", "Correction", LOW_TREAT.label, "Basal", "Activity"];
+    const legendItems = legendOrder.filter(n => legendKeys.has(n)).map(n => `<span class="glucose-legend__item"><span class="glucose-legend__swatch day-legend__dot" style="background:${legendKeys.get(n)}"></span>${n}</span>`).join("")
+      + (bridged ? `<span class="glucose-legend__item glucose-legend__item--gap"><span class="glu-gap-swatch" aria-hidden="true"></span>No readings (under 30 min)</span>` : "");
+    const legend = legendItems ? `<div class="glucose-legend">${legendItems}</div>` : "";
+    const chartDay = new Date(glucoseDay).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(new Date(glucoseDay).getFullYear() !== new Date(now).getFullYear() ? { year: "numeric" } : {}) });
     box.innerHTML = `${nav}<div class="day-swipe">${stats}
       <div class="panel-card">
+        <h2 class="panel-card__title day-chart-title">${cardBadge("avgGlucose")}${escapeHtml(chartDay)}</h2>
+        <p class="panel-card__hint day-chart-sub">Glucose in ${escapeHtml(u)}</p>
         ${renderDaySVG(d, now, Math.max(300, Math.min(1400, (box.clientWidth || 360) - 34)))}
         ${legend}
         <p class="panel-card__hint day-swipe-hint">${isMouse() ? "Use \u2039 \u203a or the \u2190 \u2192 keys to move between days." : "Swipe sideways to move between days."}</p>
@@ -2524,6 +2543,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       if (glucoseView === "day") renderDayView(b); else redrawGlucosePattern(b);
     }, 200);
   }, { passive: true });
+  // Coming back to the app with the Day view open: bring it up to date (2.155.0). It used to keep the chart, the "now" line
+  // and even the date from when the app was left. Readings under a minute old are reused, so this costs one small request at most.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || glucoseView !== "day" || historySeg !== "glucose") return;
+    const b = el("glucose-tab-content");
+    if (b && b.isConnected && !b.closest("[hidden]") && b.querySelector(".day-swipe")) renderDayView(b);
+  });
   function highlightDayRow(i) {
     document.querySelectorAll(".day-ev.is-hl").forEach(r => r.classList.remove("is-hl"));
     const row = document.querySelector(`.day-ev[data-dayrow="${CSS.escape(String(i))}"]`);

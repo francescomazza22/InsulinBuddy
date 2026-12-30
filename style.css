@@ -1320,15 +1320,15 @@ html[data-theme="dark"] .undo-toast { background: var(--surface); border: 1px so
 .day-nav__btn { min-width: 44px; font-size: var(--fs-l); line-height: 1; }
 .day-nav__btn:disabled { opacity: 0.35; }
 .day-swipe { touch-action: pan-y; will-change: transform; }   /* the page still scrolls up and down; sideways moves come to the swipe */
-.day-swipe-hint { display: none; text-align: center; margin-top: var(--space-xs); }
-@media (hover: none) and (pointer: coarse) { .day-swipe-hint { display: block; } }
+.panel-card__hint.day-swipe-hint { display: none; text-align: center; margin: var(--space-s) 0 0; }
+@media (hover: none) and (pointer: coarse) { .panel-card__hint.day-swipe-hint { display: block; } }
 .day-mark { cursor: pointer; outline: none; }
 .day-mark:focus-visible circle:nth-of-type(2) { stroke: var(--acc-1); stroke-width: 2.5; }
 .day-legend__dot { width: 10px; height: 10px; border-radius: 50%; }
 .day-events { list-style: none; margin: 0; padding: 0; }
-.day-ev { display: flex; align-items: flex-start; gap: var(--space-xs); padding: var(--space-xs) var(--space-2xs); border-top: 1px solid var(--line); border-radius: var(--radius-s); transition: background-color 0.2s; }
+.day-ev { display: flex; align-items: flex-start; gap: var(--space-xs); padding: var(--space-xs) var(--space-2xs); border-top: 1px solid var(--line); transition: background-color 0.2s; }
 .day-ev:first-child { border-top: none; }
-.day-ev.is-hl { background: color-mix(in srgb, var(--acc-1) 12%, transparent); }
+.day-ev.is-hl { border-radius: var(--radius-s); border-top-color: transparent; background: color-mix(in srgb, var(--acc-1) 12%, transparent); }
 .day-ev__time { flex-shrink: 0; width: 5.2em; white-space: nowrap; font-size: var(--fs-s); color: var(--ink-soft); padding-top: 3px; font-variant-numeric: tabular-nums; }
 .history-entry__icon.day-ev__icon { width: 24px; height: 24px; }
 .history-entry__icon.day-ev__icon svg { width: 14px; height: 14px; }
@@ -2842,7 +2842,7 @@ html[data-input="mouse"] .hs-row .history-entry.is-expanded .hs-actions { displa
 }
 
 /* Day view: no swipe with a mouse, so say how to move between days. */
-html[data-input="mouse"] .day-swipe-hint { display: block; }
+html[data-input="mouse"] .panel-card__hint.day-swipe-hint { display: block; }
 
 /* ================= Merging meals (2.83.0) ================= */
 /* "Select" sits at the right end of a day's date line; picking shows a tick on each chosen meal and a bar with Cancel / Merge. */
@@ -3447,6 +3447,7 @@ html[data-theme="dark"] .tint--yellow { --sec: #FFD60A; --sec-ink: #FFD60A; }
 .trend-stat-card__icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--sec) 15%, transparent); color: var(--sec-ink); margin-bottom: var(--space-3xs); }
 .trend-stat-card__icon svg { width: 14px; height: 14px; }
 .trend-stat-card--warn .trend-stat-card__icon { background: color-mix(in srgb, #D97706 15%, transparent); color: #D97706; }
+.trend-stat-card--warn.trend-stat-card--tinted .trend-stat-card__value { color: #D97706; }   /* 2.155.0: the tint was winning, so a low figure still read as fine */
 
 /* Empty screens: a soft round icon above the message, fading in once (nothing loops) */
 .empty-state__icon { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 50%; background: color-mix(in srgb, var(--sec) 13%, transparent); color: var(--sec-ink); margin-bottom: var(--space-s); animation: empty-in 0.5s ease-out both; }
