@@ -30,7 +30,7 @@ t.check("banner in mg/dL: 150", /150/.test(await content()) && /mg\/dL/.test(awa
 await dev.click('[data-aiog-units="mmol"]'); await sleep(400);
 t.check("switched: 8.3 mmol/L, no mg/dL left on the tab", /8\.3/.test(await content()) && /mmol\/L/.test(await content()) && !/mg\/dL/.test(await content()), (await content()).slice(0, 300));
 t.check("range key in mmol/L", /3\.9–10 mmol\/L/.test(await content()), await content());
-t.check("graph axis labelled mmol/L", await dev.eval(`[...document.querySelectorAll("#aiog-content svg text")].some(x => x.textContent === "mmol/L")`));
+t.check("graph limits in mmol/L, unit on the figure above", await dev.eval(`[...document.querySelectorAll("#aiog-content .day-lim")].map(x => x.textContent).join() === "3.9,10" && /mmol\\/L/.test(document.querySelector("#aiog-content .aiog-tile--big").textContent)`));
 t.check("the switch shows mmol/L picked", (await pressed()) === "mmol");
 if (SHOTS) await dev.shot(`${SHOTS}/aiog-units-glucose-${sfx}.png`);
 

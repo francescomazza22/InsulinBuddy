@@ -48,8 +48,8 @@ t.section(`ICONS (${W}px${DARK ? ", dark" : ""}, 6 h)`);
 const kinds = await dev.eval(`[...document.querySelectorAll("#aiog-content .aiog-mark")].map(m => (m.getAttribute("aria-label").match(/^[\\d:.]+(?: [AP]M)? ([^:]+):/) || [])[1]).join("|")`);
 t.check("6 h window: the lunch and the correction, not the basal 9 h ago", /Lunch/.test(kinds) && /Correction/.test(kinds) && !/Basal/.test(kinds), kinds);
 t.check("labels say carbs and insulin", await dev.eval(`[...document.querySelectorAll("#aiog-content .aiog-mark")].some(m => /65 g carbs, 6\\.5 u/.test(m.getAttribute("aria-label")))`));
-t.check("key names the icons", /Meal/.test(await dev.text("#aiog-content .aiog-legend")) && /Correction/.test(await dev.text("#aiog-content .aiog-legend")));
-t.check("icons sit above the plot, not over the line", await dev.eval(`(() => { const d = document.querySelector("#aiog-content .aiog-mark__dot").getBoundingClientRect(); const top = Math.min(...[...document.querySelectorAll("#aiog-content svg text")].filter(x => /mg\\/dL/.test(x.textContent)).map(x => x.getBoundingClientRect().top)); return d.bottom <= top + 1; })()`));
+t.check("key says how the window split (2.159.0: the icons name themselves when tapped)", /Low\s*\d+%\s*In range\s*\d+%\s*High\s*\d+%/.test(await dev.text("#aiog-content .aiog-legend")), await dev.text("#aiog-content .aiog-legend"));
+t.check("icons sit above the plot, not over the line", await dev.eval(`(() => { const d = document.querySelector("#aiog-content .aiog-mark__dot").getBoundingClientRect(); const top = document.querySelector("#aiog-content .glu-line").getBoundingClientRect().top; return d.bottom <= top + 1; })()`));
 t.check("the chart keeps the Now tab's size and place", (await chartBox()) === nowBox, `${await chartBox()} vs ${nowBox}`);
 if (SHOTS) await dev.shot(`${SHOTS}/gm-icons-${sfx}.png`);
 

@@ -36,6 +36,7 @@ const dev = await openDevice(app, { width: W, height: 900, mobile: W < 700, dark
 const content = () => dev.text("#aiog-content");
 // each slot's top (from the top of the tab's content) and height
 const slots = () => dev.eval(`JSON.stringify((() => { const top = document.getElementById("aiog-content").getBoundingClientRect().top; return ["aiog-tiles", "aiog-controls", "aiog-chart", "aiog-legend", "aiog-say"].map(c => { const r = document.querySelector("#aiog-content ." + c)?.getBoundingClientRect(); return r ? [Math.round(r.top - top), Math.round(r.height)] : null; }); })())`).then(JSON.parse);
+const whole = () => dev.eval(`[...document.querySelectorAll("#aiog-content .aiog-tile > div")].every(e => e.scrollWidth <= e.clientWidth + 1)`);
 const tab = async k => { await dev.click(`#aiog-tabs [data-tab="${k}"]`); await sleep(600); };
 
 t.section(`NOW (${W}px${DARK ? ", dark" : ""})`);
@@ -45,11 +46,12 @@ let txt = await content();
 t.check("main figure: the likely range by a time, in mg/dL", /Likely by .+?\d+–\d+ mg\/dL/.test(txt), txt.slice(0, 200));
 t.check("side figures: insulin and carbs on board with units", /Insulin on board\s*[\d.]+ u/.test(txt) && /Carbs on board\s*\d+ g/.test(txt), txt.slice(0, 300));
 t.check("tug of war bar: insulin down, carbs up", await dev.eval(`!!document.querySelector(".aiog-tug .aiog-tug__ins") && /Insulin −\\d+ mg\\/dL/.test(document.querySelector(".aiog-tug").textContent) && /Carbs \\+\\d+ mg\\/dL/.test(document.querySelector(".aiog-tug").textContent)`), await dev.eval(`document.querySelector(".aiog-tug")?.textContent`));
-t.check("one chart: the likely range band and its middle line, readings in teal", await dev.eval(`document.querySelectorAll("#aiog-content svg:not(svg svg)").length === 1 && !!document.querySelector("#aiog-content path.glu-band") && !!document.querySelector('#aiog-content path[stroke="#14B8A6"]')`));
+t.check("one chart: the likely range band and its middle line, readings coloured by range", await dev.eval(`document.querySelectorAll("#aiog-content svg:not(svg svg)").length === 1 && !!document.querySelector("#aiog-content path.glu-band") && !!document.querySelector('#aiog-content path[stroke="url(#aiogNowGluZones)"]')`));
 t.check("no old 'Still on board' chart or headings", !/Still on board\b(?!:)/.test(txt.split("How this is worked out")[0]) && await dev.eval(`!document.querySelector("#aiog-content .aiog-head, #aiog-content .onboard-net")`));
 t.check("one sentence under the chart", /By .+, if you don.t eat or dose again: usually between \d+ and \d+ mg\/dL, middle about \d+\./.test(await dev.text("#aiog-content .aiog-say")), await dev.text("#aiog-content .aiog-say"));
 t.check("explanation folded by default", await dev.eval(`!document.querySelector("#aiog-content details.aiog-how").open`));
 const nowSlots = await slots();
+t.check("every figure shows whole, unit included", await whole());
 await dev.eval(`document.querySelector("#aiog-content details.aiog-how > summary").click()`); await sleep(200);
 txt = await dev.text("#aiog-content .aiog-how");
 t.check("opened: still on board, method, track record and 'not dosing advice'", /Still on board: [\d.]+ u insulin/.test(txt) && /most similar moments/.test(txt) && /Checked on \d+ moments/.test(txt) && /not dosing advice/.test(txt), txt.slice(0, 400));
@@ -64,6 +66,7 @@ t.check("two panels on their own scales: insulin (u) on top, carbs (g) below", a
 t.check("scale labels carry units", await dev.eval(`[...document.querySelectorAll("#aiog-content svg text")].some(x => / u$/.test(x.textContent)) && [...document.querySelectorAll("#aiog-content svg text")].some(x => / g$/.test(x.textContent))`));
 t.check("sentence gives the peaks", /Insulin peaked at [\d.]+ u on board around .+carbs at \d+ g around/.test(await dev.text("#aiog-content .aiog-say")), await dev.text("#aiog-content .aiog-say"));
 const todaySlots = await slots();
+t.check("every figure shows whole, unit included", await whole());
 if (SHOTS) await dev.shot(`${SHOTS}/aiog-today-${sfx}.png`);
 
 t.section("GLUCOSE");
@@ -77,6 +80,7 @@ t.check("average and time in range for the window", /Average, 6 h\s*\d+ mg\/dL/.
 t.check("only one chart (no second Observed vs expected chart)", await dev.eval(`document.querySelectorAll("#aiog-content svg:not(svg svg)").length === 1`) && !/Observed vs expected/.test(txt));
 t.check("Expected off by default", await dev.eval(`!document.querySelector("#aiog-content path.glu-expected") && document.querySelector("[data-aiog-expected]")?.getAttribute("aria-pressed") === "false"`));
 const glucoseSlots = await slots();
+t.check("every figure shows whole, unit included", await whole());
 await dev.click("[data-aiog-expected]"); await sleep(300);
 t.check("Expected on: dashed line on the same chart, named in the key", await dev.eval(`!!document.querySelector("#aiog-content path.glu-expected") && document.querySelectorAll("#aiog-content svg:not(svg svg)").length === 1`) && /Expected from insulin alone/.test(await content()));
 t.check("the sentence compares with the insulin alone", /where the logged insulin alone would have you/.test(await dev.text("#aiog-content .aiog-say")));

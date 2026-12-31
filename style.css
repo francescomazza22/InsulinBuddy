@@ -4195,7 +4195,7 @@ html[data-theme="dark"] .aiog-tug__end--carbs { color: #FBBF24; }
 .aiog-tug__bar { grid-column: 1 / -1; display: flex; gap: 2px; height: 10px; border-radius: var(--radius-pill); overflow: hidden; background: rgba(127, 127, 127, 0.15); }
 .aiog-tug__ins { background: #3B82F6; transition: flex var(--motion-base) var(--motion-ease); }
 .aiog-tug__carb { background: #D97706; transition: flex var(--motion-base) var(--motion-ease); }
-.aiog-chart { aspect-ratio: 320 / 170; display: flex; flex-direction: column; justify-content: center; }
+.aiog-chart { display: flex; flex-direction: column; justify-content: center; }
 /* 2.137.0: what was logged, as icons above the glucose line; tapping one opens a details card under the chart */
 .aiog-mark { cursor: pointer; outline: none; }
 .aiog-mark .aiog-mark__dot { transition: r var(--motion-fast) var(--motion-ease); }
@@ -4530,11 +4530,11 @@ html[data-input="mouse"] :is(textarea.say-text, #history-glucose-panel .band-pre
 /* ===== 2.156.0: Day graph, easier to read ===== */
 :root { --glu-hi: #D97706; --glu-lo: #DC2626; --glu-in: #1E9E4A; --glu-hi-ink: #A84F00; --glu-lo-ink: #C81E1E; }
 html[data-theme="dark"] { --glu-hi: #FFA726; --glu-lo: #FF5A52; --glu-in: #3DD167; --glu-hi-ink: #FFB84D; --glu-lo-ink: #FF8A80; }
-.day-chart .zone-hi { stop-color: var(--glu-hi); }
-.day-chart .zone-in { stop-color: var(--glu-in); }
-.day-chart .zone-lo { stop-color: var(--glu-lo); }
-.day-chart .glu-line { stroke-width: 2.5; }
-.day-chart .glu-grid { opacity: 0.7; }
+.glu-zoned .zone-hi { stop-color: var(--glu-hi); }
+.glu-zoned .zone-in { stop-color: var(--glu-in); }
+.glu-zoned .zone-lo { stop-color: var(--glu-lo); }
+.glu-zoned .glu-line { stroke-width: 2.5; }
+.glu-zoned .glu-grid { opacity: 0.7; }
 .day-hour-grid { stroke: var(--line); stroke-width: 0.75; opacity: 0.7; }
 .day-gap { fill: var(--ink-soft); opacity: 0.13; }
 .day-gap-swatch { display: inline-block; width: 14px; height: 10px; border-radius: 2px; background: var(--ink-soft); opacity: 0.3; }
@@ -4561,4 +4561,11 @@ html[data-theme="dark"] { --glu-hi: #FFA726; --glu-lo: #FF5A52; --glu-in: #3DD16
 .day-key__dot--in { background: var(--glu-in); }
 .day-key__dot--lo { background: var(--glu-lo); }
 .day-keys .glu-gap-swatch { border-top-color: var(--ink-soft); }
-.day-chart:has(.day-cursor) .day-end-label { opacity: 0.35; }   /* the value being read comes first */
+.glu-zoned:has(.day-cursor) .day-end-label { opacity: 0.35; }   /* the value being read comes first */
+
+/* ===== 2.159.0: Active insulin & carbs, drawn like the Day graph ===== */
+.aiog-glu { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.aiog-latest { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.aiog-tile__sub { margin-top: 2px; font-variant-numeric: tabular-nums; }
+.aiog-tile--big:is(.aiog-tile--in-range, .aiog-tile--low, .aiog-tile--high) .aiog-tile__value { font-size: calc(var(--fs-h1) * 1.25); }   /* one glucose value; a range on Now needs the room */
+.aiog-legend .day-key { font-size: var(--fs-2xs); }

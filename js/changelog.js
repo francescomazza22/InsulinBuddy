@@ -6,6 +6,20 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.159.0",
+    date: "2026-12-31",
+    summary: "Active insulin & carbs: the glucose graph is redrawn, bigger, and you can slide along it to read values.",
+    changes: [
+      "New: slide along the Glucose graph (or tap it) and the big figure becomes the glucose at that time.",
+      "New: the big figure also says how far your glucose moved in the last 30 minutes.",
+      "The graph matches the Day graph: green in range, orange above and red below, with the highest and lowest written on it. Under it, how much of the time was low, in range and high.",
+      "The graphs on Now, Today and Glucose are taller, using the space that was empty at the bottom.",
+      "Fixed: the sentence could give a figure like \"131 mg/dL above\" that meant nothing, because the comparison stops at 40 mg/dL. It now says \"Well above\" when that happens.",
+      "Fixed: an icon's details now follow the panel's mg/dL or mmol/L switch.",
+      "No dose is worked out differently.",
+    ],
+  },
+  {
     version: "2.158.1",
     date: "2026-12-31",
     summary: "Opening the app uses far less data.",
