@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mapWorkoutLabel, caloriesDuring, estimateIntensity, workoutsToActivities, importIdFor, HEALTH_SOURCE } from "../../js/health-import.js";
+import { mapWorkoutLabel, caloriesDuring, estimateIntensity, workoutsToActivities, importIdFor, HEALTH_SOURCE, needsName, unnamedSameDay, usedActivityNames } from "../../js/health-import.js";
 import { validateEntry } from "../../js/core/schema.js";
 import { activityCheck } from "../../js/activity.js";
 
@@ -155,3 +155,19 @@ test("calories from another delivery are used when the workout is first added", 
     assert.equal(mayBeDoubleCounted(right, start + 3 * 86400000), false);   // too old to re-check
   });
 }
+
+test("skiing: named labels are recognised, a bare \"other\" asks for a name (2.158.0)", () => {
+  assert.deepEqual(mapWorkoutLabel("downhill_skiing"), { type: "ski", name: "" });
+  assert.deepEqual(mapWorkoutLabel("Snowboarding"), { type: "other", name: "Snowboarding" });
+  const now = new Date(2026, 11, 30, 20).getTime(), at = (d, h) => new Date(2026, 11, d, h);
+  const s = (id, label, d, h) => ({ id, label, start_time: at(d, h).toISOString(), end_time: new Date(at(d, h).getTime() + 50 * 60000).toISOString() });
+  const list = workoutsToActivities([{ sessions: [s("A", "other", 30, 10), s("B", "other", 30, 15), s("C", "other", 29, 10), s("D", "cycling", 30, 8), s("E", "snowboarding", 30, 12)] }], { now });
+  const by = id => list.find(e => e.id === "hk-" + id);
+  assert.deepEqual(["A", "B", "C", "D", "E"].map(id => needsName(by(id))), [true, true, true, false, false]);
+  assert.deepEqual(unnamedSameDay(list, by("B")).map(e => e.id), ["hk-A", "hk-B"]);
+  assert.deepEqual(usedActivityNames(list), ["Snowboarding"]);
+  assert.equal(needsName({ ...by("A"), source: undefined }), false);   // logged by hand: never asked about
+  by("A").activityType = "ski"; by("A").activityName = "";
+  assert.equal(needsName(by("A")), false);
+  assert.deepEqual(validateEntry(by("A")).filter(p => p.level === "error"), []);
+});

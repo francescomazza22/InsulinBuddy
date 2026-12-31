@@ -52,7 +52,7 @@ The meal fields are present but zero. Basal never feeds the meal-dose calculatio
 
 ## History entry: activity (2.48.0)
 `entryType: "activity"` and `mealType: "activity"`, plus `activityType` (`walk`, `run`, `cycle`, `gym`, `hiit`, `swim`, `sport`,
-`yoga`, `other`), `activityName` (text, only for `other`), `durationMin` (minutes ≥ 0, required), `intensity` (`light`,
+`yoga`, `ski` (2.158.0), `other`), `activityName` (text, only for `other`), `durationMin` (minutes ≥ 0, required), `intensity` (`light`,
 `moderate`, `hard`) and `note` (text, may be empty). `ts` is when it started. The meal fields are present but zero; an activity
 never feeds a dose, active insulin, carbs on board, trends or meal stats. Nightscout gets it as a plain Note.
 

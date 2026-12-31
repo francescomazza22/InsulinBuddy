@@ -43,6 +43,7 @@ export const ACTIVITY_METS = {
   swim: { light: 5, moderate: 7, hard: 9.8 },
   sport: { light: 4, moderate: 6.5, hard: 8 },
   yoga: { light: 2.3, moderate: 3, hard: 4 },
+  ski: { light: 4.3, moderate: 5.3, hard: 8 },   // downhill, 2.158.0
   other: { light: 3, moderate: 4.5, hard: 7 }
 };
 

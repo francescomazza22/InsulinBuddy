@@ -14,6 +14,7 @@ export const ACTIVITY_TYPES = [
   { id: "swim", label: "Swimming" },
   { id: "sport", label: "Team sport" },
   { id: "yoga", label: "Yoga" },
+  { id: "ski", label: "Skiing" },
   { id: "other", label: "Other" }
 ];
 export const INTENSITIES = [

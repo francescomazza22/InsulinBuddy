@@ -64,7 +64,7 @@ import { createCapacitorPlatform, isCapacitorNative } from "./js/core/platform-c
 import { healthTarget } from "./js/core/health-target.js";
 import { Outbox } from "./js/core/outbox.js";
 import { createStorage, localStorageBackend, runMigrations, STORAGE_MIGRATIONS } from "./js/core/storage.js";
-import { workoutsToActivities, awaitingIntensity, mayBeDoubleCounted, intensityUpdates, INBOX_KEEP_MS } from "./js/health-import.js";
+import { workoutsToActivities, awaitingIntensity, mayBeDoubleCounted, intensityUpdates, needsName, unnamedSameDay, usedActivityNames, INBOX_KEEP_MS } from "./js/health-import.js";
 import { dayBounds, shiftDay, dayTimeline, readingNear, stackRows, eventsBetween, glucoseAfter } from "./js/day-timeline.js";
 import { sessionLevel, primaryTotp, verifyCode, startTotpSetup, cancelTotpSetup, removeTotp, signOutOtherDevices, groupSecret, cleanTotpCode, validTotpCode } from "./js/mfa.js";
 import { isCarbGuess, keepGuessFlag, guessSkip, anySkip, guessSummary, GUESS_FILTERS, DEFAULT_GUESS_FILTER } from "./js/carb-guess.js";
@@ -3295,6 +3295,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       <div class="history-entry__main">
         <p class="history-entry__title"><span class="history-entry__name">${escapeHtml(activityLabel(entry))}</span> <span class="muted">${formatTime(entry.ts)}${entry.intensity ? `, ${escapeHtml(intensityLabel(entry.intensity).toLowerCase())}` : ""}</span>${nsBadgeHtml(entry)}</p>
         <p class="history-entry__foods"><span class="history-entry__food-names">${entry.note ? escapeHtml(entry.note) : "Activity"}</span></p>
+        ${needsName(entry) ? `<button type="button" class="history-entry__swap history-entry__ask" data-nameactivity="${escapeAttr(entry.id)}">What was this?</button>` : ""}
         <div class="history-entry__detail" hidden>
           <p class="activity-detail">${formatTime(entry.ts)}–${formatTime(ends)}, ${escapeHtml(formatMinutes(entry.durationMin))}${entry.intensity ? `, ${escapeHtml(intensityLabel(entry.intensity))}` : ""}</p>
           ${entry.note ? `<p class="activity-detail">${escapeHtml(entry.note)}</p>` : ""}
@@ -3482,6 +3483,84 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (editing) { try { const n = minInput.value.length; minInput.setSelectionRange(n, n); } catch { /* number inputs have no selection API */ } }
   }
   bind("btn-log-activity", "click", () => openActivitySheet());
+
+  // 2.158.0: a workout Apple Health's sender labelled only "other" (skiing, for one). One tap names it, and the day's other
+  // unnamed ones with it. Only the type and name change: times, calories and intensity stay as imported.
+  function openNameActivitySheet(entry) {
+    const day = unnamedSameDay(state.history, entry), many = day.length > 1;
+    const names = usedActivityNames(state.history);
+    const piece = e => `${formatTime(e.ts)}, ${formatMinutes(e.durationMin)}`;
+    const backdrop = document.createElement("div");
+    backdrop.className = "sheet-backdrop";
+    backdrop.innerHTML = `
+      <div class="sheet basal-sheet activity-sheet" role="dialog" aria-modal="true" aria-labelledby="name-act-title">
+        <div class="sheet-head">
+          <h2 id="name-act-title">What was this?</h2>
+          <button class="sheet-close" id="name-act-close" type="button" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <p class="basal-hint" id="name-act-which"></p>
+        ${many ? `<label class="em-row em-toggle name-act-all">
+          <span class="em-row__text"><span class="em-row__label">Name all ${day.length} from that day</span><span class="em-row__sub">${day.map(e => escapeHtml(formatTime(e.ts))).join(", ")}</span></span>
+          <span class="switch"><input type="checkbox" id="name-act-all" checked><span class="switch__track"></span></span>
+        </label>` : ""}
+        <div class="activity-choices activity-choices--types" role="group" aria-labelledby="name-act-title">
+          ${ACTIVITY_TYPES.filter(x => x.id !== "other").map(x => `<button class="btn btn--secondary" data-pick="${x.id}" type="button">${escapeHtml(x.label)}</button>`).join("")}
+          ${names.map(n => `<button class="btn btn--secondary" data-pick="other" data-name="${escapeAttr(n)}" type="button">${escapeHtml(n)}</button>`).join("")}
+        </div>
+        <div class="field name-act-own">
+          <label for="name-act-name">Something else</label>
+          <input type="text" id="name-act-name" class="activity-input" maxlength="${ACTIVITY_NAME_MAX}" placeholder="e.g. Snowboarding" autocomplete="off" enterkeyhint="done">
+        </div>
+        <p class="basal-error" id="name-act-error" role="alert" hidden></p>
+        <div class="sheet-actions">
+          <button class="btn btn--secondary" id="name-act-cancel" type="button">Cancel</button>
+          <button class="btn btn--primary" id="name-act-save" type="button" disabled>Save</button>
+        </div>
+      </div>`;
+    const $ = sel => backdrop.querySelector(sel);
+    const all = $("#name-act-all"), nameInput = $("#name-act-name"), errEl = $("#name-act-error");
+    $("#name-act-which").textContent = `This workout came without a name: ${piece(entry)}.`;
+    const close = () => { document.removeEventListener("keydown", onKey); closeSheet(backdrop); };
+    const onKey = e => { if (e.key === "Escape" && !document.querySelector(".dialog-backdrop")) close(); };
+    let done = false;
+    const apply = (type, name = "") => {
+      if (done) return;
+      done = true;
+      // Looked up again by id: a sync may have replaced the entries while the sheet was open. Ones named elsewhere are left alone.
+      const ids = new Set(all && all.checked ? day.map(e => e.id) : [entry.id]);
+      const targets = state.history.filter(e => ids.has(e.id) && needsName(e));
+      close();
+      if (!targets.length) return;
+      const before = new Map(targets.map(e => [e.id, { type: e.activityType, name: e.activityName }]));
+      for (const e of targets) { e.activityType = type; e.activityName = type === "other" ? name : ""; }
+      const label = activityLabel(targets[0]);
+      saveState(); renderHistory();
+      showUndoToast(targets.length === 1 ? `Named ${label}` : `${targets.length} workouts named ${label}`, () => {
+        for (const e of state.history) { const b = before.get(e.id); if (b) { e.activityType = b.type; e.activityName = b.name; } }
+        saveState(); renderHistory();
+      });
+    };
+    const saveTyped = () => {
+      const name = nameInput.value.replace(/\s+/g, " ").trim();
+      if (!name) return;
+      if (/^(other|workout|unknown)$/i.test(name)) { errEl.textContent = "Type what it was, e.g. Snowboarding."; errEl.hidden = false; return; }
+      const known = ACTIVITY_TYPES.find(x => x.id !== "other" && x.label.toLowerCase() === name.toLowerCase());
+      if (known) apply(known.id); else apply("other", name);
+    };
+    backdrop.addEventListener("click", e => {
+      if (e.target === backdrop || e.target.closest("#name-act-close, #name-act-cancel")) return close();
+      const b = e.target.closest("[data-pick]");
+      if (b) return apply(b.dataset.pick, b.dataset.name || "");
+      if (e.target.closest("#name-act-save")) saveTyped();
+    });
+    nameInput.addEventListener("input", () => { errEl.hidden = true; $("#name-act-save").disabled = !nameInput.value.trim(); });
+    nameInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveTyped(); } });
+    document.addEventListener("keydown", onKey);
+    openSheet(backdrop);
+    $("[data-pick]").focus({ preventScroll: true });
+  }
 
   // Quick-reference panel: mg/dL and mmol/L side by side, 40-400 in steps of 10. Split into two halves
   // shown next to each other (rather than one long list) so the whole range fits on a phone screen at a
@@ -10781,6 +10860,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (swapBtn) {
       const entry = state.history.find(h => h.id === swapBtn.dataset.swap);
       if (entry) openSwapSheet(entry);
+      return;
+    }
+    const askBtn = e.target.closest("[data-nameactivity]");
+    if (askBtn) {
+      const entry = state.history.find(h => h.id === askBtn.dataset.nameactivity);
+      if (entry) openNameActivitySheet(entry);
       return;
     }
     const editBtn = e.target.closest("[data-edit]");

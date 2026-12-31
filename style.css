@@ -1516,6 +1516,14 @@ html[data-theme="dark"] .bolus-trend__dot { opacity: 0.5; }
 .activity-sheet .field > label + .activity-input { margin-top: 0; }
 .activity-sheet input[type="datetime-local"].activity-input { appearance: none; -webkit-appearance: none; min-height: 48px; }
 .activity-chips { margin-top: var(--space-xs); }
+/* 2.158.0: naming a workout that arrived as just "other". */
+button.history-entry__ask { position: relative; justify-self: start; color: #0E7C86; }
+button.history-entry__ask::after { content: ""; position: absolute; inset: -5px 0; }   /* a 44px touch target */
+html[data-theme="dark"] button.history-entry__ask { color: #6FD0D8; }
+.activity-choices--types .btn:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+.name-act-all { margin-top: var(--space-s); margin-bottom: var(--space-s); border: 1px solid var(--line); border-radius: var(--radius-s); }
+.activity-sheet #name-act-which { margin-bottom: var(--space-s); }
+.name-act-own { margin-top: var(--space-m); }
 /* Tighter than the generic sheet, so more of it fits above the keyboard. */
 .basal-sheet .field { margin-bottom: var(--space-m); }
 .basal-sheet .basal-slots { margin-bottom: var(--space-m); }

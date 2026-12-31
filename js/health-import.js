@@ -12,7 +12,7 @@
 //
 // Imported activities are never sent to Nightscout: Gluroo already reads the same workouts from Apple Health itself.
 
-import { makeActivityEntry, ACTIVITY_MAX_MINUTES, ACTIVITY_NAME_MAX } from "./activity.js";
+import { isActivityEntry, makeActivityEntry, ACTIVITY_MAX_MINUTES, ACTIVITY_NAME_MAX } from "./activity.js";
 
 export const HEALTH_ID_PREFIX = "hk-";
 export const HEALTH_SOURCE = "appleHealth";
@@ -39,7 +39,8 @@ const LABEL_TYPES = {
   swim: ["swimming", "swim", "water_fitness"],
   sport: ["soccer", "football", "american_football", "australian_football", "basketball", "rugby", "volleyball", "hockey",
     "tennis", "badminton", "squash", "padel", "pickleball", "table_tennis", "cricket", "baseball", "softball", "handball", "lacrosse", "racquetball"],
-  yoga: ["yoga"]
+  yoga: ["yoga"],
+  ski: ["downhill_skiing", "skiing", "alpine_skiing", "ski"]   // snowboarding and cross-country keep their own names under Other
 };
 const TYPE_BY_LABEL = new Map(Object.entries(LABEL_TYPES).flatMap(([type, labels]) => labels.map(l => [l, type])));
 
@@ -123,6 +124,27 @@ export function workoutsToActivities(rows, { history = [], deleted = {}, now = D
 }
 
 export const isImportedActivity = e => !!e && e.source === HEALTH_SOURCE;
+
+// Health Webhook sends some sports (skiing, seen 30 Dec 2026) labelled only "other", so the log asks what they were (2.158.0).
+const NO_NAME = new Set(["", "other", "workout", "unknown"]);
+/** An imported workout that arrived without saying what it was, and hasn't been named since. */
+export const needsName = e => isImportedActivity(e) && isActivityEntry(e) && e.activityType === "other" && NO_NAME.has(normLabel(e.activityName));
+
+/** The unnamed workouts of the same (local) day as `entry`, itself included, earliest first. */
+export function unnamedSameDay(history, entry) {
+  const day = new Date(entry.ts).toDateString();
+  return (history || []).filter(e => needsName(e) && new Date(e.ts).toDateString() === day).sort((a, b) => a.ts - b.ts);
+}
+
+/** Names you've given to "Other" activities before, most recent first, each once. */
+export function usedActivityNames(history, max = 3) {
+  const out = new Map();
+  for (const e of [...(history || [])].filter(isActivityEntry).sort((a, b) => b.ts - a.ts)) {
+    const n = e.activityType === "other" ? String(e.activityName || "").trim() : "";
+    if (n && !NO_NAME.has(normLabel(n)) && !out.has(normLabel(n))) out.set(normLabel(n), n);
+  }
+  return [...out.values()].slice(0, max);
+}
 const estimatedNote = kcal => `${HEALTH_NOTE} · ${kcal} kcal (intensity estimated)`;
 
 /** An import still waiting for its calories: untouched since it was added (same note), and recent enough that its

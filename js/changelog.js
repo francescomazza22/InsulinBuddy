@@ -5,6 +5,17 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.158.0",
+    date: "2026-12-31",
+    summary: "Workouts that arrive as just \"Other\", like skiing, can be named in one tap.",
+    changes: [
+      "New: when Apple Health's workout comes through without its name, the log shows \"What was this?\". Pick the sport and it is named, along with the day's other unnamed workouts. You can untick that, and undo it.",
+      "Skiing is now an activity of its own, in Log activity too. If the name does come through, skiing is recognised by itself.",
+      "Naming a workout changes only its name: the times, calories and how hard it was stay as they came.",
+      "No dose is worked out differently.",
+    ],
+  },
+  {
     version: "2.157.0",
     date: "2026-12-31",
     summary: "The Day graph is redrawn: a big figure at the top, highs and lows filled in, and a calmer line.",
