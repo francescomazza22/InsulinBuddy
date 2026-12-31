@@ -4173,12 +4173,6 @@ html[data-input="mouse"] .dashed-btn { min-height: 34px; }
 .aiog-tile--big .aiog-tile__value { font-size: var(--fs-h1); }
 .aiog-tile__unit { font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: 600; color: var(--ink-soft); }
 .aiog-tile__arrow { font-size: 0.7em; }
-.aiog-tile--in-range .aiog-tile__value { color: #15803D; }
-.aiog-tile--low .aiog-tile__value { color: #B91C1C; }
-.aiog-tile--high .aiog-tile__value { color: #B45309; }
-html[data-theme="dark"] .aiog-tile--in-range .aiog-tile__value { color: #4ADE80; }
-html[data-theme="dark"] .aiog-tile--low .aiog-tile__value { color: #F87171; }
-html[data-theme="dark"] .aiog-tile--high .aiog-tile__value { color: #FBBF24; }
 .aiog-controls { min-height: 40px; display: flex; align-items: center; gap: 6px; margin-bottom: var(--space-2xs); }
 .aiog-controls__text { font-size: var(--fs-s); color: var(--ink-soft); }
 button.aiog-pill { min-height: 32px; padding: 4px 11px; border: 1.5px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-soft); font: 600 var(--fs-s) var(--font-ui); cursor: pointer; touch-action: manipulation; white-space: nowrap; }
@@ -4567,5 +4561,52 @@ html[data-theme="dark"] { --glu-hi: #FFA726; --glu-lo: #FF5A52; --glu-in: #3DD16
 .aiog-glu { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .aiog-latest { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
 .aiog-tile__sub { margin-top: 2px; font-variant-numeric: tabular-nums; }
-.aiog-tile--big:is(.aiog-tile--in-range, .aiog-tile--low, .aiog-tile--high) .aiog-tile__value { font-size: calc(var(--fs-h1) * 1.25); }   /* one glucose value; a range on Now needs the room */
 .aiog-legend .day-key { font-size: var(--fs-2xs); }
+
+/* ===== 2.160.0: Active insulin & carbs, quiet look =====
+   Francesco: "the pure appearance is quite ugly". No boxes or outlines: one large figure, two plain ones beside it, thin rules,
+   and a graph with room around it. Colour is kept for glucose out of range, the line itself, insulin and carbs. */
+:root { --likely: #6B7280; --likely-band: rgba(107, 114, 128, 0.2); }
+html[data-theme="dark"] { --likely: #B6BCC8; --likely-band: rgba(182, 188, 200, 0.2); }
+.aiog-tiles { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-m); height: 96px; margin: var(--space-2xs) 0 var(--space-s); }
+.aiog-tiles__side { gap: 0; }
+.aiog-tile { background: none; border-radius: 0; padding: 0; }
+.aiog-tiles__side .aiog-tile + .aiog-tile { border-top: 1px solid var(--line); }
+.aiog-tile__label { font-size: var(--fs-xs); font-weight: 500; }
+.aiog-tile--big { justify-content: flex-start; padding-top: 6px; }
+.aiog-tile__value { font-weight: 600; }
+.aiog-tile__unit { font-weight: 500; }
+.aiog-tile--big .aiog-tile__value { font-size: calc(var(--rem) * 2); letter-spacing: -0.02em; line-height: 1.2; }
+.aiog-tile--big:is(.aiog-tile--in-range, .aiog-tile--low, .aiog-tile--high) .aiog-tile__value { font-size: calc(var(--rem) * 2.75); line-height: 1.1; }
+.aiog-tile--big .aiog-tile__unit { letter-spacing: 0; font-size: var(--fs-s); }
+.aiog-tile--big .aiog-tile__arrow { font-size: 0.55em; font-weight: 500; }
+.aiog-tile--low .aiog-tile__value { color: var(--glu-lo-ink); }
+.aiog-tile--high .aiog-tile__value { color: var(--glu-hi-ink); }
+.aiog-tile--big.aiog-tile--muted .aiog-tile__value { font-size: var(--fs-h3); letter-spacing: 0; }
+/* controls: plain words, the chosen one on a soft ground */
+#aiog-content button.aiog-pill { border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 4px 12px; font-weight: 500; }
+#aiog-content button.aiog-pill::before, #aiog-content button.aiog-pill::after { display: none; }
+#aiog-content button.aiog-pill.is-active { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); font-weight: 600; }
+.aiog-controls { gap: 2px; margin-bottom: var(--space-xs); }
+.aiog-controls:has(.glucose-range-btn) { margin-left: -12px; margin-right: -12px; }
+.aiog-unit-chip { border: 0; background: none; box-shadow: none; }
+.aiog-tug__bar { height: 6px; }
+.aiog-tug__end { font-weight: 600; }
+/* graph: the two limits and the line carry it; everything else steps back */
+.aiog-chart .glu-grid { opacity: 0.35; }
+.aiog-chart .day-range { opacity: 0.05; }
+.aiog-chart .day-lim { font-weight: 500; }
+.aiog-chart .glu-band { fill: var(--likely-band); }
+.aiog-chart .glu-mid { stroke: var(--likely); stroke-width: 2; stroke-dasharray: 1, 5; stroke-linecap: round; stroke-linejoin: round; }
+.aiog-chart path[stroke="var(--likely)"] { stroke-width: 2; stroke-dasharray: 1, 5; }
+.aiog-nowline { stroke: var(--line); stroke-width: 1; }
+.aiog-latest__halo { opacity: 0.2; }
+.aiog-latest__halo--in-range { fill: var(--glu-in); }
+.aiog-latest__halo--low { fill: var(--glu-lo); }
+.aiog-latest__halo--high { fill: var(--glu-hi); }
+.aiog-likely-label { fill: var(--ink-soft); font-weight: 600; }
+.aiog-chart .day-end-label { font-weight: 600; }
+.aiog-legend .day-key b { font-weight: 600; }
+.aiog-say { line-height: 1.45; margin-top: var(--space-s); }
+.aiog-say b { font-weight: 600; }
+.aiog-how > summary { font-weight: 500; }

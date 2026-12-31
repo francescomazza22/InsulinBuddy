@@ -50,7 +50,7 @@ t.check("one chart: the likely range band and its middle line, readings coloured
 t.check("no old 'Still on board' chart or headings", !/Still on board\b(?!:)/.test(txt.split("How this is worked out")[0]) && await dev.eval(`!document.querySelector("#aiog-content .aiog-head, #aiog-content .onboard-net")`));
 t.check("one sentence under the chart", /By .+, if you don.t eat or dose again: usually between \d+ and \d+ mg\/dL, middle about \d+\./.test(await dev.text("#aiog-content .aiog-say")), await dev.text("#aiog-content .aiog-say"));
 t.check("explanation folded by default", await dev.eval(`!document.querySelector("#aiog-content details.aiog-how").open`));
-const nowSlots = await slots();
+const nowSlots = await slots(), nowSay = await dev.text("#aiog-content .aiog-say");
 t.check("every figure shows whole, unit included", await whole());
 await dev.eval(`document.querySelector("#aiog-content details.aiog-how > summary").click()`); await sleep(200);
 txt = await dev.text("#aiog-content .aiog-how");
@@ -81,6 +81,24 @@ t.check("only one chart (no second Observed vs expected chart)", await dev.eval(
 t.check("Expected off by default", await dev.eval(`!document.querySelector("#aiog-content path.glu-expected") && document.querySelector("[data-aiog-expected]")?.getAttribute("aria-pressed") === "false"`));
 const glucoseSlots = await slots();
 t.check("every figure shows whole, unit included", await whole());
+// 2.160.0: the graph carries on into the likely next 2 hours, with the same range and words as Now
+await dev.waitFor(`!!document.querySelector("#aiog-content .aiog-glu path.glu-band")`, 30000, 300);
+const saysNow = nowSay.match(/between (\d+) and (\d+)/), sayGlu = await dev.text("#aiog-content .aiog-say");
+t.check("the graph runs on with the likely range, same as on Now", !!saysNow && sayGlu.includes(saysNow[0]) && (await dev.text(".aiog-likely-label")) === `${saysNow[1]}\u2013${saysNow[2]}`, `${nowSay} | ${sayGlu}`);
+t.check("the line meets the band where the latest reading is", await dev.eval(`(() => { const n = document.querySelector(".aiog-nowline"), d = document.querySelector(".aiog-latest"); return Math.abs(n.getAttribute("x1") - d.getAttribute("cx")) < 0.2; })()`));
+{
+  const p = await dev.eval(`(() => { const s = document.querySelector(".aiog-glu"), b = s.getBoundingClientRect(); return { x: b.right - 18, y: b.top + b.height / 2 }; })()`);
+  const isM = await dev.eval(`document.documentElement.dataset.input === "mouse"`);
+  const tap = async () => { if (isM) return dev.cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...p }); for (const type of ["touchStart", "touchEnd"]) await dev.cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchStart" ? [{ x: Math.round(p.x), y: Math.round(p.y) }] : [] }); };
+  await tap(); await sleep(300);
+  const v = await dev.eval(`document.querySelector(".aiog-tile--big").innerText.replace(/\\s+/g, " ")`);
+  t.check("reading past now gives the likely range, not a reading", new RegExp(`likely ${saysNow[1]}\u2013${saysNow[2]} mg/dL`).test(v), v);
+  t.check("and it shows whole", await whole());
+  if (SHOTS) await dev.shot(`${SHOTS}/aiog-ahead-${sfx}.png`);
+  if (isM) await dev.cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 }); else await tap();
+  await sleep(300);
+}
+if (SHOTS) await dev.shot(`${SHOTS}/aiog-glucose-likely-${sfx}.png`);
 await dev.click("[data-aiog-expected]"); await sleep(300);
 t.check("Expected on: dashed line on the same chart, named in the key", await dev.eval(`!!document.querySelector("#aiog-content path.glu-expected") && document.querySelectorAll("#aiog-content svg:not(svg svg)").length === 1`) && /Expected from insulin alone/.test(await content()));
 t.check("the sentence compares with the insulin alone", /where the logged insulin alone would have you/.test(await dev.text("#aiog-content .aiog-say")));

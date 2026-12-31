@@ -34,16 +34,19 @@ const legend = () => dev.eval(`document.querySelector("#aiog-content .aiog-legen
 t.section(`LOOK (${W}x${HT}${DARK ? ", dark" : ""})`);
 if (SHOTS) await dev.shot(`${SHOTS}/ag-rest-${sfx}.png`);
 const g = await dev.eval(`(() => { const all = s => [...document.querySelectorAll("#aiog-content .aiog-chart " + s)], n = (e, a) => +e.getAttribute(a); const ys = all(".glu-tick, .day-lim").map(e => n(e, "y")).sort((a, b) => a - b), sheet = document.querySelector(".sheet--aiog").getBoundingClientRect(), how = document.querySelector(".aiog-how").getBoundingClientRect(), c = document.querySelector(".aiog-chart").getBoundingClientRect(), svg = document.querySelector(".aiog-chart > svg").getBoundingClientRect();
-  return { stroke: (all(".glu-line")[0] || { getAttribute() {} }).getAttribute("stroke"), hi: !!all(".day-area--hi").length, ends: all(".day-end-label").map(e => e.textContent), minGap: Math.min(...ys.slice(1).map((y, i) => y - ys[i])), dots: all(".day-dot").length, gaps: all(".day-gap").length, empty: Math.round(sheet.bottom - how.bottom), chart: Math.round(c.height), fits: svg.height <= c.height + 1 }; })()`);
+  return { stroke: (all(".glu-line")[0] || { getAttribute() {} }).getAttribute("stroke"), hi: !!all(".day-area--hi").length, ends: all(".day-end-label:not(.aiog-likely-label)").map(e => e.textContent), minGap: Math.min(...ys.slice(1).map((y, i) => y - ys[i])), dots: all(".day-dot").length, gaps: all(".day-gap").length, empty: Math.round(sheet.bottom - how.bottom), chart: Math.round(c.height), fits: svg.height <= c.height + 1 }; })()`);
 t.check("line coloured by range, highs filled in", g.stroke === "url(#aiogGluZones)" && g.hi, JSON.stringify(g));
 t.check("highest and lowest of the window on the line", g.ends.length === 2 && g.ends[1] === "62", g.ends.join());
 t.check("numbers up the side are well apart", g.minGap >= 16, String(g.minGap));
 t.check("the meal has a dot on the line; the stretch with no readings is shaded", g.dots === 1 && g.gaps === 1, JSON.stringify(g));
 if (W < 700 && HT >= 800) t.check("no big empty space under the panel, and nothing pushed off it", g.empty >= 0 && g.empty <= 70, `${g.empty}px free, chart ${g.chart}`);
 t.check("drawing fits its slot", g.fits);
+t.check("no boxes or outlines around the figures and time buttons", await dev.eval(`[...document.querySelectorAll("#aiog-content .aiog-tile, #aiog-content .aiog-pill:not(.is-active)")].every(e => { const c = getComputedStyle(e); return c.backgroundImage === "none" && /, 0\\)$|transparent/.test(c.backgroundColor) && c.boxShadow === "none" && c.borderLeftWidth === "0px"; })`));
 t.check("key: how the window split", /^Low \d+% In range \d+% High \d+%/.test(await legend()) && /No readings/.test(await legend()), await legend());
 t.check("main figure says how fast it's moving", /^Now, .+ \d+ . mg\/dL Up \d+ mg\/dL in 30 min$/.test(await big()), await big());
+await dev.click("[data-aiog-expected]"); await sleep(300);   // 2.160.0: the comparison shows with Expected on
 const say = await dev.text("#aiog-content .aiog-say");
+await dev.click("[data-aiog-expected]"); await sleep(300);
 t.check("no made-up figure when the comparison has hit its floor", /Well above/.test(say) && !/\d/.test(say), say);
 
 t.section("READING VALUES");

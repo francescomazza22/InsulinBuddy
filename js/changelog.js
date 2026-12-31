@@ -6,6 +6,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.160.0",
+    date: "2026-12-31",
+    summary: "Active insulin & carbs: the glucose graph now carries on into the likely next 2 hours, with a cleaner look.",
+    changes: [
+      "New: on Glucose (3, 6 and 12 hours) the graph runs on past now with the likely range for the next 2 hours, the same one as on the Now tab. Slide into it to read the range at any time.",
+      "The sentence under the graph says where your glucose usually ends up from here. The comparison with insulin alone shows when you switch on Expected.",
+      "If similar moments often went low, the Glucose tab now shows the same red line as Now.",
+      "A quieter look for all three tabs: no more grey boxes and outlined buttons, one large figure, and colour only for glucose out of range, the line, insulin and carbs.",
+      "The likely range is not dosing advice. No dose is worked out differently.",
+    ],
+  },
+  {
     version: "2.159.0",
     date: "2026-12-31",
     summary: "Active insulin & carbs: the glucose graph is redrawn, bigger, and you can slide along it to read values.",

@@ -50,7 +50,7 @@ if (m) {
   // 70 min after lunch the past says: down from the peak towards ~110-140 two hours later
   t.check("follows the past pattern: middle 2 h later well below the post-lunch peak", mid > 85 && mid < 160, String(mid));
 }
-t.check("shaded band drawn under a dashed middle line", await dev.eval(`!!document.querySelector("#aiog-content path.glu-band") && !!document.querySelector('#aiog-content path[stroke="#8B5CF6"][stroke-dasharray]')`));
+t.check("shaded band drawn under a dashed middle line", await dev.eval(`!!document.querySelector("#aiog-content path.glu-band") && !!document.querySelector('#aiog-content path[stroke="var(--likely)"][stroke-dasharray]')`));
 t.check("legend names the band", /Likely range/.test(txt) && /Middle/.test(txt));
 t.check("track record on the last 14 days is shown", /Checked on \d+ moments from your last 14 days, the range held the real 2-hour value \d+% of the time/.test(txt), txt.slice(-300));
 
