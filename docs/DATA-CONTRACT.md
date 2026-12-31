@@ -63,6 +63,7 @@ amount such as `1 bag`) and `gramsPerUnit` (> 0). Optional `source` (2.69.0): `l
 value); absent or null = not said. `estimated` lists fields filled from typical values by "Fill in missing details".
 Optional `icon` (2.112.0): one of the app's icon names (`FOOD_ICON_NAMES` in js/food-icons.js, e.g. `pasta`) picked by hand;
 absent or null = automatic (from the name, else the category). An unknown name is ignored when drawn.
+Optional `barcode` (2.161.0): 13 or 8 digits, on a food saved after a scan; scanning it again picks this food.
 
 ## Recipe
 `name` (required), `items` (each `foodId`, `name`, `grams` > 0, `carbsPer100g`, `kcalPer100g`; the rates are a snapshot so the

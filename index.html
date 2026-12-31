@@ -470,10 +470,16 @@
         </div>
 
         <!-- 2.143.0: a bought food typed in from its label; hidden like Browse once a food is picked -->
+        <div class="label-adds">
+        <button class="label-add" id="cc-scan-btn" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Scan a barcode</span>
+        </button>
         <button class="label-add" id="cc-label-btn" type="button" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/></svg>
           <span>Add from a label</span>
         </button>
+        </div>
         <p class="food-pick-list__hint" id="cc-food-order" hidden></p>
         <div class="food-pick-list" id="cc-food-list"></div>
         <div class="pick-extra" id="cc-pick-extra" hidden></div>

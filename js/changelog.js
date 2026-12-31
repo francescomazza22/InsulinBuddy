@@ -6,6 +6,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.161.0",
+    date: "2026-12-31",
+    summary: "Scan a barcode on the Calculator: the label's figures are filled in for you to check.",
+    changes: [
+      "New: Scan a barcode, next to Add from a label. Point the camera at the bars, take a photo of them, or type the number. The name, carbs and other figures come from Open Food Facts, a free database filled in by volunteers, so check the carbs against the pack.",
+      "After a scan the amount is in grams (or ml) and starts empty, with one tap for a serving or the whole pack when their weights are known.",
+      "Save a scanned food to your Library and the next scan picks it straight from there, with your own figures, even offline.",
+      "Add from a label can now go by grams too, not only by packs.",
+      "The camera is on only while the scan sheet is open, and turns off after a minute. Only the barcode number is sent. Doses are worked out as before.",
+    ],
+  },
+  {
     version: "2.160.0",
     date: "2026-12-31",
     summary: "Active insulin & carbs: the glucose graph now carries on into the likely next 2 hours, with a cleaner look.",

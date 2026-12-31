@@ -36,7 +36,9 @@ export function readLabel(input) {
   }
   if (v.carbs == null) return { ok: false, empty: true, error: "Type the carbs from the label." };
   const per100 = basis.id === "100g";
-  if (per100 && v.weight == null) return { ok: false, empty: true, error: "Type the pack's weight too, to work out its carbs." };
+  // By grams (2.161.0) the amount is weighed, not a share of the pack: per 100 g then needs no pack weight, but per pack does.
+  if (input.byGrams && !per100 && v.weight == null) return { ok: false, empty: true, error: `Type the ${basis.unit}'s weight too, to go by grams.` };
+  if (per100 && v.weight == null && !input.byGrams) return { ok: false, empty: true, error: "Type the pack's weight too, to work out its carbs." };
   if (v.weight != null && !(v.weight > 0)) return { ok: false, error: "The weight has to be more than 0 g." };
   if (v.weight > LABEL_MAX_WEIGHT) return { ok: false, error: `That's more than ${LABEL_MAX_WEIGHT / 1000} kg. Check the weight.` };
   if (per100 && v.carbs > 100) return { ok: false, error: "There can't be more than 100 g carbs in 100 g. Is that the figure per pack?" };
@@ -47,7 +49,7 @@ export function readLabel(input) {
   const to100 = x => (x == null ? null : per100 ? x : r2(x * 100 / grams));
   const food = { name: String(input.name ?? "").trim() || LABEL_DEFAULT_NAME, unitLabel: basis.unit, gramsPerUnit: grams,
     carbs: to100(v.carbs), kcal: to100(v.kcal), protein: to100(v.protein), fat: to100(v.fat), salt: to100(v.salt) };
-  return { ok: true, food, weightKnown: v.weight != null, warning: labelWarning(v, v.weight != null ? food.kcal : null) };
+  return { ok: true, food, weightKnown: v.weight != null, warning: labelWarning(v, v.weight != null || per100 ? food.kcal : null) };
 }
 
 // Calories against the other figures: catches kJ typed as kcal, and carbs read from the wrong column.
@@ -62,9 +64,9 @@ function labelWarning(v, kcalPer100) {
 }
 
 /** The food as buildMealItem takes it: logged by quantity, not tied to the library (refType "quick") unless `saved` is given. */
-export function labelPickItem(food, saved = null) {
+export function labelPickItem(food, saved = null, byGrams = false) {
   return { refType: saved ? "food" : "quick", refId: saved ? saved.id : null, name: food.name, category: SHOP_BOUGHT,
-    carbsPer100g: food.carbs, kcalPer100g: food.kcal, gi: null, unitBased: true, unitLabel: food.unitLabel, gramsPerUnit: food.gramsPerUnit };
+    carbsPer100g: food.carbs, kcalPer100g: food.kcal, gi: null, unitBased: !byGrams, unitLabel: byGrams ? null : food.unitLabel, gramsPerUnit: byGrams ? null : food.gramsPerUnit };
 }
 
 /** Protein, fat and salt per 100 g, kept on the logged item itself because there's no library food to look them up in. */
@@ -74,9 +76,10 @@ export function labelNutrients(food) {
   return Object.keys(out).length ? out : null;
 }
 
-/** The library food for "Save to my library" (without id). */
-export function labelLibraryFood(food, weightKnown) {
+/** The library food for "Save to my library" (without id). By grams it's an ordinary food per 100 g; `barcode` finds it on the next scan. */
+export function labelLibraryFood(food, weightKnown, { byGrams = false, barcode = null } = {}) {
   return { usageCount: 0, name: food.name, category: SHOP_BOUGHT, carbs: food.carbs, kcal: food.kcal, fat: food.fat, protein: food.protein, salt: food.salt,
-    gi: null, notes: weightKnown ? "" : `Weight not given: 1 ${food.unitLabel} is entered as ${food.gramsPerUnit} g, so only the figures per ${food.unitLabel} are right.`,
-    favorite: false, unitBased: true, unitLabel: food.unitLabel, gramsPerUnit: food.gramsPerUnit, source: "label", icon: null };
+    gi: null, notes: weightKnown || byGrams ? "" : `Weight not given: 1 ${food.unitLabel} is entered as ${food.gramsPerUnit} g, so only the figures per ${food.unitLabel} are right.`,
+    favorite: false, unitBased: !byGrams, unitLabel: byGrams ? null : food.unitLabel, gramsPerUnit: byGrams ? null : food.gramsPerUnit, source: "label", icon: null,
+    ...(barcode ? { barcode } : {}) };
 }

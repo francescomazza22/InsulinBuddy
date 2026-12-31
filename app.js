@@ -45,6 +45,8 @@ import { swipeAxis, swipePos, swipeSettle, swipeVelocity, daySwipeResult, daySwi
 import { drinkKind, drinkServings, parseDrinkServing } from "./js/drink-servings.js";
 import { parseSpokenMeal, amountTextFor } from "./js/voice-meal.js";
 import { LABEL_BASES, readLabel, labelPickItem, labelNutrients, labelLibraryFood } from "./js/food-label.js";
+import { normalizeBarcode, lookupBarcode, lookupMessage } from "./js/barcode.js";
+import { startScan, readPhoto } from "./js/barcode-camera.js";
 import { parsePortion, parseQuantity, QUANTITY_CHIPS, QUANTITY_WHOLE, FRACTION_CHIPS, WHOLE_CHIP, fractionLabel, slicesLabel } from "./js/portion.js";
 import { PALETTES, DEFAULT_PALETTE, paletteId, RATIO_COLOURS, refreshRatioColours } from "./js/palettes.js";
 import { toMinutes, inRange, ratioAt, ratioMatch, bracketDays, daysLabel, DAY_NAMES, autoMealType, formatDuration, clampNum, normalizeTime } from "./js/core/time.js";
@@ -985,8 +987,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (browse) browse.hidden = picked;
     const say = el("cc-say-btn");
     if (say) say.hidden = picked;
-    const fromLabel = el("cc-label-btn");
-    if (fromLabel) fromLabel.hidden = picked;
+    for (const id of ["cc-label-btn", "cc-scan-btn"]) if (el(id)) el(id).hidden = picked;
     gramsInput.hidden = !picked;
     addBtn.hidden = !picked;
     foodListBox.hidden = picked;
@@ -1410,7 +1411,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // Francesco: "Say I am buying a sandwich, I want to log it as it is." The printed figures (per pack, per serving or per
   // 100 g) become one food of this meal (js/food-label.js), built by buildMealItem like any other. Not saved to the library
   // unless he asks.
-  function openLabelSheet() {
+  // 2.161.0: `scan` = { code, status, product } after a barcode: the figures are filled in for checking, and the amount goes by
+  // grams and starts empty, because a scanned pack (a box of cereal) is rarely eaten whole.
+  function openLabelSheet(scan = null) {
+    const found = (scan && scan.product) || {};
     const backdrop = document.createElement("div");
     backdrop.className = "sheet-backdrop";
     const tile = (id, label, unit, main = false) => `
@@ -1426,8 +1430,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
         </div>
+        ${scan ? `<p class="label-src${scan.status === "found" ? "" : " is-missing"}" id="lb-src" role="status">${escapeHtml(lookupMessage(scan.status))}</p>` : ""}
         <div class="field"><label for="lb-name">What is it? <span class="field__optional">(optional)</span></label>
-          <input type="text" id="lb-name" placeholder="e.g. Chicken sandwich" autocomplete="off" value="${escapeAttr(searchInput.value.trim())}"></div>
+          <input type="text" id="lb-name" placeholder="e.g. Chicken sandwich" autocomplete="off" value="${escapeAttr(found.name || searchInput.value.trim())}"></div>
         <section class="fd-card" aria-label="Figures on the label">
           <div class="segmented segmented--sub fd-seg" id="lb-basis" role="radiogroup" aria-label="The figures are">
             ${LABEL_BASES.map(b => `<button type="button" class="segmented__btn" role="radio" data-basis="${b.id}">${b.label}</button>`).join("")}
@@ -1444,7 +1449,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
           <p class="label-result" id="lb-result" role="status"></p>
         </section>
         <section class="fd-card" aria-labelledby="lb-had">
-          <div class="fd-card__head"><h3 id="lb-had">How much you had</h3></div>
+          <div class="fd-card__head"><h3 id="lb-had">How much you had</h3>
+            <div class="segmented segmented--sub label-by" id="lb-by" role="radiogroup" aria-label="Amount in">
+              <button type="button" class="segmented__btn" role="radio" data-by="unit"></button><button type="button" class="segmented__btn" role="radio" data-by="g">${found.liquid ? "ml" : "Grams"}</button>
+            </div></div>
           <div class="label-had">
             <div class="portion__chips" id="lb-chips" role="group" aria-labelledby="lb-had"></div>
             <label class="say-row__amount"><input type="text" class="say-row__input" id="lb-amount" value="1" autocomplete="off" spellcheck="false" data-noclear aria-labelledby="lb-had"><span class="say-row__unit" id="lb-unit"></span></label>
@@ -1458,12 +1466,13 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       </div>`;
     openSheet(backdrop);
     const $ = sel => backdrop.querySelector(sel);
-    let basis = "pack";
+    let basis = scan && scan.product ? "100g" : "pack", byGrams = !!(scan && scan.product);
+    const gUnit = found.liquid ? "ml" : "g";
     const read = () => {
-      const label = readLabel({ basis, name: $("#lb-name").value, carbs: $("#lb-carbs").value, kcal: $("#lb-kcal").value, protein: $("#lb-protein").value,
+      const label = readLabel({ basis, byGrams, name: $("#lb-name").value, carbs: $("#lb-carbs").value, kcal: $("#lb-kcal").value, protein: $("#lb-protein").value,
         fat: $("#lb-fat").value, salt: $("#lb-salt").value, weight: $("#lb-weight").value });
       if (!label.ok) return label;
-      const built = buildMealItem(labelPickItem(label.food), $("#lb-amount").value);
+      const built = buildMealItem(labelPickItem(label.food, null, byGrams), $("#lb-amount").value);
       if (!built.ok) return { ok: false, empty: built.empty, error: built.error || "Type how much you had." };
       if ($("#lb-save").checked) {
         if (!$("#lb-name").value.trim()) return { ok: false, error: "Give it a name to save it to your Library." };
@@ -1476,8 +1485,10 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const unit = LABEL_BASES.find(b => b.id === basis).unit, amount = $("#lb-amount").value.trim();
       backdrop.querySelectorAll("[data-basis]").forEach(b => { const on = b.dataset.basis === basis; b.classList.toggle("is-active", on); b.setAttribute("aria-checked", String(on)); });
       $("#lb-weight-label").textContent = basis === "serving" ? "Serving" : "Pack weight";
-      $("#lb-unit").textContent = unitName(unit, parseQuantity(amount).quantity || 1);
-      backdrop.querySelectorAll("#lb-chips [data-portion]").forEach(c => { const on = c.dataset.portion === amount; c.classList.toggle("is-active", on); c.setAttribute("aria-pressed", String(on)); if (c.dataset.portion === QUANTITY_WHOLE) c.textContent = unit === "pack" ? "All" : "1"; });
+      $("#lb-unit").textContent = byGrams ? gUnit : unitName(unit, parseQuantity(amount).quantity || 1);
+      backdrop.querySelectorAll("[data-by]").forEach(b => { const on = (b.dataset.by === "g") === byGrams; b.classList.toggle("is-active", on); b.setAttribute("aria-checked", String(on)); if (b.dataset.by === "unit") b.textContent = unit === "pack" ? "Packs" : "Servings"; });
+      drawChips(unit);
+      backdrop.querySelectorAll("#lb-chips [data-portion]").forEach(c => { const on = c.dataset.portion === amount; c.classList.toggle("is-active", on); c.setAttribute("aria-pressed", String(on)); if (!byGrams && c.dataset.portion === QUANTITY_WHOLE) c.textContent = unit === "pack" ? "All" : "1"; });
       const r = read(), out = $("#lb-result"), add = $("#lb-add");
       add.disabled = !r.ok;
       add.textContent = r.ok ? `Add ${round1(r.entry.carbs)} g carbs` : "Add to meal";
@@ -1486,7 +1497,23 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       out.textContent = r.ok ? r.warning || "" : r.error;
       out.hidden = !out.textContent;
     }
-    $("#lb-chips").innerHTML = QUANTITY_CHIPS.slice(0, 4).map(c => `<button type="button" class="portion__chip" data-portion="${c}">${c}</button>`).join("");
+    // In packs: All, 1/2, 1/3, 1/4. By grams: one serving and the whole pack, when their weights are known.
+    let chipsKey = null;
+    function drawChips(unit) {
+      const w = parseDecimalInput($("#lb-weight").value.trim());
+      const chips = !byGrams ? QUANTITY_CHIPS.slice(0, 4).map(c => [c, c])
+        : [found.serving && found.serving !== w ? [String(found.serving), `Serving ${found.serving} ${gUnit}`] : null, w > 0 ? [String(w), `${unit === "pack" ? "Pack" : "Serving"} ${w} ${gUnit}`] : null].filter(Boolean);
+      const key = JSON.stringify(chips);
+      if (key === chipsKey) return;
+      chipsKey = key;
+      $("#lb-chips").innerHTML = chips.map(([v, text]) => `<button type="button" class="portion__chip" data-portion="${escapeAttr(v)}">${escapeHtml(text)}</button>`).join("");
+    }
+    if (scan && scan.product) {
+      for (const k of ["carbs", "kcal", "protein", "fat", "salt", "weight"]) if (found[k] != null) $(`#lb-${k}`).value = String(found[k]);
+      $("#lb-amount").value = "";
+    }
+    if (found.liquid) { $('[data-basis="100g"]').textContent = "Per 100 ml"; $('[for="lb-weight"] .fd-num__unit').textContent = "ml"; }
+    $("#lb-by").addEventListener("click", e => { const b = e.target.closest("[data-by]"); if (!b || (b.dataset.by === "g") === byGrams) return; byGrams = !byGrams; $("#lb-amount").value = byGrams ? "" : "1"; draw(); });
     $("#lb-chips").addEventListener("click", e => { const c = e.target.closest("[data-portion]"); if (c) { $("#lb-amount").value = c.dataset.portion; draw(); } });
     $("#lb-basis").addEventListener("click", e => { const b = e.target.closest("[data-basis]"); if (b) { basis = b.dataset.basis; draw(); } });
     backdrop.querySelectorAll(".fd-num input").forEach(i => { const fit = () => { i.style.width = `${Math.max(1, Math.min(7, i.value.length || 1)) + 0.2}ch`; }; i.addEventListener("input", fit); fit(); });
@@ -1499,9 +1526,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const save = $("#lb-save").checked;
       let entry = r.entry;
       if (save) {
-        const food = { id: "food-" + Date.now(), ...labelLibraryFood(r.food, r.weightKnown) };
+        const food = { id: "food-" + Date.now(), ...labelLibraryFood(r.food, r.weightKnown, { byGrams, barcode: scan ? scan.code : null }) };
         state.library.unshift(food);
-        entry = buildMealItem(labelPickItem(r.food, food), $("#lb-amount").value).entry;
+        entry = buildMealItem(labelPickItem(r.food, food, byGrams), $("#lb-amount").value).entry;
         saveState();
         renderFoodsLibrary();
       } else {
@@ -1520,9 +1547,83 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       });
     });
     draw();
-    setTimeout(() => $(searchInput.value.trim() ? "#lb-carbs" : "#lb-name").focus(), 60);
+    // After a find the keyboard stays down, so the figures to check are all in view.
+    setTimeout(() => { if (scan && scan.status === "found") $("#lb-close").focus({ preventScroll: true }); else $(scan || searchInput.value.trim() ? "#lb-carbs" : "#lb-name").focus(); }, 60);
   }
-  bind("cc-label-btn", "click", openLabelSheet);
+  bind("cc-label-btn", "click", () => openLabelSheet());
+
+  // ----- Scan a barcode (2.161.0) -----
+  // Your own library first (a food saved from a scan keeps its barcode, and your figures win), then Open Food Facts, then the
+  // label sheet to check or type the figures. The camera, a photo of the bars or the typed number all end in useCode.
+  function openScanSheet() {
+    const backdrop = document.createElement("div");
+    backdrop.className = "sheet-backdrop";
+    backdrop.innerHTML = `
+      <div class="sheet scan-sheet" role="dialog" aria-modal="true" aria-labelledby="sc-title">
+        <div class="sheet-head">
+          <h2 id="sc-title">Scan a barcode</h2>
+          <button class="sheet-close" id="sc-close" type="button" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="scan-view" id="sc-view"><video id="sc-video" playsinline muted autoplay aria-label="Camera"></video><span class="scan-view__frame" aria-hidden="true"></span></div>
+        <p class="scan-status" id="sc-status" role="status"></p>
+        <button class="dashed-btn" id="sc-again" type="button" hidden>Use the camera again</button>
+        <label class="dashed-btn scan-photo">Take a photo instead<input type="file" id="sc-photo" accept="image/*" capture="environment"></label>
+        <div class="field"><label for="sc-code">Or type the number under the bars</label>
+          <div class="scan-type"><input type="text" id="sc-code" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="13 or 8 digits"><button class="btn btn--secondary" id="sc-look" type="button">Look up</button></div></div>
+      </div>`;
+    openSheet(backdrop);
+    const $ = sel => backdrop.querySelector(sel);
+    const say = (text, bad = false) => { $("#sc-status").textContent = text; $("#sc-status").classList.toggle("is-error", bad); };
+    let stop = () => {}, busy = false;
+    const close = () => { stop(); closeSheet(backdrop); };
+    const useCode = async code => {
+      if (busy) return;
+      busy = true;
+      stop();
+      const mine = state.library.find(f => f.barcode === code);
+      if (mine) {
+        close();
+        selectPickItem("food:" + mine.id);
+        return;
+      }
+      say(`Looking up ${code}…`);
+      const res = await lookupBarcode(code);
+      if (!backdrop.isConnected) return;   // closed while waiting
+      close();
+      openLabelSheet({ code, ...res });
+    };
+    const camera = () => {
+      $("#sc-view").hidden = false; $("#sc-again").hidden = true;
+      say("Hold the bars inside the frame, about 15 cm away.");
+      stop = startScan($("#sc-video"), { onCode: useCode, onStop: why => {
+        $("#sc-view").hidden = true;
+        $("#sc-again").hidden = why === "none";
+        say({ denied: "The camera isn't allowed for this app. Take a photo of the bars, or type the number.",
+          none: "There's no camera here. Choose a photo of the bars, or type the number.",
+          idle: "The camera is off to save battery." }[why] || "The camera isn't giving a picture. Take a photo of the bars, or type the number.", why !== "idle" && why !== "none");
+      } });
+    };
+    $("#sc-again").addEventListener("click", () => { stop(); camera(); });
+    $("#sc-photo").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file || busy) return;
+      stop(); $("#sc-view").hidden = true; $("#sc-again").hidden = false;
+      say("Reading the photo…");
+      let code = null;
+      try { code = await readPhoto(file); } catch (err) { diag.log("warn", "barcode", `Photo not read: ${err && err.message}`); }
+      if (!backdrop.isConnected) return;
+      if (code) useCode(code); else say("No barcode found in that photo. Try closer and flat, or type the number.", true);
+    });
+    const typed = () => { const code = normalizeBarcode($("#sc-code").value); if (code) useCode(code); else say("That number doesn't add up. Check each digit.", true); };
+    $("#sc-look").addEventListener("click", typed);
+    $("#sc-code").addEventListener("keydown", e => { if (e.key === "Enter") typed(); });
+    backdrop.addEventListener("click", e => { if (e.target === backdrop || e.target.closest("#sc-close")) close(); });
+    camera();
+  }
+  bind("cc-scan-btn", "click", openScanSheet);
 
   // One food and a typed amount as a meal row, or the reason it can't be added (2.141.0: shared with Say what you ate).
   function buildMealItem(item, text, batchG = null) {

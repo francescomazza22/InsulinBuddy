@@ -4610,3 +4610,25 @@ html[data-theme="dark"] { --likely: #B6BCC8; --likely-band: rgba(182, 188, 200, 
 .aiog-say { line-height: 1.45; margin-top: var(--space-s); }
 .aiog-say b { font-weight: 600; }
 .aiog-how > summary { font-weight: 500; }
+
+/* 2.161.0: Scan a barcode */
+.label-adds { display: flex; flex-wrap: wrap; column-gap: var(--space-m); }
+.label-src { margin: 0 0 var(--space-m); font-size: var(--fs-s); line-height: 1.4; color: var(--ink-soft); }
+.label-src.is-missing { color: var(--ink); font-weight: 600; }
+.segmented.label-by { flex: none; width: auto; margin: 0; }
+.label-by .segmented__btn { padding-left: var(--space-s); padding-right: var(--space-s); }
+.scan-view { position: relative; aspect-ratio: 4 / 3; max-height: 46vh; width: 100%; overflow: hidden; border-radius: var(--radius-m); background: #000; }
+.scan-view[hidden] { display: none; }
+.scan-view video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.scan-view__frame { position: absolute; inset: 28% 10%; border: 2px solid #fff; border-radius: var(--radius-s); box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35); }
+.scan-status { margin: var(--space-s) 0; font-size: var(--fs-m); line-height: 1.4; color: var(--ink-soft); text-align: center; }
+.scan-status.is-error { color: var(--brick); font-weight: 600; }
+.scan-sheet .dashed-btn { margin-bottom: var(--space-s); }
+.scan-sheet .dashed-btn[hidden] { display: none; }
+.scan-photo { position: relative; overflow: hidden; }
+.scan-photo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.scan-photo:focus-within { outline: 2px solid var(--acc-1); outline-offset: 2px; }
+.scan-type { display: flex; gap: var(--space-xs); }
+.sheet .scan-type input[type="text"] { flex: 1; min-width: 0; padding: 0 var(--space-m); font-size: var(--fs-input); }
+.label-sheet .label-had { flex-wrap: wrap; }
+.scan-type .btn { flex: none; width: auto; white-space: nowrap; }
