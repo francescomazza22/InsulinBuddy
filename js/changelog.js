@@ -1,9 +1,20 @@
 // What changed in each release, newest first. Each has the day it was released (`date`, YYYY-MM-DD, 2.117.0; older dates
-// come from git, under the old numbers for releases before the 2 Dec 2026 renumbering). The Settings version card is always drawn from CHANGELOG[0], so the badge and the
-// summary can never drift. Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
+// come from git, under the old numbers for releases before the 2 Dec 2026 renumbering). The Settings version card is drawn from js/release.js, which
+// tools/make-diagnose.mjs writes from CHANGELOG[0], so the badge and the summary can never drift (versioning.test.js checks).
+// Bump CHANGELOG[0].version here (and CACHE_VERSION in sw.js) on every release.
 // Numbering: docs/VERSIONING.md (MAJOR.MINOR.PATCH). Released numbers are never changed or reused; tests/unit/versioning.test.js
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
+  {
+    version: "2.158.1",
+    date: "2026-12-31",
+    summary: "Opening the app uses far less data.",
+    changes: [
+      "Improved: every time the app opened, it downloaded all of its own files again in the background, about 0.8 MB, even when nothing had changed. It now asks whether each file has changed and downloads only the ones that have. Updates still arrive as before.",
+      "Improved: this list of changes is no longer read every time the app starts, only when you open it. It still works offline.",
+      "Nothing about doses, your data or the look of the app has changed."
+    ]
+  },
   {
     version: "2.158.0",
     date: "2026-12-31",

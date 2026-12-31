@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CHANGELOG } from "../../js/changelog.js";
+import { RELEASE } from "../../js/release.js";
 
 const ROOT = new URL("../../", import.meta.url);
 const parse = v => v.split(".").map(Number);
@@ -42,6 +43,15 @@ test("sw.js CACHE_VERSION and package.json match the newest release", () => {
   const pkg = JSON.parse(readFileSync(new URL("package.json", ROOT), "utf8"));
   assert.equal(sw && sw[1], versions[0], "sw.js CACHE_VERSION");
   assert.equal(pkg.version, versions[0], "package.json version");
+});
+
+// 2.158.1: the app shows its version from js/release.js and reads the whole history only when it is opened.
+test("js/release.js is the newest release, and app.js doesn't load the whole history at start", () => {
+  const { version, date, summary } = CHANGELOG[0];
+  assert.deepEqual(RELEASE, { version, date, summary }, "run  node tools/make-diagnose.mjs");
+  const app = readFileSync(new URL("app.js", ROOT), "utf8");
+  assert.doesNotMatch(app, /^\s*import\s[^(]*changelog\.js/m);
+  assert.match(app, /await import\("\.\/js\/changelog\.js"\)/);
 });
 
 // 2.117.0: every release carries the day it went out (Francesco: "Add date to each version?"). Dates of releases before

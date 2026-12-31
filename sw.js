@@ -12,7 +12,7 @@
 // update quickly (network-first, see below) — only the offline fallback copy
 // stays old until the version changes.
 
-const CACHE_VERSION = "2.158.0";
+const CACHE_VERSION = "2.158.1";
 const CACHE_NAME = `insulin-buddy-${CACHE_VERSION}`;
 
 // Everything needed to open the app with no network. A missing file here just
@@ -23,6 +23,7 @@ const PRECACHE_URLS = [
   "tokens.css",
   "style.css",
   "app.js",
+  "js/release.js",
   "js/changelog.js",
   "js/card-icons.js",
   "js/ratio-advice.js",
@@ -145,6 +146,19 @@ self.addEventListener("activate", event => {
   );
 });
 
+// Is the saved copy of an app file still what the server has? Asks with the copy's own ETag: the server answers "304, not
+// changed" with no body, or sends the new file, which replaces the copy. (Until 2.158.1 every open of the app downloaded every
+// file again in full, ~0.8 MB, usually to store the same bytes.) The question always reaches the server, never the browser's
+// HTTP cache: a request with its own If-None-Match can't be answered from there, and "no-store" says so explicitly.
+// A copy without an ETag is downloaded in full, as before.
+async function refreshCopy(cache, req, cached) {
+  const etag = cached.headers.get("etag");
+  try {
+    const fresh = await fetch(req.url, { cache: "no-store", headers: etag ? { "If-None-Match": etag } : {} });
+    if (fresh.ok && !fresh.redirected) await cache.put(req, fresh);   // a 304 is not "ok": the copy stays
+  } catch (e) { /* offline: the copy stays */ }
+}
+
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -173,13 +187,11 @@ self.addEventListener("fetch", event => {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME);
-        const cached = await caches.match(req, { ignoreSearch: true });
-        const revalidate = fetch(req, { cache: "no-store" })
-          .then(fresh => { if (fresh.ok) cache.put(req, fresh.clone()); return fresh; })
-          .catch(() => null);
-        if (cached) { event.waitUntil(revalidate); return cached; }
-        const fresh = await revalidate;
-        if (fresh) return fresh;
+        // This version's own copy first: during an update an older version's cache can still be there for a moment.
+        const cached = (await cache.match(req, { ignoreSearch: true })) || (await caches.match(req, { ignoreSearch: true }));
+        if (cached) { event.waitUntil(refreshCopy(cache, req, cached)); return cached; }
+        const fresh = await fetch(req, { cache: "no-store" }).catch(() => null);
+        if (fresh) { if (fresh.ok) event.waitUntil(cache.put(req, fresh.clone())); return fresh; }
         if (req.mode === "navigate") { const shell = await caches.match("index.html"); if (shell) return shell; }
         return Response.error();
       })()

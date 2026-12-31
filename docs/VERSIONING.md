@@ -14,7 +14,7 @@ When a release has both something new and fixes, the larger part wins (MINOR).
 - Every release moves exactly one step up from the release before it: PATCH + 1, or MINOR + 1 with PATCH 0, or MAJOR + 1 with MINOR and PATCH 0. No skipped or repeated numbers.
 - A released number is never changed or reused, even if the release is undone. An undo is a new release (2.71.2 undid 2.71.1), and both stay in the changelog.
 - No leading zeros and no labels (`-beta` and the like). The app has one user and goes straight to `main`.
-- The same number goes in four places: `CHANGELOG[0].version` (js/changelog.js), `CACHE_VERSION` (sw.js), `version` (package.json), and the commit message (`2.100.5: …`). diagnose.html takes it from `node tools/make-diagnose.mjs`.
+- The same number goes in four places: `CHANGELOG[0].version` (js/changelog.js), `CACHE_VERSION` (sw.js), `version` (package.json), and the commit message (`2.100.5: …`). diagnose.html and js/release.js (what the app shows as its version) take it from `node tools/make-diagnose.mjs`.
 - `tests/unit/versioning.test.js` enforces the format, order, steps and that the four places match.
 
 ## History

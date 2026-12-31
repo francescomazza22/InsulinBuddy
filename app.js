@@ -16,7 +16,7 @@ import { createGlucoseHistoryCache, idbGlucoseStorage } from "./js/glucose-histo
 import { SIDE_HOURS, sideEvents, sidePoints, sideSummary } from "./js/side-glucose.js";
 import { summarizeSync } from "./js/sync-status.js";
 import { SEED_RECIPES } from "./js/seed-recipes.js";
-import { CHANGELOG } from "./js/changelog.js";
+import { RELEASE } from "./js/release.js";   // the newest release only; the whole history (js/changelog.js) loads when What's changed is opened
 import { titleBadge, cardBadge, statusIcon, iconSvg, emptyIcon, CARD_ICONS } from "./js/card-icons.js";
 import { ratioAdvice, adviceReason } from "./js/ratio-advice.js";
 import { idealRule, isDefaultIdealRule, lowReadingCheck, lowThresholdIn, lowThresholdFrom, IDEAL_RULE_DEFAULTS, IDEAL_RULE_LIMITS } from "./js/ideal-rules.js";
@@ -8254,14 +8254,26 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
   }
   function renderVersionCard() {
-    const latest = CHANGELOG[0];
+    const latest = RELEASE;
     el("version-badge-text").innerHTML = `v${latest.version}${latest.date ? ` \u00b7 ${releaseDate(latest.date)}` : ""} <svg viewBox="0 0 24 24" fill="none" width="14" height="14"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     el("version-summary-text").textContent = `${latest.summary} Tap to see what's changed.`;
   }
   bind("btn-open-changelog", "click", openChangelogSheet);
   renderVersionCard();
 
-  function openChangelogSheet() {
+  // 2.158.1: the release history (260 KB and growing) is read here, not at every start. It is saved for offline use like
+  // every other file (sw.js).
+  let changelogOpening = false;
+  async function openChangelogSheet() {
+    if (changelogOpening) return;   // a second tap while it loads must not open two sheets
+    changelogOpening = true;
+    let CHANGELOG;
+    try { ({ CHANGELOG } = await import("./js/changelog.js")); }
+    catch (e) {
+      diag.log("error", "changelog", `Couldn't load the release history: ${(e && e.message) || e}`);
+      dialogs.alert("The list of changes couldn't be loaded. Check your connection, then use Refresh app and try again.");
+      return;
+    } finally { changelogOpening = false; }
     const backdrop = document.createElement("div");
     backdrop.className = "sheet-backdrop";
     backdrop.innerHTML = `
@@ -8272,12 +8284,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
         </div>
-        ${CHANGELOG.map((entry, i) => `
+        ${CHANGELOG.map(entry => `
           <div class="changelog-entry">
             <div class="changelog-entry__head">
               <span class="changelog-entry__version">v${entry.version}</span>
               ${entry.date ? `<time class="changelog-entry__date" datetime="${entry.date}">${releaseDate(entry.date)}</time>` : ""}
-              ${i === 0 ? '<span class="changelog-entry__current">Current</span>' : ""}
+              ${entry.version === RELEASE.version ? '<span class="changelog-entry__current">Current</span>' : ""}
             </div>
             <ul class="changelog-entry__list">
               ${entry.changes.map(c => `<li>${escapeHtml(c)}</li>`).join("")}
@@ -12096,7 +12108,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       } catch (e) { glucoseRows = `error: ${(e && e.message) || e}`; }
     }
     return {
-      version: CHANGELOG[0].version,
+      version: RELEASE.version,
       "schema": SCHEMA_VERSION,
       "user agent": navigator.userAgent,
       "online": navigator.onLine,
@@ -14393,7 +14405,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     renderLiveGlucosePill();   // show the cached reading immediately, don't wait on the network
     refreshLiveGlucose();
     importHealthWorkouts({ force: true });
-    diag.log("info", "boot", `App started (v${CHANGELOG[0].version}); ${state.history.length} meals; cloud ${currentUser ? "signed in" : "off"}`);
+    diag.log("info", "boot", `App started (v${RELEASE.version}); ${state.history.length} meals; cloud ${currentUser ? "signed in" : "off"}`);
     // 2.129.1: what is redrawn (times, insulin on board, the sync chip) runs once per clock minute: nothing on screen shows
     // seconds. Fetching and sending keep the 30-second rhythm (each has its own rule about when a request is worth it).
     heartbeat.add(() => {

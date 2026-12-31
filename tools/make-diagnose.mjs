@@ -1,4 +1,4 @@
-// Regenerates the file fingerprints embedded in diagnose.html from the files as they are RIGHT NOW.
+// Writes js/release.js (the newest release, from js/changelog.js), then regenerates the file fingerprints embedded in diagnose.html from the files as they are RIGHT NOW.
 // Run after every release, before building the zip:     node tools/make-diagnose.mjs
 // (tests/unit/diagnose.test.js fails if you forget, so a stale page can't ship and falsely call good files "old".)
 import fs from "node:fs";
@@ -14,6 +14,11 @@ const sha = buf => crypto.createHash("sha256").update(buf).digest("hex");
 export const normalizeSvg = t => t.replace(/<metadata[\s\S]*?<\/metadata>/g, "").replace(/ xmlns:c2pa="[^"]*"/g, "");
 const fingerprint = (f, data) => f.endsWith(".svg") ? Buffer.from(normalizeSvg(data.toString("utf8")), "utf8") : data;
 
+/** js/release.js: the newest release's number, date and summary, so the app doesn't load the whole history to show them. */
+export const releaseSource = latest => `// GENERATED from the newest entry in js/changelog.js by \`node tools/make-diagnose.mjs\`. Never edit by hand.
+export const RELEASE = ${JSON.stringify({ version: latest.version, date: latest.date, summary: latest.summary }, null, 2)};
+`;
+
 /** What diagnose.html should believe: the version, plus size, fingerprint and "must contain" tokens per file. */
 export function buildExpect(root) {
   const read = f => fs.readFileSync(path.join(root, f));
@@ -25,6 +30,7 @@ export function buildExpect(root) {
     "app.js": ["capDoseParts", "isBasalEntry", "trackVisualViewport", "pagePinned", "RAIL_QUERY", "buildBasalChartSvg", "applyBackgroundPattern", "backgroundPatternSize", "backgroundPatternOf", "parseDecimalInput"],
     "style.css": [".dose-card__cap-note", ".basal-add-btn", ".glucose-guide", "--vv-height", "overscroll-behavior: contain", "RESPONSIVE LAYOUT", "trend-chart__bar--basal-am", "DOODLE-PATTERN:START", "--doodle-tile", "%3Cuse%20href=", "ABSTRACT-PATTERN", ".sheet .sheet-actions", "correction-row__manual-error"],
     "js/changelog.js": [`version: "${version}"`],
+    "js/release.js": [`"version": "${version}"`],
     "sw.js": [`CACHE_VERSION = "${version}"`],
     "js/calc.js": ["export function capDoseParts", "export function basalByDay"],
   "js/util.js": ["export function parseDecimalInput"],
@@ -54,6 +60,8 @@ export function applyExpect(html, expect) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const { CHANGELOG } = await import("../js/changelog.js");
+  fs.writeFileSync(path.join(root, "js/release.js"), releaseSource(CHANGELOG[0]));   // before the fingerprints: it is one of the files
   const expect = buildExpect(root);
   const target = path.join(root, "diagnose.html");
   fs.writeFileSync(target, applyExpect(fs.readFileSync(target, "utf8"), expect));
