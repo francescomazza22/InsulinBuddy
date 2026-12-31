@@ -5,6 +5,19 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.156.0",
+    date: "2026-12-31",
+    summary: "The Day graph is easier to read, and you can tap it to see the glucose at any time.",
+    changes: [
+      "New: tap the Day graph (or point at it with a mouse) and the time and glucose there show under the title.",
+      "The line is orange above 180 mg/dL and red below 70 mg/dL, and the day's highest and lowest are written on it.",
+      "Each icon now leads to a dot on the line at that moment, instead of a dashed line down the whole graph.",
+      "Stretches of over 30 minutes with no readings are shaded and explained under the graph.",
+      "The graph is taller, with fewer numbers crowding 70 and 180, and the hours sit right under their marks.",
+      "No dose is worked out differently.",
+    ],
+  },
+  {
     version: "2.155.1",
     date: "2026-12-30",
     summary: "Text sizes and spacing checked on every screen: chart labels you can read, and the same spacing everywhere.",

@@ -2212,11 +2212,11 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // Round numbers up the left side of a glucose chart, each with a faint gridline, so a point can be read off without
   // guessing between 70 and 180. A number that would sit on top of the 70 or 180 label is left out; near the top edge
   // the gridline stops short of the unit label printed there.
-  // font: label size; unitInPlot false when the unit is written outside the plot, so every gridline runs full width (2.155.0).
-  function glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT, { font = 11, unitInPlot = true } = {}) {
+  // clear: how far (px) a number must be from 70 and 180 to be shown. font: label size; unitInPlot false when the unit is written outside the plot, so every gridline runs full width (2.155.0).
+  function glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT, { font = 11, unitInPlot = true, clear = font } = {}) {
     const avoid = [yFor(70), yFor(180)];
     return glucoseAxisTicks(axisMin, axisMax, dispUnits())
-      .filter(t => avoid.every(a => Math.abs(yFor(t.mgdl) - a) >= font))
+      .filter(t => avoid.every(a => Math.abs(yFor(t.mgdl) - a) >= clear))
       .map(t => {
         const y = yFor(t.mgdl), x1 = unitInPlot && y < padT + 14 ? padL + 44 : padL;
         return `<line class="glu-grid" x1="${x1}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="0.75"/><text class="glu-tick" x="${padL - 4}" y="${(y + font * 0.375).toFixed(1)}" font-size="${font}" fill="var(--ink-soft)" text-anchor="end">${t.label}</text>`;
@@ -2312,8 +2312,15 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   const chartIcon = (svg, cx, cy, r) => svg.replace("<svg ", `<svg x="${(cx - r * 0.62).toFixed(1)}" y="${(cy - r * 0.62).toFixed(1)}" width="${(r * 1.24).toFixed(1)}" height="${(r * 1.24).toFixed(1)}" color="#fff" `);
 
   // W follows the card's width (like the Insights curve), so text and icons stay the same size on a phone and a PC.
+  /** Stretches of over 30 minutes without a reading, up to now: [{ from, to }]. None at all is a message instead. */
+  function dayGaps(d, now) {
+    if (!d.readings.length) return [];
+    const stops = [d.start, ...d.readings.map(r => r.at), Math.min(d.end, Math.max(now, d.readings[d.readings.length - 1].at))];
+    return stops.slice(1).map((to, i) => ({ from: stops[i], to })).filter(g => g.to - g.from > 30 * 60000);
+  }
+  let dayChartGeo = null;   // what the chart on screen was drawn from, for reading a value off it
   function renderDaySVG(d, now, W = 340) {
-    const padL = 32, padR = 10, laneH = 26, lanesTop = 4, padB = 22, plotH = Math.round(170 + Math.max(0, W - 340) * 0.15);
+    const padL = 32, padR = 16, laneH = 26, lanesTop = 2, padB = 24, plotH = Math.round(215 + Math.max(0, W - 340) * 0.15);
     const plotW = W - padL - padR;
     const xFor = t => padL + ((Math.min(Math.max(t, d.start), d.end) - d.start) / (d.end - d.start)) * plotW;
     const marks = d.events.map((ev, i) => ({ ev, i, x: xFor(ev.t) }));
@@ -2331,39 +2338,105 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const x0 = xFor(ev.t), x1 = xFor(ev.t1);
       return `<rect class="day-act-band" x="${x0.toFixed(1)}" y="${padT}" width="${Math.max(2, x1 - x0).toFixed(1)}" height="${plotH}" fill="${ACTIVITY_COLOR}" opacity="0.13"/>`;
     }).join("");
+    // Longer stretches with no readings are shaded, so an empty stretch reads as "no data", not as a fault (2.156.0).
+    const gaps = dayGaps(d, now).map(g => `<rect class="day-gap" x="${xFor(g.from).toFixed(1)}" y="${padT}" width="${Math.max(1, xFor(g.to) - xFor(g.from)).toFixed(1)}" height="${plotH}"/>`).join("");
     const r = 10;
-    let guides = "";   // drawn under the glucose line, so they never cut across it (2.155.0)
+    // A guide runs from an icon to a dot on the glucose line at that moment and stops there; with no reading close by it runs
+    // to the bottom. Full-height dashes for every icon made a fence across the chart (2.156.0).
+    let guides = "", dots = "";
     const icons = marks.map(({ ev, i, x }) => {
       const look = dayEventLook(ev), cy = lanesTop + rows[i] * laneH + laneH / 2;
-      guides += `<line x1="${x.toFixed(1)}" y1="${(cy + r).toFixed(1)}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="${look.color}" stroke-width="1" stroke-dasharray="2,3" opacity="0.45"/>`;
+      const g = ev.kind === "activity" ? null : readingNear(d.readings, ev.t, 10), gy = g == null ? padT + plotH : yFor(g);
+      guides += `<line class="day-guide" x1="${x.toFixed(1)}" y1="${(cy + r).toFixed(1)}" x2="${x.toFixed(1)}" y2="${gy.toFixed(1)}" stroke="${look.color}" stroke-width="1" opacity="0.5"/>`;
+      if (g != null) dots += `<circle class="day-dot" cx="${x.toFixed(1)}" cy="${gy.toFixed(1)}" r="3.5" fill="${look.color}" stroke="var(--surface)" stroke-width="1.5"/>`;
       return `<g class="day-mark" data-dayev="${i}" tabindex="0" role="button" aria-label="${escapeAttr(`${clockTime(ev.t)} ${look.title}: ${dayEventDetail(ev)}`)}"><circle cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r + 5}" fill="transparent"/><circle cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${look.color}" stroke="var(--surface)" stroke-width="1.5"/>${chartIcon(look.icon, x, cy, r)}<title>${escapeHtml(`${clockTime(ev.t)} ${look.title}: ${dayEventDetail(ev)}`)}</title></g>`;
     }).join("");
     const fmtHour = hourFormatter();
-    let xTicks = "";
+    let xTicks = "", hourGrid = "";
     for (let h = 0; h <= 24; h += 3) {
       const t = new Date(new Date(d.start).setHours(h, 0, 0, 0)).getTime(), x = h === 24 ? padL + plotW : xFor(t);
       xTicks += `<line x1="${x.toFixed(1)}" y1="${padT + plotH}" x2="${x.toFixed(1)}" y2="${padT + plotH + 3}" stroke="var(--ink-soft)" stroke-width="1"/>`;
-      if (h % 6 === 0) xTicks += `<text class="glu-hour" x="${x.toFixed(1)}" y="${H - 6}" font-size="11" fill="var(--ink-soft)" text-anchor="${h === 0 ? "start" : h === 24 ? "end" : "middle"}">${fmtHour(h)}</text>`;
+      if (h % 6 === 0 && h > 0 && h < 24) hourGrid += `<line class="day-hour-grid" x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}"/>`;
+      if (h % 6 === 0) xTicks += `<text class="glu-hour" x="${x.toFixed(1)}" y="${H - 6}" font-size="11" fill="var(--ink-soft)" text-anchor="middle">${fmtHour(h)}</text>`;
     }
     const nowLine = now > d.start && now < d.end ? `<line x1="${xFor(now).toFixed(1)}" y1="${padT}" x2="${xFor(now).toFixed(1)}" y2="${padT + plotH}" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="1,3"/>` : "";
     const noData = d.readings.length ? "" : `<text x="${padL + plotW / 2}" y="${padT + plotH / 2}" font-size="11" fill="var(--ink-soft)" text-anchor="middle">No glucose readings for this day</text>`;
+    // The day's highest and lowest, written on the line (one of each: the numbers people look for first).
+    let ends = "";
+    if (d.readings.length > 1) {
+      const hi = d.readings.reduce((m, x) => x.mgdl > m.mgdl ? x : m), lo = d.readings.reduce((m, x) => x.mgdl < m.mgdl ? x : m);
+      const tag = (x, dy, cls) => {
+        const px = xFor(x.at), py = yFor(x.mgdl), at = Math.min(Math.max(px, padL + 12), padL + plotW - 12);
+        return `<circle class="day-end" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.5"/><text class="day-end-label ${cls}" x="${at.toFixed(1)}" y="${(py + dy).toFixed(1)}" font-size="12" text-anchor="middle">${glucoseDisp(x.mgdl)}</text>`;
+      };
+      if (hi.mgdl - lo.mgdl >= 10) ends = tag(hi, -7, "day-end-label--hi") + tag(lo, 15, "day-end-label--lo");
+    }
+    // The line itself changes colour where it leaves the range (hard stops at 180 and 70).
+    const stop = y => ((y - padT) / plotH * 100).toFixed(2) + "%";
+    const zones = `<defs><linearGradient id="dayGluZones" gradientUnits="userSpaceOnUse" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}"><stop class="zone-hi" offset="0"/><stop class="zone-hi" offset="${stop(highY)}"/><stop class="zone-in" offset="${stop(highY)}"/><stop class="zone-in" offset="${stop(lowY)}"/><stop class="zone-lo" offset="${stop(lowY)}"/><stop class="zone-lo" offset="1"/></linearGradient></defs>`;
+    dayChartGeo = { readings: d.readings, start: d.start, end: d.end, W, padL, plotW, padT, plotH, xFor, yFor };
     return `<svg class="day-chart" viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;" role="img" aria-label="Glucose and everything logged on this day">
-        ${glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT, { font: 11, unitInPlot: false })}
-        <rect x="${padL}" y="${highY.toFixed(1)}" width="${plotW}" height="${(lowY - highY).toFixed(1)}" fill="#22C55E" opacity="0.08"/>
+        ${glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT, { font: 11, unitInPlot: false, clear: 17 })}
+        ${zones}${hourGrid}${gaps}
+        <rect x="${padL}" y="${highY.toFixed(1)}" width="${plotW}" height="${(lowY - highY).toFixed(1)}" fill="#22C55E" opacity="0.1"/>
         ${bands}
         <line x1="${padL}" y1="${lowY.toFixed(1)}" x2="${padL + plotW}" y2="${lowY.toFixed(1)}" stroke="#EF4444" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
         <line x1="${padL}" y1="${highY.toFixed(1)}" x2="${padL + plotW}" y2="${highY.toFixed(1)}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
-        <text x="${padL - 4}" y="${(lowY + 4).toFixed(1)}" font-size="11" fill="#EF4444" text-anchor="end">${glucoseDisp(70)}</text>
-        <text x="${padL - 4}" y="${(highY + 4).toFixed(1)}" font-size="11" fill="#F59E0B" text-anchor="end">${glucoseDisp(180)}</text>
+        <text x="${padL - 4}" y="${(lowY + 4).toFixed(1)}" font-size="11" class="day-lim day-lim--lo" text-anchor="end">${glucoseDisp(70)}</text>
+        <text x="${padL - 4}" y="${(highY + 4).toFixed(1)}" font-size="11" class="day-lim day-lim--hi" text-anchor="end">${glucoseDisp(180)}</text>
         ${guides}
         ${nowLine}
-        ${glucoseLineSvg(gluPaths)}
+        ${glucoseLineSvg(gluPaths, "url(#dayGluZones)")}
+        ${dots}
+        ${ends}
         ${noData}
         <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--line)" stroke-width="1"/>
         ${xTicks}
         ${icons}
       </svg>`;
   }
+
+  // Reading a value off the Day chart (2.156.0): tap it (or point with a mouse) and the line under the title says the time and
+  // glucose there. Tapping the same place again, or a redraw, puts the unit line back.
+  function readDayChart(svg, clientX) {
+    const geo = dayChartGeo, sub = svg.parentElement && svg.parentElement.querySelector(".day-chart-sub");
+    if (!geo || !sub || !geo.readings.length) return;
+    clearDayReading(svg);
+    const box = svg.getBoundingClientRect(), x = (clientX - box.left) / box.width * geo.W;
+    if (x < geo.padL - 6 || x > geo.padL + geo.plotW + 6) return;
+    const t = geo.start + Math.min(1, Math.max(0, (x - geo.padL) / geo.plotW)) * (geo.end - geo.start);
+    const near = geo.readings.reduce((m, r) => Math.abs(r.at - t) < Math.abs(m.at - t) ? r : m);
+    const has = Math.abs(near.at - t) <= 15 * 60000, cx = (has ? geo.xFor(near.at) : x).toFixed(1);
+    svg.insertAdjacentHTML("beforeend", `<g class="day-cursor" pointer-events="none"><line x1="${cx}" y1="${geo.padT}" x2="${cx}" y2="${geo.padT + geo.plotH}"/>${has ? `<circle cx="${cx}" cy="${geo.yFor(near.mgdl).toFixed(1)}" r="5"/>` : ""}</g>`);
+    sub.dataset.unit = sub.textContent;
+    sub.classList.add("is-reading");
+    sub.textContent = has ? `${clockTime(near.at)}, ${glucoseDisp(near.mgdl)} ${unitLabel()}` : `${clockTime(t)}, no reading`;
+    svg.dataset.readX = String(Math.round(clientX));
+  }
+  function clearDayReading(svg) {
+    const g = svg.querySelector(".day-cursor"), sub = svg.parentElement && svg.parentElement.querySelector(".day-chart-sub");
+    if (g) g.remove();
+    delete svg.dataset.readX;
+    if (sub && sub.dataset.unit) { sub.textContent = sub.dataset.unit; delete sub.dataset.unit; sub.classList.remove("is-reading"); }
+  }
+  document.addEventListener("click", e => {
+    const svg = e.target.closest && e.target.closest(".day-chart");
+    if (!svg || e.target.closest(".day-mark") || isMouse() || Date.now() - dayLastSwipeAt <= 400) return;
+    if (svg.dataset.readX && Math.abs(Number(svg.dataset.readX) - e.clientX) < 10) clearDayReading(svg); else readDayChart(svg, e.clientX);
+  });
+  (() => {
+    const box = el("glucose-tab-content");
+    if (!box) return;
+    let over = null;
+    box.addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse" || glucoseView !== "day") return;
+      const svg = e.target.closest(".day-chart");
+      if (over && over !== svg) clearDayReading(over);
+      over = svg;
+      if (svg) readDayChart(svg, e.clientX);
+    }, { passive: true });
+    box.addEventListener("pointerleave", () => { if (over) clearDayReading(over); over = null; });
+  })();
 
   // Swiping the Day view (2.52.0): the stats and chart follow the finger; a flick or a long enough drag moves a day
   // (right = the day before, left = the day after, never past today). Arrow keys do the same on a keyboard.
@@ -2495,16 +2568,17 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     for (const ev of d.events) { const k = dayEventLook(ev), name = ev.kind === "basal" ? "Basal" : ev.kind === "activity" ? "Activity" : k.title; legendKeys.set(name, k.color); }
     const legendOrder = ["Breakfast", "Lunch", "Dinner", "Snack", "Correction", LOW_TREAT.label, "Basal", "Activity"];
     const legendItems = legendOrder.filter(n => legendKeys.has(n)).map(n => `<span class="glucose-legend__item"><span class="glucose-legend__swatch day-legend__dot" style="background:${legendKeys.get(n)}"></span>${n}</span>`).join("")
-      + (bridged ? `<span class="glucose-legend__item glucose-legend__item--gap"><span class="glu-gap-swatch" aria-hidden="true"></span>No readings (under 30 min)</span>` : "");
+      + (bridged ? `<span class="glucose-legend__item glucose-legend__item--gap"><span class="glu-gap-swatch" aria-hidden="true"></span>No readings (under 30 min)</span>` : "")
+      + (dayGaps(d, now).length ? `<span class="glucose-legend__item glucose-legend__item--gap day-legend-gap"><span class="day-gap-swatch" aria-hidden="true"></span>No readings</span>` : "");
     const legend = legendItems ? `<div class="glucose-legend">${legendItems}</div>` : "";
     const chartDay = new Date(glucoseDay).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(new Date(glucoseDay).getFullYear() !== new Date(now).getFullYear() ? { year: "numeric" } : {}) });
     box.innerHTML = `${nav}<div class="day-swipe">${stats}
       <div class="panel-card">
         <h2 class="panel-card__title day-chart-title">${cardBadge("avgGlucose")}${escapeHtml(chartDay)}</h2>
-        <p class="panel-card__hint day-chart-sub">Glucose in ${escapeHtml(u)}</p>
+        <p class="panel-card__hint day-chart-sub" aria-live="polite">Glucose in ${escapeHtml(u)}</p>
         ${renderDaySVG(d, now, Math.max(300, Math.min(1400, (box.clientWidth || 360) - 34)))}
         ${legend}
-        <p class="panel-card__hint day-swipe-hint">${isMouse() ? "Use \u2039 \u203a or the \u2190 \u2192 keys to move between days." : "Swipe sideways to move between days."}</p>
+        <p class="panel-card__hint day-swipe-hint">${isMouse() ? "Point at the graph to read a value. Use \u2039 \u203a or the \u2190 \u2192 keys to move between days." : "Tap the graph to read a value. Swipe sideways to move between days."}</p>
         ${result.ok ? "" : `<p class="panel-card__hint">${escapeHtml(result.reason || "Couldn't load glucose readings.")}</p>`}
       </div>
       <div class="panel-card"><h2 class="panel-card__title">${titleBadge("Logged this day")}Logged this day</h2>${list}</div></div>`;
@@ -13019,7 +13093,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   });
   const isMouse = () => document.documentElement.getAttribute("data-input") === "mouse";
   function renderDayHint() {
-    document.querySelectorAll(".day-swipe-hint").forEach(p => { p.textContent = isMouse() ? "Use \u2039 \u203a or the \u2190 \u2192 keys to move between days." : "Swipe sideways to move between days."; });
+    document.querySelectorAll(".day-swipe-hint").forEach(p => { p.textContent = isMouse() ? "Point at the graph to read a value. Use \u2039 \u203a or the \u2190 \u2192 keys to move between days." : "Tap the graph to read a value. Swipe sideways to move between days."; });
   }
   bind("bg-pattern-size", "click", e => {
     const btn = e.target.closest("[data-size]");

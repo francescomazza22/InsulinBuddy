@@ -4518,3 +4518,24 @@ html[data-input="mouse"] .say-row__remove:hover { color: var(--ink); }
 /* The big number boxes (food sheet) sit on the type scale. With a mouse, fields follow the mouse layout's text size. */
 .sheet .fd-num__row > input { font-size: max(16px, var(--fs-h2)); }
 html[data-input="mouse"] :is(textarea.say-text, #history-glucose-panel .band-preset-row select, .sheet select.em-row__value) { font-size: var(--fs-input); }
+
+/* ===== 2.156.0: Day graph, easier to read ===== */
+:root { --glu-hi: #D97706; --glu-lo: #DC2626; --glu-in: #2F74EE; --glu-hi-ink: #A84F00; --glu-lo-ink: #C81E1E; }
+html[data-theme="dark"] { --glu-hi: #FFA726; --glu-lo: #FF5A52; --glu-in: #5B9BFF; --glu-hi-ink: #FFB84D; --glu-lo-ink: #FF8A80; }
+.day-chart .zone-hi { stop-color: var(--glu-hi); }
+.day-chart .zone-in { stop-color: var(--glu-in); }
+.day-chart .zone-lo { stop-color: var(--glu-lo); }
+.day-chart .glu-line { stroke-width: 2.25; }
+.day-chart .glu-grid { opacity: 0.7; }
+.day-hour-grid { stroke: var(--line); stroke-width: 0.75; opacity: 0.7; }
+.day-gap { fill: var(--ink-soft); opacity: 0.13; }
+.day-gap-swatch { display: inline-block; width: 14px; height: 10px; border-radius: 2px; background: var(--ink-soft); opacity: 0.3; }
+.day-lim { font-weight: 600; }
+.day-lim--hi { fill: var(--glu-hi-ink); }
+.day-lim--lo { fill: var(--glu-lo-ink); }
+.day-end { fill: var(--ink); }
+.day-end-label { fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.day-cursor line { stroke: var(--ink); stroke-width: 1; }
+.day-cursor circle { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.panel-card__hint.day-chart-sub { margin-bottom: var(--space-s); font-variant-numeric: tabular-nums; }
+.day-chart-sub.is-reading { color: var(--ink); font-weight: 700; }
