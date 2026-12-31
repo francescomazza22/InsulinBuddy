@@ -4520,12 +4520,12 @@ html[data-input="mouse"] .say-row__remove:hover { color: var(--ink); }
 html[data-input="mouse"] :is(textarea.say-text, #history-glucose-panel .band-preset-row select, .sheet select.em-row__value) { font-size: var(--fs-input); }
 
 /* ===== 2.156.0: Day graph, easier to read ===== */
-:root { --glu-hi: #D97706; --glu-lo: #DC2626; --glu-in: #2F74EE; --glu-hi-ink: #A84F00; --glu-lo-ink: #C81E1E; }
-html[data-theme="dark"] { --glu-hi: #FFA726; --glu-lo: #FF5A52; --glu-in: #5B9BFF; --glu-hi-ink: #FFB84D; --glu-lo-ink: #FF8A80; }
+:root { --glu-hi: #D97706; --glu-lo: #DC2626; --glu-in: #1E9E4A; --glu-hi-ink: #A84F00; --glu-lo-ink: #C81E1E; }
+html[data-theme="dark"] { --glu-hi: #FFA726; --glu-lo: #FF5A52; --glu-in: #3DD167; --glu-hi-ink: #FFB84D; --glu-lo-ink: #FF8A80; }
 .day-chart .zone-hi { stop-color: var(--glu-hi); }
 .day-chart .zone-in { stop-color: var(--glu-in); }
 .day-chart .zone-lo { stop-color: var(--glu-lo); }
-.day-chart .glu-line { stroke-width: 2.25; }
+.day-chart .glu-line { stroke-width: 2.5; }
 .day-chart .glu-grid { opacity: 0.7; }
 .day-hour-grid { stroke: var(--line); stroke-width: 0.75; opacity: 0.7; }
 .day-gap { fill: var(--ink-soft); opacity: 0.13; }
@@ -4537,5 +4537,20 @@ html[data-theme="dark"] { --glu-hi: #FFA726; --glu-lo: #FF5A52; --glu-in: #5B9BF
 .day-end-label { fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .day-cursor line { stroke: var(--ink); stroke-width: 1; }
 .day-cursor circle { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
-.panel-card__hint.day-chart-sub { margin-bottom: var(--space-s); font-variant-numeric: tabular-nums; }
-.day-chart-sub.is-reading { color: var(--ink); font-weight: 700; }
+/* 2.157.0: big figure under the date, filled highs and lows, a key that explains the colours */
+.day-range { fill: var(--glu-in); opacity: 0.09; }
+.day-area--lo { fill: var(--glu-lo); opacity: 0.35; }
+.day-chart { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.day-chart-title { margin-bottom: var(--space-2xs); }
+.day-read { display: flex; flex-direction: column; margin-bottom: var(--space-s); font-variant-numeric: tabular-nums; }
+.day-read__value { font-family: var(--font-display); font-size: var(--fs-h1); font-weight: 700; line-height: 1.15; color: var(--ink); white-space: nowrap; }
+.day-read__unit { font-family: var(--font-body, inherit); font-size: var(--fs-s); font-weight: 600; color: var(--ink-soft); }
+.day-chart-sub { font-size: var(--fs-s); line-height: 1.4; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-read.is-reading .day-chart-sub { color: var(--ink); font-weight: 600; }
+.day-keys { justify-content: center; }
+.day-key b { color: var(--ink); font-weight: 700; }
+.day-key__dot--hi { background: var(--glu-hi); }
+.day-key__dot--in { background: var(--glu-in); }
+.day-key__dot--lo { background: var(--glu-lo); }
+.day-keys .glu-gap-swatch { border-top-color: var(--ink-soft); }
+.day-chart:has(.day-cursor) .day-end-label { opacity: 0.35; }   /* the value being read comes first */

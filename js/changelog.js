@@ -5,6 +5,20 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.157.0",
+    date: "2026-12-31",
+    summary: "The Day graph is redrawn: a big figure at the top, highs and lows filled in, and a calmer line.",
+    changes: [
+      "A big figure under the date: your latest glucose today, or the lowest to highest on earlier days. Tap the graph and it becomes the glucose at that time.",
+      "New: hold on the graph, then slide your finger to read along the line. A quick swipe still changes the day.",
+      "Time above 180 mg/dL is filled in orange and time below 70 mg/dL in red. In range, the line is green.",
+      "Tap an icon to see what you logged and the glucose then, without the page moving away.",
+      "Under the graph: how much of the day was low, in range and high, in the line's colours. It replaces the list of icon names, which the log below already shows.",
+      "The line is drawn with the sensor's small jitter calmed. Lows, the day's highest, and every number you read stay exactly as the sensor sent them.",
+      "No dose is worked out differently.",
+    ],
+  },
+  {
     version: "2.156.0",
     date: "2026-12-31",
     summary: "The Day graph is easier to read, and you can tap it to see the glucose at any time.",

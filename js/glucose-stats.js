@@ -285,3 +285,30 @@ export function glucoseGapPaths(points, xFor, yFor, { breakMs = 15 * 60000, brid
   }
   return { line, bridge };
 }
+
+/**
+ * The Day graph's line with the sensor's small minute-to-minute jitter calmed (2.157.0), for drawing only: figures, labels
+ * and values read off the graph always use the real readings. Each reading becomes a weighted average of its neighbours
+ * (Gaussian, `sigmaMs`), never across a gap. It must not hide anything that matters, so a low reading, one whose
+ * average would land in another zone (low, in range, high), and the day's highest and lowest are left exactly as they were.
+ * readings: [{ at, mgdl }] oldest first; returns the same length and times.
+ */
+export function calmLine(readings, { sigmaMs = 5 * 60000, breakMs = 15 * 60000, low = 70, high = 180 } = {}) {
+  const rs = readings || [];
+  if (rs.length < 3) return rs.map(r => ({ at: r.at, mgdl: r.mgdl }));
+  const inRange = v => v >= low && v <= high;
+  const top = Math.max(...rs.map(r => r.mgdl)), bottom = Math.min(...rs.map(r => r.mgdl)), reach = sigmaMs * 3;
+  return rs.map((r, i) => {
+    if (r.mgdl < low || r.mgdl === top || r.mgdl === bottom) return { at: r.at, mgdl: r.mgdl };
+    let sum = r.mgdl, w = 1;
+    for (const step of [-1, 1]) {
+      for (let j = i + step; j >= 0 && j < rs.length; j += step) {
+        if (Math.abs(rs[j].at - rs[j - step].at) > breakMs || Math.abs(rs[j].at - r.at) > reach) break;
+        const k = Math.exp(-0.5 * ((rs[j].at - r.at) / sigmaMs) ** 2);
+        sum += rs[j].mgdl * k; w += k;
+      }
+    }
+    const v = sum / w;
+    return { at: r.at, mgdl: inRange(v) === inRange(r.mgdl) && (v > high) === (r.mgdl > high) ? v : r.mgdl };
+  });
+}

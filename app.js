@@ -29,7 +29,7 @@ import { mergeMeals, mergeBlockReason, mergeSources } from "./js/merge-meals.js"
 import { dailyCarbsSummary, overBar } from "./js/daily-carbs.js";
 import { modeChipLabel, glucoseSuggestion, logButtonLabel, doseBreakdownText, lowSwitchOffApplies } from "./js/calc-labels.js";
 import { solveSwap, carbsForGrams, canAdjust, setGrams } from "./js/swap.js";
-import { glucoseAxisTicks, percentile, dailyPatternBuckets, daysSpanned, estimatedA1c, extendedGlucoseStats, dailyStats, glucoseSummaryStats, timeInRangeBreakdown, glucoseGuideRows, TIME_IN_RANGE_BANDS, preferLiveReadings, preferLiveEntries, readingAgeShort, glucoseGapPaths } from "./js/glucose-stats.js";
+import { glucoseAxisTicks, percentile, dailyPatternBuckets, daysSpanned, estimatedA1c, extendedGlucoseStats, dailyStats, glucoseSummaryStats, timeInRangeBreakdown, glucoseGuideRows, TIME_IN_RANGE_BANDS, preferLiveReadings, preferLiveEntries, readingAgeShort, glucoseGapPaths, calmLine } from "./js/glucose-stats.js";
 import { randomBytes, toB64, fromB64, deriveKey, encryptString, decryptString, isEncryptedPayload, exportKeyRaw, importKeyRaw } from "./js/crypto.js";
 import { LocalBackups, shouldAutoSnapshot } from "./js/backup.js";
 import { slotUsage, sortBySlotUsage, doseBadge, groupByDay, takeEntries, matchesQuery, recentDistinctMeals, mealLabel, dosingSummary, insulinStats, isBasalEntry, basalSlotForTime, basalSlotLabel, lastBasalDose, basalDoseCheck, makeBasalEntry, basalBaseline, basalStartDose, basalVsUsual, BASAL_BASELINE_DEFAULTS, isNonMealEntry, entryCountText, PAGE_SIZE } from "./js/history.js";
@@ -2320,7 +2320,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   }
   let dayChartGeo = null;   // what the chart on screen was drawn from, for reading a value off it
   function renderDaySVG(d, now, W = 340) {
-    const padL = 32, padR = 16, laneH = 26, lanesTop = 2, padB = 24, plotH = Math.round(215 + Math.max(0, W - 340) * 0.15);
+    const padL = 32, padR = 16, laneH = 26, lanesTop = 2, padB = 24, plotH = Math.round(236 + Math.max(0, W - 340) * 0.15);
     const plotW = W - padL - padR;
     const xFor = t => padL + ((Math.min(Math.max(t, d.start), d.end) - d.start) / (d.end - d.start)) * plotW;
     const marks = d.events.map((ev, i) => ({ ev, i, x: xFor(ev.t) }));
@@ -2333,7 +2333,16 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const lowY = yFor(70), highY = yFor(180);
     // The line breaks where readings stop for more than 15 minutes (a sensor gap shouldn't look like a straight ramp); a gap
     // up to 30 minutes is joined by a faint dotted line (2.123.0).
-    const gluPaths = glucoseGapPaths(d.readings.map(r => ({ t: r.at, v: r.mgdl })), xFor, yFor);
+    // Drawn from the lightly calmed line (js/glucose-stats.js calmLine, 2.157.0): highs, lows and the day's extremes are untouched.
+    const calm = calmLine(d.readings);
+    const gluPaths = glucoseGapPaths(calm.map(r => ({ t: r.at, v: r.mgdl })), xFor, yFor);
+    // Time above and below range is filled between the line and the limit, so how high and for how long is seen at a glance.
+    const runs = [];
+    calm.forEach((p, i) => { if (!i || p.at - calm[i - 1].at > 15 * 60000) runs.push([]); runs[runs.length - 1].push(p); });
+    const areaTo = y0 => runs.filter(g => g.length > 1).map(g => `M${xFor(g[0].at).toFixed(1)},${y0.toFixed(1)}` + g.map(p => `L${xFor(p.at).toFixed(1)},${yFor(p.mgdl).toFixed(1)}`).join("") + `L${xFor(g[g.length - 1].at).toFixed(1)},${y0.toFixed(1)}Z`).join("");
+    const areas = `<defs><clipPath id="dayClipHi"><rect x="${padL}" y="${padT}" width="${plotW}" height="${Math.max(0, highY - padT).toFixed(1)}"/></clipPath><clipPath id="dayClipLo"><rect x="${padL}" y="${lowY.toFixed(1)}" width="${plotW}" height="${Math.max(0, padT + plotH - lowY).toFixed(1)}"/></clipPath>
+        <linearGradient id="dayFillHi" gradientUnits="userSpaceOnUse" x1="0" y1="${padT}" x2="0" y2="${highY.toFixed(1)}"><stop class="zone-hi" offset="0" stop-opacity="0.6"/><stop class="zone-hi" offset="1" stop-opacity="0.12"/></linearGradient></defs>
+        <path class="day-area day-area--hi" d="${areaTo(highY)}" fill="url(#dayFillHi)" clip-path="url(#dayClipHi)"/><path class="day-area day-area--lo" d="${areaTo(lowY)}" clip-path="url(#dayClipLo)"/>`;
     const bands = d.events.filter(ev => ev.kind === "activity").map(ev => {
       const x0 = xFor(ev.t), x1 = xFor(ev.t1);
       return `<rect class="day-act-band" x="${x0.toFixed(1)}" y="${padT}" width="${Math.max(2, x1 - x0).toFixed(1)}" height="${plotH}" fill="${ACTIVITY_COLOR}" opacity="0.13"/>`;
@@ -2346,8 +2355,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     let guides = "", dots = "";
     const icons = marks.map(({ ev, i, x }) => {
       const look = dayEventLook(ev), cy = lanesTop + rows[i] * laneH + laneH / 2;
-      const g = ev.kind === "activity" ? null : readingNear(d.readings, ev.t, 10), gy = g == null ? padT + plotH : yFor(g);
-      guides += `<line class="day-guide" x1="${x.toFixed(1)}" y1="${(cy + r).toFixed(1)}" x2="${x.toFixed(1)}" y2="${gy.toFixed(1)}" stroke="${look.color}" stroke-width="1" opacity="0.5"/>`;
+      const g = ev.kind === "activity" ? null : readingNear(calm, ev.t, 10), gy = g == null ? padT + plotH : yFor(g);
+      guides += `<line class="day-guide" x1="${x.toFixed(1)}" y1="${(cy + r).toFixed(1)}" x2="${x.toFixed(1)}" y2="${gy.toFixed(1)}" stroke="${look.color}" stroke-width="1" opacity="0.4"/>`;
       if (g != null) dots += `<circle class="day-dot" cx="${x.toFixed(1)}" cy="${gy.toFixed(1)}" r="3.5" fill="${look.color}" stroke="var(--surface)" stroke-width="1.5"/>`;
       return `<g class="day-mark" data-dayev="${i}" tabindex="0" role="button" aria-label="${escapeAttr(`${clockTime(ev.t)} ${look.title}: ${dayEventDetail(ev)}`)}"><circle cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r + 5}" fill="transparent"/><circle cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${look.color}" stroke="var(--surface)" stroke-width="1.5"/>${chartIcon(look.icon, x, cy, r)}<title>${escapeHtml(`${clockTime(ev.t)} ${look.title}: ${dayEventDetail(ev)}`)}</title></g>`;
     }).join("");
@@ -2374,11 +2383,12 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     // The line itself changes colour where it leaves the range (hard stops at 180 and 70).
     const stop = y => ((y - padT) / plotH * 100).toFixed(2) + "%";
     const zones = `<defs><linearGradient id="dayGluZones" gradientUnits="userSpaceOnUse" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}"><stop class="zone-hi" offset="0"/><stop class="zone-hi" offset="${stop(highY)}"/><stop class="zone-in" offset="${stop(highY)}"/><stop class="zone-in" offset="${stop(lowY)}"/><stop class="zone-lo" offset="${stop(lowY)}"/><stop class="zone-lo" offset="1"/></linearGradient></defs>`;
-    dayChartGeo = { readings: d.readings, start: d.start, end: d.end, W, padL, plotW, padT, plotH, xFor, yFor };
+    dayChartGeo = { readings: d.readings, calm, events: d.events, start: d.start, end: d.end, W, padL, plotW, padT, plotH, xFor, yFor };
     return `<svg class="day-chart" viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;" role="img" aria-label="Glucose and everything logged on this day">
         ${glucoseYAxisSvg(axisMin, axisMax, yFor, padL, plotW, padT, { font: 11, unitInPlot: false, clear: 17 })}
         ${zones}${hourGrid}${gaps}
-        <rect x="${padL}" y="${highY.toFixed(1)}" width="${plotW}" height="${(lowY - highY).toFixed(1)}" fill="#22C55E" opacity="0.1"/>
+        <rect x="${padL}" y="${highY.toFixed(1)}" width="${plotW}" height="${(lowY - highY).toFixed(1)}" class="day-range"/>
+        ${areas}
         ${bands}
         <line x1="${padL}" y1="${lowY.toFixed(1)}" x2="${padL + plotW}" y2="${lowY.toFixed(1)}" stroke="#EF4444" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
         <line x1="${padL}" y1="${highY.toFixed(1)}" x2="${padL + plotW}" y2="${highY.toFixed(1)}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="2,3" opacity="0.6"/>
@@ -2396,28 +2406,48 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       </svg>`;
   }
 
-  // Reading a value off the Day chart (2.156.0): tap it (or point with a mouse) and the line under the title says the time and
-  // glucose there. Tapping the same place again, or a redraw, puts the unit line back.
+  // Reading a value off the Day chart (2.156.0; big figure 2.157.0): tap it, hold and slide, or point with a mouse, and the
+  // figure under the date becomes the glucose there. Tapping the same place again, or a redraw, puts the day's own figure back.
+  const glucoseWord = v => v > 180 ? "high" : v < 70 ? "low" : "in range";
+  const dayReadHtml = (value, unit, caption) => `<span class="day-read__value">${escapeHtml(String(value))}${unit ? ` <span class="day-read__unit">${escapeHtml(unit)}</span>` : ""}</span><span class="day-chart-sub">${escapeHtml(caption)}</span>`;
+  function showDayReading(svg, cx, cy, value, caption) {
+    const head = svg.parentElement && svg.parentElement.querySelector(".day-read");
+    if (!head) return;
+    const old = svg.querySelector(".day-cursor"); if (old) old.remove();
+    const geo = dayChartGeo;
+    svg.insertAdjacentHTML("beforeend", `<g class="day-cursor" pointer-events="none"><line x1="${cx.toFixed(1)}" y1="${geo.padT}" x2="${cx.toFixed(1)}" y2="${geo.padT + geo.plotH}"/>${cy == null ? "" : `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5"/>`}</g>`);
+    if (head.dataset.rest == null) head.dataset.rest = head.innerHTML;
+    head.classList.add("is-reading");
+    head.innerHTML = dayReadHtml(value == null ? "\u2014" : glucoseDisp(value), value == null ? "" : unitLabel(), caption);
+  }
   function readDayChart(svg, clientX) {
-    const geo = dayChartGeo, sub = svg.parentElement && svg.parentElement.querySelector(".day-chart-sub");
-    if (!geo || !sub || !geo.readings.length) return;
-    clearDayReading(svg);
+    const geo = dayChartGeo;
+    if (!geo || !geo.readings.length) return;
     const box = svg.getBoundingClientRect(), x = (clientX - box.left) / box.width * geo.W;
-    if (x < geo.padL - 6 || x > geo.padL + geo.plotW + 6) return;
+    if (x < geo.padL - 6 || x > geo.padL + geo.plotW + 6) return clearDayReading(svg);
     const t = geo.start + Math.min(1, Math.max(0, (x - geo.padL) / geo.plotW)) * (geo.end - geo.start);
-    const near = geo.readings.reduce((m, r) => Math.abs(r.at - t) < Math.abs(m.at - t) ? r : m);
-    const has = Math.abs(near.at - t) <= 15 * 60000, cx = (has ? geo.xFor(near.at) : x).toFixed(1);
-    svg.insertAdjacentHTML("beforeend", `<g class="day-cursor" pointer-events="none"><line x1="${cx}" y1="${geo.padT}" x2="${cx}" y2="${geo.padT + geo.plotH}"/>${has ? `<circle cx="${cx}" cy="${geo.yFor(near.mgdl).toFixed(1)}" r="5"/>` : ""}</g>`);
-    sub.dataset.unit = sub.textContent;
-    sub.classList.add("is-reading");
-    sub.textContent = has ? `${clockTime(near.at)}, ${glucoseDisp(near.mgdl)} ${unitLabel()}` : `${clockTime(t)}, no reading`;
+    let n = 0;
+    geo.readings.forEach((r, i) => { if (Math.abs(r.at - t) < Math.abs(geo.readings[n].at - t)) n = i; });
+    const near = geo.readings[n];
+    if (Math.abs(near.at - t) <= 15 * 60000) showDayReading(svg, geo.xFor(near.at), geo.yFor(geo.calm[n].mgdl), near.mgdl, `${clockTime(near.at)}, ${glucoseWord(near.mgdl)}`);
+    else showDayReading(svg, geo.xFor(t), null, null, `${clockTime(t)}, no reading`);
     svg.dataset.readX = String(Math.round(clientX));
   }
   function clearDayReading(svg) {
-    const g = svg.querySelector(".day-cursor"), sub = svg.parentElement && svg.parentElement.querySelector(".day-chart-sub");
+    const g = svg.querySelector(".day-cursor"), head = svg.parentElement && svg.parentElement.querySelector(".day-read");
     if (g) g.remove();
     delete svg.dataset.readX;
-    if (sub && sub.dataset.unit) { sub.textContent = sub.dataset.unit; delete sub.dataset.unit; sub.classList.remove("is-reading"); }
+    if (head && head.dataset.rest != null) { head.innerHTML = head.dataset.rest; delete head.dataset.rest; head.classList.remove("is-reading"); }
+  }
+  // An icon says what was logged and the glucose at that moment, right above the chart (it used to scroll the chart away).
+  function readDayEvent(i) {
+    const svg = document.querySelector(".day-chart"), geo = dayChartGeo, ev = geo && geo.events[i];
+    if (!svg || !ev) return;
+    const what = ev.kind === "basal" ? `${round1(ev.units)} u` : ev.kind === "activity" ? formatMinutes(ev.minutes)
+      : [ev.carbsUnknown ? "carbs not counted" : ev.carbs > 0 ? `${round1(ev.carbs)} g` : "", ev.insulin ? `${round1(ev.insulin)} u` : ""].filter(Boolean).join(", ");
+    const c = readingNear(geo.calm, ev.t, 10);
+    delete svg.dataset.readX;
+    showDayReading(svg, geo.xFor(ev.t), c == null ? null : geo.yFor(c), readingNear(geo.readings, ev.t, 10), `${clockTime(ev.t)} ${dayEventLook(ev).title}${what ? `, ${what}` : ""}`);
   }
   document.addEventListener("click", e => {
     const svg = e.target.closest && e.target.closest(".day-chart");
@@ -2445,7 +2475,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const today = dayBounds(Date.now()).start;
     return { canNext: glucoseDay < today, canPrev: Math.round((today - glucoseDay) / 86400000) < DAY_VIEW_MAX_BACK };
   }
-  let dayLastSwipeAt = 0;
+  let dayLastSwipeAt = 0, dayScrubbing = () => false;
   function changeDay(dir) {
     const today = dayBounds(Date.now()).start;
     if (dayFollowsToday) glucoseDay = today;
@@ -2462,18 +2492,25 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const box = el("glucose-tab-content");
     if (!box) return;
     let ds = null;
+    dayScrubbing = () => !!(ds && ds.scrub);
     box.addEventListener("touchstart", e => {
+      if (ds) clearTimeout(ds.hold);
       if (glucoseView !== "day" || e.touches.length !== 1) { ds = null; return; }
       const sw = e.target.closest(".day-swipe");
       if (!sw) return;
       const t = e.touches[0];
       ds = { x0: t.clientX, y0: t.clientY, dx: 0, axis: null, sw, samples: [{ x: t.clientX, t: e.timeStamp }] };
+      // Hold still on the chart for a moment, then slide: reads values instead of changing day (2.157.0).
+      const svg = e.target.closest(".day-chart"), mine = ds;
+      if (svg && !e.target.closest(".day-mark")) mine.hold = setTimeout(() => { if (ds === mine && !mine.axis) { mine.scrub = svg; readDayChart(svg, mine.x0 + mine.dx); } }, 280);
     }, { passive: true });
     box.addEventListener("touchmove", e => {
       if (!ds || e.touches.length !== 1) return;
       const t = e.touches[0], dx = t.clientX - ds.x0, dy = t.clientY - ds.y0;
+      if (ds.scrub) { readDayChart(ds.scrub, t.clientX); return; }
       if (!ds.axis) {
         ds.axis = swipeAxis(dx, dy);
+        if (ds.axis) clearTimeout(ds.hold);
         if (ds.axis === "v") { ds = null; return; }   // a scroll: leave it to the page
         if (!ds.axis) return;
         ds.sw.style.transition = "none";
@@ -2485,6 +2522,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     }, { passive: true });
     const end = (e, cancelled) => {
       const d = ds; ds = null;
+      if (d) clearTimeout(d.hold);
+      if (d && d.scrub) { dayLastSwipeAt = Date.now(); return; }   // the value stays up after the finger lifts
       if (!d || d.axis !== "h") return;
       dayLastSwipeAt = Date.now();   // the tap that ends a swipe must not also pick an icon
       const width = d.sw.clientWidth || 360;
@@ -2563,25 +2602,30 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     }).join("")}</ul>` : `<p class="panel-card__hint">Nothing logged on this day.</p>`;
     // 2.123.0: when a short gap is bridged, the legend says what the dotted line means (HIG: don't leave a mark unexplained)
     const bridged = d.readings.some((r, i) => i > 0 && r.at - d.readings[i - 1].at > 15 * 60000 && r.at - d.readings[i - 1].at <= 30 * 60000);
-    // Only what is on this day's chart, in the colours it is drawn in (2.155.0; it used to say one orange "Meal" for all meals).
-    const legendKeys = new Map();
-    for (const ev of d.events) { const k = dayEventLook(ev), name = ev.kind === "basal" ? "Basal" : ev.kind === "activity" ? "Activity" : k.title; legendKeys.set(name, k.color); }
-    const legendOrder = ["Breakfast", "Lunch", "Dinner", "Snack", "Correction", LOW_TREAT.label, "Basal", "Activity"];
-    const legendItems = legendOrder.filter(n => legendKeys.has(n)).map(n => `<span class="glucose-legend__item"><span class="glucose-legend__swatch day-legend__dot" style="background:${legendKeys.get(n)}"></span>${n}</span>`).join("")
-      + (bridged ? `<span class="glucose-legend__item glucose-legend__item--gap"><span class="glu-gap-swatch" aria-hidden="true"></span>No readings (under 30 min)</span>` : "")
-      + (dayGaps(d, now).length ? `<span class="glucose-legend__item glucose-legend__item--gap day-legend-gap"><span class="day-gap-swatch" aria-hidden="true"></span>No readings</span>` : "");
-    const legend = legendItems ? `<div class="glucose-legend">${legendItems}</div>` : "";
+    // The key explains the line's colours and says how the day split (2.157.0). The icons aren't listed again: the log right
+    // below has every one of them with its name, and tapping an icon says what it is.
+    const pct = v => `${v > 0 && v < 1 ? "<1" : Math.round(v)}%`;
+    const legendItems = (st.tir == null ? "" : [["lo", "Low", st.lowPct], ["in", "In range", st.tir], ["hi", "High", st.highPct]].map(([k, n, v]) => `<span class="glucose-legend__item day-key"><span class="glucose-legend__swatch day-legend__dot day-key__dot--${k}"></span>${n} <b>${pct(v)}</b></span>`).join(""))
+      + (bridged || dayGaps(d, now).length ? `<span class="glucose-legend__item glucose-legend__item--gap"><span class="${dayGaps(d, now).length ? "day-gap-swatch" : "glu-gap-swatch"}" aria-hidden="true"></span>No readings</span>` : "");
+    const legend = legendItems ? `<div class="glucose-legend day-keys">${legendItems}</div>` : "";
+    const last = d.readings[d.readings.length - 1];
+    const head = !last ? "" : `<div class="day-read" aria-live="polite">${glucoseDay === dayBounds(now).start
+      ? dayReadHtml(glucoseDisp(last.mgdl), u, `Latest, ${clockTime(last.at)}, ${glucoseWord(last.mgdl)}`)
+      : dayReadHtml(`${glucoseDisp(st.min)}\u2013${glucoseDisp(st.max)}`, u, "Lowest to highest")}</div>`;
     const chartDay = new Date(glucoseDay).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(new Date(glucoseDay).getFullYear() !== new Date(now).getFullYear() ? { year: "numeric" } : {}) });
     box.innerHTML = `${nav}<div class="day-swipe">${stats}
       <div class="panel-card">
         <h2 class="panel-card__title day-chart-title">${cardBadge("avgGlucose")}${escapeHtml(chartDay)}</h2>
-        <p class="panel-card__hint day-chart-sub" aria-live="polite">Glucose in ${escapeHtml(u)}</p>
+        ${head}
         ${renderDaySVG(d, now, Math.max(300, Math.min(1400, (box.clientWidth || 360) - 34)))}
         ${legend}
-        <p class="panel-card__hint day-swipe-hint">${isMouse() ? "Point at the graph to read a value. Use \u2039 \u203a or the \u2190 \u2192 keys to move between days." : "Tap the graph to read a value. Swipe sideways to move between days."}</p>
+        <p class="panel-card__hint day-swipe-hint">${isMouse() ? "Point at the graph to read a value. Use \u2039 \u203a or the \u2190 \u2192 keys to move between days." : "Tap the graph, or hold and slide, to read values. Swipe to change day."}</p>
         ${result.ok ? "" : `<p class="panel-card__hint">${escapeHtml(result.reason || "Couldn't load glucose readings.")}</p>`}
       </div>
       <div class="panel-card"><h2 class="panel-card__title">${titleBadge("Logged this day")}Logged this day</h2>${list}</div></div>`;
+    // While a value is being read by sliding, the page must not scroll under the finger.
+    const chart = box.querySelector(".day-chart");
+    if (chart) chart.addEventListener("touchmove", e => { if (chart.querySelector(".day-cursor") && dayScrubbing() && e.cancelable) e.preventDefault(); }, { passive: false });
     // Slide the new day in from the side the finger was heading (skipped when the phone asks for less motion).
     const sw = box.querySelector(".day-swipe");
     if (enterFrom && sw && !reduceMotion()) {
@@ -2632,7 +2676,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const row = document.querySelector(`.day-ev[data-dayrow="${CSS.escape(String(i))}"]`);
     if (!row) return;
     row.classList.add("is-hl");
-    row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    readDayEvent(Number(i));
   }
 
   // overlay (2.129.0): { pts: [{t, v}] in mg/dL, markers: [{t, label}] } -- the "Expected" line drawn on the same scale, kept to the window
@@ -13093,7 +13137,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   });
   const isMouse = () => document.documentElement.getAttribute("data-input") === "mouse";
   function renderDayHint() {
-    document.querySelectorAll(".day-swipe-hint").forEach(p => { p.textContent = isMouse() ? "Point at the graph to read a value. Use \u2039 \u203a or the \u2190 \u2192 keys to move between days." : "Tap the graph to read a value. Swipe sideways to move between days."; });
+    document.querySelectorAll(".day-swipe-hint").forEach(p => { p.textContent = isMouse() ? "Point at the graph to read a value. Use \u2039 \u203a or the \u2190 \u2192 keys to move between days." : "Tap the graph, or hold and slide, to read values. Swipe to change day."; });
   }
   bind("bg-pattern-size", "click", e => {
     const btn = e.target.closest("[data-size]");

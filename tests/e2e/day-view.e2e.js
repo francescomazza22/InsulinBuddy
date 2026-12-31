@@ -88,12 +88,13 @@ await sleep(200);
 const mouseMode = await dev.eval(`document.documentElement.dataset.input === "mouse"`);
 const press = async (x, y) => { if (mouseMode) return dev.cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, pointerType: "mouse" }); for (const type of ["mousePressed", "mouseReleased"]) await dev.cdp.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); };
 await press(spot.x, spot.y); await sleep(250);
-const said = await dev.text(".day-chart-sub");
-t.check("tapping (or pointing at) noon says the time and glucose there", (units === "mmol" ? /^12:0\d PM, 8\.3 mmol\/L$|^11:5\d AM, 8\.3 mmol\/L$/ : /^(12:0\d PM|11:5\d AM), 150 mg\/dL$/).test(said), said);
+const readHead = () => dev.eval(`document.querySelector(".day-read").innerText.replace(/\\s+/g, " ").trim()`);
+const said = await readHead();
+t.check("tapping (or pointing at) noon says the time and glucose there", (units === "mmol" ? /^8\.3 mmol\/L (12:0\d PM|11:5\d AM), in range$/ : /^150 mg\/dL (12:0\d PM|11:5\d AM), in range$/).test(said), said);
 if (SHOTS) await dev.shot(`${SHOTS}/read-${units}-${W}${dark ? "-dark" : ""}.png`);
 if (mouseMode) await press(5, 5); else await press(spot.x, spot.y);
 await sleep(250);
-t.check("and again (or moving away) puts it back", /^Glucose in /.test(await dev.text(".day-chart-sub")) && !(await dev.eval(`!!document.querySelector(".day-cursor")`)), await dev.text(".day-chart-sub"));
+t.check("and again (or moving away) puts it back", /Lowest to highest$/.test(await readHead()) && !(await dev.eval(`!!document.querySelector(".day-cursor")`)), await dev.text(".day-chart-sub"));
 
 t.section("2.155.0: title, legend, clock, coming back to the app");
 const dayLook = () => dev.eval(`(() => { const q = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)]; const hex = c => { const m = c.match(/\\d+/g); return m ? "#" + m.slice(0, 3).map(n => (+n).toString(16).padStart(2, "0")).join("").toUpperCase() : c; };
@@ -106,8 +107,11 @@ const dayLook = () => dev.eval(`(() => { const q = s => document.querySelector(s
 const longDay = ts => dev.eval(`(() => { const d = new Date(${ts}); return d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) }); })()`);
 let lk = await dayLook();
 t.check("the graph has a title with the day", lk.title === await longDay(Y), lk.title);
-t.check("the unit is said under the title, and every gridline runs full width", new RegExp(units === "mmol" ? "mmol/L" : "mg/dL").test(lk.sub) && lk.top, lk.sub);
-t.check("every icon colour is in the legend, and nothing else is", lk.legend.length === lk.marks.length && lk.marks.every(c => lk.legend.some(l => l.endsWith(c))), JSON.stringify([lk.legend, lk.marks]));
+t.check("the day's lowest and highest are under the title with their unit, and every gridline runs full width", new RegExp(units === "mmol" ? "mmol/L" : "mg/dL").test(await readHead()) && lk.top, lk.sub);
+const pcts = lk.legend.map(l => l.replace(/ #\w+$/, ""));
+t.check("the key says how the day split, and its dots are the line's colours", pcts.join() === "Low 1%,In range 99%,High 0%" && new Set(lk.legend.map(l => l.split(" ").pop())).size === 3, lk.legend.join());
+await dev.eval(`document.querySelectorAll(".day-mark")[2].dispatchEvent(new MouseEvent("click", { bubbles: true }))`); await sleep(200);
+t.check("an icon says what was logged and the glucose then", new RegExp("^" + (units === "mmol" ? "8\\.3 mmol/L" : "150 mg/dL") + " 1:00 PM Lunch, 60 g, 6 u$").test(await readHead()), await readHead());
 t.check("chart text is at least 11", Math.min(...lk.sizes) >= 11, String(Math.min(...lk.sizes)));
 t.check("lines between rows are straight", lk.radius.every(r => r === "0px"), lk.radius.join());
 t.check("12-hour clock: hours say AM and PM", lk.hours[0] === "12 AM" && lk.hours[2] === "12 PM", lk.hours.join());
@@ -148,6 +152,16 @@ async function swipe(dx, dy = 0, steps = 8, stepMs = 16) {
   await sleep(700);
 }
 t.check("starts on Today", (await label()) === "Today");
+{
+  await dev.click('[data-dayshift="-1"]'); await sleep(700);
+  const c = await chartCentre(), p = x => [{ x: Math.round(x), y: c.y }], scr = await dev.eval("window.scrollY");
+  await dev.cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: p(c.x) }); await sleep(400);
+  const a = await readHead(); await dev.cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: p(c.x + c.w * 0.3) }); await sleep(80);
+  const b = await readHead(); await dev.cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(500);
+  t.check("hold, then slide: the figure follows the finger and the day stays", a !== b && /(in range|low|high)$/.test(a) && /(in range|low|high)$/.test(b) && (await label()) === "Yesterday" && (await dev.eval("window.scrollY")) === scr, `${a} -> ${b}`);
+  t.check("the value stays up when the finger lifts", (await readHead()) === b, await readHead());
+  await dev.click('[data-dayshift="1"]'); await sleep(700);
+}
 await swipe(-Math.round(centre.w * 0.6));
 t.check("swiping left on today stays on today (no future days)", (await label()) === "Today");
 t.check("and springs back into place", (await dev.eval(`document.querySelector(".day-swipe").style.transform`)) === "");
@@ -158,7 +172,7 @@ const twoBack = await label();
 t.check("a short quick flick right goes back another day", twoBack !== "Yesterday" && twoBack !== "Today", twoBack);
 await swipe(-Math.round(centre.w * 0.2), 0, 3, 0);
 t.check("a flick left comes forward a day", (await label()) === "Yesterday", await label());
-await swipe(25, 0, 10, 40);
+await swipe(25, 0, 10, 20);
 t.check("a small slow drag changes nothing", (await label()) === "Yesterday");
 await swipe(30, 200, 8, 20);
 t.check("a mostly up-and-down move is a scroll, not a swipe", (await label()) === "Yesterday");
