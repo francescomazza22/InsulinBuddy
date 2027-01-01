@@ -966,31 +966,20 @@
               <span class="switch__track"></span>
             </label>
           </div>
-          <p class="panel-card__hint" style="margin-top:6px;">Each injection you log takes one needle from your borsino. The box that expires first is always used first. Nothing about your doses changes.</p>
+          <p class="panel-card__hint" id="supply-intro" style="margin-top:6px;">Each injection you log takes one needle from your borsino. The box that expires first is always used first. Nothing about your doses changes.</p>
           <div class="supply-fields" id="supply-fields" hidden>
-            <section class="supply-now" id="supply-now" aria-label="My borsino and where it's refilled from">
-              <div class="supply-pouch" id="supply-pouch"></div>
-              <div class="supply-from">
-                <span class="field__label" id="supply-where-label">Refill from</span>
-                <div class="segmented segmented--sub supply-where" id="supply-where" role="group" aria-labelledby="supply-where-label"></div>
-              </div>
-              <div class="supply-active" id="supply-active"></div>
-            </section>
-            <section class="supply-sec" aria-labelledby="supply-others">
-              <h3 class="supply-sec__h" id="supply-others">Other stashes</h3>
+            <section class="pouch" id="supply-pouch" aria-label="My borsino"></section>
+            <section class="supply-sec" aria-labelledby="supply-stashes">
+              <div class="supply-sec__bar"><h3 class="supply-sec__h" id="supply-stashes">Stashes</h3><button type="button" class="supply-link" id="supply-add">Add a box</button></div>
               <div class="supply-places" id="supply-places"></div>
-              <div class="pen-actions supply-actions">
-                <button type="button" class="btn btn--secondary" id="supply-add">Add a box</button>
-                <button type="button" class="btn btn--ghost" id="supply-move">Move</button>
-              </div>
             </section>
-            <section class="supply-sec stash" id="supply-stash" aria-labelledby="stash-title">
-              <div class="stash__head">
-                <span id="stash-chip"></span>
-                <div class="stash__head-text"><h3 class="supply-sec__h" id="stash-title">Next prescription</h3><span class="stash__when" id="stash-when"></span></div>
+            <section class="supply-sec" id="supply-stash" aria-labelledby="stash-title">
+              <div class="supply-sec__bar"><h3 class="supply-sec__h" id="stash-title">Next prescription</h3><button type="button" class="supply-link" id="stash-more">Details</button></div>
+              <div class="rx" id="stash-rx">
+                <div class="stash__head"><span id="stash-chip"></span><span class="stash__when" id="stash-when"></span></div>
+                <div class="rx-lanes" id="stash-lanes"></div>
+                <p class="rx-warn" id="stash-warn" hidden></p>
               </div>
-              <div class="stash__items" id="stash-items"></div>
-              <p class="panel-card__hint" id="stash-hint"></p>
             </section>
             <details class="supply-set" id="supply-set">
               <summary class="supply-set__head"><span>Supply settings</span><svg class="supply-set__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>

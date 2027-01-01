@@ -6,6 +6,17 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.162.0",
+    date: "2027-01-01",
+    summary: "Your borsino is now drawn as the pouch it is, and the next prescription is a line of months.",
+    changes: [
+      "My borsino is a picture: the pens you're using, each with its real level, and a slot for every needle it takes. Refill it and the new needles drop into their slots.",
+      "Stashes are one list, each type with its icon and number. The one your borsino refills from comes first. To change it, open another stash and tap Refill my borsino from here. Move from here is in there too.",
+      "Next prescription shows what to ask for next, then a bar for each item that runs to the day to ask for more. Details has how much you have and how long it lasts.",
+      "Your stock, the sums and your doses are unchanged.",
+    ],
+  },
+  {
     version: "2.161.2",
     date: "2027-01-01",
     summary: "Borsino and supplies: shorter, in order, and each thing shown only once.",

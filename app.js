@@ -6210,22 +6210,18 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const r = supRule();
     tg.checked = r.enabled;
     el("supply-fields").hidden = !r.enabled;
+    el("supply-intro").hidden = r.enabled;   // 2.162.0: what it does is said before it's on, then the pictures do
     if (!r.enabled) return;
     const { byPlace } = supStock();
     const away = r.active === TRAVEL_ID, packed = !byPlace[TRAVEL_ID].empty;
     // 2.142.0: the travel kit is a place to use stock from like the others, once there's something in it
-    const places = shownPlaces(r).filter(p => p.id !== TRAVEL_ID || away || packed);
-    el("supply-where").innerHTML = places.map(p => {
-      const on = p.id === r.active;
-      return `<button type="button" class="segmented__btn${on ? " is-active" : ""}" data-supply-where="${escapeAttr(p.id)}" aria-pressed="${on}">${escapeHtml(p.name)}</button>`;
-    }).join("");
+    const places = shownPlaces(r).filter(p => p.id !== TRAVEL_ID || away || packed).sort((a, b) => (b.id === r.active) - (a.id === r.active));
     el("supply-count-needles").checked = r.countNeedles;   // 2.97.0
     renderPouch();
-    // 2.161.2: every stash, the travel kit too, is one row, shown once: the one the borsino refills from under it, the
-    // others below. What you can do with a stash, and how long the kit lasts, are in its own sheet.
-    el("supply-active").innerHTML = supplyPlaceHtml(byPlace[r.active], true);
-    el("supply-places").innerHTML = places.filter(p => p.id !== r.active).map(p => supplyPlaceHtml(byPlace[p.id], false)).join("")
-      + (away || packed ? "" : `<button type="button" class="supply-pack" data-kit="pack"><span class="supply-pack__icon" aria-hidden="true">${supIcon("kit")}</span><span class="supply-pack__text"><b>Pack a travel kit</b><small>Going away? Pick what you take with you.</small></span>${SUP_CHEV()}</button>`);
+    // 2.161.2: every stash, the travel kit too, is shown once; 2.162.0: the one the borsino refills from comes first and
+    // says so. What you can do with a stash, refilling from it included, is in its own sheet.
+    el("supply-places").innerHTML = places.map(p => supplyPlaceHtml(byPlace[p.id], p.id === r.active)).join("")
+      + (away || packed ? "" : `<button type="button" class="supply-pack" data-kit="pack"><span class="place-icon" aria-hidden="true">${supIcon("kit")}</span><span class="supply-place__name"><b>Pack a travel kit</b><small>Going away? Pick what you take with you.</small></span>${SUP_CHEV()}</button>`);
     renderStash();
   }
   function SUP_CHEV() { return `<svg class="shelf-row__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`; }
@@ -6281,21 +6277,31 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     return [parts.length ? `Includes your borsino: ${stashList(parts)}.` : "", !sn ? "" : u.sensors ? `Includes the sensor you're wearing (${sn.text}).` : "The sensor you're wearing isn't counted: add it in Edit kit."].filter(Boolean).join(" ");
   }
   // ===== My borsino (2.149.0): the pens in use and the needles carried with them, wherever you are =====
+  // 2.162.0: drawn as the pouch it is: the pens in use held by their loops, each with its real level, and a slot for every
+  // needle it takes. Needles just put in drop into their slots (once, after a refill; nothing loops).
+  let pouchShown = null;
   function renderPouch() {
     const box = el("supply-pouch");
     if (!box) return;
-    const { r, rp } = supStock(), n = pouchLeft(r, rp), known = n != null, bag = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1 10a1.5 1.5 0 0 1-1.5 1.4h-11A1.5 1.5 0 0 1 5 19L4 9zM8 9V7a4 4 0 0 1 8 0v2M9 13h6"/></svg>`;
-    const btn = (act, label, main) => `<button type="button" class="btn ${main ? "btn--secondary" : "btn--ghost"}" data-pouch="${act}">${label}</button>`;
-    box.classList.toggle("is-low", n != null && n <= POUCH_LOW);
-    const tile = (tone, icon, label, value, sub, low) => `<span class="supply-line lot-tone--${tone}${low ? " supply-line--low" : ""}"><span class="supply-line__icon" aria-hidden="true">${icon}</span><span class="supply-line__label">${escapeHtml(label)}</span><span class="supply-line__value">${escapeHtml(value)}</span><span class="supply-line__sub">${escapeHtml(sub)}</span></span>`;
-    const pens = [["bolus", "Bolus pen", "bolus"], ["basal", `${r && kitOpts({}).basalInsulin ? supInsulin(kitOpts({}).basalInsulin) : "Basal"} pen`, basalTone(kitOpts({}).basalInsulin, 0)]].map(([kind, label, tone]) => {
+    const { r, rp } = supStock(), n = pouchLeft(r, rp), known = n != null, low = known && n <= POUCH_LOW, rate = supRates().own.needles;
+    const ins = kitOpts({}).basalInsulin;
+    const pens = [["bolus", "Bolus pen"], ["basal", `${ins ? supInsulin(ins) : "Basal"} pen`]].map(([kind, label]) => {
       const s = penStatusFor(kind);
-      return s.tracking ? tile(tone, supIcon("pen"), label, leftText(s), s.empty ? "start a new one" : s.daysLeft != null ? dayText(s.daysLeft) : "in use", s.low) : "";
+      if (!s.tracking) return "";
+      return `<div class="pouch__pen${s.low || s.empty ? " is-low" : ""}"><div class="pouch__loops pen-graphic pen-graphic--${kind}${penBrandClass(kind)}${s.empty ? " pen-graphic--empty" : ""}" aria-hidden="true">${penPictureSvg(penFraction(s), kind)}</div>
+        <div class="pouch__fig"><span>${escapeHtml(label)}</span><b>${escapeHtml(leftText(s))}</b><span>${escapeHtml(s.empty ? "start a new one" : s.daysLeft != null ? dayText(s.daysLeft) : "in use")}</span></div></div>`;
     }).join("");
-    const rate = supRates().own.needles;
-    box.innerHTML = `<div class="supply-pouch__head"><span class="supply-pouch__icon" aria-hidden="true">${bag}</span><div><h3 class="supply-sec__h">My borsino</h3><p>${known ? "Always with you" : "Count the needles in it once, then each injection takes one"}</p></div></div>
-      <div class="supply-lines supply-pouch__tiles">${tile("needles", supIcon("needle"), "Needles", known ? String(n) : "Not counted", !known ? "" : n <= POUCH_LOW ? "time to refill" : rate ? dayText(Math.round((n / rate) * 10) / 10) : `of ${r.pouch.size}`, known && n <= POUCH_LOW)}${pens}</div>
-      <div class="supply-pouch__btns">${known ? btn("fill", "Refill needles", true) + btn("edit", "Edit") : btn("edit", "Count needles", true)}</div>`;
+    const slots = Math.min(20, Math.max(r.pouch.size, known ? n : 0)), from = known && pouchShown != null && n > pouchShown ? pouchShown : slots;
+    const caps = Array.from({ length: slots }, (_, i) => `<i class="cap${known && i < n ? " is-in" : ""}${known && i < n && i >= from ? " is-new" : ""}"${i >= from ? ` style="--i:${i - from}"` : ""}></i>`).join("");
+    pouchShown = known ? n : null;
+    const btn = (act, label, cls) => `<button type="button" class="${cls}" data-pouch="${act}">${label}</button>`;
+    box.classList.toggle("is-low", low);
+    box.innerHTML = `<div class="pouch__top"><h3 class="supply-sec__h">My borsino</h3>${known ? btn("edit", "Edit", "supply-link") : ""}</div>
+      <div class="pouch__zip" aria-hidden="true"><span></span></div>
+      ${pens}
+      <div class="pouch__needles"><div class="pouch__fig"><span>Needles</span><b>${known ? n > r.pouch.size ? n : `${n} of ${r.pouch.size}` : "Not counted"}</b><span>${!known ? "count them once" : low ? "time to refill" : rate ? dayText(Math.round((n / rate) * 10) / 10) : ""}</span></div>
+        <div class="pouch__caps" aria-hidden="true">${caps}</div></div>
+      ${known ? btn("fill", "Refill needles", `btn pouch__btn ${low ? "btn--primary" : ""}`) : btn("edit", "Count needles", "btn pouch__btn btn--primary")}`;
   }
   // Setting it up, or putting the number of needles right
   function openPouchSheet() {
@@ -6441,6 +6447,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const d = isoToDate(iso);
     return `<span class="cal-chip cal-chip--big stash__chip${due ? " cal-chip--soon" : ""}" aria-hidden="true"><span class="cal-chip__m">${escapeHtml(d.toLocaleDateString(undefined, { month: "short" }))}</span><span class="cal-chip__y">${d.getDate()}</span></span>`;
   }
+  // 2.162.0: the next thing to ask for, then a bar per item that runs from today to the day to ask for it, on one line of
+  // months. How much there is of each, and how long it lasts, is one tap away (openStashSheet).
   function renderStash() {
     const box = el("supply-stash");
     if (!box) return;
@@ -6448,33 +6456,59 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const mi = el("stash-months"), li = el("stash-lead");
     if (document.activeElement !== mi) mi.value = r.stash.months;   // never under the field being typed in
     if (document.activeElement !== li) li.value = r.stash.leadDays;
-    if (!plan.items.length) {
-      el("stash-chip").innerHTML = ""; el("stash-when").textContent = "Add your boxes above to see when to ask for more.";
-      el("stash-items").innerHTML = ""; el("stash-hint").textContent = ""; return;
+    const none = !plan.items.length, warn = el("stash-warn");
+    el("stash-more").hidden = none; warn.hidden = true;
+    if (none) {
+      el("stash-chip").innerHTML = ""; el("stash-when").textContent = "Add your boxes to see when to ask for more.";
+      el("stash-lanes").innerHTML = ""; return;
     }
-    const known = plan.items.filter(i => i.cover != null);
-    const soonest = known.filter(i => i.askOn === plan.next);
+    const known = plan.items.filter(i => i.cover != null), soonest = known.filter(i => i.askOn === plan.next);
     el("stash-chip").innerHTML = plan.next ? stashChip(plan.next, plan.due.length > 0) : "";
     el("stash-when").innerHTML = !plan.next ? "Log a few days of doses to work out when."
-      : plan.due.length ? `<b>Ask now</b> for ${escapeHtml(stashList(plan.due.map(stashInText)))}`
-      : `Ask for ${escapeHtml(stashList(soonest.map(stashAskText)))} by <b>${escapeHtml(stashDay(plan.next, true))}</b> (${escapeHtml(stashIn(soonest[0].askIn))})`;
-    const scale = Math.max(plan.keepDays * 2, ...known.map(i => i.cover));
-    el("stash-items").innerHTML = plan.items.map(i => {
-      const tone = stashTone(i);
-      if (i.cover == null) return `<div class="stash-item lot-tone--${tone}"><span class="stash-item__icon" aria-hidden="true">${stashIcon(i)}</span><span class="stash-item__name">${escapeHtml(stashName(i))}</span><span class="stash-item__sub">${escapeHtml(supCount(i.item, i.have, i.insulin))}, not enough doses logged yet to tell how long they last</span></div>`;
-      const pct = v => Math.min(100, (v / scale) * 100).toFixed(1);
-      const held = i.cover >= 2 * MONTH_DAYS ? `${i.months} months` : `${Math.floor(i.cover)} ${Math.floor(i.cover) === 1 ? "day" : "days"}`;
-      const extra = [i.due ? `<span class="stash-item__ask">Ask for ${escapeHtml(stashAskText(i))}</span>` : "", i.wasted ? `<span class="stash-item__warn">${escapeHtml(supCount(i.item, i.wasted, i.insulin))} will expire before you get to ${i.wasted === 1 ? "it" : "them"}</span>` : ""].join("");
-      return `<div class="stash-item lot-tone--${tone}${i.due ? " is-due" : ""}">
-        <span class="stash-item__icon" aria-hidden="true">${stashIcon(i)}</span>
-        <span class="stash-item__name">${escapeHtml(stashName(i))}</span>
-        <span class="stash-item__when">${i.due ? "Ask now" : "Enough"}</span>
-        <span class="stash-gauge" role="img" aria-label="${escapeAttr(`${held} held; keep at least ${plan.months} months`)}"><span class="stash-gauge__fill" style="width:${pct(i.cover)}%"></span><span class="stash-gauge__mark" style="left:${pct(plan.keepDays)}%"></span></span>
-        <span class="stash-item__sub">${escapeHtml(supCount(i.item, i.have, i.insulin))} last ${escapeHtml(held)}${i.backups ? `, plus ${i.backups} backup` : ""}${i.due ? "" : `. No need to ask until ${escapeHtml(stashDay(i.askOn))}`}</span>
-        ${extra}
-      </div>`;
-    }).join("");
-    el("stash-hint").textContent = `Everything you have, in every place. The line on each bar is the ${plan.months} ${plan.months === 1 ? "month" : "months"} you always keep.`;
+      : plan.due.length ? `<b>Ask now for ${escapeHtml(stashList(plan.due.map(stashAskText)))}</b>`
+      : `<b>Ask for ${escapeHtml(stashList(soonest.map(stashAskText)))}</b> <span>by ${escapeHtml(stashDay(plan.next, true))} (${escapeHtml(stashIn(soonest[0].askIn))})</span>`;
+    // The line of months: at least 6, at most 12; what's further off runs to the end
+    const span = Math.min(366, Math.max(183, ...known.map(i => i.askIn * 1.04))), today = new Date();
+    const ticks = [];
+    for (let m = 1; m <= 12; m++) {
+      const d = new Date(today.getFullYear(), today.getMonth() + m, 1), x = (d - today) / 86400000 / span;
+      if (x < 0.97) ticks.push(`<span style="left:${(x * 100).toFixed(1)}%">${escapeHtml(d.toLocaleDateString(undefined, { month: "short" }).slice(0, span > 250 ? 1 : 3))}</span>`);
+    }
+    el("stash-lanes").innerHTML = plan.items.slice().sort((x, y) => (x.cover == null) - (y.cover == null) || x.askIn - y.askIn).map(i => {   // the next one first
+      const name = escapeHtml(stashName(i)), tone = stashTone(i);
+      if (i.cover == null) return `<div class="rx-lane lot-tone--${tone}"><span class="rx-lane__name">${name}</span><span class="rx-lane__none">Not enough doses logged yet</span></div>`;
+      const w = i.due ? 0 : Math.min(1, i.askIn / span) * 100;
+      return `<div class="rx-lane lot-tone--${tone}${i.due ? " is-due" : ""}"><span class="rx-lane__name">${name}</span><span class="rx-lane__track" aria-hidden="true"><span class="rx-lane__bar" style="--w:${w.toFixed(1)}%"><span class="rx-lane__mark">${stashIcon(i)}</span></span></span><span class="rx-lane__date">${i.due ? "Ask now" : escapeHtml(stashDay(i.askOn))}</span></div>`;
+    }).join("") + (known.length ? `<div class="rx-axis" aria-hidden="true"><span class="rx-axis__in">${ticks.join("")}</span></div><p class="rx-note">Each bar runs to the day to ask for more. No need before then.</p>` : "");
+    const waste = known.filter(i => i.wasted);
+    warn.hidden = !waste.length;
+    warn.textContent = waste.length ? `${stashList(waste.map(i => supCount(i.item, i.wasted, i.insulin)))} will expire before you get to them.` : "";
+  }
+  // Everything you have, in every place, against the months you keep
+  function openStashSheet() {
+    const api = supplySheet({ id: "supstash", title: "What you have", body: `<p class="basal-hint" id="stash-hint"></p><div class="stash__items" id="stash-items"></div>`, onClose() { supplySheetRefresh = null; } });
+    const draw = () => {
+      const { plan } = supStashPlan(), known = plan.items.filter(i => i.cover != null);
+      const scale = Math.max(plan.keepDays * 2, ...known.map(i => i.cover));
+      api.$("#stash-hint").textContent = `Every place counted. The line on each bar is the ${plan.months} ${plan.months === 1 ? "month" : "months"} you always keep.`;
+      api.$("#stash-items").innerHTML = plan.items.map(i => {
+        const tone = stashTone(i);
+        if (i.cover == null) return `<div class="stash-item lot-tone--${tone}"><span class="stash-item__icon" aria-hidden="true">${stashIcon(i)}</span><span class="stash-item__name">${escapeHtml(stashName(i))}</span><span class="stash-item__sub">${escapeHtml(supCount(i.item, i.have, i.insulin))}, not enough doses logged yet to tell how long they last</span></div>`;
+        const pct = v => Math.min(100, (v / scale) * 100).toFixed(1);
+        const held = i.cover >= 2 * MONTH_DAYS ? `${i.months} months` : `${Math.floor(i.cover)} ${Math.floor(i.cover) === 1 ? "day" : "days"}`;
+        const extra = [i.due ? `<span class="stash-item__ask">Ask for ${escapeHtml(stashAskText(i))}</span>` : "", i.wasted ? `<span class="stash-item__warn">${escapeHtml(supCount(i.item, i.wasted, i.insulin))} will expire before you get to ${i.wasted === 1 ? "it" : "them"}</span>` : ""].join("");
+        return `<div class="stash-item lot-tone--${tone}${i.due ? " is-due" : ""}">
+          <span class="stash-item__icon" aria-hidden="true">${stashIcon(i)}</span>
+          <span class="stash-item__name">${escapeHtml(stashName(i))}</span>
+          <span class="stash-item__when">${i.due ? "Ask now" : "Enough"}</span>
+          <span class="stash-gauge" role="img" aria-label="${escapeAttr(`${held} held; keep at least ${plan.months} months`)}"><span class="stash-gauge__fill" style="width:${pct(i.cover)}%"></span><span class="stash-gauge__mark" style="left:${pct(plan.keepDays)}%"></span></span>
+          <span class="stash-item__sub">${escapeHtml(supCount(i.item, i.have, i.insulin))} last ${escapeHtml(held)}${i.backups ? `, plus ${i.backups} backup` : ""}${i.due ? "" : `. No need to ask until ${escapeHtml(stashDay(i.askOn))}`}</span>
+          ${extra}
+        </div>`;
+      }).join("");
+    };
+    supplySheetRefresh = draw;
+    draw();
   }
   // The Calculator says when it's time to ask ("I've asked" hides it until you add new boxes)
   function stashNoticeRow() {
@@ -6491,7 +6525,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   // (out of something, a date close or past, the open box of needles, how long the kit lasts). Tap it for its boxes.
   function supplyPlaceHtml(st, inUse) {
     const figs = [], r = supRule(), n = st.needles, kit = st.place === TRAVEL_ID;
-    const fig = (value, label, tone, low = false) => figs.push(`<span class="stash-fig lot-tone--${tone}${low ? " is-low" : ""}"><b>${value}</b><span>${escapeHtml(label)}</span></span>`);
+    const fig = (value, label, tone, low = false) => figs.push(`<span class="stash-fig lot-tone--${tone}${low ? " is-low" : ""}"><span class="stash-fig__icon" aria-hidden="true">${supIcon(tone === "needles" ? "box" : tone === "sensors" ? "sensor" : "pen")}</span><b>${value}</b><span>${escapeHtml(label)}</span></span>`);
     const pens = k => k === 1 ? "pen" : "pens", sens = k => k === 1 ? "sensor" : "sensors";
     if (n.stocked || n.left) {
       if (!r.countNeedles) fig(n.boxes, n.boxes === 1 ? "needle box" : "needle boxes", "needles", inUse && n.left <= 0);   // 2.97.0: whole boxes; the open one is in the line below
@@ -6510,16 +6544,16 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (n.uncovered && n.left <= 0) note(`${n.uncovered} ${n.uncovered === 1 ? "injection" : "injections"} with no needles left`, " is-bad");
     if (!r.countNeedles) {
       if (n.inUse) note(`Needle box in use: about ${needlesLeft(r, n.inUse, state.history)} left`);
-      else if (inUse && n.left > 0) note("No needle box in use yet");
       if (n.part) note(`${n.part} needles in an opened box`);
     } else if (inUse && n.left > 0 && n.daysLeft != null) note(`Needles for ${dayText(n.daysLeft)}`);
     for (const x of st.sensorTypes) if (backup(x) && x.left) note(`Plus ${supCount("sensors", x.left, x.type).replace(/sensor/, "backup sensor")}`);
     const first = kit && !st.empty ? kitFirst() : null;
     if (first) note(`Lasts about ${dayCount(first.days)}`);
+    const sub = (inUse ? "Refills your borsino" : kit ? "Packed" : "") || (figs.length ? "" : kit ? "Empty" : "Nothing here yet");
     const held = stashList(supHeldTexts(st));
-    return `<button type="button" class="supply-place" data-supply-place="${escapeAttr(st.place)}" aria-label="${escapeAttr(`${st.name}: ${held || "nothing here yet"}. See and change boxes`)}">
-      <span class="supply-place__head"><b>${escapeHtml(!inUse ? st.name : kit ? "In the travel kit" : `In ${st.name}`)}</b>${kit && !inUse ? `<span class="supply-tag">Packed</span>` : ""}${SUP_CHEV()}</span>
-      ${figs.length ? `<span class="stash-figs">${figs.join("")}</span>` : `<span class="supply-empty">${kit ? "Empty" : "Nothing here yet"}</span>`}${notes.length ? `<span class="stash-row__notes">${notes.join("")}</span>` : ""}</button>`;
+    return `<button type="button" class="supply-place${inUse ? " is-active" : ""}" data-supply-place="${escapeAttr(st.place)}" aria-label="${escapeAttr(`${st.name}: ${held || "nothing here yet"}${inUse ? ". Refills your borsino" : ""}. See and change boxes`)}">
+      <span class="supply-place__head"><span class="place-icon" aria-hidden="true">${supIcon(kit ? "kit" : "home")}</span><span class="supply-place__name"><b>${escapeHtml(st.name)}</b>${sub ? `<small>${escapeHtml(sub)}</small>` : ""}</span>${SUP_CHEV()}</span>
+      ${figs.length ? `<span class="stash-figs">${figs.join("")}</span>` : ""}${notes.length ? `<span class="stash-row__notes">${notes.join("")}</span>` : ""}</button>`;
   }
 
   // ---- Sheets ----
@@ -6624,7 +6658,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
       const groups = supTypeGroups(st);
       const exp = Object.fromEntries([...st.expired, ...st.expiring].map(l => [l.id, l.daysToExpiry]));
       const byBoxes = !supRule().countNeedles;
-      api.$("#supplace-lots").innerHTML = (kit ? kitHeadHtml() : "") + (!groups.length ? `<div class="shelf-empty">${supIcon("box")}<p>Nothing here yet. Add a box when you put one here.</p></div>` :
+      api.$("#supplace-lots").innerHTML = (kit ? kitHeadHtml() : placeId === supRule().active ? `<p class="basal-hint">Your borsino, new pens and sensors come from here.</p>` : `<div class="kit-head"><button type="button" class="btn btn--secondary" data-supply-where="${escapeAttr(placeId)}">Refill my borsino from here</button></div>`) + (!groups.length ? `<div class="shelf-empty">${supIcon("box")}<p>Nothing here yet. Add a box when you put one here.</p></div>` :
         `<div class="shelf-stats">${groups.map(g => {
           const n = g.lots.reduce((t, l) => t + l.left, 0);
           const big = g.item === "needles" && byBoxes ? g.lots.length : n;
@@ -6675,6 +6709,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     needle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l3.5-3.5M7.5 16.5l2 2M6 15l9.5-9.5 3 3L9 18M14 7l3 3M17 3l4 4"/></svg>`,
     pen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3l6 6M18 6l-9.5 9.5-3.5 1 1-3.5L15.5 3.5M3 21l3-3"/></svg>`,
     sensor: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>`,
+    home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></svg>`,
     kit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16M12 11.5v3"/></svg>`,
     box: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5v-9zM3 7.5l9 4.5 9-4.5M12 12v9"/></svg>`
     })[name] || "";
@@ -7424,9 +7459,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     changeSupplies(e.target.checked ? enableSupplies(r) : { ...r, enabled: false }, null);
     if (e.target.checked && !r.boxes.length) openSupplyBoxSheet();   // first time: start by adding what you have
   });
-  bind("supply-where", "click", e => {
-    const b = e.target.closest("[data-supply-where]");
-    if (!b || b.disabled) return;
+  document.addEventListener("click", e => {   // 2.162.0: in the stash's own sheet
+    const b = e.target.closest && e.target.closest("[data-supply-where]");
+    if (!b) return;
     const r = supRule();
     if (b.dataset.supplyWhere === r.active) return;
     changeSupplies(switchPlace(r, b.dataset.supplyWhere), `Refilling your borsino from ${placeName(r, b.dataset.supplyWhere)}`);
@@ -7460,9 +7495,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     if (b.dataset.kit === "rates") return openSupplyUseSheet();
     changeSupplies(switchPlace(supRule(), TRAVEL_ID), "Refilling from the travel kit");
   });
-  for (const id of ["supply-active", "supply-places"]) bind(id, "click", e => { const p = e.target.closest("[data-supply-place]"); if (p) openSupplyPlaceSheet(p.dataset.supplyPlace); });
+  bind("supply-places", "click", e => { const p = e.target.closest("[data-supply-place]"); if (p) openSupplyPlaceSheet(p.dataset.supplyPlace); });
+  bind("stash-more", "click", () => openStashSheet());
   bind("supply-add", "click", () => openSupplyBoxSheet());
-  bind("supply-move", "click", () => openSupplyTakeSheet());
   bind("supply-places-btn", "click", () => openSupplyPlacesSheet());
   document.addEventListener("click", e => {
     const t = e.target.closest && e.target.closest("[data-supply-throw], [data-supply-addbox], [data-supply-dismiss]");

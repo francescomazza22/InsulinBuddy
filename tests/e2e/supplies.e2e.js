@@ -36,6 +36,8 @@ const dev = await openDevice(app, { width: W, height: 900, mobile: W < 700, dark
 const goSettings = async () => { await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="ratios"]'); await sleep(300); };
 const saved = async () => (await localState(dev)).settings.supplies;
 const typeIn = (sel, v) => dev.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+const refillFrom = async id => { await dev.click(`[data-supply-place="${id}"]`); await sleep(400); await dev.click(`#supplace-body [data-supply-where="${id}"]`); await sleep(300); await dev.click("#supplace-close"); await sleep(300); };
+const first = () => dev.eval(`document.querySelector("#supply-places [data-supply-place]").dataset.supplyPlace`);
 const placeText = id => dev.text(`[data-supply-place="${id}"]`);
 
 t.section(`CALCULATOR NOTICE (${W}px${DARK ? ", dark" : ""})`);
@@ -51,11 +53,11 @@ await goSettings();
 await dev.eval(`document.getElementById("supply-card").scrollIntoView({ block: "start" })`); await sleep(200);
 // 24 injections since the boxes were added: 30 from the early box, so 6 from the new one -> 106 left
 t.check("London: 106 needles, about 27 days", /106\s*needles/.test(await placeText("london")) && /about 27 days/.test(await placeText("london")), await placeText("london"));
-t.check("London marked as where the borsino refills from", /In London/.test(await placeText("london")));
+t.check("London marked as where the borsino refills from", /Refills your borsino/.test(await placeText("london")));
 t.check("Bologna untouched: 50 needles", /50\s*needles/.test(await placeText("bologna")), await placeText("bologna"));
 t.check("travel kit hidden while empty and at home", !(await dev.eval(`!!document.querySelector('[data-supply-place="travel"]')`)));
 t.check("expired box shown on London", /1 box past expiry/.test(await placeText("london")));
-t.check("the switch names it too", (await dev.text("#supply-where .is-active")) === "London");
+t.check("and it comes first", (await first()) === "london");
 t.check("settings are folded", !(await dev.eval(`document.getElementById("supply-set").open`)));
 await dev.click("#supply-set summary");   // open from here on: Places and Count every needle are in it
 if (SHOTS) await dev.shot(`${SHOTS}/supplies-settings-${sfx}.png`);
@@ -105,11 +107,11 @@ await dev.click("#supplace-close"); await sleep(300);
 t.check("no expiry warning left on London for the pens", !/past expiry/.test(await placeText("london")), await placeText("london"));
 
 t.section("SWITCH PLACE");
-await dev.click('#supply-where [data-supply-where="bologna"]'); await sleep(300);
+await refillFrom("bologna");
 s = await saved();
 t.check("Bologna in use from now", s.active === "bologna" && s.usedFrom.slice(-1)[0].place === "bologna" && Math.abs(s.usedFrom.slice(-1)[0].at - Date.now()) < 120000);   // switches count from the start of their minute
-t.check("its row moves under the borsino", await dev.eval(`!!document.querySelector('#supply-active [data-supply-place="bologna"]') && !!document.querySelector('#supply-places [data-supply-place="london"]')`));
-await dev.click('#supply-where [data-supply-where="london"]'); await sleep(300);
+t.check("it comes first now", (await first()) === "bologna");
+await refillFrom("london");
 
 t.section("TRAVEL KIT: pack, use, merge");
 const kit = async act => { if (act === "pack" && await dev.eval(`!!document.querySelector('.supply-pack')`)) return dev.click(".supply-pack"); if (!(await dev.eval(`!!document.getElementById("supply-kit")`))) { await dev.click('[data-supply-place="travel"]'); await sleep(400); } await dev.click(`#supplace-body [data-kit="${act}"]`); };
@@ -129,7 +131,7 @@ t.check("travel kit in use", s.active === "travel" && s.holiday && s.holiday.hom
 t.check("travel kit shows 30 needles", /30\s*needles/.test(await placeText("travel")), await placeText("travel"));
 t.check("the packed pen went too (box added this same minute)", /1\s*Lantus pen/.test(await placeText("travel")) && /4\s*Lantus pens/.test(await placeText("london")), await placeText("travel"));
 t.check("London down to 76", /76\s*needles/.test(await placeText("london")), await placeText("london"));
-t.check("Travel kit is the stock in use in the switch", (await dev.text("#supply-where .is-active")) === "Travel kit");
+t.check("the travel kit comes first", (await first()) === "travel");
 if (SHOTS) await dev.shot(`${SHOTS}/supplies-away-${sfx}.png`);
 
 t.section("LOG A DOSE WHILE AWAY: needle from the travel kit");
@@ -166,7 +168,7 @@ t.section("PLACES: add, rename, remove");
 await dev.click("#supply-places-btn"); await sleep(400);
 await dev.click("#supplaces-add"); await sleep(300);
 await dev.eval(`(() => { const i = document.querySelector(".dialog-backdrop input"); i.value = "Office"; i.dispatchEvent(new Event("input", { bubbles: true })); const b = [...document.querySelectorAll(".dialog-backdrop button")].find(b => /add/i.test(b.textContent)); b.click(); })()`); await sleep(400);
-t.check("Office added", /Office/.test(await dev.text("#supplaces-list")) && /Office/.test(await dev.text("#supply-where")));
+t.check("Office added", /Office/.test(await dev.text("#supplaces-list")) && /Office/.test(await dev.text("#supply-places")));
 const officeId = (await saved()).places.find(p => p.name === "Office").id;
 await dev.click(`[data-place-remove="${officeId}"]`); await sleep(400);
 t.check("empty place removed", !/Office/.test(await dev.text("#supplaces-list")));
@@ -210,7 +212,7 @@ t.section("NEEDLES KEPT AS BOXES");
 await dev.click("#supply-count-needles"); await sleep(300);
 t.check("off: needles shown as boxes, not one by one", /\d+\s*needle box(es)?/.test(await placeText("london")) && (await saved()).countNeedles === false, await placeText("london"));
 // 2.126.0: the row says whether a box is in use, so the needles left come from the saved state
-t.check("off: no box in use yet", /No needle box in use yet/.test(await placeText("london")), await placeText("london"));
+t.check("off: no box in use yet", !/Needle box in use/.test(await placeText("london")), await placeText("london"));
 const boxesOnly = await (async () => { const r = suppliesRule(await saved()); return replay(r, [], Date.now()).lots.filter(l => l.place === "london" && l.item === "needles").reduce((t, l) => t + l.left, 0); })();
 await dev.click("#supply-count-needles"); await sleep(300);
 t.check("back on: counting restarts from the boxes as they are (no injections taken off afterwards)", new RegExp(`${boxesOnly}\\s*needles`).test(await placeText("london")) && (await saved()).countNeedles === true, await placeText("london"));

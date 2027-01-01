@@ -28,6 +28,7 @@ const supplies = { enabled: true, countNeedles: false, places: [{ id: "london", 
   active: "london", usedFrom: [{ at: now - 20 * D, place: "london" }], holiday: null, boxes, events: [] };
 const dev = await openDevice(app, { width: W, height: 900, mobile: W < 700, dark: DARK, inject: `if (!localStorage.getItem("insulinBuddy.v2")) { ${seedLocal(stateBlob({ history, settings: { sensor, supplies } }))} }`, wait: 1500 });
 const goDosing = async () => { await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="ratios"]'); await sleep(400); };
+const details = async on => { await dev.click(on ? "#stash-more" : "#supstash-close"); await sleep(400); };
 const rows = () => dev.eval(`[...document.querySelectorAll("#stash-items .stash-item")].map(r => r.innerText.replace(/\\s+/g, " ").trim())`);
 
 t.section(`CALCULATOR (${W}px${DARK ? ", dark" : ""})`);
@@ -40,7 +41,13 @@ if (SHOTS) await dev.shot(`${SHOTS}/stash-notice-${sfx}.png`);
 t.section("SETTINGS: Next prescription");
 await goDosing();
 t.check("summary says it's time", /time to ask for more/.test(await dev.text("#dose-sum-supplies")), await dev.text("#dose-sum-supplies"));
-t.check("headline: ask now for bolus pens", /Ask now for bolus pens/.test(await dev.text("#stash-when")), await dev.text("#stash-when"));
+t.check("headline: ask now for bolus pens", /Ask now for \d+ bolus pens/.test(await dev.text("#stash-when")), await dev.text("#stash-when"));
+const lanes = () => dev.eval(`[...document.querySelectorAll("#stash-lanes .rx-lane")].map(r => r.innerText.replace(/\\s+/g, " ").trim())`);
+const l1 = await lanes();
+t.check("a bar per item, the next to ask for first", l1.length === 3 && /^Bolus pens Ask now$/.test(l1[0]) && /^Libre 3s sensors .*\d/.test(l1[1]) && /^Needles .*\d/.test(l1[2]), JSON.stringify(l1));
+t.check("bars grow with the wait", await dev.eval(`(() => { const w = [...document.querySelectorAll("#stash-lanes .rx-lane__bar")].map(b => b.getBoundingClientRect().width); return w[0] < w[1] && w[1] < w[2]; })()`));
+if (SHOTS) { await dev.eval(`document.getElementById("supply-stash").scrollIntoView({ block: "start" })`); await sleep(300); await dev.shot(`${SHOTS}/stash-line-${sfx}.png`); }
+await details(true);
 const r1 = await rows();
 t.check("three rows: needles, bolus pens, Libre 3s sensors", r1.length === 3 && /^Needles/.test(r1[0]) && /^Bolus pens/.test(r1[1]) && /^Libre 3s sensors/.test(r1[2]), JSON.stringify(r1));
 // needles: 1400 at 6 a day = 233 days (7.7 months) → ask in 233 − 91 − 7 = 135 days, for 6 × 91 = 546 → 6 boxes
@@ -54,12 +61,13 @@ await dev.eval(`document.getElementById("supply-stash").scrollIntoView({ block: 
 if (SHOTS) await dev.shot(`${SHOTS}/stash-settings-${sfx}.png`);
 
 t.section("SETTINGS: change the stash");
+await details(false);
 await dev.click("#supply-set summary"); await sleep(200);
 await dev.eval(`(() => { const i = document.getElementById("stash-months"); i.focus(); i.value = "1"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(300);
 t.check("saved: 1 month", (await localState(dev)).settings.supplies.stash.months === 1);
 t.check("field kept while typing", await dev.eval(`document.activeElement === document.getElementById("stash-months")`));
-t.check("with 1 month, bolus pens aren't due any more", !/Ask now|Ask for/.test((await rows())[1]), (await rows())[1]);
-t.check("headline: what to ask for next, how many and by when", /^Ask for \d+ bolus pens by .*\(in \d+ days\)/.test(await dev.text("#stash-when")), await dev.text("#stash-when"));
+t.check("with 1 month, bolus pens aren't due any more", !/Ask now/.test((await lanes()).join()), JSON.stringify(await lanes()));
+t.check("headline: what to ask for next, how many and by when", /^Ask for \d+ bolus pens\s*by .*\(in \d+ days\)/.test(await dev.text("#stash-when")), await dev.text("#stash-when"));
 await dev.eval(`document.getElementById("supply-stash").scrollIntoView({ block: "start" })`); await sleep(300);
 if (SHOTS) await dev.shot(`${SHOTS}/stash-enough-${sfx}.png`);
 await dev.eval(`(() => { const i = document.getElementById("stash-months"); i.value = "3"; i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); })()`); await sleep(300);

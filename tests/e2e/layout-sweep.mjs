@@ -147,7 +147,8 @@ for (const [dname, w, h, mobile] of DEVICES) for (const dark of [false, true]) {
   step("supplies-sheets", async () => {
     await dev.tab("settings"); await click('#settings-segmented [data-seg="ratios"]'); await sleep(400);
     await sheet("sheet-supply-add", "#supply-add");
-    await sheet("sheet-supply-move", "#supply-move");
+    await sheet("sheet-supply-move", '[data-supply-place="london"]', "#supplace-move");
+    await sheet("sheet-stash", "#stash-more");
     await dev.eval(`document.getElementById("supply-set").open = true`); await sleep(200); await check("settings-supply-open");
     await sheet("sheet-supply-places", "#supply-places-btn");
     await sheet("sheet-supply-place", '[data-supply-place="london"]');

@@ -28,7 +28,7 @@ const MON = d => { const [y, m, dd] = iso(d).split("-").map(Number); return `${d
 
 await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="ratios"]'); await sleep(300); await card();
 t.section(`PACK (${W}px${DARK ? ", dark" : ""})`);
-t.check("no kit yet: one button, no Travel kit in the switch", /^Pack a travel kit/.test(await dev.text(".supply-pack")) && !/Travel/.test(await dev.text("#supply-where")));
+t.check("no kit yet: one button, no Travel kit in the list", /^Pack a travel kit/.test(await dev.text(".supply-pack")) && !(await dev.eval(`!!document.querySelector('[data-supply-place="travel"]')`)));
 await shot("empty");
 await kit("pack"); await sleep(400);
 const soon = await row(`Bolus pens, expires ${MON(5)}`), late = await row(`Bolus pens, expires ${MON(256)}`), mid = await row(`Bolus pens, expires ${MON(164)}`);
@@ -63,7 +63,7 @@ t.check("its row says Packed and how long it lasts", /Packed/.test(await place("
 await card(); await shot("packed");
 t.section("USE, ADD, OPEN A BOX");
 await kit("use"); await sleep(300);
-t.check("in use", (await saved()).active === "travel" && /With you since/.test(await dev.text("#supply-kit-text")) && /In the travel kit/.test(await place("travel")));
+t.check("in use", (await saved()).active === "travel" && /With you since/.test(await dev.text("#supply-kit-text")) && /Refills your borsino/.test(await place("travel")));
 await kit("pack"); await sleep(400);
 const late2 = await row(`Bolus pens, expires ${MON(256)}`);
 t.check("Edit kit opens with what's in it", (await dev.text("#suptake-title")) === "Edit the travel kit" && (await n(late2)) === 3 && /No changes yet/.test(await dev.text("#suptake-sum")) && /9 pens in London/.test(await dev.text(`[data-take-row="${late2}"]`)), await dev.text(`[data-take-row="${late2}"]`));
@@ -108,7 +108,7 @@ await kit("merge"); await sleep(400); await dev.click('#supmerge-body [data-sup-
 t.check("says what Bologna will have", /Bologna will have an opened box with about 100 needles, 4 bolus pens, 2 Levemir pens and 2 .* and your borsino refills from there/.test(await dev.text("#supmerge-after")), await dev.text("#supmerge-after"));
 await dev.click("#supmerge-save"); await sleep(400);
 t.check("Bologna has it and is in use; the kit and its sheet are gone", !(await dev.eval(`!!document.getElementById("supplace-body")`)) && (await saved()).active === "bologna" && /4\s*bolus pens/.test(await place("bologna")) && !(await dev.eval(`!!document.querySelector('[data-supply-place="travel"]')`)), await place("bologna"));
-await dev.click("#supply-move"); await sleep(400); await shot("move");
+await dev.click('[data-supply-place="bologna"]'); await sleep(400); await dev.click("#supplace-move"); await sleep(400); await shot("move");
 t.check("Move: the same list, from and to", (await dev.text("#suptake-title")) === "Move supplies" && /Nothing picked/.test(await dev.text("#suptake-sum")));
 await dev.click("#suptake-save"); await sleep(150); t.check("nothing picked is refused", /Tap \+/.test(await dev.text("#suptake-error")));
 t.check("no JS errors", (await dev.eval("window.__errs.length")) === 0, JSON.stringify(await dev.eval("window.__errs")));
