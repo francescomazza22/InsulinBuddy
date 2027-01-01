@@ -23,8 +23,8 @@ await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="ratio
 await dev.eval(`document.getElementById("supply-card").scrollIntoView({ block: "start" })`); await sleep(200);
 const card = await dev.text('[data-supply-place="london"]');
 t.section(`PLACE CARD (${W}px${DARK ? ", dark" : ""})`);
-t.check("bolus: 47 spare pens, 9 boxes + 1 open", /47 spare pens\s*9 boxes \+ 1 open/.test(card), card);
-t.check("Levemir: 14 spare pens, 2 boxes + 1 open", /14 spare pens\s*2 boxes \+ 1 open/.test(card), card);
+t.check("bolus: 47 pens", /47\s*bolus pens/.test(card), card);
+t.check("Levemir: 14 pens", /14\s*Levemir pens/.test(card), card);
 await dev.click('[data-supply-place="london"]'); await sleep(400);
 const lots = await dev.text("#supplace-lots");
 t.section("PLACE SHEET");

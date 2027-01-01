@@ -18,7 +18,8 @@ const pen = { enabled: true, capacity: 300, discardDays: 28, startedAt: now - 5 
 const typeIn = (sel, v) => dev.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
 const dev = await openDevice(app, { width: W, height: 900, mobile: W < 700, dark: DARK, wait: 1500, inject: `if (!localStorage.getItem("insulinBuddy.v2")) { ${seedLocal(stateBlob({ history: hist, settings: { supplies, pens, basalPlan: { insulin: "levemir", perDay: 2 }, sensor: { enabled: true, type: "libre3", startedAt: now - D } } }))} }` });
 const saved = async () => (await localState(dev)).settings.supplies;
-const place = id => dev.text(`[data-supply-place="${id}"]`), kit = a => dev.click(`#supply-kit [data-kit="${a}"]`);
+const place = id => dev.text(`[data-supply-place="${id}"]`), kit = async act => { if (act === "pack" && await dev.eval(`!!document.querySelector('.supply-pack')`)) return dev.click(".supply-pack"); if (!(await dev.eval(`!!document.getElementById("supply-kit")`))) { await dev.click('[data-supply-place="travel"]'); await sleep(400); } await dev.click(`#supplace-body [data-kit="${act}"]`); };
+const closeKit = async () => { if (await dev.eval(`!!document.getElementById("supplace-close")`)) { await dev.click("#supplace-close"); await sleep(300); } };
 const card = () => dev.eval(`document.getElementById("supply-card").scrollIntoView({ block: "start" })`);
 const row = text => dev.eval(`[...document.querySelectorAll(".take-row[data-take-row]")].findIndex(r => r.querySelector("[data-take-n]").getAttribute("aria-label").includes(${JSON.stringify(text)}))`);
 const n = async i => Number(await dev.eval(`document.querySelector('[data-take-n="${i}"]').value`));
@@ -27,7 +28,7 @@ const MON = d => { const [y, m, dd] = iso(d).split("-").map(Number); return `${d
 
 await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="ratios"]'); await sleep(300); await card();
 t.section(`PACK (${W}px${DARK ? ", dark" : ""})`);
-t.check("no kit yet: one button, no Travel kit in the switch", (await dev.text("#supply-kit-btns")) === "Pack travel kit" && !/Travel/.test(await dev.text("#supply-where")));
+t.check("no kit yet: one button, no Travel kit in the switch", /^Pack a travel kit/.test(await dev.text(".supply-pack")) && !/Travel/.test(await dev.text("#supply-where")));
 await shot("empty");
 await kit("pack"); await sleep(400);
 const soon = await row(`Bolus pens, expires ${MON(5)}`), late = await row(`Bolus pens, expires ${MON(256)}`), mid = await row(`Bolus pens, expires ${MON(164)}`);
@@ -55,12 +56,14 @@ t.check("summary in plain words", /Taking 1 box of needles, 3 bolus pens, 2 Leve
 await dev.eval(`document.getElementById("suptake-use").click()`); await shot("pack-bottom");
 t.check("no sideways scroll in the sheet", await dev.eval(`(() => { const s = document.querySelector(".supply-sheet"); return s.scrollWidth <= s.clientWidth + 1; })()`));
 await dev.click("#suptake-save"); await sleep(400);
-t.check("London goes down, the kit has it", /18 spare pens/.test(await place("london")) && /3 spare pens/.test(await place("travel")), `${await place("london")} | ${await place("travel")}`);
-t.check("packed ahead: still using London", (await saved()).active === "london" && /still refills from London/.test(await dev.text("#supply-kit-text")), await dev.text("#supply-kit-text"));
+t.check("London goes down, the kit has it", /18\s*bolus pens/.test(await place("london")) && /3\s*bolus pens/.test(await place("travel")), `${await place("london")} | ${await place("travel")}`);
+await dev.click('[data-supply-place="travel"]'); await sleep(400);
+t.check("packed ahead: still using London", (await saved()).active === "london" && /still refills from London/.test(await dev.text("#supply-kit-text")), await dev.text("#supply-kit-text")); await shot("kit-sheet"); await closeKit();
+t.check("its row says Packed and how long it lasts", /Packed/.test(await place("travel")) && /Lasts about \d+ days/.test(await place("travel")), await place("travel"));
 await card(); await shot("packed");
 t.section("USE, ADD, OPEN A BOX");
 await kit("use"); await sleep(300);
-t.check("in use", (await saved()).active === "travel" && /with you since/.test(await dev.text("#supply-kit-title")));
+t.check("in use", (await saved()).active === "travel" && /With you since/.test(await dev.text("#supply-kit-text")) && /In the travel kit/.test(await place("travel")));
 await kit("pack"); await sleep(400);
 const late2 = await row(`Bolus pens, expires ${MON(256)}`);
 t.check("Edit kit opens with what's in it", (await dev.text("#suptake-title")) === "Edit the travel kit" && (await n(late2)) === 3 && /No changes yet/.test(await dev.text("#suptake-sum")) && /9 pens in London/.test(await dev.text(`[data-take-row="${late2}"]`)), await dev.text(`[data-take-row="${late2}"]`));
@@ -71,15 +74,14 @@ await dev.click(`[data-take-inc="${mid2}"]`); await dev.click(`[data-take-inc="$
 t.check("says what's added and put back", /Adding 2 bolus pens from London\. Putting 1 bolus pen back in London/.test(await dev.text("#suptake-sum")), await dev.text("#suptake-sum"));
 await shot("edit-changed");
 await dev.click("#suptake-save"); await sleep(400);
-t.check("kit 4 pens, London 17, kit still in use", /4 spare pens/.test(await place("travel")) && /17 spare pens/.test(await place("london")) && (await saved()).active === "travel", await place("travel"));
-await dev.click("#undo-toast-btn"); await sleep(300); t.check("undo: 3 pens again", /3 spare pens/.test(await place("travel")));
+t.check("kit 4 pens, London 17, kit still in use", /4\s*bolus pens/.test(await place("travel")) && /17\s*bolus pens/.test(await place("london")) && (await saved()).active === "travel", await place("travel"));
+await dev.click("#undo-toast-btn"); await sleep(300); t.check("undo: 3 pens again", /3\s*bolus pens/.test(await place("travel")));
 await kit("pack"); await sleep(400); await dev.click(`[data-take-inc="${await row(`Bolus pens, expires ${MON(256)}`)}"]`); await dev.click("#suptake-save"); await sleep(400);
-await dev.click('[data-supply-place="travel"]'); await sleep(400);
 t.check("the pens from one box stay one row", (await dev.eval(`document.querySelectorAll("#shelf-bolus .shelf-row").length`)) === 1);
 await dev.click("#shelf-needles .shelf-row"); await sleep(400); await dev.click("[data-needle-open]"); await sleep(400);
 if (await dev.eval(`!!document.getElementById("supbatch-close")`)) { await dev.click("#supbatch-close"); await sleep(300); }
 t.check("Start using this box works in the kit", /In use/.test(await dev.text("#supplace-lots")) && (await saved()).events.some(e => e.type === "open" && e.lot.includes("~")), await dev.text("#supplace-lots"));
-await dev.click("#supplace-close"); await sleep(300); await card(); await shot("away");
+await closeKit(); await card(); await shot("away"); await dev.click('[data-supply-place="travel"]'); await sleep(400);
 t.section("DAYS IT LASTS");
 t.check("the card says the borsino and the sensor are counted", /Includes your borsino: bolus pen \(\d+u left\) and Levemir pen \(\d+u left\)\. Includes the sensor/.test(await dev.text("#supply-kit-days")), await dev.text("#supply-kit-days"));
 const daysBox = () => dev.text("#supply-kit-days");
@@ -98,14 +100,14 @@ await dev.click(`[data-take-inc="${op}"]`); await typeIn(`[data-take-row="${op}"
 await shot("edit-opened");
 await dev.eval(`document.querySelector('[data-take-used-row="sensors"]').scrollIntoView({ block: "center" })`); await shot("sensor");
 await dev.click("#suptake-save"); await sleep(400);
-t.check("the opened box went with 40 needles; London has none in use", /2 opened boxes with about 140 needles/.test(await dev.text("#supply-kit-text")) && /none in use/.test(await place("london")), (await dev.text("#supply-kit-text")) + " / " + (await place("london")).replace(/\n/g, " "));
+t.check("the opened box went with 40 needles; London has none in use", /Needle box in use: about 100 left/.test(await place("travel")) && /40 needles in an opened box/.test(await place("travel")) && !/Needle box in use/.test(await place("london")), (await place("travel")) + " / " + (await place("london")).replace(/\n/g, " "));
 await dev.click("#undo-toast-btn"); await sleep(300);
-t.check("the card doesn't scroll sideways", await dev.eval(`(() => { const k = document.getElementById("supply-kit"); return k.scrollWidth <= k.clientWidth + 1; })()`));
+t.check("the kit's sheet doesn't scroll sideways", await dev.eval(`(() => { const k = document.getElementById("supplace-body"); return k.scrollWidth <= k.clientWidth + 1; })()`));
 t.section("MERGE");
 await kit("merge"); await sleep(400); await dev.click('#supmerge-body [data-sup-to="bologna"]'); await sleep(100); await shot("merge");
 t.check("says what Bologna will have", /Bologna will have an opened box with about 100 needles, 4 bolus pens, 2 Levemir pens and 2 .* and your borsino refills from there/.test(await dev.text("#supmerge-after")), await dev.text("#supmerge-after"));
 await dev.click("#supmerge-save"); await sleep(400);
-t.check("Bologna has it and is in use; the kit is gone", (await saved()).active === "bologna" && /4 spare pens/.test(await place("bologna")) && !(await dev.eval(`!!document.querySelector('[data-supply-place="travel"]')`)), await place("bologna"));
+t.check("Bologna has it and is in use; the kit and its sheet are gone", !(await dev.eval(`!!document.getElementById("supplace-body")`)) && (await saved()).active === "bologna" && /4\s*bolus pens/.test(await place("bologna")) && !(await dev.eval(`!!document.querySelector('[data-supply-place="travel"]')`)), await place("bologna"));
 await dev.click("#supply-move"); await sleep(400); await shot("move");
 t.check("Move: the same list, from and to", (await dev.text("#suptake-title")) === "Move supplies" && /Nothing picked/.test(await dev.text("#suptake-sum")));
 await dev.click("#suptake-save"); await sleep(150); t.check("nothing picked is refused", /Tap \+/.test(await dev.text("#suptake-error")));

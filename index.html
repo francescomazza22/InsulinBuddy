@@ -966,49 +966,50 @@
               <span class="switch__track"></span>
             </label>
           </div>
-          <p class="panel-card__hint" style="margin-top:6px;">Needles, spare pens and sensors in each place you keep them, with the expiry date of every box. Each injection you log uses one new needle from your borsino, and New pen (above) takes one spare pen. The box that expires first is always used first. Nothing about your doses changes.</p>
+          <p class="panel-card__hint" style="margin-top:6px;">Each injection you log takes one needle from your borsino. The box that expires first is always used first. Nothing about your doses changes.</p>
           <div class="supply-fields" id="supply-fields" hidden>
-            <div class="supply-now" id="supply-now">
-            <div class="supply-kit supply-pouch" id="supply-pouch"></div>
-            <div class="field">
-              <span class="field__label" id="supply-where-label">Refill my borsino from</span>
-              <div class="segmented segmented--sub supply-where" id="supply-where" role="group" aria-labelledby="supply-where-label"></div>
-            </div>
-            <div class="supply-active" id="supply-active"></div>
-            <p class="panel-card__hint supply-where-hint" id="supply-where-hint"></p>
-            </div>
-            <div class="supply-kit" id="supply-kit">
-              <span class="supply-kit__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16M12 11.5v3"/></svg></span>
-              <div class="supply-kit__text"><b id="supply-kit-title">Travel kit</b><p id="supply-kit-text"></p></div>
-              <div class="supply-kit__btns" id="supply-kit-btns"></div>
-              <div class="supply-kit__days" id="supply-kit-days"></div>
-            </div>
-            <span class="field__label supply-others" id="supply-others" hidden>Your other stashes</span>
-            <div class="supply-places" id="supply-places"></div>
-            <div class="toggle-row supply-count-row">
-              <span id="supply-count-label">Count every needle in my boxes</span>
-              <label class="switch">
-                <input type="checkbox" id="supply-count-needles" aria-labelledby="supply-count-label">
-                <span class="switch__track"></span>
-              </label>
-            </div>
-            <div class="pen-actions supply-actions">
-              <button type="button" class="btn btn--secondary" id="supply-add">Add a box</button>
-              <button type="button" class="btn btn--ghost" id="supply-move">Move</button>
-              <button type="button" class="btn btn--ghost" id="supply-places-btn">Places</button>
-            </div>
-            <div class="stash" id="supply-stash">
+            <section class="supply-now" id="supply-now" aria-label="My borsino and where it's refilled from">
+              <div class="supply-pouch" id="supply-pouch"></div>
+              <div class="supply-from">
+                <span class="field__label" id="supply-where-label">Refill from</span>
+                <div class="segmented segmented--sub supply-where" id="supply-where" role="group" aria-labelledby="supply-where-label"></div>
+              </div>
+              <div class="supply-active" id="supply-active"></div>
+            </section>
+            <section class="supply-sec" aria-labelledby="supply-others">
+              <h3 class="supply-sec__h" id="supply-others">Other stashes</h3>
+              <div class="supply-places" id="supply-places"></div>
+              <div class="pen-actions supply-actions">
+                <button type="button" class="btn btn--secondary" id="supply-add">Add a box</button>
+                <button type="button" class="btn btn--ghost" id="supply-move">Move</button>
+              </div>
+            </section>
+            <section class="supply-sec stash" id="supply-stash" aria-labelledby="stash-title">
               <div class="stash__head">
                 <span id="stash-chip"></span>
-                <div class="stash__head-text"><span class="stash__title">Next prescription</span><span class="stash__when" id="stash-when"></span></div>
+                <div class="stash__head-text"><h3 class="supply-sec__h" id="stash-title">Next prescription</h3><span class="stash__when" id="stash-when"></span></div>
               </div>
               <div class="stash__items" id="stash-items"></div>
+              <p class="panel-card__hint" id="stash-hint"></p>
+            </section>
+            <details class="supply-set" id="supply-set">
+              <summary class="supply-set__head"><span>Supply settings</span><svg class="supply-set__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
               <div class="stash__set">
                 <label class="stash__field"><span class="stash__label">Always keep</span><span class="stash__input"><input type="number" class="stash__num" id="stash-months" min="1" max="12" step="1" inputmode="numeric" aria-label="Months of supplies to always keep"><span>months</span></span></label>
                 <label class="stash__field"><span class="stash__label">A prescription takes</span><span class="stash__input"><input type="number" class="stash__num" id="stash-lead" min="0" max="60" step="1" inputmode="numeric" aria-label="Days a prescription takes to arrive"><span>days</span></span></label>
               </div>
-              <p class="panel-card__hint" id="stash-hint"></p>
-            </div>
+              <div class="toggle-row supply-count-row">
+                <span id="supply-count-label">Count every needle in my boxes</span>
+                <label class="switch">
+                  <input type="checkbox" id="supply-count-needles" aria-labelledby="supply-count-label">
+                  <span class="switch__track"></span>
+                </label>
+              </div>
+              <div class="pen-actions supply-actions">
+                <button type="button" class="btn btn--ghost" id="supply-places-btn">Places</button>
+                <button type="button" class="btn btn--ghost" data-kit="rates">My daily use</button>
+              </div>
+            </details>
           </div>
         </div>
 

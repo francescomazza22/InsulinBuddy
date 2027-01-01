@@ -54,6 +54,7 @@ await dev.eval(`document.getElementById("supply-stash").scrollIntoView({ block: 
 if (SHOTS) await dev.shot(`${SHOTS}/stash-settings-${sfx}.png`);
 
 t.section("SETTINGS: change the stash");
+await dev.click("#supply-set summary"); await sleep(200);
 await dev.eval(`(() => { const i = document.getElementById("stash-months"); i.focus(); i.value = "1"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(300);
 t.check("saved: 1 month", (await localState(dev)).settings.supplies.stash.months === 1);
 t.check("field kept while typing", await dev.eval(`document.activeElement === document.getElementById("stash-months")`));

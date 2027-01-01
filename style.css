@@ -1615,27 +1615,25 @@ input.pen-started { font-family: var(--font-ui); font-size: var(--fs-input); col
 /* 2.91.0: Needles and spare pens (Settings > Dosing) and their sheets */
 .supply-where { margin-bottom: var(--space-2xs); }
 .supply-where .segmented__btn:disabled { opacity: 0.5; cursor: default; }
-.supply-where-hint { margin-top: var(--space-2xs); }
-/* 2.142.0: the travel kit: what's in it and what you can do with it now */
-.supply-kit { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-xs) var(--space-s); align-items: center; margin: var(--space-s) 0 var(--space-m); padding: var(--space-m); border-radius: var(--radius-m); border: 1px solid var(--line); background: var(--surface); }
-.supply-kit.is-away { border-color: var(--acc-1); }
-.supply-kit__icon { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; align-self: start; background: color-mix(in srgb, var(--acc-1) 16%, transparent); color: var(--acc-1); }
-.supply-kit__icon svg { width: 21px; height: 21px; }
-.supply-kit__text b { font-size: var(--fs-m); color: var(--ink); }
-.supply-kit__text p { margin: 2px 0 0; font-size: var(--fs-s); color: var(--ink-soft); }
-.supply-kit__btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-.supply-kit__btns .btn { flex: 1 1 auto; width: auto; min-height: 44px; padding-left: var(--space-s); padding-right: var(--space-s); white-space: nowrap; }
-/* 2.149.0: My borsino */
-/* 2.151.0: the borsino and the stash it refills from, in one card */
-.supply-now { margin: var(--space-s) 0 var(--space-m); padding: var(--space-m); border: 1px solid var(--acc-1); border-radius: var(--radius-m); background: var(--surface); }
-.supply-now .supply-pouch { margin: 0 0 var(--space-m); padding: 0 0 var(--space-m); border: none; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
-.supply-now .field { margin-bottom: var(--space-s); }
-.supply-now .supply-where-hint { margin: var(--space-s) 0 0; }
-.supply-active .supply-place { width: 100%; }
-.supply-others { display: block; font-size: var(--fs-m); font-weight: 600; color: var(--ink); margin-bottom: var(--space-xs); }
-.supply-others[hidden] { display: none; }
+/* 2.161.2: the card answers three things in turn: what's with you (the borsino and the stash it refills from), what the
+   other stashes hold, and when to ask for more. Settings are folded at the end. */
+.supply-sec { margin-top: var(--space-l); }
+.supply-sec__h { margin: 0; font-size: var(--fs-l); font-weight: 700; color: var(--ink); line-height: 1.3; }
+#supply-others { margin-bottom: var(--space-s); }
+.supply-now { margin: var(--space-m) 0 0; padding: var(--space-m); border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
 .supply-now:has(.supply-pouch.is-low) { border-color: var(--brick); }
-.supply-pouch__tiles { grid-column: 1 / -1; margin: 0; }
+.supply-pouch__head { display: flex; align-items: center; gap: var(--space-s); margin-bottom: var(--space-s); }
+.supply-pouch__head p { margin: 0; font-size: var(--fs-s); line-height: 1.4; color: var(--ink-soft); }
+.supply-pouch__icon, .supply-pack__icon { flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--acc-1) 16%, transparent); color: var(--acc-1); }
+.supply-pouch__icon svg, .supply-pack__icon svg { width: 21px; height: 21px; }
+.supply-lines.supply-pouch__tiles { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); margin: 0 0 var(--space-s); }
+.supply-pouch .supply-pouch__tiles .supply-line { grid-template-columns: minmax(0, 1fr); grid-template-areas: "icon" "label" "value" "sub"; padding: var(--space-xs); }
+.supply-pouch .supply-pouch__tiles .supply-line__icon { margin-bottom: var(--space-2xs); }
+.supply-pouch__btns, .kit-head__btns { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.supply-pouch__btns .btn, .kit-head__btns .btn { flex: 1 1 auto; width: auto; min-height: 44px; padding-left: var(--space-s); padding-right: var(--space-s); white-space: nowrap; }
+.supply-from { margin-top: var(--space-m); padding-top: var(--space-m); border-top: 1px solid var(--line); }
+.supply-from .field__label { display: block; font-size: var(--fs-m); font-weight: 600; margin-bottom: var(--space-xs); }
+.kit-head { margin-bottom: var(--space-s); }
 /* 2.146.0: how long the kit lasts: your use beside the app's estimate */
 .supply-kit__days { grid-column: 1 / -1; }
 .supply-kit__days:empty { display: none; }
@@ -1680,13 +1678,36 @@ input.pen-started { font-family: var(--font-ui); font-size: var(--fs-input); col
 .take-row .lot-step__btn:disabled { opacity: 0.35; cursor: default; }
 .take-row input.take-row__n[type="text"] { width: 44px; min-height: 44px; padding: 0; margin: 0; border: none; background: transparent; box-shadow: none; text-align: center; font-size: 16px; font-weight: 700; color: var(--ink); }
 .take-sum { margin: 0 0 var(--space-s); font-size: var(--fs-m); font-weight: 600; color: var(--ink); }
-.supply-places { display: grid; gap: var(--space-s); margin-bottom: var(--space-m); }
-@media (min-width: 1000px) { .supply-places { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } }
-button.supply-place { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2xs); width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius-m); padding: var(--space-s) var(--space-m); cursor: pointer; }
-button.supply-place.is-active { border-color: var(--acc-1); }
-button.supply-place:active { transform: scale(0.99); }
-.supply-place__head { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-2xs); }
-.supply-place__head b { font-size: var(--fs-l); }
+.supply-places { display: grid; gap: var(--space-s); margin-bottom: var(--space-s); }
+@media (min-width: 1000px) { .supply-places { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
+button.supply-place, button.supply-pack { width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: var(--space-s) var(--space-m); cursor: pointer; }
+button.supply-place { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-xs); }
+.supply-active button.supply-place { border: none; border-radius: 0; background: none; padding: var(--space-s) 0 0; }
+button.supply-place:active, button.supply-pack:active { transform: scale(0.99); }
+.supply-place__head { display: flex; align-items: center; gap: var(--space-xs); min-height: 24px; }
+.supply-place__head b { font-size: var(--fs-m); line-height: 1.3; }
+.supply-place__head .shelf-row__chev { margin-left: auto; }
+/* A figure per type, in its colour: the number, what it is under it */
+.stash-figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: var(--space-xs); }
+.stash-fig { display: flex; flex-direction: column; min-width: 0; padding-left: var(--space-xs); border-left: 3px solid var(--t, var(--line)); }
+.stash-fig b { font-size: var(--fs-l); line-height: 1.2; color: var(--ink); }
+.stash-fig span { font-size: var(--fs-xs); line-height: 1.3; color: var(--ink-soft); }
+.stash-fig.is-low b { color: var(--brick); }
+.stash-row__notes { display: flex; flex-direction: column; gap: 2px; }
+.stash-row__note { font-size: var(--fs-s); line-height: 1.4; color: var(--ink-soft); }
+.stash-row__note.is-soon { color: var(--amber); font-weight: 600; }
+.stash-row__note.is-bad { color: var(--brick); font-weight: 600; }
+button.supply-pack { display: flex; align-items: center; gap: var(--space-s); }
+.supply-pack__text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--fs-m); line-height: 1.3; }
+.supply-pack__text small { font-size: var(--fs-s); line-height: 1.4; color: var(--ink-soft); }
+/* Settings, folded: how much to keep, how needles are counted, the places, your use a day */
+.supply-set { margin-top: var(--space-l); border-top: 1px solid var(--line); }
+.supply-set__head { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-weight: 600; cursor: pointer; list-style: none; }
+.supply-set__head::-webkit-details-marker { display: none; }
+.supply-set__chev { width: 18px; height: 18px; color: var(--ink-soft); transition: transform 0.2s ease; }
+.supply-set[open] .supply-set__chev { transform: rotate(90deg); }
+.supply-set .supply-count-row { margin: var(--space-m) 0; }
+@media (prefers-reduced-motion: reduce) { .supply-set__chev { transition: none; } }
 .supply-tag { font-size: var(--fs-xs); font-weight: 600; color: var(--acc-1); border: 1px solid var(--acc-1); border-radius: var(--radius-pill); padding: 1px var(--space-xs); }
 .supply-place__more { margin-left: auto; font-size: var(--fs-s); color: var(--ink-soft); }
 .supply-line { display: flex; align-items: baseline; gap: var(--space-xs); flex-wrap: wrap; font-size: var(--fs-m); }
@@ -1694,9 +1715,6 @@ button.supply-place:active { transform: scale(0.99); }
 .supply-line__value { font-weight: 600; color: var(--ink); }
 .supply-line__sub { font-size: var(--fs-s); color: var(--ink-soft); }
 .supply-line--low .supply-line__value, .supply-line--low .supply-line__sub { color: var(--brick); }
-.supply-exp { font-size: var(--fs-s); color: var(--ink-soft); margin-top: var(--space-2xs); }
-.supply-exp--soon { color: var(--amber); font-weight: 600; }
-.supply-exp--bad { color: var(--brick); font-weight: 600; }
 .supply-empty { font-size: var(--fs-m); color: var(--ink-soft); margin: 0; }
 .supply-sheet .supply-choices { margin-bottom: var(--space-2xs); }
 .supply-sheet .supply-choices .btn { min-width: 0; overflow-wrap: anywhere; }
@@ -3376,27 +3394,25 @@ button.ratio-row__delete svg { width: 15px; height: 15px; }
    Below the places: a calendar chip with the date to ask by, then one row per thing with a bar of how long it lasts (the
    line is the stash to keep), what to ask for, and the date. Due rows turn amber. Two small fields set the months to
    keep and the days a prescription takes. Nothing moves. */
-.stash { margin-top: var(--space-l); padding-top: var(--space-m); border-top: 1px solid var(--line); }
+.stash { padding-top: var(--space-l); border-top: 1px solid var(--line); }
 .stash__head { display: flex; align-items: center; gap: var(--space-m); margin-bottom: var(--space-s); }
+#stash-chip:empty { display: none; }
 .stash__head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.stash__title { font-size: var(--fs-l); font-weight: 700; }
 .stash__when { color: var(--ink-soft); }
 .stash__when b { color: var(--ink); }
-.stash__items { display: flex; flex-direction: column; gap: var(--space-xs); }
-.stash-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px var(--space-s); align-items: center; padding: var(--space-s) var(--space-m); border-radius: var(--radius-m); background: color-mix(in srgb, var(--t) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--t) 22%, var(--line)); }
+.stash__items { display: flex; flex-direction: column; }
+.stash-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px var(--space-s); align-items: center; padding: var(--space-s) 0; border-top: 1px solid var(--line); }
 .stash-item__icon { width: 30px; height: 30px; border-radius: 50%; background: var(--t); color: var(--t-on, #fff); display: flex; align-items: center; justify-content: center; }
 .stash-item__icon svg { width: 17px; height: 17px; }
-.stash-item__main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .stash-item__name { font-weight: 700; }
 .stash-item__sub, .stash-item__ask { font-size: var(--fs-s); color: var(--ink-soft); }
 .stash-item__ask { color: var(--t-ink); font-weight: 600; }
 .stash-item__warn { font-size: var(--fs-s); color: var(--brick); }
-.stash-item__when { font-weight: 700; font-size: var(--fs-s); color: var(--t-ink); white-space: nowrap; align-self: start; padding-top: 2px; }
-.stash-gauge, .stash-item__ask, .stash-item__warn { grid-column: 2 / -1; }
+.stash-item__when { font-weight: 700; font-size: var(--fs-s); color: var(--t-ink); white-space: nowrap; }
+.stash-gauge, .stash-item__sub, .stash-item__ask, .stash-item__warn { grid-column: 2 / -1; }
 .stash-gauge { position: relative; display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--t) 14%, var(--surface)); margin: 3px 0 2px; overflow: visible; }
 .stash-gauge__fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--t); }
 .stash-gauge__mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); opacity: 0.55; }
-.stash-item.is-due { border-color: var(--amber); }
 .stash-item.is-due .stash-item__when { color: var(--amber); }
 .stash__set { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-s); margin-top: var(--space-m); }
 .stash__field { display: flex; flex-direction: column; gap: 4px; padding: var(--space-s) var(--space-m); border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--line); }
@@ -4482,7 +4498,7 @@ html[data-input="mouse"] .say-row__remove:hover { color: var(--ink); }
    text, 1.3 for names and labels that can wrap. Text used to fall back on the font's own (about 1.2) wherever nothing was
    set, which left most of Settings and the sheets cramped next to Insights. tests/e2e/type-audit.js checks it. */
 .panel-card__hint, .basal-hint, .basal-note, .fd-note, .em-hint, .em-group__foot, .em-row__sub, .aiog-how__body p, .bolus-sum__sub, .dc-head__sub,
-.reminder-card__text > span, .supply-kit__text > p, .lib-item__stale, .pick-extra__note, .portion__note, .rc-summary__empty, .say-empty,
+.reminder-card__text > span, .lib-item__stale, .pick-extra__note, .portion__note, .rc-summary__empty, .say-empty,
 .status-row__detail, .trend-readout, .data-row__sub, .day-ev__detail, .dose-sec__sum, .field__optional, .miss-row__sub, .shelf-row__sub,
 .stash-item__sub, .supply-pick__sub, .take-row__left, .take-row__note, .label-save small, .label-result, .log-row__msg, .totp-secret,
 .report-section > p, .report-footer, .backup-row__sub, .batch-action small { line-height: 1.4; }

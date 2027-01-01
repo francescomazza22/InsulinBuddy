@@ -6,6 +6,18 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.161.2",
+    date: "2027-01-01",
+    summary: "Borsino and supplies: shorter, in order, and each thing shown only once.",
+    changes: [
+      "Track my supplies now reads top to bottom: what's in your borsino and the stash it refills from, your other stashes, then the next prescription. It's a good deal shorter on a phone.",
+      "Each stash is one row with a figure per type. Tap it for its boxes. The travel kit is a row like the others: how long it lasts, Edit kit, Merge and Use it now are inside it.",
+      "Next prescription is one list: a bar for each item, and either Enough, with the day until which you needn't ask, or Ask now.",
+      "Months to keep, prescription time, needle counting, places and your daily use are folded under Supply settings at the end.",
+      "Your stock, the sums and your doses are unchanged.",
+    ],
+  },
+  {
     version: "2.161.1",
     date: "2027-01-01",
     summary: "Next prescription: what you have enough of no longer tells you to ask for more.",

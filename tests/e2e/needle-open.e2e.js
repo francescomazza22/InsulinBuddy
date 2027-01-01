@@ -31,7 +31,7 @@ const toast = () => dev.text("#undo-toast-message");
 await dev.tab("settings"); await dev.click('#settings-segmented [data-seg="ratios"]'); await sleep(300);
 await dev.eval(`document.getElementById("supply-card").scrollIntoView({ block: "start" })`); await sleep(200);
 t.section(`PLACE CARD (${W}px${DARK ? ", dark" : ""})`);
-t.check("3 boxes, none in use yet", /3 boxes\s*none in use/.test(await dev.text('[data-supply-place="london"]')), await dev.text('[data-supply-place="london"]'));
+t.check("3 boxes, none in use yet", /3\s*needle boxes[\s\S]*No needle box in use yet/.test(await dev.text('[data-supply-place="london"]')), await dev.text('[data-supply-place="london"]'));
 
 t.section("FIRST BOX OPENED");
 await dev.click('[data-supply-place="london"]'); await sleep(400);
@@ -66,7 +66,7 @@ if (SHOTS) await dev.shot(`${SHOTS}/needle-open-inuse-${sfx}.png`);
 await dev.click('[data-needle-done="nb-jun"]'); await sleep(400);
 t.check("finished: no box in use, 2 spare boxes", !(await dev.eval(`!!document.querySelector(".shelf-row--inuse")`)) && /2 boxes/.test(await lots()) && /Box of needles finished/.test(await toast()), await lots());
 await dev.click("#supplace-close"); await sleep(300);
-t.check("place card: 2 boxes, none in use", /2 boxes\s*none in use/.test(await dev.text('[data-supply-place="london"]')), await dev.text('[data-supply-place="london"]'));
+t.check("place card: 2 boxes, none in use", /2\s*needle boxes[\s\S]*No needle box in use yet/.test(await dev.text('[data-supply-place="london"]')), await dev.text('[data-supply-place="london"]'));
 t.check("no errors on the page", dev.errors.length === 0, JSON.stringify(dev.errors));
 
 dev.close(); await app.close();

@@ -148,6 +148,7 @@ for (const [dname, w, h, mobile] of DEVICES) for (const dark of [false, true]) {
     await dev.tab("settings"); await click('#settings-segmented [data-seg="ratios"]'); await sleep(400);
     await sheet("sheet-supply-add", "#supply-add");
     await sheet("sheet-supply-move", "#supply-move");
+    await dev.eval(`document.getElementById("supply-set").open = true`); await sleep(200); await check("settings-supply-open");
     await sheet("sheet-supply-places", "#supply-places-btn");
     await sheet("sheet-supply-place", '[data-supply-place="london"]');
     await sheet("sheet-supply-batch", '[data-supply-place="london"]', '[data-batch]');
@@ -158,10 +159,11 @@ for (const [dname, w, h, mobile] of DEVICES) for (const dark of [false, true]) {
     await sheet("sheet-pouch-fill", '#supply-pouch [data-pouch="fill"]');
     await sheet("sheet-new-pen", "[data-pen-new]");
     await sheet("sheet-new-sensor", "#sensor-new");
-    await sheet("sheet-holiday", '#supply-kit [data-kit="pack"]');
-    await click('#supply-kit [data-kit="pack"]'); await sleep(500); await click("#suptake-save"); await sleep(700); await check("settings-kit-packed");
-    await sheet("sheet-supply-use", '#supply-kit [data-kit="rates"], [data-kit="rates"]');
-    await sheet("sheet-kit-merge", '#supply-kit [data-kit="merge"]');
+    await sheet("sheet-holiday", ".supply-pack");
+    await click(".supply-pack"); await sleep(500); await click("#suptake-save"); await sleep(700); await check("settings-kit-packed");
+    await sheet("sheet-kit", '[data-supply-place="travel"]');
+    await sheet("sheet-supply-use", '#supply-set [data-kit="rates"]');
+    await sheet("sheet-kit-merge", '[data-supply-place="travel"]', '[data-kit="merge"]');
   });
   step("general-sheets", async () => {
     await dev.tab("settings"); await click('#settings-cog'); await sleep(400);
