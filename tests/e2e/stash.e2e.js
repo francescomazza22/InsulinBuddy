@@ -44,10 +44,10 @@ t.check("headline: ask now for bolus pens", /Ask now for bolus pens/.test(await 
 const r1 = await rows();
 t.check("three rows: needles, bolus pens, Libre 3s sensors", r1.length === 3 && /^Needles/.test(r1[0]) && /^Bolus pens/.test(r1[1]) && /^Libre 3s sensors/.test(r1[2]), JSON.stringify(r1));
 // needles: 1400 at 6 a day = 233 days (7.7 months) → ask in 233 − 91 − 7 = 135 days, for 6 × 91 = 546 → 6 boxes
-t.check("needles: 7.7 months, 6 boxes, a date", /1400 needles last 7\.7 months/.test(r1[0]) && /Ask for 6 boxes of needles \(600\)/.test(r1[0]) && !/Ask now/.test(r1[0]), r1[0]);
+t.check("needles: 7.7 months is enough, so nothing to ask for until a date", /1400 needles last 7\.7 months/.test(r1[0]) && /Enough/.test(r1[0]) && /No need to ask until .*\d/.test(r1[0]) && !/Ask for|Ask now/.test(r1[0]), r1[0]);
 // sensors: 10 days left on the one worn + 8 × 15 = 130 days → in 32 days; the Libre 2s is a backup
-t.check("sensors: the one worn counts, the 2s is a backup", /8 Libre 3s sensors last 4\.3 months, plus 1 backup/.test(r1[2]), r1[2]);
-t.check("bolus pens: due, amber", /Ask now/.test(r1[1]) && await dev.eval(`document.querySelectorAll("#stash-items .stash-item")[1].classList.contains("is-due")`), r1[1]);
+t.check("sensors: the one worn counts, the 2s is a backup", /8 Libre 3s sensors last 4\.3 months, plus 1 backup/.test(r1[2]) && /No need to ask until/.test(r1[2]), r1[2]);
+t.check("bolus pens: due, amber", /Ask now/.test(r1[1]) && /Ask for \d+ bolus pens/.test(r1[1]) && await dev.eval(`document.querySelectorAll("#stash-items .stash-item")[1].classList.contains("is-due")`), r1[1]);
 t.check("each bar has the 3-month line", (await dev.eval(`document.querySelectorAll("#stash-items .stash-gauge__mark").length`)) === 3);
 t.check("fields show 3 months and 7 days", (await dev.eval(`[document.getElementById("stash-months").value, document.getElementById("stash-lead").value].join()`)) === "3,7");
 await dev.eval(`document.getElementById("supply-stash").scrollIntoView({ block: "start" })`); await sleep(300);
@@ -57,7 +57,10 @@ t.section("SETTINGS: change the stash");
 await dev.eval(`(() => { const i = document.getElementById("stash-months"); i.focus(); i.value = "1"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`); await sleep(300);
 t.check("saved: 1 month", (await localState(dev)).settings.supplies.stash.months === 1);
 t.check("field kept while typing", await dev.eval(`document.activeElement === document.getElementById("stash-months")`));
-t.check("with 1 month, bolus pens aren't due any more", !/Ask now/.test((await rows())[1]), (await rows())[1]);
+t.check("with 1 month, bolus pens aren't due any more", !/Ask now|Ask for/.test((await rows())[1]), (await rows())[1]);
+t.check("headline: what to ask for next, how many and by when", /^Ask for \d+ bolus pens by .*\(in \d+ days\)/.test(await dev.text("#stash-when")), await dev.text("#stash-when"));
+await dev.eval(`document.getElementById("supply-stash").scrollIntoView({ block: "start" })`); await sleep(300);
+if (SHOTS) await dev.shot(`${SHOTS}/stash-enough-${sfx}.png`);
 await dev.eval(`(() => { const i = document.getElementById("stash-months"); i.value = "3"; i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); })()`); await sleep(300);
 
 t.section("CALCULATOR: I've asked");

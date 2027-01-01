@@ -6423,6 +6423,7 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
   function stashName(i) {
     return i.item === "needles" ? "Needles" : i.item === "bolusPen" ? "Bolus pens" : i.item === "basalPen" ? `${i.insulin ? supInsulin(i.insulin) : "Basal"} pens` : `${i.insulin ? supInsulin(i.insulin) : ""} sensors`.trim().replace(/^s/, "S");
   }
+  function stashInText(i) { return stashName(i).replace(/^(Needles|Bolus|Basal|Sensors)/, x => x.toLowerCase()); }   // mid-sentence: "bolus pens", but "Libre 3s sensors"
   function stashAskText(i) {
     return i.item === "needles" ? `${i.askBoxes} ${i.askBoxes === 1 ? "box" : "boxes"} of needles (${i.ask})` : supCount(i.item, i.ask, i.insulin);
   }
@@ -6454,8 +6455,8 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
     const soonest = known.filter(i => i.askOn === plan.next);
     el("stash-chip").innerHTML = plan.next ? stashChip(plan.next, plan.due.length > 0) : "";
     el("stash-when").innerHTML = !plan.next ? "Log a few days of doses to work out when."
-      : plan.due.length ? `<b>Ask now</b> for ${escapeHtml(stashList(plan.due.map(i => stashName(i).toLowerCase())))}`
-      : `Ask for ${escapeHtml(stashList(soonest.map(i => stashName(i).toLowerCase())))} by <b>${escapeHtml(stashDay(plan.next, true))}</b> (${escapeHtml(stashIn(soonest[0].askIn))})`;
+      : plan.due.length ? `<b>Ask now</b> for ${escapeHtml(stashList(plan.due.map(stashInText)))}`
+      : `Ask for ${escapeHtml(stashList(soonest.map(stashAskText)))} by <b>${escapeHtml(stashDay(plan.next, true))}</b> (${escapeHtml(stashIn(soonest[0].askIn))})`;
     const scale = Math.max(plan.keepDays * 2, ...known.map(i => i.cover));
     el("stash-items").innerHTML = plan.items.map(i => {
       const tone = stashTone(i);
@@ -6470,9 +6471,9 @@ import { weekdayOf, mealTypesForDay, MEAL_KINDS, extraFromFood, extrasForDay, me
           <span class="stash-item__name">${escapeHtml(stashName(i))}</span>
           <span class="stash-item__sub">${escapeHtml(supCount(i.item, i.have, i.insulin))} last ${escapeHtml(held)}${escapeHtml(backup)}</span>
         </div>
-        <span class="stash-item__when">${i.due ? "Ask now" : escapeHtml(stashDay(i.askOn))}</span>
+        <span class="stash-item__when">${i.due ? "Ask now" : "Enough"}</span>
         <span class="stash-gauge" role="img" aria-label="${escapeAttr(`${held} held; keep at least ${plan.months} months`)}"><span class="stash-gauge__fill" style="width:${pct(i.cover)}%"></span><span class="stash-gauge__mark" style="left:${pct(plan.keepDays)}%"></span></span>
-        <span class="stash-item__ask">Ask for ${escapeHtml(stashAskText(i))}</span>
+        <span class="stash-item__ask">${i.due ? `Ask for ${escapeHtml(stashAskText(i))}` : `No need to ask until ${escapeHtml(stashDay(i.askOn))}`}</span>
         ${waste}
       </div>`;
     }).join("");

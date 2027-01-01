@@ -6,6 +6,15 @@
 // checks every step is exactly one patch, one minor or one major up from the release below it.
 export const CHANGELOG = [
   {
+    version: "2.161.1",
+    date: "2027-01-01",
+    summary: "Next prescription: what you have enough of no longer tells you to ask for more.",
+    changes: [
+      "Next prescription: when your reserve of something is enough, its card says Enough and the day until which you needn't ask for more. Only what has run down to your reserve shows how much to ask for.",
+      "The line at the top says how many to ask for next, and by when. The sums behind it are the same as before.",
+    ],
+  },
+  {
     version: "2.161.0",
     date: "2026-12-31",
     summary: "Scan a barcode on the Calculator: the label's figures are filled in for you to check.",
